@@ -220,7 +220,7 @@ function TermsSection({ team, reload }) {
           <Select
             value={terms.status}
             onChange={set('status')}
-            options={['active', 'suspended']}
+            options={['active', 'inactive']}
           />
         </Field>
       </div>
@@ -408,7 +408,7 @@ function PaymentSection({ team, reload }) {
       reload={reload}
     >
       <p style={S.muted}>
-        Extends paid-through (never shortens it) and reactivates a suspended
+        Extends paid-through (never shortens it) and reactivates an inactive
         team.
       </p>
       <div style={S.grid}>
@@ -534,6 +534,7 @@ export default function StaffTeamsModal() {
   const [open, setOpen] = useState(isOpenHash);
   const [isAdmin, setIsAdmin] = useState(null); // null = checking
   const [teams, setTeams] = useState(null);
+  const [loadedAt, setLoadedAt] = useState(0);
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null); // orgId, or 'new'
 
@@ -555,6 +556,7 @@ export default function StaffTeamsModal() {
   const load = useCallback(async () => {
     try {
       setTeams((await call('orgListTeams', {})).teams);
+      setLoadedAt(Date.now());
       setError(null);
     } catch (e) {
       setError(e.message || String(e));
@@ -634,7 +636,15 @@ export default function StaffTeamsModal() {
                         {t.status}
                       </td>
                       <td style={S.td}>{t.contract?.billingSource || '—'}</td>
-                      <td style={S.td}>
+                      <td
+                        style={{
+                          ...S.td,
+                          ...(t.contract?.paidThrough &&
+                          t.contract.paidThrough <= loadedAt
+                            ? S.error
+                            : {})
+                        }}
+                      >
                         {toDay(t.contract?.paidThrough) || '—'}
                       </td>
                     </tr>

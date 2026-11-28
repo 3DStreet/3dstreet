@@ -17,6 +17,8 @@ const MANAGER_ROLES = ['owner', 'admin'];
 // Roles that take a paid seat and get the org's plan.
 const SEAT_ROLES = ['owner', 'admin', 'member'];
 const ORG_PLANS = ['PRO', 'MAX'];
+// active: in good standing; inactive: read-only until renewed (docs/orgs.md).
+const ORG_STATUSES = ['active', 'inactive'];
 
 // What members (not owners or admins) may edit (Kieran's review, docs/orgs.md):
 // 'all' team scenes and library assets, or only the 'own' ones they created
@@ -84,13 +86,17 @@ const isValidOrgName = (name) => {
 };
 
 /**
- * Seats taken: members in a seat role plus pending, unexpired invitations
- * for a seat role (an invitation reserves its seat until it expires).
+ * Seats taken: non-staff members in a seat role plus pending, unexpired
+ * invitations for a seat role (an invitation reserves its seat until it
+ * expires). 3DStreet staff (`isStaff: true`) take no customer seat.
  */
 const countSeatsUsed = ({ members = [], invitations = [], nowMs = Date.now() }) =>
-  members.filter((m) => takesSeat(m.role)).length +
+  members.filter((m) => m.isStaff !== true && takesSeat(m.role)).length +
   invitations.filter(
-    (inv) => takesSeat(inv.role) && invitationState(inv, nowMs) === 'pending'
+    (inv) =>
+      inv.isStaff !== true &&
+      takesSeat(inv.role) &&
+      invitationState(inv, nowMs) === 'pending'
   ).length;
 
 /**
@@ -191,6 +197,7 @@ module.exports = {
   MANAGER_ROLES,
   SEAT_ROLES,
   ORG_PLANS,
+  ORG_STATUSES,
   MEMBER_EDIT_SCOPES,
   INVITATION_TTL_DAYS,
   MAX_ORG_NAME_LENGTH,

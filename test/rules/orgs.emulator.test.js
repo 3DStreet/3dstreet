@@ -618,7 +618,7 @@ describe('organizations (emulator)', () => {
       expect((await member(orgId, student.uid)).role).toBe('member');
     });
 
-    it('gives seat roles the org plan, but not viewers or suspended orgs', async () => {
+    it('gives seat roles the org plan, but not viewers or inactive orgs', async () => {
       const { orgId, owner } = await newOrg({ plan: 'MAX' });
       const viewer = await makeUser();
       const { invitationId } = await invite(
@@ -630,8 +630,95 @@ describe('organizations (emulator)', () => {
       await orgs.acceptInvitation({ uid: viewer.uid, invitationId });
       expect(await orgs.readOrgPlan(owner.uid)).toBe('MAX');
       expect(await orgs.readOrgPlan(viewer.uid)).toBe(null);
-      await orgs.updateOrg({ orgId, patch: { status: 'suspended' } });
+      await orgs.updateOrg({ orgId, patch: { status: 'inactive' } });
       expect(await orgs.readOrgPlan(owner.uid)).toBe(null);
+    });
+  });
+
+  describe('free staff seats', () => {
+    async function makeStaff(domain = '3dstreet.test') {
+      const user = await makeUser({ domain });
+      await admin.auth().setCustomUserClaims(user.uid, { admin: true });
+      return user;
+    }
+
+    it('lets 3DStreet staff join a full seat team without taking a customer seat', async () => {
+      const { orgId, owner } = await newOrg({ seats: 1 });
+      const staff = await makeStaff();
+      const customer = await makeUser();
+
+      // Seat is full (owner holds the 1 seat): customer is refused, staff succeeds.
+      expect((await invite(orgId, owner.uid, customer.email)).status).toBe(
+        'no-seat-left'
+      );
+      const staffInv = await invite(orgId, owner.uid, staff.email, 'admin');
+      expect(staffInv.status).toBe('invited');
+      expect((await invitation(staffInv.invitationId)).isStaff).toBe(true);
+
+      await orgs.acceptInvitation({
+        uid: staff.uid,
+        invitationId: staffInv.invitationId
+      });
+      expect(await member(orgId, staff.uid)).toMatchObject({
+        role: 'admin',
+        isStaff: true
+      });
+
+      // Adding a 2nd seat still goes to a customer, not eaten by staff.
+      await orgs.updateOrg({ orgId, patch: { seats: 2 } });
+      const custInv = await invite(orgId, owner.uid, customer.email, 'member');
+      expect(custInv.status).toBe('invited');
+      await orgs.acceptInvitation({
+        uid: customer.uid,
+        invitationId: custInv.invitationId
+      });
+      expect((await member(orgId, customer.uid)).role).toBe('member');
+    });
+
+    it('lets staff be invited to a site license outside its domains and promoted from viewer on a full team', async () => {
+      const domain = `u${uniq()}.edu`;
+      const owner = await makeUser({ domain });
+      const staff = await makeStaff('3dstreet.test');
+      const { orgId: siteOrgId } = await orgs.createOrg({
+        name: 'State U',
+        plan: 'PRO',
+        siteLicense: true,
+        monthlyTokenBudget: 1000,
+        storageLimitGb: 50,
+        domains: [domain],
+        ownerEmail: owner.email,
+        actorUid: 'staff'
+      });
+      const siteInv = await invite(siteOrgId, owner.uid, staff.email, 'admin');
+      expect(siteInv.status).toBe('invited');
+      await orgs.acceptInvitation({
+        uid: staff.uid,
+        invitationId: siteInv.invitationId
+      });
+      expect((await member(siteOrgId, staff.uid)).isStaff).toBe(true);
+
+      // Full 1-seat team: promoting a staff viewer to admin succeeds.
+      const { orgId: fullOrgId, owner: fullOwner } = await newOrg({ seats: 1 });
+      const viewerInv = await invite(
+        fullOrgId,
+        fullOwner.uid,
+        staff.email,
+        'viewer'
+      );
+      await orgs.acceptInvitation({
+        uid: staff.uid,
+        invitationId: viewerInv.invitationId
+      });
+      await orgs.changeMemberRole({
+        actorUid: fullOwner.uid,
+        orgId: fullOrgId,
+        targetUid: staff.uid,
+        role: 'admin'
+      });
+      expect(await member(fullOrgId, staff.uid)).toMatchObject({
+        role: 'admin',
+        isStaff: true
+      });
     });
   });
 });

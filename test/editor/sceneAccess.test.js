@@ -55,11 +55,11 @@ describe('sceneSaveMode', () => {
     expect(canSaveInPlace(user(team('viewer')))).toBe(false);
   });
 
-  it('saves nothing in a suspended team, even for its owner', () => {
+  it('saves nothing in an inactive team, even for its owner', () => {
     openScene({ orgId: 'org1', lock: 'mine' });
-    const suspended = [{ ...team('owner')[0], status: 'suspended' }];
-    expect(sceneSaveMode(user(suspended))).toBe('team-inactive');
-    expect(canSaveInPlace(user(suspended))).toBe(false);
+    const inactive = [{ ...team('owner')[0], status: 'inactive' }];
+    expect(sceneSaveMode(user(inactive))).toBe('team-inactive');
+    expect(canSaveInPlace(user(inactive))).toBe(false);
   });
 
   it('treats a team scene of a team you are not in as someone else’s, even as its author', () => {

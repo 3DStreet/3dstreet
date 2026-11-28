@@ -29,12 +29,12 @@ const projectRef = (orgId, projectId) => orgRef(orgId).collection('projects').do
 
 /**
  * The actor's role in an active org, and the org's data; refuses non-members
- * and suspended orgs.
+ * and inactive orgs.
  */
 async function requireOrgMember(tx, orgId, uid) {
   const org = await tx.get(orgRef(orgId));
   if (!org.exists) throw new OrgError('org-not-found');
-  if (org.data().status !== 'active') throw new OrgError('org-suspended');
+  if (org.data().status !== 'active') throw new OrgError('org-inactive');
   const member = await tx.get(orgRef(orgId).collection('members').doc(uid));
   if (!member.exists) throw new OrgError('not-member');
   return { role: member.data().role, org: org.data() };
@@ -125,7 +125,7 @@ async function moveScene({ actorUid, sceneId, orgId, projectId = null }) {
  * Copy a team scene to its creator's own scenes; the team keeps the
  * original. Its creator only, still in the team (any role), when the team
  * allows it (`memberCopyToPersonal`) or they manage it. Works while the team
- * is suspended. The copy is private with Pro, else public, and then only
+ * is inactive. The copy is private with Pro, else public, and then only
  * when the caller accepted that (`acceptPublic`).
  */
 async function copySceneToPersonal({ uid, sceneId, acceptPublic = false, isPro }) {

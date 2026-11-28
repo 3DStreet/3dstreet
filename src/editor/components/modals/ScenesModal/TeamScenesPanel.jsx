@@ -29,7 +29,7 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
   const [hasMore, setHasMore] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [newProjectName, setNewProjectName] = useState(null);
-  // A suspended team's scenes are view only.
+  // An inactive team's scenes are view only.
   const isActive = org.status === 'active';
   const isEditor = isActive && isTeamEditorRole(org.role);
   const isManager = isActive && isTeamManagerRole(org.role);

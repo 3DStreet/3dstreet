@@ -65,8 +65,8 @@ export const orgErrorMessages = defineMessages({
     defaultMessage:
       "This team's site license only takes email addresses on its domains."
   },
-  'org-suspended': {
-    id: 'orgs.error.orgSuspended',
+  'org-inactive': {
+    id: 'orgs.error.orgInactive',
     defaultMessage: 'This team is inactive.'
   },
   'copy-not-allowed': {

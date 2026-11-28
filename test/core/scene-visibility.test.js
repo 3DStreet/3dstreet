@@ -291,7 +291,7 @@ describe('scene visibility', () => {
       }
     });
 
-    it('on a suspended team, refuses every change', async () => {
+    it('on an inactive team, refuses every change', async () => {
       for (const visibility of ['public', 'private']) {
         assert.strictEqual(
           await visibilityChangeRefusal({
@@ -302,7 +302,7 @@ describe('scene visibility', () => {
             orgRole: async () => 'owner',
             orgIsActive: async () => false
           }),
-          'org-suspended'
+          'org-inactive'
         );
       }
     });

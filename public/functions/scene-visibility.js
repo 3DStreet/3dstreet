@@ -78,8 +78,8 @@ async function visibilityChangeRefusal({ scene, uid, visibility, isPro, orgRole 
     // private (team-only), so no Pro check.
     const role = await orgRole();
     if (role !== 'owner' && role !== 'admin') return 'not-manager';
-    // A suspended team is read-only.
-    return (await orgIsActive()) ? null : 'org-suspended';
+    // An inactive team is read-only.
+    return (await orgIsActive()) ? null : 'org-inactive';
   }
   if (scene.author !== uid) return 'not-author';
   // Lowering a private scene to unlisted needs no Pro: it may have lapsed.
@@ -160,7 +160,7 @@ const REASON_TO_HTTPS = {
   'not-found': ['not-found', 'Scene not found.'],
   'not-author': ['permission-denied', 'Only the scene author can change its visibility.'],
   'not-manager': ['permission-denied', "Only the team's owners and admins can change its sharing."],
-  'org-suspended': ['failed-precondition', 'This team is inactive.'],
+  'org-inactive': ['failed-precondition', 'This team is inactive.'],
   'pro-required': ['permission-denied', 'Unlisted and private scenes are a Pro feature.']
 };
 

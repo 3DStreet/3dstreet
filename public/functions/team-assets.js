@@ -54,7 +54,7 @@ async function requireTeamRole({ uid, orgId, action, addedBy }) {
   ]);
   if (!org.exists) throw new OrgError('org-not-found');
   if (!member.exists) throw new OrgError('not-member');
-  if (org.data().status !== 'active') throw new OrgError('org-suspended');
+  if (org.data().status !== 'active') throw new OrgError('org-inactive');
   const role = member.data().role;
   const refusal = teamAssetRefusal({ role, action, addedBy, uid, org: org.data() });
   if (refusal) throw new OrgError(refusal);

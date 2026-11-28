@@ -100,15 +100,15 @@ describe('team scenes (emulator)', () => {
       );
     });
 
-    it('a suspended team creates nothing', async () => {
-      const t = await setupOrg({ status: 'suspended' });
+    it('an inactive team creates nothing', async () => {
+      const t = await setupOrg({ status: 'inactive' });
       await expectReason(
         teamScenes.createProject({
           actorUid: t.owner,
           orgId: t.orgId,
           name: 'X'
         }),
-        'org-suspended'
+        'org-inactive'
       );
     });
 
@@ -346,8 +346,8 @@ describe('team scenes (emulator)', () => {
       });
     });
 
-    it('is public without Pro, only when accepted, also in a suspended team', async () => {
-      const t = await setupOrg({ status: 'suspended' });
+    it('is public without Pro, only when accepted, also in an inactive team', async () => {
+      const t = await setupOrg({ status: 'inactive' });
       await allow(t.orgId);
       const id = await scene({
         author: t.viewer,

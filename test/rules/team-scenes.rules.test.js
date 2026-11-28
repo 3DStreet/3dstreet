@@ -101,7 +101,7 @@ describe('rules — team scenes', () => {
         name: 'Old',
         plan: 'PRO',
         seats: 5,
-        status: 'suspended'
+        status: 'inactive'
       });
       for (const [uid, role] of [
         [OWNER, 'owner'],
@@ -352,7 +352,7 @@ describe('rules — team scenes', () => {
       await assertFails(deleteDoc(sceneRef(as(MEMBER), 'team-private')));
       await assertFails(deleteDoc(sceneRef(as(VIEWER), 'team-private')));
       await testEnv.withSecurityRulesDisabled((ctx) =>
-        updateDoc(doc(ctx.firestore(), 'orgs/org1'), { status: 'suspended' })
+        updateDoc(doc(ctx.firestore(), 'orgs/org1'), { status: 'inactive' })
       );
       await assertFails(deleteDoc(sceneRef(as(OWNER), 'team-private')));
       await testEnv.withSecurityRulesDisabled((ctx) =>

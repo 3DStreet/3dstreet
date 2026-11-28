@@ -19,6 +19,7 @@ const { reconcileAssetUsage, triggerReconcileAssetUsage } = require('./scheduled
 const { checkAssetUsageHealth, triggerCheckAssetUsageHealth } = require('./scheduled/asset-usage-health.js');
 const { cleanupOrphanedStorage, triggerCleanupOrphanedStorage } = require('./scheduled/asset-orphan-cleanup.js');
 const { reconcileGenerationJobs, triggerReconcileGenerationJobs } = require('./scheduled/generation-job-reconcile.js');
+const { checkTeamRenewals, triggerTeamRenewals } = require('./scheduled/team-renewals.js');
 const { onSplatAssetCreated, onTeamSplatAssetCreated } = require('./rad-dispatch.js');
 const { generateEditorChat } = require('./ai-chat-proxy.js');
 const { setSceneVisibility, createRestrictedSceneCallable, canReadScene, readSceneAccess, uidFromAuthorizationHeader } = require('./scene-visibility.js');
@@ -159,6 +160,9 @@ exports.orgUpdateWallet = orgUpdateWallet;
 exports.orgUpdateContract = orgUpdateContract;
 exports.orgRecordPayment = orgRecordPayment;
 exports.orgListTeams = orgListTeams;
+// Team contract renewal warnings (90/30/7d) and auto-inactivation on paidThrough.
+exports.checkTeamRenewals = checkTeamRenewals;
+exports.triggerTeamRenewals = triggerTeamRenewals;
 
 // Team asset library (#1267 Phase 4, docs/team-assets.md).
 exports.orgAddAsset = orgAddAsset;

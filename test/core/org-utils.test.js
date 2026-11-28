@@ -89,15 +89,23 @@ describe('org-utils', () => {
   });
 
   describe('countSeatsUsed', () => {
-    it('counts seat roles and pending seat invitations, not viewers or expired ones', () => {
+    it('counts seat roles and pending seat invitations, not viewers, expired ones or 3DStreet staff', () => {
       const members = [
         { role: 'owner' },
         { role: 'admin' },
         { role: 'member' },
-        { role: 'viewer' }
+        { role: 'viewer' },
+        { role: 'admin', isStaff: true },
+        { role: 'owner', isStaff: true }
       ];
       const invitations = [
         { role: 'member', status: 'pending', expiresAt: NOW + DAY },
+        {
+          role: 'admin',
+          isStaff: true,
+          status: 'pending',
+          expiresAt: NOW + DAY
+        },
         { role: 'viewer', status: 'pending', expiresAt: NOW + DAY },
         { role: 'member', status: 'pending', expiresAt: NOW - DAY },
         { role: 'member', status: 'revoked', expiresAt: NOW + DAY }
@@ -319,14 +327,14 @@ describe('org-utils', () => {
       );
     });
 
-    it('gives nothing to viewers, suspended orgs or no orgs', () => {
+    it('gives nothing to viewers, inactive orgs or no orgs', () => {
       assert.strictEqual(
         planFromMemberships([{ role: 'viewer', org: active('MAX') }]),
         null
       );
       assert.strictEqual(
         planFromMemberships([
-          { role: 'member', org: { plan: 'MAX', status: 'suspended' } }
+          { role: 'member', org: { plan: 'MAX', status: 'inactive' } }
         ]),
         null
       );

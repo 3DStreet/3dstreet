@@ -14,7 +14,7 @@
  * The active team pays the user's AI generations. Who pays is checked at
  * charge time: the user must hold a seat in the active team (owner, admin,
  * member); otherwise (Personal, a viewer) the charge falls back to the user's
- * personal tokens. A suspended team pays nothing, and the charge is refused
+ * personal tokens. An inactive team pays nothing, and the charge is refused
  * rather than falling back. A job charged to a team records chargedOrgId and chargedMonth, so its refund goes back to that
  * wallet and that month's usage.
  */
@@ -44,7 +44,7 @@ const ORG_INACTIVE_MESSAGE =
 
 /**
  * The team paying `uid`'s generations: their active team when they hold a
- * seat in it, else null. Refuses when that team is suspended: their own
+ * seat in it, else null. Refuses when that team is inactive: their own
  * tokens pay only once they switch to Personal, never silently. Reads through `tx` when given
  * (inside a charge), else directly.
  */
@@ -60,7 +60,7 @@ async function resolveBillingOrg(uid, tx = null) {
   if (!org.exists || !member.exists || !takesSeat(member.data().role)) return null;
   if (org.data().status !== 'active') {
     throw new functions.https.HttpsError('failed-precondition', ORG_INACTIVE_MESSAGE, {
-      reason: 'org-suspended',
+      reason: 'org-inactive',
       orgId
     });
   }

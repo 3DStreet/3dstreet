@@ -58,7 +58,7 @@ async function updateContract({ orgId, patch, actorUid }) {
 
 /**
  * Staff: record a payment. It extends the contract's paid-through date
- * (never shortens it), and reactivates a suspended team: everything comes
+ * (never shortens it), and reactivates an inactive team: everything comes
  * back on payment (docs/team-scenes.md).
  */
 async function recordPayment({ orgId, payment: input, actorUid }) {
@@ -82,10 +82,15 @@ async function recordPayment({ orgId, payment: input, actorUid }) {
     });
     tx.set(
       contractRef(orgId),
-      { paidThrough: Timestamp.fromMillis(paidThrough), updatedAt: FieldValue.serverTimestamp(), updatedBy: actorUid },
+      {
+        paidThrough: Timestamp.fromMillis(paidThrough),
+        ...(paidThrough > current && { autoInactivatedFor: FieldValue.delete() }),
+        updatedAt: FieldValue.serverTimestamp(),
+        updatedBy: actorUid
+      },
       { merge: true }
     );
-    const reactivated = org.data().status === 'suspended';
+    const reactivated = org.data().status === 'inactive';
     if (reactivated) tx.update(orgRef, { status: 'active', updatedAt: FieldValue.serverTimestamp() });
     return { orgId, paymentId: ref.id, paidThrough, reactivated };
   });

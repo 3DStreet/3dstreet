@@ -257,10 +257,10 @@ describe('team wallets (emulator)', () => {
       expect(await wallet.readActiveOrgId(member.uid)).toBe(null);
     });
 
-    it('refuses, and never charges personal tokens, while the active team is suspended', async () => {
-      const { uid, orgId } = await setup({ status: 'suspended' });
+    it('refuses, and never charges personal tokens, while the active team is inactive', async () => {
+      const { uid, orgId } = await setup({ status: 'inactive' });
       const before = (await db.doc(`tokenProfile/${uid}`).get()).data();
-      const refusal = { details: { reason: 'org-suspended' } };
+      const refusal = { details: { reason: 'org-inactive' } };
       await expect(charge(uid, 1)).rejects.toMatchObject(refusal);
       await expect(wallet.spendableGenTokens(uid, 7)).rejects.toMatchObject(
         refusal
@@ -275,7 +275,7 @@ describe('team wallets (emulator)', () => {
         before.genToken - 1
       );
       expect((await db.doc(`orgs/${orgId}`).get()).data().status).toBe(
-        'suspended'
+        'inactive'
       );
     });
 

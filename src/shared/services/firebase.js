@@ -145,7 +145,7 @@ window.adminTools = {
 
   /**
    * Update an organization (staff only): name, plan ('PRO' | 'MAX'), seats,
-   * status ('active' | 'suspended'), domains, siteLicense, storageLimitGb (null =
+   * status ('active' | 'inactive'), domains, siteLicense, storageLimitGb (null =
    * per seat).
    *
    * Usage:
@@ -174,6 +174,21 @@ window.adminTools = {
   updateTeamWallet: async (orgId, { monthlyTokenBudget, addTokens } = {}) => {
     const update = httpsCallable(functions, 'orgUpdateWallet');
     const result = await update({ orgId, monthlyTokenBudget, addTokens });
+    console.log(result.data);
+    return result.data;
+  },
+
+  /**
+   * Run the daily team contract renewal / auto-inactivation check on demand
+   * (admin only). Dry run by default.
+   *
+   * Usage from browser console:
+   *   await adminTools.triggerTeamRenewals()                  // dry run
+   *   await adminTools.triggerTeamRenewals({ dryRun: false }) // actually run
+   */
+  triggerTeamRenewals: async ({ dryRun = true } = {}) => {
+    const trigger = httpsCallable(functions, 'triggerTeamRenewals');
+    const result = await trigger({ dryRun });
     console.log(result.data);
     return result.data;
   },

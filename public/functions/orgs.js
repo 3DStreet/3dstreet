@@ -33,6 +33,7 @@ const EMAIL_TEMPLATES = require('./email/templates.js');
 const { appBaseForProject } = require('./pass-code-utils.js');
 const {
   ORG_PLANS,
+  ORG_STATUSES,
   MEMBER_EDIT_SCOPES,
   MAX_INVITES_PER_CALL,
   takesSeat,
@@ -92,7 +93,7 @@ const REASON_TO_HTTPS = {
   'owner-only': ['permission-denied', 'Only owners can do this.'],
   'last-owner': ['failed-precondition', 'A team needs at least one owner.'],
   'no-seat-left': ['resource-exhausted', 'No seat left in this team.'],
-  'org-suspended': ['failed-precondition', 'This team is inactive.'],
+  'org-inactive': ['failed-precondition', 'This team is inactive.'],
   'invitation-not-found': ['not-found', 'Invitation not found.'],
   'invitation-expired': ['failed-precondition', 'This invitation has expired.'],
   'invitation-closed': ['failed-precondition', 'This invitation is no longer valid.'],
@@ -181,14 +182,24 @@ const requireActorRole = (snapshot) => {
   return snapshot.data().role;
 };
 
-/** Name and email for a member doc, from Auth. */
+/** Name, email and staff status for a member doc, from Auth. */
 const describeUser = async (uid) => {
   const user = await getAuth().getUser(uid);
   return {
     email: normalizeEmail(user.email),
     displayName: user.displayName || null,
-    emailVerified: !!user.emailVerified
+    emailVerified: !!user.emailVerified,
+    isStaff: user.customClaims?.admin === true
   };
+};
+
+/** Whether an email address belongs to a 3DStreet staff account (admin claim). */
+const isStaffEmail = async (email) => {
+  if (!isPlausibleEmail(email)) return false;
+  const user = await getAuth()
+    .getUserByEmail(email)
+    .catch(() => null);
+  return user?.customClaims?.admin === true;
 };
 
 // ---------------------------------------------------------------------------
@@ -213,7 +224,7 @@ const validateOrgFields = ({ name, plan, seats, domains, status, siteLicense, st
   ) {
     throw new OrgError('invalid-storage');
   }
-  if (status !== undefined && !['active', 'suspended'].includes(status)) {
+  if (status !== undefined && !ORG_STATUSES.includes(status)) {
     throw new OrgError('invalid-argument');
   }
 };
@@ -383,7 +394,8 @@ async function addMember({ orgId, uid, role, via, invitedBy = null }) {
       throw new OrgError('departed');
     }
     const current = await readUserOrgsData(tx, uid);
-    if (takesSeat(role) && !org.siteLicense) {
+    // 3DStreet staff take no customer seat.
+    if (takesSeat(role) && !who.isStaff && !org.siteLicense) {
       const state = await readSeatState(tx, orgId);
       if (!hasFreeSeat(org, state)) throw new OrgError('no-seat-left');
     }
@@ -392,6 +404,7 @@ async function addMember({ orgId, uid, role, via, invitedBy = null }) {
       email: who.email,
       displayName: who.displayName,
       role,
+      ...(who.isStaff && { isStaff: true }),
       joinedAt: FieldValue.serverTimestamp(),
       invitedBy,
       via
@@ -452,10 +465,16 @@ async function createInvitations({ orgId, actorUid, inviterName, invites, skipAc
   if (!Array.isArray(invites) || invites.length === 0) throw new OrgError('invalid-argument');
   if (invites.length > MAX_INVITES_PER_CALL) throw new OrgError('too-many');
 
+  const uniqueEmails = [
+    ...new Set(invites.map((inv) => normalizeEmail(inv && inv.email)).filter(isPlausibleEmail))
+  ];
+  const staffFlags = await Promise.all(uniqueEmails.map((email) => isStaffEmail(email)));
+  const staffEmails = new Set(uniqueEmails.filter((_, i) => staffFlags[i]));
+
   const created = [];
   const results = await db().runTransaction(async (tx) => {
     const org = requireOrg(await tx.get(orgRef(orgId)));
-    if (org.status !== 'active') throw new OrgError('org-suspended');
+    if (org.status !== 'active') throw new OrgError('org-inactive');
     let actorRole = 'owner';
     if (!skipActorCheck) actorRole = requireActorRole(await tx.get(memberRef(orgId, actorUid)));
     const state = await readSeatState(tx, orgId);
@@ -468,6 +487,7 @@ async function createInvitations({ orgId, actorUid, inviterName, invites, skipAc
     for (const invite of invites) {
       const email = normalizeEmail(invite && invite.email);
       const role = invite && invite.role;
+      const isStaff = staffEmails.has(email);
       const refusal = inviteRefusal({ actorRole, role });
       if (refusal) throw new OrgError(refusal);
       if (!isPlausibleEmail(email)) {
@@ -476,10 +496,11 @@ async function createInvitations({ orgId, actorUid, inviterName, invites, skipAc
         out.push({ email, status: 'already-member' });
       } else if (pendingEmails.has(email)) {
         out.push({ email, status: 'already-invited' });
-      } else if (!skipActorCheck && !siteLicenseTakes(org, email)) {
-        // Staff (skipActorCheck) may invite an owner from anywhere.
+      } else if (!skipActorCheck && !isStaff && !siteLicenseTakes(org, email)) {
+        // Staff (skipActorCheck) may invite an owner from anywhere, and a
+        // 3DStreet staff account may be invited to any team.
         out.push({ email, status: 'outside-domain' });
-      } else if (!org.siteLicense && takesSeat(role) && seatsUsed >= org.seats) {
+      } else if (!org.siteLicense && !isStaff && takesSeat(role) && seatsUsed >= org.seats) {
         out.push({ email, status: 'no-seat-left' });
       } else {
         const ref = db().collection('orgInvitations').doc();
@@ -495,12 +516,13 @@ async function createInvitations({ orgId, actorUid, inviterName, invites, skipAc
           expiresAt: Timestamp.fromMillis(invitationExpiry()),
           lastSentAt: Timestamp.now(),
           sendCount: 1,
-          byStaff: skipActorCheck
+          byStaff: skipActorCheck,
+          ...(isStaff && { isStaff: true })
         };
         tx.set(ref, invitation);
         created.push({ id: ref.id, invitation });
         pendingEmails.add(email);
-        if (takesSeat(role)) seatsUsed++;
+        if (takesSeat(role) && !isStaff) seatsUsed++;
         out.push({ email, status: 'invited', invitationId: ref.id });
       }
     }
@@ -528,7 +550,7 @@ async function resendInvitation({ actorUid, invitationId }) {
     if (refusal) throw new OrgError(refusal);
     const state = invitationState(inv);
     if (state !== 'pending' && state !== 'expired') throw new OrgError('invitation-closed');
-    if (state === 'expired' && takesSeat(inv.role)) {
+    if (state === 'expired' && takesSeat(inv.role) && !inv.isStaff) {
       // An expired invitation gave its seat back: take one again.
       const org = requireOrg(await tx.get(orgRef(inv.orgId)));
       if (!org.siteLicense && !hasFreeSeat(org, await readSeatState(tx, inv.orgId))) {
@@ -585,13 +607,15 @@ async function acceptInvitation({ uid, invitationId }) {
     const inv = snapshot.data();
     checkInvitee(inv, who);
     const org = requireOrg(await tx.get(orgRef(inv.orgId)));
-    if (org.status !== 'active') throw new OrgError('org-suspended');
+    if (org.status !== 'active') throw new OrgError('org-inactive');
     // Also an invitation sent before the team became a site license.
-    if (!inv.byStaff && !siteLicenseTakes(org, who.email)) throw new OrgError('outside-domain');
+    if (!inv.byStaff && !who.isStaff && !siteLicenseTakes(org, who.email)) {
+      throw new OrgError('outside-domain');
+    }
     const existing = await tx.get(memberRef(inv.orgId, uid));
     const current = await readUserOrgsData(tx, uid);
     if (!existing.exists) {
-      if (takesSeat(inv.role) && !org.siteLicense) {
+      if (takesSeat(inv.role) && !who.isStaff && !org.siteLicense) {
         // This invitation already holds a seat, unless the seat count was
         // lowered since: count everyone else, then check one more fits.
         const state = await readSeatState(tx, inv.orgId);
@@ -606,6 +630,7 @@ async function acceptInvitation({ uid, invitationId }) {
         email: who.email,
         displayName: who.displayName,
         role: inv.role,
+        ...(who.isStaff && { isStaff: true }),
         joinedAt: FieldValue.serverTimestamp(),
         invitedBy: inv.invitedBy || null,
         via: 'invitation'
@@ -648,6 +673,7 @@ async function declineInvitation({ uid, invitationId }) {
 // ---------------------------------------------------------------------------
 
 async function changeMemberRole({ actorUid, orgId, targetUid, role }) {
+  const authStaff = (await describeUser(targetUid).catch(() => null))?.isStaff === true;
   await db().runTransaction(async (tx) => {
     const org = requireOrg(await tx.get(orgRef(orgId)));
     const actorRole = requireActorRole(await tx.get(memberRef(orgId, actorUid)));
@@ -655,6 +681,7 @@ async function changeMemberRole({ actorUid, orgId, targetUid, role }) {
     if (!target.exists) throw new OrgError('member-not-found');
     const targetRole = target.data().role;
     if (targetRole === role) return;
+    const isStaff = authStaff || target.data().isStaff === true;
     const current = await readUserOrgsData(tx, targetUid);
     const state = await readSeatState(tx, orgId);
     const refusal = roleChangeRefusal({
@@ -664,11 +691,11 @@ async function changeMemberRole({ actorUid, orgId, targetUid, role }) {
       ownerCount: ownerCount(state.members)
     });
     if (refusal) throw new OrgError(refusal);
-    // A viewer moving to a seat role needs a free seat.
-    if (!takesSeat(targetRole) && takesSeat(role) && !hasFreeSeat(org, state)) {
+    // A viewer moving to a seat role needs a free seat (3DStreet staff take none).
+    if (!isStaff && !takesSeat(targetRole) && takesSeat(role) && !hasFreeSeat(org, state)) {
       throw new OrgError('no-seat-left');
     }
-    tx.update(memberRef(orgId, targetUid), { role });
+    tx.update(memberRef(orgId, targetUid), { role, ...(isStaff && { isStaff: true }) });
     tx.set(userOrgsRef(targetUid), userOrgsPatch(orgId, role, current), {
       merge: true
     });

@@ -13,6 +13,11 @@ const { isPlausibleEmail, normalizeEmail } = require('./org-utils.js');
 // stripe: a subscription (P3); invoice: billed by hand; comp: free of charge.
 const BILLING_SOURCES = ['stripe', 'invoice', 'comp'];
 const PRICE_INTERVALS = ['month', 'year'];
+const DAY_MS = 24 * 60 * 60 * 1000;
+const RENEWAL_WARNING_DAYS = [90, 30, 7];
+// Window to retry the "became inactive" notice if email delivery transiently
+// failed on the inactivation run.
+const INACTIVE_NOTICE_RETRY_DAYS = 7;
 const CONTRACT_FIELDS = [
   'billingSource',
   'price',
@@ -92,10 +97,90 @@ const paymentRecord = ({ amount, currency, paidAt, paidThrough, reference } = {}
   return { payment: { amount, currency, paidAt, paidThrough, reference: ref } };
 };
 
+/** UTC YYYY-MM-DD key for a paidThrough timestamp (ms). */
+const paidThroughDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+/**
+ * Evaluate a team's contract against `nowMs` for daily renewal warnings
+ * (90/30/7 days) and auto-inactivation on `paidThrough`.
+ *
+ * When the job auto-inactivates a team it records `autoInactivatedFor`
+ * (`paidThroughDay`) on the contract; if staff manually reactivate the team
+ * for that same term without changing `paidThrough`, the next run won't
+ * re-inactivate it.
+ *
+ * Returns { inactivate, notice, daysLeft, paidThroughDay } where `notice` is
+ * '90d' | '30d' | '7d' | 'inactive' | null.
+ */
+const evaluateContractRenewal = ({
+  status,
+  paidThroughMs,
+  autoInactivatedFor = null,
+  nowMs = Date.now()
+} = {}) => {
+  if (!isDateMs(paidThroughMs)) {
+    return { inactivate: false, notice: null, daysLeft: null, paidThroughDay: null };
+  }
+  const day = paidThroughDay(paidThroughMs);
+  const remainingMs = paidThroughMs - nowMs;
+  const daysLeft = Math.ceil(remainingMs / DAY_MS);
+
+  if (status === 'inactive') {
+    // Retry window for the auto-inactivation email only; manually inactivated
+    // teams (autoInactivatedFor !== day) get no automatic notices.
+    const retryInactiveNotice =
+      autoInactivatedFor === day &&
+      nowMs >= paidThroughMs &&
+      nowMs < paidThroughMs + INACTIVE_NOTICE_RETRY_DAYS * DAY_MS;
+    return {
+      inactivate: false,
+      notice: retryInactiveNotice ? 'inactive' : null,
+      daysLeft,
+      paidThroughDay: day
+    };
+  }
+
+  if (nowMs >= paidThroughMs) {
+    // Staff manually reactivated this team for the same paidThrough term.
+    if (autoInactivatedFor === day) {
+      return { inactivate: false, notice: null, daysLeft, paidThroughDay: day };
+    }
+    return { inactivate: true, notice: 'inactive', daysLeft, paidThroughDay: day };
+  }
+
+  if (daysLeft <= 7) return { inactivate: false, notice: '7d', daysLeft, paidThroughDay: day };
+  if (daysLeft <= 30) return { inactivate: false, notice: '30d', daysLeft, paidThroughDay: day };
+  if (daysLeft <= 90) return { inactivate: false, notice: '90d', daysLeft, paidThroughDay: day };
+  return { inactivate: false, notice: null, daysLeft, paidThroughDay: day };
+};
+
+/** Parse comma/whitespace-separated staff recipient emails. */
+const parseStaffEmails = (raw) => {
+  if (typeof raw !== 'string') return [];
+  return [
+    ...new Set(
+      raw
+        .split(/[\s,;]+/)
+        .map(normalizeEmail)
+        .filter(isPlausibleEmail)
+    )
+  ];
+};
+
+/** Stable emailLog document ID for a recipient without a Firebase Auth uid. */
+const addressLogKey = (email) => `address:${normalizeEmail(email).replace(/\//g, '_')}`;
+
 module.exports = {
   BILLING_SOURCES,
   PRICE_INTERVALS,
+  DAY_MS,
+  RENEWAL_WARNING_DAYS,
+  INACTIVE_NOTICE_RETRY_DAYS,
   CONTRACT_FIELDS,
   contractPatch,
-  paymentRecord
+  paymentRecord,
+  paidThroughDay,
+  evaluateContractRenewal,
+  parseStaffEmails,
+  addressLogKey
 };

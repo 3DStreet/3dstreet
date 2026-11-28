@@ -20,7 +20,7 @@ export const personalPlanOf = (user) => {
 };
 
 /**
- * { team, plan }: the active team and its plan (null when it's suspended, or
+ * { team, plan }: the active team and its plan (null when it's inactive, or
  * the user is a viewer and gets no plan from it), or team null and the user's own plan (null = Free).
  */
 export const workspaceOf = (user) => {
@@ -39,7 +39,7 @@ export const workspaceOf = (user) => {
 
 /**
  * The plan badge's text: "PRO · UO Urban Design 410" for a team
- * ("VIEWER · …" for its viewers, "INACTIVE · …" when suspended), the user's
+ * ("VIEWER · …" for its viewers, "INACTIVE · …" when inactive), the user's
  * own plan under Personal ('FREE' without one).
  */
 export const workspaceLabel = (user) => {

@@ -1436,6 +1436,268 @@ const orgInvitation = defineTemplate(
   }
 );
 
+// ---------------------------------------------------------------------------
+// Team renewal warnings and inactivation notices (docs/orgs.md#contract-terms,
+// scheduled/team-renewals.js). Sent to team owners, admins and the contract's
+// billing contact via sendLifecycleEmail (transactional outbound stream).
+// Every field is optional so the template renders cleanly with unrelated data.
+// ---------------------------------------------------------------------------
+
+const renewalFacts = (data = {}) => {
+  const text = (value) => (typeof value === 'string' && value.trim() ? value.trim() : '');
+  const plan = data.plan === 'MAX' ? 'Max' : data.plan === 'PRO' ? 'Pro' : '';
+  return {
+    org: text(data.orgName),
+    plan,
+    daysLeft: Number.isFinite(data.daysLeft) && data.daysLeft > 0 ? Math.round(data.daysLeft) : null,
+    paidThroughMs: Number.isFinite(data.paidThroughMs) ? data.paidThroughMs : null,
+    autoRenew: data.autoRenew === true,
+    invoiceReference: text(data.invoiceReference),
+    appBase: text(data.appBase) || APP_BASE
+  };
+};
+
+const orgRenewalWarningCopy = (locale, words) => {
+  const lines = (f, strong) => {
+    const org = f.org ? strong(f.org) : words.yourTeam;
+    const planLabel = f.plan ? ` ${f.plan}` : '';
+    const date = f.paidThroughMs !== null ? strong(passDate(f.paidThroughMs, locale)) : '';
+    return {
+      lead: date ? words.leadDate(org, planLabel, date) : words.lead(org, planLabel),
+      ref: f.invoiceReference ? words.ref(strong(f.invoiceReference)) : '',
+      action: f.autoRenew ? words.autoRenew : words.manualRenew
+    };
+  };
+  return {
+    subject: (data) => {
+      const f = renewalFacts(data);
+      const org = f.org || words.yourTeam;
+      return f.daysLeft !== null
+        ? words.subjectDays(org, f.daysLeft)
+        : words.subject(org);
+    },
+    bodyHtml: (data) => {
+      const f = renewalFacts(data);
+      const l = lines(f, (s) => `<strong>${escapeHtml(s)}</strong>`);
+      return `  <p>${l.lead}</p>
+${l.ref ? `\n  <p style="color: #666;">${l.ref}</p>\n` : ''}
+  <p>${l.action}</p>
+
+  <p>${words.afterEnd}</p>`;
+    },
+    bodyText: (data) => {
+      const f = renewalFacts(data);
+      const l = lines(f, (s) => s);
+      return `${l.lead}${l.ref ? `\n\n${l.ref}` : ''}
+
+${l.action}
+
+${words.afterEnd}`;
+    },
+    ctaLabel: words.cta,
+    footnote: words.footnote
+  };
+};
+
+const orgRenewalWarning = defineTemplate(
+  {
+    en: orgRenewalWarningCopy('en', {
+      subjectDays: (org, days) => `${org}'s 3DStreet team plan renews in ${days} days`,
+      subject: (org) => `${org}'s 3DStreet team plan is up for renewal`,
+      yourTeam: 'your team',
+      leadDate: (org, plan, date) =>
+        `This is a reminder that ${org}'s 3DStreet${plan} team plan is paid through ${date}.`,
+      lead: (org, plan) =>
+        `This is a reminder that ${org}'s 3DStreet${plan} team plan is coming up for renewal.`,
+      ref: (ref) => `Invoice / PO reference: ${ref}`,
+      autoRenew:
+        'Your contract is set to renew automatically. Email team@3dstreet.com if you need an updated invoice, seat changes, or want to adjust your renewal.',
+      manualRenew:
+        'To renew without interruption or request an invoice, email team@3dstreet.com before your renewal date.',
+      afterEnd:
+        'If a plan is not renewed by its end date, the team becomes inactive (read-only): your scenes and members stay safe and viewable, and full access returns as soon as renewal is recorded.',
+      cta: 'Open team billing',
+      footnote:
+        'You received this email because you are an owner, admin, or billing contact for a 3DStreet team.'
+    }),
+    es: orgRenewalWarningCopy('es', {
+      subjectDays: (org, days) =>
+        `El plan de equipo de ${org} en 3DStreet se renueva en ${days} días`,
+      subject: (org) => `El plan de equipo de ${org} en 3DStreet está por renovarse`,
+      yourTeam: 'tu equipo',
+      leadDate: (org, plan, date) =>
+        `Te recordamos que el plan de equipo 3DStreet${plan} de ${org} está pagado hasta el ${date}.`,
+      lead: (org, plan) =>
+        `Te recordamos que el plan de equipo 3DStreet${plan} de ${org} está próximo a renovarse.`,
+      ref: (ref) => `Referencia de factura / OC: ${ref}`,
+      autoRenew:
+        'Tu contrato está configurado para renovarse automáticamente. Escribe a team@3dstreet.com si necesitas una factura actualizada, cambiar licencias o ajustar tu renovación.',
+      manualRenew:
+        'Para renovar sin interrupciones o solicitar una factura, escribe a team@3dstreet.com antes de la fecha de renovación.',
+      afterEnd:
+        'Si un plan no se renueva antes de su fecha de vencimiento, el equipo pasa a estado inactivo (solo lectura): tus escenas y miembros permanecen seguros y visibles, y el acceso completo vuelve en cuanto se registra la renovación.',
+      cta: 'Abrir facturación del equipo',
+      footnote:
+        'Recibes este correo porque eres propietario, administrador o contacto de facturación de un equipo de 3DStreet.'
+    }),
+    'pt-BR': orgRenewalWarningCopy('pt-BR', {
+      subjectDays: (org, days) =>
+        `O plano de equipe de ${org} no 3DStreet renova em ${days} dias`,
+      subject: (org) => `O plano de equipe de ${org} no 3DStreet está próximo da renovação`,
+      yourTeam: 'sua equipe',
+      leadDate: (org, plan, date) =>
+        `Lembramos que o plano de equipe 3DStreet${plan} de ${org} está pago até ${date}.`,
+      lead: (org, plan) =>
+        `Lembramos que o plano de equipe 3DStreet${plan} de ${org} está próximo da renovação.`,
+      ref: (ref) => `Referência da fatura / pedido: ${ref}`,
+      autoRenew:
+        'Seu contrato está configurado para renovação automática. Envie um e-mail para team@3dstreet.com se precisar de uma fatura atualizada, alterar licenças ou ajustar a renovação.',
+      manualRenew:
+        'Para renovar sem interrupções ou solicitar uma fatura, envie um e-mail para team@3dstreet.com antes da data de renovação.',
+      afterEnd:
+        'Se o plano não for renovado até a data final, a equipe fica inativa (somente leitura): suas cenas e membros continuam seguros e visíveis, e o acesso completo retorna assim que a renovação for registrada.',
+      cta: 'Abrir cobrança da equipe',
+      footnote:
+        'Você recebeu este e-mail porque é proprietário, administrador ou contato de cobrança de uma equipe no 3DStreet.'
+    }),
+    fr: orgRenewalWarningCopy('fr', {
+      subjectDays: (org, days) =>
+        `L'abonnement d'équipe 3DStreet de ${org} se renouvelle dans ${days} jours`,
+      subject: (org) => `L'abonnement d'équipe 3DStreet de ${org} arrive à renouvellement`,
+      yourTeam: 'votre équipe',
+      leadDate: (org, plan, date) =>
+        `Pour rappel, l'abonnement d'équipe 3DStreet${plan} de ${org} est réglé jusqu'au ${date}.`,
+      lead: (org, plan) =>
+        `Pour rappel, l'abonnement d'équipe 3DStreet${plan} de ${org} arrive bientôt à échéance.`,
+      ref: (ref) => `Référence de facture / bon de commande : ${ref}`,
+      autoRenew:
+        'Votre contrat est configuré pour un renouvellement automatique. Écrivez à team@3dstreet.com pour une facture mise à jour, modifier le nombre de licences ou ajuster le renouvellement.',
+      manualRenew:
+        'Pour renouveler sans interruption ou demander une facture, écrivez à team@3dstreet.com avant la date de renouvellement.',
+      afterEnd:
+        "Si un abonnement n'est pas renouvelé à son échéance, l'équipe devient inactive (lecture seule) : vos scènes et vos membres restent en sécurité et consultables, et l'accès complet revient dès que le renouvellement est enregistré.",
+      cta: "Ouvrir la facturation de l'équipe",
+      footnote:
+        "Vous recevez cet e-mail parce que vous êtes propriétaire, administrateur ou contact de facturation d'une équipe 3DStreet."
+    })
+  },
+  {
+    ctaUrl: (content, data) =>
+      `${renewalFacts(data).appBase}/?${utm('org_renewal', content)}#/modal/settings/billing`
+  }
+);
+
+const orgInactiveCopy = (locale, words) => {
+  const lines = (f, strong) => {
+    const org = f.org ? strong(f.org) : words.yourTeam;
+    const planLabel = f.plan ? ` ${f.plan}` : '';
+    const date = f.paidThroughMs !== null ? strong(passDate(f.paidThroughMs, locale)) : '';
+    return {
+      lead: date ? words.leadDate(org, planLabel, date) : words.lead(org, planLabel),
+      ref: f.invoiceReference ? words.ref(strong(f.invoiceReference)) : ''
+    };
+  };
+  return {
+    subject: (data) => {
+      const f = renewalFacts(data);
+      return words.subject(f.org || words.yourTeam);
+    },
+    bodyHtml: (data) => {
+      const f = renewalFacts(data);
+      const l = lines(f, (s) => `<strong>${escapeHtml(s)}</strong>`);
+      return `  <p>${l.lead}</p>
+${l.ref ? `\n  <p style="color: #666;">${l.ref}</p>\n` : ''}
+  <p>${words.whatWorks}</p>
+
+  <p>${words.reactivate}</p>`;
+    },
+    bodyText: (data) => {
+      const f = renewalFacts(data);
+      const l = lines(f, (s) => s);
+      return `${l.lead}${l.ref ? `\n\n${l.ref}` : ''}
+
+${words.whatWorks}
+
+${words.reactivate}`;
+    },
+    ctaLabel: words.cta,
+    footnote: words.footnote
+  };
+};
+
+const orgInactive = defineTemplate(
+  {
+    en: orgInactiveCopy('en', {
+      subject: (org) => `${org} on 3DStreet is now inactive (read-only)`,
+      yourTeam: 'your team',
+      leadDate: (org, plan, date) =>
+        `${org}'s 3DStreet${plan} team plan reached its paid-through date (${date}), so the team is now inactive.`,
+      lead: (org, plan) =>
+        `${org}'s 3DStreet${plan} team plan has ended, so the team is now inactive.`,
+      ref: (ref) => `Invoice / PO reference: ${ref}`,
+      whatWorks:
+        'Your members and scenes are kept safe and can still be opened and viewed. Editing, publishing, uploads, deletions, and team AI tokens are paused.',
+      reactivate:
+        'Everything returns as soon as renewal is recorded. Email team@3dstreet.com to reactivate your team or let us know if payment is on the way.',
+      cta: 'Open team billing',
+      footnote:
+        'You received this email because you are an owner, admin, or billing contact for a 3DStreet team.'
+    }),
+    es: orgInactiveCopy('es', {
+      subject: (org) => `${org} en 3DStreet está ahora inactivo (solo lectura)`,
+      yourTeam: 'tu equipo',
+      leadDate: (org, plan, date) =>
+        `El plan de equipo 3DStreet${plan} de ${org} llegó a su fecha de vencimiento (${date}), por lo que el equipo está ahora inactivo.`,
+      lead: (org, plan) =>
+        `El plan de equipo 3DStreet${plan} de ${org} finalizó, por lo que el equipo está ahora inactivo.`,
+      ref: (ref) => `Referencia de factura / OC: ${ref}`,
+      whatWorks:
+        'Tus miembros y escenas siguen seguros y pueden abrirse y verse. La edición, publicación, subidas, eliminaciones y los tokens de IA del equipo están en pausa.',
+      reactivate:
+        'Todo vuelve en cuanto se registra la renovación. Escribe a team@3dstreet.com para reactivar tu equipo o avisarnos si el pago está en camino.',
+      cta: 'Abrir facturación del equipo',
+      footnote:
+        'Recibes este correo porque eres propietario, administrador o contacto de facturación de un equipo de 3DStreet.'
+    }),
+    'pt-BR': orgInactiveCopy('pt-BR', {
+      subject: (org) => `${org} no 3DStreet está agora inativa (somente leitura)`,
+      yourTeam: 'sua equipe',
+      leadDate: (org, plan, date) =>
+        `O plano de equipe 3DStreet${plan} de ${org} atingiu a data final (${date}), por isso a equipe está agora inativa.`,
+      lead: (org, plan) =>
+        `O plano de equipe 3DStreet${plan} de ${org} terminou, por isso a equipe está agora inativa.`,
+      ref: (ref) => `Referência da fatura / pedido: ${ref}`,
+      whatWorks:
+        'Seus membros e cenas continuam seguros e ainda podem ser abertos e visualizados. Edições, publicações, uploads, exclusões e tokens de IA da equipe estão pausados.',
+      reactivate:
+        'Tudo volta assim que a renovação for registrada. Envie um e-mail para team@3dstreet.com para reativar sua equipe ou avisar se o pagamento está a caminho.',
+      cta: 'Abrir cobrança da equipe',
+      footnote:
+        'Você recebeu este e-mail porque é proprietário, administrador ou contato de cobrança de uma equipe no 3DStreet.'
+    }),
+    fr: orgInactiveCopy('fr', {
+      subject: (org) => `${org} sur 3DStreet est désormais inactive (lecture seule)`,
+      yourTeam: 'votre équipe',
+      leadDate: (org, plan, date) =>
+        `L'abonnement d'équipe 3DStreet${plan} de ${org} a atteint son échéance (${date}) ; l'équipe est désormais inactive.`,
+      lead: (org, plan) =>
+        `L'abonnement d'équipe 3DStreet${plan} de ${org} est terminé ; l'équipe est désormais inactive.`,
+      ref: (ref) => `Référence de facture / bon de commande : ${ref}`,
+      whatWorks:
+        "Vos membres et vos scènes restent en sécurité et peuvent toujours être ouverts et consultés. L'édition, la publication, les téléversements, les suppressions et les jetons IA de l'équipe sont mis en pause.",
+      reactivate:
+        'Tout revient dès que le renouvellement est enregistré. Écrivez à team@3dstreet.com pour réactiver votre équipe ou nous prévenir si le paiement est en cours.',
+      cta: "Ouvrir la facturation de l'équipe",
+      footnote:
+        "Vous recevez cet e-mail parce que vous êtes propriétaire, administrateur ou contact de facturation d'une équipe 3DStreet."
+    })
+  },
+  {
+    ctaUrl: (content, data) =>
+      `${renewalFacts(data).appBase}/?${utm('org_inactive', content)}#/modal/settings/billing`
+  }
+);
+
 module.exports = {
   welcome,
   postUpgradeWelcome,
@@ -1449,6 +1711,8 @@ module.exports = {
   passActivated,
   passCodeRedeemed,
   orgInvitation,
+  orgRenewalWarning,
+  orgInactive,
   // Exported for unit tests only (per-key fallback + lang normalization); not
   // a lifecycle template, so callers that enumerate templates must skip it.
   defineTemplate

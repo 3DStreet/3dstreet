@@ -26,14 +26,14 @@ describe('workspaceOf', () => {
     ).toEqual({ team: null, plan: 'MAX' });
   });
 
-  it('is a suspended active team, without its plan', () => {
+  it('is an inactive active team, without its plan', () => {
     const user = {
       plan: 'MAX',
-      orgs: [team({ status: 'suspended' })],
+      orgs: [team({ status: 'inactive' })],
       activeOrgId: 'uo'
     };
     expect(workspaceOf(user)).toEqual({
-      team: team({ status: 'suspended' }),
+      team: team({ status: 'inactive' }),
       plan: null
     });
     expect(workspaceLabel(user)).toBe('INACTIVE · UO Urban Design 410');

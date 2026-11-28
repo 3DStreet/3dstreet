@@ -24,7 +24,7 @@ export const billingOrgOf = (currentUser) => {
 };
 
 /**
- * The user's active team when it's suspended and they hold a seat in it:
+ * The user's active team when it's inactive and they hold a seat in it:
  * their generations are refused (never charged to their own tokens) until
  * they switch to Personal. Mirrors resolveBillingOrg.
  */

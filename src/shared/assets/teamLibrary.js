@@ -50,7 +50,7 @@ export const teamLibraryErrorKey = (error) => {
       'asset-converting': 'teamLibraryConverting',
       'asset-type-mismatch': 'teamLibraryTypeMismatch',
       'team-storage-full': 'teamLibraryStorageFull',
-      'org-suspended': 'teamLibrarySuspended'
+      'org-inactive': 'teamLibraryInactive'
     }[reason] || 'teamLibraryFailed'
   );
 };

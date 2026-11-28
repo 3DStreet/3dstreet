@@ -81,7 +81,7 @@ describe('team contracts (emulator)', () => {
   });
 
   it('a payment extends paid-through, never shortens it, and reactivates', async () => {
-    const orgId = await newOrg('suspended');
+    const orgId = await newOrg('inactive');
     const later = Date.now() + 365 * DAY;
     const first = await contracts.recordPayment({
       orgId,

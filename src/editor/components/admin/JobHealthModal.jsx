@@ -44,6 +44,11 @@ const EXPECTED_JOBS = [
     cadence: 'hourly'
   },
   {
+    id: 'checkTeamRenewals',
+    label: 'Team contract renewals',
+    cadence: 'daily'
+  },
+  {
     id: 'purgeSoftDeletedAssets',
     label: 'Asset GC (purge soft-deleted)',
     cadence: 'weekly'

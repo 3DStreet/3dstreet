@@ -92,10 +92,13 @@ function TeamSection({ orgId }) {
   const canManage = isManager(myRole);
   const ownerCount = members.filter((m) => m.role === 'owner').length;
   const seatsUsed =
-    members.filter((m) => SEAT_ROLES.includes(m.role)).length +
+    members.filter((m) => m.isStaff !== true && SEAT_ROLES.includes(m.role))
+      .length +
     invitations.filter(
       (inv) =>
-        SEAT_ROLES.includes(inv.role) && invitationState(inv) === 'pending'
+        inv.isStaff !== true &&
+        SEAT_ROLES.includes(inv.role) &&
+        invitationState(inv) === 'pending'
     ).length;
 
   const load = useCallback(async () => {
@@ -271,8 +274,8 @@ function TeamSection({ orgId }) {
             {org.status !== 'active' && (
               <span className={styles.warning}>
                 <FormattedMessage
-                  id="teamModal.suspended"
-                  defaultMessage="Suspended"
+                  id="teamModal.inactive"
+                  defaultMessage="Inactive"
                 />
               </span>
             )}

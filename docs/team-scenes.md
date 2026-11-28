@@ -27,7 +27,7 @@ get a banner, no lock, and saving makes their own copy in the team
 - A personal scene moves into a team (by its author, an editor of that team,
   `orgMoveScene`); a private personal scene becomes team-only. A team scene
   never moves back out or to another team.
-- **A suspended team is read-only:** its members open and view its scenes; no
+- **An inactive team is read-only:** its members open and view its scenes; no
   editing, sharing changes, deleting, new scenes or AI (`team-inactive` in
   `sceneSaveMode`). Known gap: Storage rules can read only two documents per
   check, so a member can still overwrite a scene's thumbnail files.
@@ -35,7 +35,7 @@ get a banner, no lock, and saving makes their own copy in the team
   creator, still in the team, copies it to their own scenes; the team keeps
   the original. Owners and admins always can; others when the team allows it
   (`memberCopyToPersonal`, off by default, "Members can copy the scenes they
-  created to Personal"). Also while the team is suspended. The copy is
+  created to Personal"). Also while the team is inactive. The copy is
   private with Pro, else public, and only after the user accepts that. It
   keeps referring to the team's library assets.
 - Copies: Save As by one of the team's editors stays in the team and

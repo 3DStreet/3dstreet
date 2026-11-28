@@ -2108,11 +2108,11 @@ const SHARED_MESSAGES = {
       'O armazenamento da biblioteca da equipe está cheio. Peça mais à 3DStreet ou remova recursos.',
     fr: "Le stockage de la bibliothèque de l'équipe est plein. Demandez-en plus à 3DStreet ou retirez des ressources."
   },
-  teamLibrarySuspended: {
-    en: 'This team is suspended.',
-    es: 'Este equipo está suspendido.',
-    'pt-BR': 'Esta equipe está suspensa.',
-    fr: 'Cette équipe est suspendue.'
+  teamLibraryInactive: {
+    en: 'This team is inactive.',
+    es: 'Este equipo está inactivo.',
+    'pt-BR': 'Esta equipe está inativa.',
+    fr: 'Cette équipe est inactive.'
   },
   teamLibraryFailed: {
     en: "Something went wrong with the team's library. Please try again.",

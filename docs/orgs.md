@@ -51,11 +51,14 @@ still overwrite another member's scene thumbnail or screenshot under `own`.
 
 ## Seats
 
-Seats used = members in a seat role + pending, unexpired invitations for a
-seat role. Inviting, accepting and promoting a viewer are refused with
-`no-seat-left` when the org is full. If staff lower the seat count below the
-members, nobody is removed; new invitations and acceptances are refused until
-seats free up. Only managers see the count (members can't read invitations).
+Seats used = non-staff members in a seat role + pending, unexpired invitations
+for a seat role (3DStreet staff accounts with the `admin` claim carry
+`isStaff: true` and never take a customer seat, and can be invited to full seat
+teams or site licenses outside their domains). Inviting, accepting and
+promoting a viewer are refused with `no-seat-left` when the org is full. If
+staff lower the seat count below the members, nobody is removed; new
+invitations and acceptances are refused until seats free up. Only managers see
+the count (members can't read invitations).
 
 ### Site license
 
@@ -122,7 +125,7 @@ everywhere Pro or the plan is checked: `hasProEntitlement` (`orgPlan`),
 `isUserProInternal`, `checkUserProStatus` (which also returns `orgPlan` and
 `orgs`), the storage quota (`asset-quota.js`) and pass codes (an org seat
 is already Pro). The best plan wins across the user's orgs and their own
-subscription. A suspended org gives nothing.
+subscription. An inactive org gives nothing.
 
 A seat does not refill the member's personal AI tokens: the team pays their
 generations from its wallet, within its monthly budget
@@ -142,8 +145,8 @@ rules in `firestore.rules` only allow reads.
 
 | Document                     | Fields                                                                                                                                                              | Readable by                                         |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `orgs/{orgId}`               | name, plan, seats (null = site license created without), siteLicense, storageLimitGb (null = per seat), status (`active`, `suspended`), domains, memberEditScope (`all`, `own`), memberCopyToPersonal (missing = off), createdAt, createdBy, updatedAt    | members                                             |
-| `orgs/{orgId}/members/{uid}` | uid, email, displayName, role, joinedAt, invitedBy, via (`invitation`, `domain`, `staff`)                                                                           | members                                             |
+| `orgs/{orgId}`               | name, plan, seats (null = site license created without), siteLicense, storageLimitGb (null = per seat), status (`active`, `inactive`), domains, memberEditScope (`all`, `own`), memberCopyToPersonal (missing = off), createdAt, createdBy, updatedAt    | members                                             |
+| `orgs/{orgId}/members/{uid}` | uid, email, displayName, role, isStaff (true for 3DStreet staff; takes no seat), joinedAt, invitedBy, via (`invitation`, `domain`, `staff`) | members                                             |
 | `orgs/{orgId}/departed/{uid}` | uid, removedBy, at: left or was removed; cleared on joining again | nobody (functions only) |
 | `orgInvitations/{id}`        | orgId, orgName, email (lowercase), role, status (`pending`, `accepted`, `declined`, `revoked`), invitedBy, inviterName, createdAt, expiresAt, lastSentAt, sendCount | the invitee (verified email) and the org's managers |
 | `userOrgs/{uid}`             | orgs: { [orgId]: role }, activeOrgId (the team switcher, null = Personal; [team-wallet.md](team-wallet.md))                                                         | the user                                            |
@@ -189,8 +192,22 @@ Team members can't read it. The token budget override stays on the wallet
 
 `orgRecordPayment` adds `orgContracts/{orgId}/payments/{id}` { amount,
 currency, paidAt, paidThrough, reference, recordedBy } and extends the
-contract's `paidThrough` (never shortens it). A payment reactivates a
-suspended team.
+contract's `paidThrough` (never shortens it). A payment reactivates an
+inactive team.
+
+Daily renewal job (`checkTeamRenewals` + admin `triggerTeamRenewals` in
+`public/functions/scheduled/team-renewals.js`, pure rules in
+`contract-utils.js`):
+
+- **90 / 30 / 7 days before `paidThrough`**: sends `orgRenewalWarning` through
+  `sendLifecycleEmail` (outbound transactional stream, deduped once per bucket
+  per `paidThrough` date) to non-staff owners & admins, `billingContact`, and
+  staff (`TEAM_RENEWAL_STAFF_EMAIL`, defaulting to `team@3dstreet.com`).
+- **On/after `paidThrough`**: sets an active team to `status: 'inactive'`
+  (read-only), stamps `autoInactivatedFor` on `orgContracts/{orgId}`, and sends
+  `orgInactive` to the same recipients. If staff manually flip `status` back to
+  `active` for that same `paidThrough` date, subsequent runs respect the
+  override and will not re-inactivate it.
 
 ## Staff page
 
@@ -217,5 +234,6 @@ English and not in the i18n catalogs.
 - `test/core/org-utils.test.js`: the pure rules (roles, seats, plan).
 - `test/rules/orgs.emulator.test.js`: the transactions against the emulators.
 - `test/rules/orgs.rules.test.js`: the Firestore rules.
-- `test/core/contract-utils.test.js`, `test/rules/org-contracts.emulator.test.js`:
-  contract terms and payments.
+- `test/core/contract-utils.test.js`, `test/rules/org-contracts.emulator.test.js`,
+  `test/rules/team-renewals.emulator.test.js`: contract terms, payments,
+  renewal warnings and auto-inactivation.

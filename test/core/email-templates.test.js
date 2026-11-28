@@ -270,4 +270,46 @@ describe('lifecycle email templates (localization)', function () {
       }
     });
   });
+
+  describe('orgRenewalWarning and orgInactive', function () {
+    const RENEWAL = {
+      orgName: 'LA Metro <Planning>',
+      plan: 'MAX',
+      daysLeft: 30,
+      paidThroughMs: Date.UTC(2027, 5, 1),
+      autoRenew: false,
+      invoiceReference: 'PO-42'
+    };
+
+    it('renders renewal warning with escaped org name, date, reference and renewal mode', function () {
+      const t = TEMPLATES.orgRenewalWarning;
+      assert.strictEqual(
+        t.getSubject('Ana', RENEWAL, 'en'),
+        "LA Metro <Planning>'s 3DStreet team plan renews in 30 days"
+      );
+      const html = t.getHtmlBody('Ana', RENEWAL, 'en');
+      assert.ok(html.includes('<strong>LA Metro &lt;Planning&gt;</strong>'));
+      assert.ok(!html.includes('<Planning>'));
+      assert.ok(html.includes('June 1, 2027'));
+      assert.ok(html.includes('PO-42'));
+      assert.ok(html.includes('before your renewal date'));
+      assert.ok(
+        t
+          .getTextBody('Ana', { ...RENEWAL, autoRenew: true }, 'en')
+          .includes('renew automatically')
+      );
+    });
+
+    it('renders inactive notice with date and read-only explanation', function () {
+      const t = TEMPLATES.orgInactive;
+      assert.strictEqual(
+        t.getSubject('Ana', RENEWAL, 'en'),
+        'LA Metro <Planning> on 3DStreet is now inactive (read-only)'
+      );
+      const text = t.getTextBody('Ana', RENEWAL, 'en');
+      assert.ok(text.includes('June 1, 2027'));
+      assert.ok(text.includes('team@3dstreet.com'));
+      assert.ok(text.includes('PO-42'));
+    });
+  });
 });
