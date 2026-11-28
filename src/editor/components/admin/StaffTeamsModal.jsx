@@ -18,6 +18,7 @@ import { httpsCallable } from 'firebase/functions';
 import { auth, functions } from '@shared/services/firebase';
 import Modal from '@shared/components/Modal/Modal.jsx';
 import { Button } from '@shared/components/Button';
+import useStore from '@/store';
 
 const HASH = '#admin/teams';
 const isOpenHash = () => (window.location.hash || '').toLowerCase() === HASH;
@@ -68,6 +69,23 @@ const fromDay = (day) => (day ? Date.parse(`${day}T00:00:00Z`) : null);
 const money = (cents, currency = 'usd') =>
   `${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })} ${currency.toUpperCase()}`;
 const toCents = (text) => Math.round(Number(text) * 100);
+const formatBytes = (bytes) => {
+  const n = Number(bytes) || 0;
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)} GB`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1)} MB`;
+  if (n >= 1e3) return `${Math.round(n / 1e3)} KB`;
+  return `${n} B`;
+};
+// Accept either bare scene IDs or pasted 3DStreet scene URLs (/scenes/<id>).
+const idsOf = (text) =>
+  text
+    .split(/[\s,;]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((token) => {
+      const m = token.match(/\/scenes\/([A-Za-z0-9_-]+)/);
+      return m ? m[1] : token;
+    });
 const domainsOf = (text) =>
   text
     .split(/[\s,;]+/)
@@ -447,6 +465,342 @@ function PaymentSection({ team, reload }) {
   );
 }
 
+function BulkTransferSection({ team }) {
+  const [form, setForm] = useState({
+    sourceEmail: '',
+    sourceUid: '',
+    projectId: '',
+    sceneIds: '',
+    includeAssets: true,
+    approvalRef: ''
+  });
+  const [preview, setPreview] = useState(null);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [titleFilter, setTitleFilter] = useState('');
+  const [transfers, setTransfers] = useState([]);
+  const [state, setState] = useState(null);
+
+  const set = (key) => (value) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    if (key !== 'approvalRef' && key !== 'projectId') {
+      setPreview(null);
+      setSelectedIds(new Set());
+    }
+  };
+
+  const loadTransfers = useCallback(async () => {
+    try {
+      const res = await call('orgListTransfers', { orgId: team.orgId });
+      setTransfers(res.transfers || []);
+    } catch {
+      // Admin-only read; ignore transient errors until an action runs.
+    }
+  }, [team.orgId]);
+
+  useEffect(() => {
+    loadTransfers();
+  }, [loadTransfers]);
+
+  const payload = (dryRun, explicitSceneIds = null) => {
+    const pastedIds = idsOf(form.sceneIds);
+    const sceneIds = explicitSceneIds ?? (pastedIds.length ? pastedIds : null);
+    return {
+      targetOrgId: team.orgId,
+      sourceEmail: form.sourceEmail.trim() || null,
+      sourceUid: form.sourceUid.trim() || null,
+      projectId: form.projectId.trim() || null,
+      sceneIds,
+      includeAssets: form.includeAssets,
+      approvalRef: form.approvalRef.trim() || null,
+      dryRun
+    };
+  };
+
+  const runPreview = async (e) => {
+    e.preventDefault();
+    setState({ busy: true });
+    try {
+      const result = await call('orgBulkTransfer', payload(true));
+      setPreview(result);
+      setSelectedIds(new Set(result.scenes.map((s) => s.sceneId)));
+      setTitleFilter('');
+      setState(null);
+    } catch (error) {
+      setPreview(null);
+      setSelectedIds(new Set());
+      setState({ error: error.message || String(error) });
+    }
+  };
+
+  const runExecute = async () => {
+    const chosen = [...selectedIds];
+    if (!chosen.length) return;
+    setState({ busy: true });
+    try {
+      const result = await call('orgBulkTransfer', payload(false, chosen));
+      setPreview(null);
+      setSelectedIds(new Set());
+      setState({
+        ok: `Moved ${result.movedScenes} scene(s), copied ${result.copiedAssets} asset(s) (transfer ${result.transferId || 'none'}).`
+      });
+      await loadTransfers();
+    } catch (error) {
+      setState({ error: error.message || String(error) });
+    }
+  };
+
+  const runUndo = async (transferId) => {
+    setState({ busy: true });
+    try {
+      const res = await call('orgUndoTransfer', { transferId });
+      setState({
+        ok: `Undone ${transferId}: restored ${res.restoredScenes} scene(s), removed ${res.removedAssets} copied asset(s).`
+      });
+      await loadTransfers();
+    } catch (error) {
+      setState({ error: error.message || String(error) });
+    }
+  };
+
+  const needle = titleFilter.trim().toLowerCase();
+  const visibleScenes = (preview?.scenes || []).filter(
+    (s) =>
+      !needle ||
+      (s.title || '').toLowerCase().includes(needle) ||
+      s.sceneId.toLowerCase().includes(needle)
+  );
+  const allVisibleSelected =
+    visibleScenes.length > 0 &&
+    visibleScenes.every((s) => selectedIds.has(s.sceneId));
+  const toggleOne = (id) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const toggleAllVisible = () =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) {
+        for (const s of visibleScenes) next.delete(s.sceneId);
+      } else {
+        for (const s of visibleScenes) next.add(s.sceneId);
+      }
+      return next;
+    });
+  const projects = team.projects || [];
+
+  return (
+    <form style={S.card} onSubmit={runPreview}>
+      <h3 style={S.h}>Bulk transfer into team</h3>
+      <p style={S.muted}>
+        Load a user&apos;s personal scenes, check the ones to move into{' '}
+        {team.name}, and copy their referenced personal assets. Moving never
+        changes scene visibility (public stays public; private becomes
+        team-only).
+      </p>
+      <div style={S.grid}>
+        <Field label="Source email">
+          <Input value={form.sourceEmail} onChange={set('sourceEmail')} />
+        </Field>
+        <Field label="Or source UID">
+          <Input value={form.sourceUid} onChange={set('sourceUid')} />
+        </Field>
+        <Field label="Target project">
+          <select
+            style={S.input}
+            value={form.projectId}
+            onChange={(e) => set('projectId')(e.target.value)}
+          >
+            <option value="">No project</option>
+            {projects.map((p) => (
+              <option key={p.projectId} value={p.projectId}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Copy referenced personal assets">
+          <Input
+            type="checkbox"
+            value={form.includeAssets}
+            onChange={set('includeAssets')}
+          />
+        </Field>
+      </div>
+      <Field label="Optional: limit to specific scene URLs or IDs">
+        <Input value={form.sceneIds} onChange={set('sceneIds')} />
+      </Field>
+      <div style={{ marginTop: 8 }}>
+        <Field label="Written approval reference (required to run)">
+          <Input value={form.approvalRef} onChange={set('approvalRef')} />
+        </Field>
+      </div>
+      <p style={{ marginTop: 8 }}>
+        <Button type="submit" variant="toolbtn" disabled={state?.busy}>
+          Load &amp; preview scenes
+        </Button>{' '}
+        {preview && selectedIds.size > 0 && (
+          <Button
+            type="button"
+            disabled={
+              state?.busy ||
+              !form.approvalRef.trim() ||
+              (form.includeAssets && !preview.storage.fits)
+            }
+            onClick={runExecute}
+          >
+            Run transfer ({selectedIds.size} of {preview.scenes.length} scene
+            {preview.scenes.length === 1 ? '' : 's'})
+          </Button>
+        )}{' '}
+        {state?.ok && <span style={S.ok}>{state.ok}</span>}
+        {state?.error && <span style={S.error}>{state.error}</span>}
+      </p>
+
+      {preview && (
+        <div style={{ marginTop: 8 }}>
+          <p style={S.muted}>
+            Loaded {preview.scenes.length} personal scene(s) ({selectedIds.size}{' '}
+            selected)
+            {preview.skippedScenes.length > 0
+              ? `, ${preview.skippedScenes.length} skipped`
+              : ''}
+            {preview.truncated ? ' (capped at 200; run in batches)' : ''}.
+            Storage: {formatBytes(preview.storage.bytesUsed)} +{' '}
+            {formatBytes(preview.storage.bytesAdding)} /{' '}
+            {formatBytes(preview.storage.bytesLimit)}{' '}
+            {preview.storage.fits ? '(fits)' : '(EXCEEDS LIMIT)'}.
+          </p>
+          {preview.scenes.length > 0 && (
+            <>
+              <div style={{ marginBottom: 8, maxWidth: 280 }}>
+                <input
+                  style={{ ...S.input, width: '100%' }}
+                  type="search"
+                  placeholder="Filter scenes by title…"
+                  value={titleFilter}
+                  onChange={(e) => setTitleFilter(e.target.value)}
+                />
+              </div>
+              <table style={S.table}>
+                <thead>
+                  <tr>
+                    <th style={S.th}>
+                      <input
+                        type="checkbox"
+                        checked={allVisibleSelected}
+                        onChange={toggleAllVisible}
+                        aria-label="Select all visible scenes"
+                      />
+                    </th>
+                    <th style={S.th}>Scene</th>
+                    <th style={S.th}>Visibility</th>
+                    <th style={S.th}>After move</th>
+                    <th style={S.th}>Asset refs</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleScenes.map((s) => (
+                    <tr key={s.sceneId}>
+                      <td style={S.td}>
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(s.sceneId)}
+                          onChange={() => toggleOne(s.sceneId)}
+                          aria-label={s.title || s.sceneId}
+                        />
+                      </td>
+                      <td style={S.td}>
+                        <a
+                          href={`/scenes/${s.sceneId}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ color: '#93c5fd' }}
+                        >
+                          {s.title || '(untitled)'}
+                        </a>
+                      </td>
+                      <td style={S.td}>{s.visibility}</td>
+                      <td style={S.td}>{s.resultingMeaning}</td>
+                      <td style={S.td}>{s.assetRefsCount}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+          {preview.assets.length > 0 && (
+            <table style={S.table}>
+              <thead>
+                <tr>
+                  <th style={S.th}>Asset</th>
+                  <th style={S.th}>Type</th>
+                  <th style={S.th}>Action</th>
+                  <th style={S.th}>Size</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.assets.map((a) => (
+                  <tr key={`${a.ownerUid}/${a.assetId}`}>
+                    <td style={S.td}>{a.name || a.assetId}</td>
+                    <td style={S.td}>{a.type || '—'}</td>
+                    <td
+                      style={{
+                        ...S.td,
+                        ...(a.action === 'missing' ? S.error : {})
+                      }}
+                    >
+                      {a.action}
+                    </td>
+                    <td style={S.td}>{formatBytes(a.size)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {transfers.length > 0 && (
+        <>
+          <h4 style={{ ...S.h, marginTop: 12 }}>Recent transfers</h4>
+          <table style={S.table}>
+            <tbody>
+              {transfers.map((tr) => (
+                <tr key={tr.transferId}>
+                  <td style={S.td}>{toDay(tr.createdAt)}</td>
+                  <td style={S.td}>
+                    {tr.sourceEmail || tr.sourceUid || 'by scene ID'}
+                  </td>
+                  <td style={S.td}>
+                    {tr.sceneCount} scenes · {tr.copiedAssetCount} assets
+                  </td>
+                  <td style={S.td}>{tr.approvalRef}</td>
+                  <td style={S.td}>{tr.status}</td>
+                  <td style={S.td}>
+                    {tr.status === 'completed' && (
+                      <Button
+                        type="button"
+                        variant="toolbtn"
+                        disabled={state?.busy}
+                        onClick={() => runUndo(tr.transferId)}
+                      >
+                        Undo
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </form>
+  );
+}
+
 function CreateTeam({ onCreated }) {
   const [form, setForm] = useState({
     name: '',
@@ -461,10 +815,25 @@ function CreateTeam({ onCreated }) {
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
   const site = form.license === 'site license';
   const save = async () => {
+    if (!form.name.trim()) throw new Error('Enter a team name.');
+    if (
+      form.ownerEmail.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.ownerEmail.trim())
+    ) {
+      throw new Error('Enter a valid owner email address, or leave blank.');
+    }
+    if (site && (!form.monthlyTokenBudget || !form.storageLimitGb)) {
+      throw new Error(
+        'A site license requires a monthly token budget and a storage limit (GB).'
+      );
+    }
+    if (!site && !(Number(form.seats) >= 1)) {
+      throw new Error('Enter at least 1 seat.');
+    }
     const result = await call('orgCreate', {
       name: form.name,
       plan: form.plan,
-      ownerEmail: form.ownerEmail,
+      ownerEmail: form.ownerEmail.trim() || null,
       domains: domainsOf(form.domains),
       siteLicense: site,
       seats: site ? null : Number(form.seats),
@@ -484,7 +853,7 @@ function CreateTeam({ onCreated }) {
         <Field label="Name">
           <Input value={form.name} onChange={set('name')} />
         </Field>
-        <Field label="Owner email (invited if no account)">
+        <Field label="Owner email (empty = you; invited if no account)">
           <Input value={form.ownerEmail} onChange={set('ownerEmail')} />
         </Field>
         <Field label="Plan">
@@ -532,6 +901,7 @@ function CreateTeam({ onCreated }) {
 
 export default function StaffTeamsModal() {
   const [open, setOpen] = useState(isOpenHash);
+  const [user, setUser] = useState(undefined);
   const [isAdmin, setIsAdmin] = useState(null); // null = checking
   const [teams, setTeams] = useState(null);
   const [loadedAt, setLoadedAt] = useState(0);
@@ -547,8 +917,9 @@ export default function StaffTeamsModal() {
   useEffect(() => {
     if (!open) return undefined;
     setIsAdmin(null);
-    return auth.onAuthStateChanged(async (user) => {
-      const token = await user?.getIdTokenResult().catch(() => null);
+    return auth.onAuthStateChanged(async (u) => {
+      setUser(u || null);
+      const token = await u?.getIdTokenResult().catch(() => null);
       setIsAdmin(token?.claims.admin === true);
     });
   }, [open]);
@@ -582,11 +953,27 @@ export default function StaffTeamsModal() {
   const team = teams?.find((t) => t.orgId === selected);
 
   return (
-    <Modal isOpen={open} onClose={close} title="Teams (staff)">
+    <Modal isOpen={open} onClose={close} title="Teams (Admin)">
       <div style={S.page}>
+        <p style={{ marginTop: 0, marginBottom: 10 }}>
+          <a href="#admin" style={{ color: '#93c5fd', textDecoration: 'none' }}>
+            ← Admin
+          </a>
+        </p>
         {isAdmin === null && <p>Checking access…</p>}
         {isAdmin === false && (
-          <p style={S.muted}>Staff only. Sign in with an admin account.</p>
+          <div>
+            <p style={S.muted}>
+              {user
+                ? `Signed in as ${user.email || user.uid}. This page requires a 3DStreet Admin account.`
+                : '3DStreet Admin only. Sign in with an admin account.'}
+            </p>
+            {!user && (
+              <Button onClick={() => useStore.getState().setModal('signin')}>
+                Sign in
+              </Button>
+            )}
+          </div>
         )}
         {isAdmin && (
           <>
@@ -675,6 +1062,7 @@ export default function StaffTeamsModal() {
                 <ContractSection team={team} reload={load} />
                 <TokensSection team={team} reload={load} />
                 <PaymentSection team={team} reload={load} />
+                <BulkTransferSection team={team} />
               </div>
             )}
           </>

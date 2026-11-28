@@ -105,6 +105,32 @@ describe('organizations (emulator)', () => {
       expect(inv).toMatchObject({ email, role: 'owner', status: 'pending' });
     });
 
+    it('defaults owner to the creating admin (free staff seat) when ownerEmail is omitted', async () => {
+      const adminUser = await makeUser({ domain: '3dstreet.test' });
+      await admin.auth().setCustomUserClaims(adminUser.uid, { admin: true });
+      const result = await orgs.createOrg({
+        name: 'Prepped Team',
+        plan: 'PRO',
+        seats: 1,
+        ownerEmail: null,
+        actorUid: adminUser.uid
+      });
+      expect(result.owner).toBe('added');
+      expect(await member(result.orgId, adminUser.uid)).toMatchObject({
+        role: 'owner',
+        isStaff: true
+      });
+      // Because the creating admin is a free staff seat, the 1 paid seat is still open.
+      const customer = await makeUser();
+      const inv = await invite(
+        result.orgId,
+        adminUser.uid,
+        customer.email,
+        'owner'
+      );
+      expect(inv.status).toBe('invited');
+    });
+
     it('rejects bad input', async () => {
       await expectReason(
         orgs.createOrg({

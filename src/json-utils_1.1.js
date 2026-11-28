@@ -1281,6 +1281,7 @@ AFRAME.registerComponent('set-loader-from-hash', {
         !streetURL.includes('payment') &&
         !streetURL.includes('profile') &&
         !streetURL.includes('modal') &&
+        streetURL !== 'admin' &&
         !streetURL.startsWith('admin/')
       ) {
         useStore

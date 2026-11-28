@@ -194,6 +194,25 @@ window.adminTools = {
   },
 
   /**
+   * Preview or run a staff bulk transfer of personal scenes (and referenced
+   * personal assets) into a team. Dry run by default.
+   */
+  bulkTransfer: async (params) => {
+    const run = httpsCallable(functions, 'orgBulkTransfer');
+    const result = await run({ dryRun: true, ...params });
+    console.log(result.data);
+    return result.data;
+  },
+
+  /** Reverse a completed staff bulk transfer by transferId. */
+  undoTransfer: async (transferId) => {
+    const undo = httpsCallable(functions, 'orgUndoTransfer');
+    const result = await undo({ transferId });
+    console.log(result.data);
+    return result.data;
+  },
+
+  /**
    * Trigger scheduled emails (admin only)
    * @param {boolean} dryRun - If true (default), shows what would be sent without sending
    * @returns {Promise} Results showing emails sent or would be sent

@@ -2076,10 +2076,10 @@
     "defaultMessage": "Only the author of a personal scene can move it."
   },
   "orgs.error.notEditor": {
-    "defaultMessage": "Only owners, admins and members can do this."
+    "defaultMessage": "Only owners, managers and members can do this."
   },
   "orgs.error.notManager": {
-    "defaultMessage": "Only owners and admins can do this."
+    "defaultMessage": "Only owners and managers can do this."
   },
   "orgs.error.orgInactive": {
     "defaultMessage": "This team is inactive."
@@ -2121,7 +2121,7 @@
     "defaultMessage": "{email}: this team's site license only takes addresses on its domains."
   },
   "orgs.role.admin": {
-    "defaultMessage": "Admin"
+    "defaultMessage": "Manager"
   },
   "orgs.role.member": {
     "defaultMessage": "Member"
@@ -2700,7 +2700,7 @@
     "defaultMessage": "Plan: {plan} · {team}"
   },
   "settings.teamPlanHint": {
-    "defaultMessage": "Your team's plan. Its owners and admins manage it with 3DStreet."
+    "defaultMessage": "Your team's plan. Its owners and managers manage it with 3DStreet."
   },
   "settings.title": {
     "defaultMessage": "Settings"
@@ -3027,7 +3027,7 @@
     "defaultMessage": "This scene is team-only: only members of {team} can open this link."
   },
   "shareModal.teamSharingManagersOnly": {
-    "defaultMessage": "Only the team's owners and admins can change who can open it."
+    "defaultMessage": "Only the team's owners and managers can change who can open it."
   },
   "shareModal.title": {
     "defaultMessage": "Share Scene"

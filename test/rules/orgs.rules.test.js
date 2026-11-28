@@ -125,6 +125,31 @@ describe('firestore.rules — organizations', () => {
     );
   });
 
+  it('only staff read bulk-transfer logs and snapshots; nobody writes them', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'orgTransfers/tr1'), {
+        targetOrgId: 'org1',
+        status: 'completed'
+      });
+      await setDoc(doc(ctx.firestore(), 'orgTransfers/tr1/sceneSnapshots/s1'), {
+        sceneId: 's1',
+        data: []
+      });
+    });
+    const staff = as('staff-uid', { admin: true });
+    await assertSucceeds(getDoc(doc(staff, 'orgTransfers/tr1')));
+    await assertSucceeds(
+      getDoc(doc(staff, 'orgTransfers/tr1/sceneSnapshots/s1'))
+    );
+    await assertFails(getDoc(doc(as(OWNER), 'orgTransfers/tr1')));
+    await assertFails(
+      getDoc(doc(as(OWNER), 'orgTransfers/tr1/sceneSnapshots/s1'))
+    );
+    await assertFails(
+      setDoc(doc(staff, 'orgTransfers/tr2'), { targetOrgId: 'org1' })
+    );
+  });
+
   it('nobody writes orgs or members from the client', async () => {
     await assertFails(updateDoc(doc(as(OWNER), 'orgs/org1'), { seats: 100 }));
     await assertFails(

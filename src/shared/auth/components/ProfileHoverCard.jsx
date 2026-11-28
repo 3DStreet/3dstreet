@@ -99,20 +99,28 @@ const ProfileHoverCard = ({
   const t = useSharedMessages();
   const [username, setUsername] = useState(null);
   const [isLoadingUsername, setIsLoadingUsername] = useState(false);
+  const [isSiteAdmin, setIsSiteAdmin] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
-  // Load username when the menu is opened for a signed-in user. Keyed on
-  // currentUser?.uid so switching accounts (or signing out) clears the previous
-  // user's username instead of briefly showing it under the new identity.
+  // Load username and admin claim when the menu is opened for a signed-in user.
+  // Keyed on currentUser?.uid so switching accounts (or signing out) clears the
+  // previous user's state instead of briefly showing it under the new identity.
   const currentUid = currentUser?.uid;
   useEffect(() => {
     // Reset on any identity change; the fetch below repopulates if signed in.
     setUsername(null);
     setIsLoadingUsername(false);
+    setIsSiteAdmin(false);
 
     if (!showDetails || !currentUid || !isOpen) return;
 
     let cancelled = false;
+    auth.currentUser
+      ?.getIdTokenResult()
+      .then((t) => {
+        if (!cancelled) setIsSiteAdmin(t?.claims?.admin === true);
+      })
+      .catch(() => {});
     const loadUsername = async () => {
       setIsLoadingUsername(true);
       try {
@@ -317,6 +325,24 @@ const ProfileHoverCard = ({
                   {t('menuSettings')}
                   {!onOpenSettings && <ExternalLinkIcon />}
                 </button>
+                {isSiteAdmin && (
+                  <button
+                    type="button"
+                    className={styles.menuLink}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsOpen(false);
+                      if (onOpenSettings) {
+                        window.location.hash = '#admin';
+                      } else {
+                        window.open('/#admin', '_blank', 'noopener,noreferrer');
+                      }
+                    }}
+                  >
+                    Admin
+                    {!onOpenSettings && <ExternalLinkIcon />}
+                  </button>
+                )}
               </div>
 
               <div className={styles.actionsSection}>

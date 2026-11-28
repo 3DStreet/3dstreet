@@ -503,6 +503,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Staff bulk-transfer audit logs and undo snapshots
+    // (docs/orgs.md#bulk-transfer): staff only, written by org-transfers.js.
+    match /orgTransfers/{transferId}/{document=**} {
+      allow read: if request.auth != null && request.auth.token.admin == true;
+      allow write: if false;
+    }
+
     // Background-job health heartbeats (System Health admin page).
     // Each scheduled function records its last run + status here via the Admin
     // SDK (writes bypass rules). Admin-only read; never client-writable.

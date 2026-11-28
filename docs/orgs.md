@@ -157,7 +157,7 @@ Every membership change updates `userOrgs` in the same transaction.
 
 | Callable                                      | Who                                 | Does                                                                    |
 | --------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------- |
-| `orgCreate`                                   | staff (admin claim)                 | create an org; the owner is added, or invited when they have no account |
+| `orgCreate`                                   | admin (`admin` claim)               | create an org; adds/invites `ownerEmail` (or adds the creating admin as a free staff owner when omitted) |
 | `orgUpdate`                                   | staff                               | name, plan, seats, status, domains, siteLicense, storageLimitGb         |
 | `orgRename`                                   | owner, admin                        | rename                                                                  |
 | `orgUpdateSettings`                           | owner, admin                        | memberEditScope, memberCopyToPersonal                                                         |
@@ -168,6 +168,7 @@ Every membership change updates `userOrgs` in the same transaction.
 | `orgRemoveMember`                             | owner, admin; anyone for themselves | remove or leave                                                         |
 | `orgUpdateContract`, `orgRecordPayment`       | staff                               | contract terms; record a payment ([Contract terms](#contract-terms))    |
 | `orgListTeams`                                | staff                               | every team with its contract, wallet, member count and payments         |
+| `orgBulkTransfer`, `orgUndoTransfer`, `orgListTransfers` | staff                    | preview/run/undo bulk transfer of personal scenes and assets ([Bulk transfer](#bulk-transfer)) |
 
 Refusals are `HttpsError`s with `details.reason` (`not-manager`,
 `owner-only`, `last-owner`, `no-seat-left`, `wrong-account`,
@@ -209,6 +210,30 @@ Daily renewal job (`checkTeamRenewals` + admin `triggerTeamRenewals` in
   `active` for that same `paidThrough` date, subsequent runs respect the
   override and will not re-inactivate it.
 
+## Bulk transfer
+
+Staff can move personal scenes (all personal scenes of a user, or specific
+scene IDs) into an active team and optional project via `orgBulkTransfer`
+(`public/functions/org-transfers.js`, pure rules in `org-transfer-utils.js`,
+also available on `#admin/teams`):
+
+- **Preview first (`dryRun: true`)**: lists every scene to move with its
+  current and resulting visibility (`public` stays `public`, `unlisted` stays
+  `unlisted`, `private` becomes team-only — moving never makes a public scene
+  private), any skipped scenes, referenced personal assets (`copy`, `reuse`, or
+  `missing`), and whether the team's library storage fits.
+- **Asset copies**: when `includeAssets` is true (default), referenced personal
+  assets are copied into `orgs/{orgId}/assets` (reusing any prior team copy of
+  the same source asset) and scene references (`data-asset-id`,
+  `data-asset-owner-uid`, served URL) are repointed to `org:<orgId>`. Original
+  personal assets are untouched.
+- **Approval, audit & undo**: executing (`dryRun: false`) requires a written
+  approval reference (`approvalRef`), writes a staff-only audit record in
+  `orgTransfers/{transferId}` (plus pre-transfer `scene.data` snapshots in
+  `sceneSnapshots/{sceneId}` when rewritten), and can be reversed with
+  `orgUndoTransfer` (restores scenes to personal and soft-deletes the team
+  asset copies created by that transfer).
+
 ## Staff page
 
 `#admin/teams` in the editor (`src/editor/components/admin/StaffTeamsModal.jsx`,
@@ -237,3 +262,6 @@ English and not in the i18n catalogs.
 - `test/core/contract-utils.test.js`, `test/rules/org-contracts.emulator.test.js`,
   `test/rules/team-renewals.emulator.test.js`: contract terms, payments,
   renewal warnings and auto-inactivation.
+- `test/core/org-transfer-utils.test.js`,
+  `test/rules/org-transfers.emulator.test.js`: bulk transfer preview, asset
+  copy/rewrite, audit log and undo.

@@ -266,7 +266,7 @@ function TeamBilling({ team }) {
             ) : covers ? (
               <FormattedMessage
                 id="settings.teamPlanHint"
-                defaultMessage="Your team's plan. Its owners and admins manage it with 3DStreet."
+                defaultMessage="Your team's plan. Its owners and managers manage it with 3DStreet."
               />
             ) : (
               <FormattedMessage

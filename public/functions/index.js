@@ -39,6 +39,7 @@ const {
 const { orgCreateProject, orgRenameProject, orgMoveScene, orgCopySceneToPersonal } = require('./team-scenes.js');
 const { orgSetActive, orgSetMemberCap, orgUpdateWallet } = require('./team-wallet.js');
 const { orgUpdateContract, orgRecordPayment, orgListTeams } = require('./org-contracts.js');
+const { orgBulkTransfer, orgUndoTransfer, orgListTransfers } = require('./org-transfers.js');
 const { orgAddAsset, orgReplaceAssetFile, orgRemoveAsset, onTeamAssetWritten } = require('./team-assets.js');
 
 // Re-export the getGeoidHeight function
@@ -163,6 +164,11 @@ exports.orgListTeams = orgListTeams;
 // Team contract renewal warnings (90/30/7d) and auto-inactivation on paidThrough.
 exports.checkTeamRenewals = checkTeamRenewals;
 exports.triggerTeamRenewals = triggerTeamRenewals;
+
+// Staff bulk transfer of personal scenes/assets into a team (docs/orgs.md#bulk-transfer).
+exports.orgBulkTransfer = orgBulkTransfer;
+exports.orgUndoTransfer = orgUndoTransfer;
+exports.orgListTransfers = orgListTransfers;
 
 // Team asset library (#1267 Phase 4, docs/team-assets.md).
 exports.orgAddAsset = orgAddAsset;

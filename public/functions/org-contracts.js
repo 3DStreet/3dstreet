@@ -104,11 +104,12 @@ async function listTeams() {
   const orgs = await db().collection('orgs').get();
   const teams = await Promise.all(
     orgs.docs.map(async (doc) => {
-      const [contract, wallet, members, payments] = await Promise.all([
+      const [contract, wallet, members, payments, projects] = await Promise.all([
         contractRef(doc.id).get(),
         db().collection('orgWallets').doc(doc.id).get(),
         doc.ref.collection('members').count().get(),
-        contractRef(doc.id).collection('payments').orderBy('paidAt', 'desc').limit(10).get()
+        contractRef(doc.id).collection('payments').orderBy('paidAt', 'desc').limit(10).get(),
+        doc.ref.collection('projects').get()
       ]);
       return {
         orgId: doc.id,
@@ -116,7 +117,10 @@ async function listTeams() {
         memberCount: members.data().count,
         contract: plain(contract.exists ? contract.data() : null),
         wallet: plain(wallet.exists ? wallet.data() : null),
-        payments: payments.docs.map((p) => ({ id: p.id, ...plain(p.data()) }))
+        payments: payments.docs.map((p) => ({ id: p.id, ...plain(p.data()) })),
+        projects: projects.docs
+          .map((p) => ({ projectId: p.id, name: p.data().name || p.id }))
+          .sort((a, b) => a.name.localeCompare(b.name))
       };
     })
   );

@@ -84,7 +84,7 @@ const visibilityMessages = defineMessages({
   teamSharingManagersOnly: {
     id: 'shareModal.teamSharingManagersOnly',
     defaultMessage:
-      "Only the team's owners and admins can change who can open it."
+      "Only the team's owners and managers can change who can open it."
   }
 });
 

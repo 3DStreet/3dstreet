@@ -89,7 +89,7 @@ const REASON_TO_HTTPS = {
   'too-many': ['invalid-argument', 'Too many invitations at once.'],
   'org-not-found': ['not-found', 'Team not found.'],
   'not-member': ['permission-denied', 'You are not a member of this team.'],
-  'not-manager': ['permission-denied', 'Only owners and admins can do this.'],
+  'not-manager': ['permission-denied', 'Only owners and managers can do this.'],
   'owner-only': ['permission-denied', 'Only owners can do this.'],
   'last-owner': ['failed-precondition', 'A team needs at least one owner.'],
   'no-seat-left': ['resource-exhausted', 'No seat left in this team.'],
@@ -101,7 +101,7 @@ const REASON_TO_HTTPS = {
   'email-not-verified': ['permission-denied', 'Your email address is not verified.'],
   'member-not-found': ['not-found', 'Member not found.'],
   // Team scenes and projects (team-scenes.js)
-  'not-editor': ['permission-denied', 'Only owners, admins and members can do this.'],
+  'not-editor': ['permission-denied', 'Only owners, managers and members can do this.'],
   'own-only': ['permission-denied', 'In this team, members can only change what they created.'],
   'not-author': ['permission-denied', 'Only the author of a personal scene can move it.'],
   'copy-not-allowed': ['permission-denied', 'You can not copy this scene out of the team.'],
@@ -113,7 +113,12 @@ const REASON_TO_HTTPS = {
   'asset-not-found': ['not-found', 'Asset not found.'],
   'asset-type-mismatch': ['failed-precondition', 'The new file must be the same kind of asset.'],
   'asset-converting': ['failed-precondition', 'This splat is still being optimized. Try again when it is done.'],
-  'team-storage-full': ['resource-exhausted', "The team library's storage is full."]
+  'team-storage-full': ['resource-exhausted', "The team library's storage is full."],
+  // Bulk transfers (org-transfers.js)
+  'approval-required': ['invalid-argument', 'A written approval reference is required to run a transfer.'],
+  'user-not-found': ['not-found', 'Source user not found.'],
+  'transfer-not-found': ['not-found', 'Transfer not found.'],
+  'transfer-already-undone': ['failed-precondition', 'This transfer was already undone.']
 };
 
 const toHttpsError = (error) => {
@@ -235,9 +240,12 @@ const normalizeDomains = (domains = []) => [
 
 /**
  * Create an org. Its first owner is added right away when `ownerEmail`
- * already has an account, otherwise invited by email. A site license has no
- * seats: its token budget and storage limit are given explicitly. Omitted
- * values may arrive as null (the callable client sends them so).
+ * already has an account, otherwise invited by email. When `ownerEmail` is
+ * left blank, `actorUid` (the creating admin, a free staff seat) is added as
+ * the initial owner so the team always has an owner while being set up.
+ * A site license has no seats: its token budget and storage limit are given
+ * explicitly. Omitted values may arrive as null (the callable client sends
+ * them so).
  */
 async function createOrg({
   name,
@@ -263,7 +271,7 @@ async function createOrg({
   if (customBudget && !isValidBudget(monthlyTokenBudget)) throw new OrgError('invalid-argument');
   if (isSite && (!customBudget || !storageLimitGb)) throw new OrgError('site-license-terms');
   const email = normalizeEmail(ownerEmail);
-  if (!isPlausibleEmail(email)) throw new OrgError('invalid-email');
+  if (email ? !isPlausibleEmail(email) : !actorUid) throw new OrgError('invalid-email');
 
   const ref = db().collection('orgs').doc();
   // The team's AI token wallet (#1267 Phase 3, team-wallet.js); staff can
@@ -292,6 +300,10 @@ async function createOrg({
     updatedAt: FieldValue.serverTimestamp()
   });
 
+  if (!email) {
+    await addMember({ orgId: ref.id, uid: actorUid, role: 'owner', via: 'staff', invitedBy: actorUid });
+    return { orgId: ref.id, owner: 'added' };
+  }
   const owner = await getAuth()
     .getUserByEmail(email)
     .catch(() => null);

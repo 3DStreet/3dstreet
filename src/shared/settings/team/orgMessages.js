@@ -4,7 +4,7 @@ import { defineMessages } from 'react-intl';
 // InvitationModal and the profile's Teams section.
 export const roleMessages = defineMessages({
   owner: { id: 'orgs.role.owner', defaultMessage: 'Owner' },
-  admin: { id: 'orgs.role.admin', defaultMessage: 'Admin' },
+  admin: { id: 'orgs.role.admin', defaultMessage: 'Manager' },
   member: { id: 'orgs.role.member', defaultMessage: 'Member' },
   viewer: { id: 'orgs.role.viewer', defaultMessage: 'Viewer' }
 });
@@ -44,7 +44,7 @@ export const siteLicenseRoleMessages = defineMessages({
 export const orgErrorMessages = defineMessages({
   'not-manager': {
     id: 'orgs.error.notManager',
-    defaultMessage: 'Only owners and admins can do this.'
+    defaultMessage: 'Only owners and managers can do this.'
   },
   'owner-only': {
     id: 'orgs.error.ownerOnly',
@@ -102,7 +102,7 @@ export const orgErrorMessages = defineMessages({
   // Team scenes and projects (team-scenes.js)
   'not-editor': {
     id: 'orgs.error.notEditor',
-    defaultMessage: 'Only owners, admins and members can do this.'
+    defaultMessage: 'Only owners, managers and members can do this.'
   },
   'own-only': {
     id: 'orgs.error.ownOnly',

@@ -159,7 +159,7 @@ const REASON_TO_HTTPS = {
   'invalid-visibility': ['invalid-argument', 'Unknown visibility.'],
   'not-found': ['not-found', 'Scene not found.'],
   'not-author': ['permission-denied', 'Only the scene author can change its visibility.'],
-  'not-manager': ['permission-denied', "Only the team's owners and admins can change its sharing."],
+  'not-manager': ['permission-denied', "Only the team's owners and managers can change its sharing."],
   'org-inactive': ['failed-precondition', 'This team is inactive.'],
   'pro-required': ['permission-denied', 'Unlisted and private scenes are a Pro feature.']
 };

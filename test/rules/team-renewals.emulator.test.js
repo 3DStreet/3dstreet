@@ -106,15 +106,15 @@ describe('team renewals & auto-inactivation (emulator)', () => {
   });
 
   it('sends 90/30/7d warnings once per bucket to managers, billing contact and staff (skipping staff members and duplicates)', async () => {
-    const owner = await makeUser(`owner-${uniq()}@metro.test`, 'Ana');
-    const member = await makeUser(`member-${uniq()}@metro.test`, 'Ben');
+    const owner = await makeUser(`owner-${uniq()}@example.test`, 'Ana');
+    const member = await makeUser(`member-${uniq()}@example.test`, 'Ben');
     const staffMember = await makeUser(`staff-${uniq()}@3dstreet.test`, 'Ops');
-    const apEmail = `ap-${uniq()}@metro.test`;
+    const apEmail = `ap-${uniq()}@example.test`;
     const staffInbox = `team-${uniq()}@3dstreet.test`;
     const paidThroughMs = Date.UTC(2027, 5, 1);
 
     await seedTeam({
-      name: 'LA Metro',
+      name: 'Acme Transit',
       paidThroughMs,
       billingContact: { name: 'AP Desk', email: apEmail },
       members: [
@@ -149,7 +149,7 @@ describe('team renewals & auto-inactivation (emulator)', () => {
       .sort();
     expect(to90).toEqual([apEmail, owner.email, staffInbox].sort());
     const staffMail = sentPayloads(fetchMock).find((p) => p.To === staffInbox);
-    expect(staffMail.Subject).toContain('LA Metro renews in 90d');
+    expect(staffMail.Subject).toContain('Acme Transit renews in 90d');
     expect(staffMail.TextBody).toContain('PO-99');
 
     // Re-running in the same 90d window skips all 3 via dedupeKey.

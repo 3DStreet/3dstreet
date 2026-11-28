@@ -1,13 +1,17 @@
 /**
- * Staff pages, opened by a URL hash and loaded only then, so they stay out
- * of the main bundle:
+ * 3DStreet Admin pages, opened by a URL hash and loaded only then, so they
+ * stay out of the main bundle:
+ *   #admin         Admin hub (AdminHomeModal)
  *   #admin/health  System Health (JobHealthModal)
- *   #admin/teams   Teams: terms, contracts, payments, tokens (StaffTeamsModal)
- * Each page checks the `admin` claim; the data behind it is staff-only.
+ *   #admin/teams   Teams: terms, contracts, payments, tokens, transfers (StaffTeamsModal)
+ * Each page checks the `admin` claim; the data behind it is admin-only.
  */
 import { lazy, Suspense, useEffect, useState } from 'react';
 
+const AdminHomeModal = lazy(() => import('./AdminHomeModal.jsx'));
 const PAGES = {
+  '#admin': AdminHomeModal,
+  '#admin/': AdminHomeModal,
   '#admin/health': lazy(() => import('./JobHealthModal.jsx')),
   '#admin/teams': lazy(() => import('./StaffTeamsModal.jsx'))
 };

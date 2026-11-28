@@ -81,10 +81,10 @@ const SHARED_MESSAGES = {
     fr: 'Propriétaire'
   },
   menuRoleAdmin: {
-    en: 'Admin',
-    es: 'Administrador',
-    'pt-BR': 'Administrador',
-    fr: 'Administrateur'
+    en: 'Manager',
+    es: 'Gestor',
+    'pt-BR': 'Gerente',
+    fr: 'Gestionnaire'
   },
   menuRoleMember: {
     en: 'Member',
@@ -2076,11 +2076,11 @@ const SHARED_MESSAGES = {
     fr: "Dans cette équipe, les membres ne peuvent modifier que les ressources qu'ils ont ajoutées."
   },
   teamLibraryNotManager: {
-    en: 'Only owners and admins, or the member who added it, can remove this asset.',
-    es: 'Solo los propietarios y administradores, o el miembro que lo añadió, pueden quitar este recurso.',
+    en: 'Only owners and managers, or the member who added it, can remove this asset.',
+    es: 'Solo los propietarios y gestores, o el miembro que lo añadió, pueden quitar este recurso.',
     'pt-BR':
-      'Somente proprietários e administradores, ou o membro que o adicionou, podem remover este recurso.',
-    fr: "Seuls les propriétaires et administrateurs, ou le membre qui l'a ajoutée, peuvent retirer cette ressource."
+      'Somente proprietários e gerentes, ou o membro que o adicionou, podem remover este recurso.',
+    fr: "Seuls les propriétaires et gestionnaires, ou le membre qui l'a ajoutée, peuvent retirer cette ressource."
   },
   teamLibraryAssetNotFound: {
     en: 'This asset no longer exists.',
@@ -2169,11 +2169,11 @@ const SHARED_MESSAGES = {
     fr: 'Les jetons IA de {team} sont épuisés pour ce mois-ci.'
   },
   teamTokensAskManagers: {
-    en: "Ask the team's owners or admins for more, or use your own tokens instead.",
-    es: 'Pide más a los propietarios o administradores del equipo, o usa tus propios tokens.',
+    en: "Ask the team's owners or managers for more, or use your own tokens instead.",
+    es: 'Pide más a los propietarios o gestores del equipo, o usa tus propios tokens.',
     'pt-BR':
-      'Peça mais aos proprietários ou administradores da equipe, ou use seus próprios tokens.',
-    fr: "Demandez-en davantage aux propriétaires ou aux administrateurs de l'équipe, ou utilisez vos propres jetons."
+      'Peça mais aos proprietários ou gerentes da equipe, ou use seus próprios tokens.',
+    fr: "Demandez-en davantage aux propriétaires ou aux gestionnaires de l'équipe, ou utilisez vos propres jetons."
   },
   teamTokensUseMine: {
     en: 'Switch to Personal (my own tokens)',
@@ -2241,11 +2241,11 @@ const SHARED_MESSAGES = {
     fr: 'Contacter 3DStreet'
   },
   teamTokensHint: {
-    en: "Your active team pays your AI generations. For more tokens, ask your team's owners or admins, or switch to Personal in the profile menu to use your own.",
-    es: 'Tu equipo activo paga tus generaciones con IA. Para obtener más tokens, pide a los propietarios o administradores de tu equipo, o cambia a Personal en el menú del perfil para usar los tuyos.',
+    en: "Your active team pays your AI generations. For more tokens, ask your team's owners or managers, or switch to Personal in the profile menu to use your own.",
+    es: 'Tu equipo activo paga tus generaciones con IA. Para obtener más tokens, pide a los propietarios o gestores de tu equipo, o cambia a Personal en el menú del perfil para usar los tuyos.',
     'pt-BR':
-      'Sua equipe ativa paga suas gerações com IA. Para obter mais tokens, peça aos proprietários ou administradores da equipe, ou mude para Pessoal no menu do perfil para usar os seus.',
-    fr: 'Votre équipe active paie vos générations IA. Pour plus de jetons, demandez aux propriétaires ou aux administrateurs de votre équipe, ou passez en Personnel dans le menu du profil pour utiliser les vôtres.'
+      'Sua equipe ativa paga suas gerações com IA. Para obter mais tokens, peça aos proprietários ou gerentes da equipe, ou mude para Pessoal no menu do perfil para usar os seus.',
+    fr: 'Votre équipe active paie vos générations IA. Pour plus de jetons, demandez aux propriétaires ou aux gestionnaires de votre équipe, ou passez en Personnel dans le menu du profil pour utiliser les vôtres.'
   },
 
   // Team scenes (#1267 Phase 2), shown by saveScene (editor/lib/SceneUtils.js).

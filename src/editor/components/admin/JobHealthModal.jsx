@@ -342,6 +342,11 @@ export default function JobHealthModal() {
       })}
     >
       <div style={{ width: 560, maxWidth: '100%', color: '#e5e7eb' }}>
+        <p style={{ marginTop: 0, marginBottom: 10, fontSize: 13 }}>
+          <a href="#admin" style={{ color: '#93c5fd', textDecoration: 'none' }}>
+            ← Admin
+          </a>
+        </p>
         {isAdmin === null && (
           <p>
             <FormattedMessage

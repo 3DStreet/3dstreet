@@ -267,6 +267,7 @@ const orgRemoveAsset = callable((data, context) =>
 );
 
 module.exports = {
+  copyFiles,
   addAssetToTeam,
   replaceTeamAssetFile,
   removeTeamAsset,
