@@ -3,16 +3,17 @@
 A team (`org` in the code; never "organization" in the UI) has a plan (`PRO` or `MAX`), a number of
 seats, and members with a role. This page covers membership and the plan it
 gives; team-owned scenes, projects and the edit lock are in
-[team-scenes.md](team-scenes.md).
+[team-scenes.md](team-scenes.md). For day-to-day admin operations and the
+domain migration runbook, see [team-admin-guide.md](team-admin-guide.md).
 
 ## Roles
 
-| Role   | Takes a seat | Gets the org's plan | Can manage                             |
-| ------ | ------------ | ------------------- | -------------------------------------- |
-| owner  | yes          | yes                 | members, invitations, owners, name     |
-| admin  | yes          | yes                 | members, invitations, name; not owners |
-| member | yes          | yes                 | nothing; can leave                     |
-| viewer | no           | no                  | nothing; can leave                     |
+| Role (stored) | UI label | Takes a seat | Gets the org's plan | Can manage                             |
+| ------------- | -------- | ------------ | ------------------- | -------------------------------------- |
+| `owner`       | Owner    | yes          | yes                 | members, invitations, owners, name     |
+| `admin`       | Manager  | yes          | yes                 | members, invitations, name; not owners |
+| `member`      | Member   | yes          | yes                 | nothing; can leave                     |
+| `viewer`      | Viewer   | no           | no                  | nothing; can leave                     |
 
 - An org always keeps at least one owner: the last owner can't leave, be
   removed or be demoted.
@@ -166,8 +167,8 @@ Every membership change updates `userOrgs` in the same transaction.
 | `orgAcceptInvitation`, `orgDeclineInvitation` | the invitee                         |                                                                         |
 | `orgChangeRole`                               | owner, admin                        |                                                                         |
 | `orgRemoveMember`                             | owner, admin; anyone for themselves | remove or leave                                                         |
-| `orgUpdateContract`, `orgRecordPayment`       | staff                               | contract terms; record a payment ([Contract terms](#contract-terms))    |
-| `orgListTeams`                                | staff                               | every team with its contract, wallet, member count and payments         |
+| `orgUpdateContract`                           | staff                               | renewal date, auto-renew, billing contact, contract URL ([Contract terms](#contract-terms)) |
+| `orgListTeams`                                | staff                               | every team with its renewal contract, wallet, member count and projects |
 | `orgBulkTransfer`, `orgUndoTransfer`, `orgListTransfers` | staff                    | preview/run/undo bulk transfer of personal scenes and assets ([Bulk transfer](#bulk-transfer)) |
 
 Refusals are `HttpsError`s with `details.reason` (`not-manager`,
@@ -182,19 +183,17 @@ domains, siteLicense, storageLimitGb, monthlyTokenBudget })` and `adminTools.upd
 
 ## Contract terms
 
-What a customer agreed to, in `orgContracts/{orgId}` (staff read it; only
-the callables in `org-contracts.js` write it, validated by
-`contract-utils.js`): `billingSource` (`invoice`, `stripe`, `comp`), the
-agreed `price` { amount in cents, currency, interval `month` | `year` },
-which overrides the published price, `paidThrough`, `autoRenew`,
-`billingContact` { name, email }, `invoiceReference` and staff `notes`.
-Team members can't read it. The token budget override stays on the wallet
-([team-wallet.md](team-wallet.md)).
+Minimal operational renewal fields live in `orgContracts/{orgId}` (readable by
+staff and the team's owners/managers; written only by `orgUpdateContract` in
+`org-contracts.js`, validated by `contract-utils.js`): `paidThrough`,
+`autoRenew`, `billingContact` { name, email }, and an optional `contractUrl`
+(`https://...` link to the signed contract stored outside Firebase, shown to
+team owners and managers in Settings → Usage and billing). Pricing, invoices,
+and payment records stay in external billing tools rather than Firebase. The
+token budget override stays on the wallet ([team-wallet.md](team-wallet.md)).
 
-`orgRecordPayment` adds `orgContracts/{orgId}/payments/{id}` { amount,
-currency, paidAt, paidThrough, reference, recordedBy } and extends the
-contract's `paidThrough` (never shortens it). A payment reactivates an
-inactive team.
+Updating `paidThrough` clears any prior `autoInactivatedFor` marker; setting a
+future `paidThrough` on an inactive team automatically reactivates it.
 
 Daily renewal job (`checkTeamRenewals` + admin `triggerTeamRenewals` in
 `public/functions/scheduled/team-renewals.js`, pure rules in
@@ -202,7 +201,7 @@ Daily renewal job (`checkTeamRenewals` + admin `triggerTeamRenewals` in
 
 - **90 / 30 / 7 days before `paidThrough`**: sends `orgRenewalWarning` through
   `sendLifecycleEmail` (outbound transactional stream, deduped once per bucket
-  per `paidThrough` date) to non-staff owners & admins, `billingContact`, and
+  per `paidThrough` date) to non-staff owners & managers, `billingContact`, and
   staff (`TEAM_RENEWAL_STAFF_EMAIL`, defaulting to `team@3dstreet.com`).
 - **On/after `paidThrough`**: sets an active team to `status: 'inactive'`
   (read-only), stamps `autoInactivatedFor` on `orgContracts/{orgId}`, and sends
@@ -238,9 +237,9 @@ also available on `#admin/teams`):
 
 `#admin/teams` in the editor (`src/editor/components/admin/StaffTeamsModal.jsx`,
 loaded only when opened, like `#admin/health`; `AdminPages.jsx`) lists every
-team and edits its terms, contract and tokens, creates teams and records
-payments, all through the staff callables. It's staff-only, so its text is
-English and not in the i18n catalogs.
+team and edits its terms, renewal/contract reference, and tokens, creates teams
+and runs bulk transfers, all through the staff callables. It's staff-only, so
+its text is English and not in the i18n catalogs.
 
 ## UI
 
@@ -260,7 +259,7 @@ English and not in the i18n catalogs.
 - `test/rules/orgs.emulator.test.js`: the transactions against the emulators.
 - `test/rules/orgs.rules.test.js`: the Firestore rules.
 - `test/core/contract-utils.test.js`, `test/rules/org-contracts.emulator.test.js`,
-  `test/rules/team-renewals.emulator.test.js`: contract terms, payments,
+  `test/rules/team-renewals.emulator.test.js`: renewal fields, contract URL,
   renewal warnings and auto-inactivation.
 - `test/core/org-transfer-utils.test.js`,
   `test/rules/org-transfers.emulator.test.js`: bulk transfer preview, asset

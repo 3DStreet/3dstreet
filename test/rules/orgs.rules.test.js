@@ -106,22 +106,20 @@ describe('firestore.rules — organizations', () => {
     );
   });
 
-  it('only staff read contract terms and payments; nobody writes them', async () => {
+  it('staff and team managers read renewal/contract docs; members and outsiders cannot; nobody writes them', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'orgContracts/org1'), {
-        billingSource: 'invoice'
-      });
-      await setDoc(doc(ctx.firestore(), 'orgContracts/org1/payments/p1'), {
-        amount: 1
+        autoRenew: true,
+        contractUrl: 'https://docs.example.test/contracts/org1'
       });
     });
     const staff = as('staff-uid', { admin: true });
     await assertSucceeds(getDoc(doc(staff, 'orgContracts/org1')));
-    await assertSucceeds(getDoc(doc(staff, 'orgContracts/org1/payments/p1')));
-    await assertFails(getDoc(doc(as(OWNER), 'orgContracts/org1')));
-    await assertFails(getDoc(doc(as(OWNER), 'orgContracts/org1/payments/p1')));
+    await assertSucceeds(getDoc(doc(as(OWNER), 'orgContracts/org1')));
+    await assertFails(getDoc(doc(as(MEMBER), 'orgContracts/org1')));
+    await assertFails(getDoc(doc(as(OUTSIDER), 'orgContracts/org1')));
     await assertFails(
-      setDoc(doc(staff, 'orgContracts/org1'), { billingSource: 'comp' })
+      setDoc(doc(staff, 'orgContracts/org1'), { autoRenew: false })
     );
   });
 

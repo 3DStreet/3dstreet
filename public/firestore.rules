@@ -496,10 +496,13 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // A team's contract terms and payments (docs/orgs.md#contract-terms):
-    // staff only, written by the org-contracts callables.
-    match /orgContracts/{orgId}/{document=**} {
-      allow read: if request.auth != null && request.auth.token.admin == true;
+    // A team's renewal and contract reference (docs/orgs.md#contract-terms):
+    // readable by 3DStreet admins and the team's owners/managers (so they can
+    // see their renewal date and contract link in Settings); written only by
+    // the orgUpdateContract callable.
+    match /orgContracts/{orgId} {
+      allow read: if request.auth != null
+        && (request.auth.token.admin == true || isOrgManager(orgId));
       allow write: if false;
     }
 

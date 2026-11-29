@@ -38,7 +38,7 @@ const {
 } = require('./orgs.js');
 const { orgCreateProject, orgRenameProject, orgMoveScene, orgCopySceneToPersonal } = require('./team-scenes.js');
 const { orgSetActive, orgSetMemberCap, orgUpdateWallet } = require('./team-wallet.js');
-const { orgUpdateContract, orgRecordPayment, orgListTeams } = require('./org-contracts.js');
+const { orgUpdateContract, orgListTeams } = require('./org-contracts.js');
 const { orgBulkTransfer, orgUndoTransfer, orgListTransfers } = require('./org-transfers.js');
 const { orgAddAsset, orgReplaceAssetFile, orgRemoveAsset, onTeamAssetWritten } = require('./team-assets.js');
 
@@ -157,9 +157,8 @@ exports.orgSetActive = orgSetActive;
 exports.orgSetMemberCap = orgSetMemberCap;
 exports.orgUpdateWallet = orgUpdateWallet;
 
-// Contract terms, payments and the staff team list (docs/orgs.md#contract-terms).
+// Team renewal terms and the staff team list (docs/orgs.md#contract-terms).
 exports.orgUpdateContract = orgUpdateContract;
-exports.orgRecordPayment = orgRecordPayment;
 exports.orgListTeams = orgListTeams;
 // Team contract renewal warnings (90/30/7d) and auto-inactivation on paidThrough.
 exports.checkTeamRenewals = checkTeamRenewals;

@@ -1,23 +1,19 @@
 /**
- * A team's contract terms and payments, and the staff team list
+ * A team's renewal and contract reference, and the staff team list
  * (#1267, docs/orgs.md#contract-terms). Pure rules in contract-utils.js.
  *
- * Data (Admin SDK writes only; staff read, firestore.rules):
- *   orgContracts/{orgId}                { billingSource, price { amount
- *                                         (cents), currency, interval },
- *                                         paidThrough, autoRenew,
- *                                         billingContact { name, email },
- *                                         invoiceReference, notes,
- *                                         updatedAt, updatedBy }
- *   orgContracts/{orgId}/payments/{id}  { amount, currency, paidAt,
- *                                         paidThrough, reference,
- *                                         recordedBy, recordedAt }
+ * Data (Admin SDK writes only; staff and team owners/managers read,
+ * firestore.rules):
+ *   orgContracts/{orgId}  { paidThrough, autoRenew,
+ *                           billingContact { name, email },
+ *                           contractUrl, autoInactivatedFor,
+ *                           updatedAt, updatedBy }
  */
 
 const admin = require('firebase-admin');
 const { FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { OrgError, callable, requireAuth } = require('./orgs.js');
-const { contractPatch, paymentRecord } = require('./contract-utils.js');
+const { contractPatch } = require('./contract-utils.js');
 
 const db = () => admin.firestore();
 const contractRef = (orgId) => db().collection('orgContracts').doc(orgId);
@@ -41,58 +37,51 @@ const toMs = (value) => (value && typeof value.toMillis === 'function' ? value.t
 const plain = (data) =>
   data && Object.fromEntries(Object.entries(data).map(([key, value]) => [key, toMs(value)]));
 
-/** Staff: change contract fields (null clears one). */
-async function updateContract({ orgId, patch, actorUid }) {
+/**
+ * Staff: change renewal/contract fields (null clears a field except
+ * autoRenew). When `paidThrough` changes, clears any prior
+ * `autoInactivatedFor` marker; when it moves into the future on an inactive
+ * team, reactivates the team automatically (everything comes back on renewal).
+ */
+async function updateContract({ orgId, patch, actorUid, nowMs = Date.now() }) {
   requireOrgId(orgId);
   const { fields, refusal } = contractPatch(patch);
   if (refusal) throw new OrgError(refusal);
   if (!Object.keys(fields).length) throw new OrgError('invalid-argument');
-  if (!(await db().collection('orgs').doc(orgId).get()).exists) throw new OrgError('org-not-found');
-  if (fields.paidThrough) fields.paidThrough = Timestamp.fromMillis(fields.paidThrough);
-  await contractRef(orgId).set(
-    { ...fields, updatedAt: FieldValue.serverTimestamp(), updatedBy: actorUid },
-    { merge: true }
-  );
-  return { orgId };
-}
 
-/**
- * Staff: record a payment. It extends the contract's paid-through date
- * (never shortens it), and reactivates an inactive team: everything comes
- * back on payment (docs/team-scenes.md).
- */
-async function recordPayment({ orgId, payment: input, actorUid }) {
-  requireOrgId(orgId);
-  const { payment, refusal } = paymentRecord(input);
-  if (refusal) throw new OrgError(refusal);
   return db().runTransaction(async (tx) => {
     const orgRef = db().collection('orgs').doc(orgId);
-    const org = await tx.get(orgRef);
-    if (!org.exists) throw new OrgError('org-not-found');
-    const contract = await tx.get(contractRef(orgId));
-    const current = toMs(contract.exists ? contract.data().paidThrough : null) || 0;
-    const paidThrough = Math.max(current, payment.paidThrough);
-    const ref = contractRef(orgId).collection('payments').doc();
-    tx.set(ref, {
-      ...payment,
-      paidAt: Timestamp.fromMillis(payment.paidAt),
-      paidThrough: Timestamp.fromMillis(payment.paidThrough),
-      recordedBy: actorUid,
-      recordedAt: FieldValue.serverTimestamp()
-    });
+    const [orgSnap, contractSnap] = await Promise.all([tx.get(orgRef), tx.get(contractRef(orgId))]);
+    if (!orgSnap.exists) throw new OrgError('org-not-found');
+
+    const prevPaidThrough = toMs(contractSnap.exists ? contractSnap.data().paidThrough : null);
+    const nextPaidThrough = 'paidThrough' in fields ? fields.paidThrough : prevPaidThrough;
+    const paidThroughChanged = 'paidThrough' in fields && nextPaidThrough !== prevPaidThrough;
+
+    const writeFields = { ...fields };
+    if (typeof writeFields.paidThrough === 'number') {
+      writeFields.paidThrough = Timestamp.fromMillis(writeFields.paidThrough);
+    }
+
     tx.set(
       contractRef(orgId),
       {
-        paidThrough: Timestamp.fromMillis(paidThrough),
-        ...(paidThrough > current && { autoInactivatedFor: FieldValue.delete() }),
+        ...writeFields,
+        ...(paidThroughChanged && { autoInactivatedFor: FieldValue.delete() }),
         updatedAt: FieldValue.serverTimestamp(),
         updatedBy: actorUid
       },
       { merge: true }
     );
-    const reactivated = org.data().status === 'inactive';
-    if (reactivated) tx.update(orgRef, { status: 'active', updatedAt: FieldValue.serverTimestamp() });
-    return { orgId, paymentId: ref.id, paidThrough, reactivated };
+
+    const reactivated =
+      orgSnap.data().status === 'inactive' &&
+      typeof fields.paidThrough === 'number' &&
+      fields.paidThrough > nowMs;
+    if (reactivated) {
+      tx.update(orgRef, { status: 'active', updatedAt: FieldValue.serverTimestamp() });
+    }
+    return { orgId, reactivated };
   });
 }
 
@@ -104,11 +93,10 @@ async function listTeams() {
   const orgs = await db().collection('orgs').get();
   const teams = await Promise.all(
     orgs.docs.map(async (doc) => {
-      const [contract, wallet, members, payments, projects] = await Promise.all([
+      const [contract, wallet, members, projects] = await Promise.all([
         contractRef(doc.id).get(),
         db().collection('orgWallets').doc(doc.id).get(),
         doc.ref.collection('members').count().get(),
-        contractRef(doc.id).collection('payments').orderBy('paidAt', 'desc').limit(10).get(),
         doc.ref.collection('projects').get()
       ]);
       return {
@@ -117,7 +105,6 @@ async function listTeams() {
         memberCount: members.data().count,
         contract: plain(contract.exists ? contract.data() : null),
         wallet: plain(wallet.exists ? wallet.data() : null),
-        payments: payments.docs.map((p) => ({ id: p.id, ...plain(p.data()) })),
         projects: projects.docs
           .map((p) => ({ projectId: p.id, name: p.data().name || p.id }))
           .sort((a, b) => a.name.localeCompare(b.name))
@@ -131,10 +118,6 @@ const orgUpdateContract = callable((data, context) =>
   updateContract({ orgId: data.orgId, patch: data.patch, actorUid: requireStaff(context) })
 );
 
-const orgRecordPayment = callable((data, context) =>
-  recordPayment({ orgId: data.orgId, payment: data.payment, actorUid: requireStaff(context) })
-);
-
 const orgListTeams = callable(async (data, context) => {
   requireStaff(context);
   return { teams: await listTeams() };
@@ -142,9 +125,7 @@ const orgListTeams = callable(async (data, context) => {
 
 module.exports = {
   updateContract,
-  recordPayment,
   listTeams,
   orgUpdateContract,
-  orgRecordPayment,
   orgListTeams
 };

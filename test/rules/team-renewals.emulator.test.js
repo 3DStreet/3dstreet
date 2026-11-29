@@ -56,7 +56,7 @@ async function seedTeam({
   paidThroughMs,
   billingContact = null,
   autoRenew = false,
-  invoiceReference = 'PO-99',
+  contractUrl = 'https://docs.example.test/contracts/team',
   members = []
 }) {
   const orgId = `org-ren-${uniq()}`;
@@ -71,12 +71,10 @@ async function seedTeam({
     await db.doc(`orgs/${orgId}/members/${m.uid}`).set(m);
   }
   await db.doc(`orgContracts/${orgId}`).set({
-    billingSource: 'invoice',
-    price: { amount: 200000, currency: 'usd', interval: 'year' },
     paidThrough: paidThroughMs ? Timestamp.fromMillis(paidThroughMs) : null,
     autoRenew,
     billingContact,
-    invoiceReference
+    contractUrl
   });
   return orgId;
 }
@@ -150,7 +148,9 @@ describe('team renewals & auto-inactivation (emulator)', () => {
     expect(to90).toEqual([apEmail, owner.email, staffInbox].sort());
     const staffMail = sentPayloads(fetchMock).find((p) => p.To === staffInbox);
     expect(staffMail.Subject).toContain('Acme Transit renews in 90d');
-    expect(staffMail.TextBody).toContain('PO-99');
+    expect(staffMail.TextBody).toContain(
+      'https://docs.example.test/contracts/team'
+    );
 
     // Re-running in the same 90d window skips all 3 via dedupeKey.
     fetchMock.mockClear();
@@ -226,22 +226,17 @@ describe('team renewals & auto-inactivation (emulator)', () => {
     expect((await db.doc(`orgs/${orgId}`).get()).data().status).toBe('active');
     expect(fetchMock).not.toHaveBeenCalled();
 
-    // Recording a renewal payment extends paidThrough, clears autoInactivatedFor,
+    // Updating paidThrough to next year reactivates, clears autoInactivatedFor,
     // and arms warnings + auto-inactivation for the new term.
     const nextYearMs = Date.UTC(2028, 2, 15);
     await db.doc(`orgs/${orgId}`).update({ status: 'inactive' });
-    const pay = await contracts.recordPayment({
+    const renewed = await contracts.updateContract({
       orgId,
       actorUid: 'staff',
-      payment: {
-        amount: 200000,
-        currency: 'usd',
-        paidAt: paidThroughMs + 2 * DAY,
-        paidThrough: nextYearMs,
-        reference: 'INV-2028'
-      }
+      patch: { paidThrough: nextYearMs },
+      nowMs: paidThroughMs + 2 * DAY
     });
-    expect(pay.reactivated).toBe(true);
+    expect(renewed.reactivated).toBe(true);
     expect((await db.doc(`orgs/${orgId}`).get()).data().status).toBe('active');
     expect(
       (await db.doc(`orgContracts/${orgId}`).get()).data().autoInactivatedFor

@@ -1452,7 +1452,6 @@ const renewalFacts = (data = {}) => {
     daysLeft: Number.isFinite(data.daysLeft) && data.daysLeft > 0 ? Math.round(data.daysLeft) : null,
     paidThroughMs: Number.isFinite(data.paidThroughMs) ? data.paidThroughMs : null,
     autoRenew: data.autoRenew === true,
-    invoiceReference: text(data.invoiceReference),
     appBase: text(data.appBase) || APP_BASE
   };
 };
@@ -1464,7 +1463,6 @@ const orgRenewalWarningCopy = (locale, words) => {
     const date = f.paidThroughMs !== null ? strong(passDate(f.paidThroughMs, locale)) : '';
     return {
       lead: date ? words.leadDate(org, planLabel, date) : words.lead(org, planLabel),
-      ref: f.invoiceReference ? words.ref(strong(f.invoiceReference)) : '',
       action: f.autoRenew ? words.autoRenew : words.manualRenew
     };
   };
@@ -1480,7 +1478,7 @@ const orgRenewalWarningCopy = (locale, words) => {
       const f = renewalFacts(data);
       const l = lines(f, (s) => `<strong>${escapeHtml(s)}</strong>`);
       return `  <p>${l.lead}</p>
-${l.ref ? `\n  <p style="color: #666;">${l.ref}</p>\n` : ''}
+
   <p>${l.action}</p>
 
   <p>${words.afterEnd}</p>`;
@@ -1488,7 +1486,7 @@ ${l.ref ? `\n  <p style="color: #666;">${l.ref}</p>\n` : ''}
     bodyText: (data) => {
       const f = renewalFacts(data);
       const l = lines(f, (s) => s);
-      return `${l.lead}${l.ref ? `\n\n${l.ref}` : ''}
+      return `${l.lead}
 
 ${l.action}
 
@@ -1509,7 +1507,6 @@ const orgRenewalWarning = defineTemplate(
         `This is a reminder that ${org}'s 3DStreet${plan} team plan is paid through ${date}.`,
       lead: (org, plan) =>
         `This is a reminder that ${org}'s 3DStreet${plan} team plan is coming up for renewal.`,
-      ref: (ref) => `Invoice / PO reference: ${ref}`,
       autoRenew:
         'Your contract is set to renew automatically. Email team@3dstreet.com if you need an updated invoice, seat changes, or want to adjust your renewal.',
       manualRenew:
@@ -1529,7 +1526,6 @@ const orgRenewalWarning = defineTemplate(
         `Te recordamos que el plan de equipo 3DStreet${plan} de ${org} está pagado hasta el ${date}.`,
       lead: (org, plan) =>
         `Te recordamos que el plan de equipo 3DStreet${plan} de ${org} está próximo a renovarse.`,
-      ref: (ref) => `Referencia de factura / OC: ${ref}`,
       autoRenew:
         'Tu contrato está configurado para renovarse automáticamente. Escribe a team@3dstreet.com si necesitas una factura actualizada, cambiar licencias o ajustar tu renovación.',
       manualRenew:
@@ -1549,7 +1545,6 @@ const orgRenewalWarning = defineTemplate(
         `Lembramos que o plano de equipe 3DStreet${plan} de ${org} está pago até ${date}.`,
       lead: (org, plan) =>
         `Lembramos que o plano de equipe 3DStreet${plan} de ${org} está próximo da renovação.`,
-      ref: (ref) => `Referência da fatura / pedido: ${ref}`,
       autoRenew:
         'Seu contrato está configurado para renovação automática. Envie um e-mail para team@3dstreet.com se precisar de uma fatura atualizada, alterar licenças ou ajustar a renovação.',
       manualRenew:
@@ -1569,7 +1564,6 @@ const orgRenewalWarning = defineTemplate(
         `Pour rappel, l'abonnement d'équipe 3DStreet${plan} de ${org} est réglé jusqu'au ${date}.`,
       lead: (org, plan) =>
         `Pour rappel, l'abonnement d'équipe 3DStreet${plan} de ${org} arrive bientôt à échéance.`,
-      ref: (ref) => `Référence de facture / bon de commande : ${ref}`,
       autoRenew:
         'Votre contrat est configuré pour un renouvellement automatique. Écrivez à team@3dstreet.com pour une facture mise à jour, modifier le nombre de licences ou ajuster le renouvellement.',
       manualRenew:
@@ -1593,8 +1587,7 @@ const orgInactiveCopy = (locale, words) => {
     const planLabel = f.plan ? ` ${f.plan}` : '';
     const date = f.paidThroughMs !== null ? strong(passDate(f.paidThroughMs, locale)) : '';
     return {
-      lead: date ? words.leadDate(org, planLabel, date) : words.lead(org, planLabel),
-      ref: f.invoiceReference ? words.ref(strong(f.invoiceReference)) : ''
+      lead: date ? words.leadDate(org, planLabel, date) : words.lead(org, planLabel)
     };
   };
   return {
@@ -1606,7 +1599,7 @@ const orgInactiveCopy = (locale, words) => {
       const f = renewalFacts(data);
       const l = lines(f, (s) => `<strong>${escapeHtml(s)}</strong>`);
       return `  <p>${l.lead}</p>
-${l.ref ? `\n  <p style="color: #666;">${l.ref}</p>\n` : ''}
+
   <p>${words.whatWorks}</p>
 
   <p>${words.reactivate}</p>`;
@@ -1614,7 +1607,7 @@ ${l.ref ? `\n  <p style="color: #666;">${l.ref}</p>\n` : ''}
     bodyText: (data) => {
       const f = renewalFacts(data);
       const l = lines(f, (s) => s);
-      return `${l.lead}${l.ref ? `\n\n${l.ref}` : ''}
+      return `${l.lead}
 
 ${words.whatWorks}
 
@@ -1634,7 +1627,6 @@ const orgInactive = defineTemplate(
         `${org}'s 3DStreet${plan} team plan reached its paid-through date (${date}), so the team is now inactive.`,
       lead: (org, plan) =>
         `${org}'s 3DStreet${plan} team plan has ended, so the team is now inactive.`,
-      ref: (ref) => `Invoice / PO reference: ${ref}`,
       whatWorks:
         'Your members and scenes are kept safe and can still be opened and viewed. Editing, publishing, uploads, deletions, and team AI tokens are paused.',
       reactivate:
@@ -1650,7 +1642,6 @@ const orgInactive = defineTemplate(
         `El plan de equipo 3DStreet${plan} de ${org} llegó a su fecha de vencimiento (${date}), por lo que el equipo está ahora inactivo.`,
       lead: (org, plan) =>
         `El plan de equipo 3DStreet${plan} de ${org} finalizó, por lo que el equipo está ahora inactivo.`,
-      ref: (ref) => `Referencia de factura / OC: ${ref}`,
       whatWorks:
         'Tus miembros y escenas siguen seguros y pueden abrirse y verse. La edición, publicación, subidas, eliminaciones y los tokens de IA del equipo están en pausa.',
       reactivate:
@@ -1666,7 +1657,6 @@ const orgInactive = defineTemplate(
         `O plano de equipe 3DStreet${plan} de ${org} atingiu a data final (${date}), por isso a equipe está agora inativa.`,
       lead: (org, plan) =>
         `O plano de equipe 3DStreet${plan} de ${org} terminou, por isso a equipe está agora inativa.`,
-      ref: (ref) => `Referência da fatura / pedido: ${ref}`,
       whatWorks:
         'Seus membros e cenas continuam seguros e ainda podem ser abertos e visualizados. Edições, publicações, uploads, exclusões e tokens de IA da equipe estão pausados.',
       reactivate:
@@ -1682,7 +1672,6 @@ const orgInactive = defineTemplate(
         `L'abonnement d'équipe 3DStreet${plan} de ${org} a atteint son échéance (${date}) ; l'équipe est désormais inactive.`,
       lead: (org, plan) =>
         `L'abonnement d'équipe 3DStreet${plan} de ${org} est terminé ; l'équipe est désormais inactive.`,
-      ref: (ref) => `Référence de facture / bon de commande : ${ref}`,
       whatWorks:
         "Vos membres et vos scènes restent en sécurité et peuvent toujours être ouverts et consultés. L'édition, la publication, les téléversements, les suppressions et les jetons IA de l'équipe sont mis en pause.",
       reactivate:

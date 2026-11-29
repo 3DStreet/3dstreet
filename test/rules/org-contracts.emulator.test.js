@@ -1,5 +1,5 @@
 /**
- * Emulator-backed tests for a team's contract terms and payments
+ * Emulator-backed tests for a team's renewal and contract reference
  * (org-contracts.js, docs/orgs.md#contract-terms).
  *
  * Runs under `npm run test:rules`.
@@ -33,15 +33,6 @@ async function newOrg(status = 'active') {
   return orgId;
 }
 
-const payment = (paidThrough, extra = {}) => ({
-  amount: 200000,
-  currency: 'usd',
-  paidAt: Date.now(),
-  paidThrough,
-  reference: 'INV-1',
-  ...extra
-});
-
 describe('team contracts (emulator)', () => {
   beforeAll(() => {
     expect(process.env.FIRESTORE_EMULATOR_HOST).toBeTruthy();
@@ -52,26 +43,33 @@ describe('team contracts (emulator)', () => {
     contracts = functionsRequire('./org-contracts.js');
   });
 
-  it('saves terms, refuses unknown fields and missing teams', async () => {
+  it('saves renewal fields and contractUrl, refuses unknown fields and missing teams', async () => {
     const orgId = await newOrg();
     await contracts.updateContract({
       orgId,
       actorUid: 'staff',
       patch: {
-        billingSource: 'invoice',
-        price: { amount: 200000, currency: 'usd', interval: 'year' },
-        autoRenew: true
+        autoRenew: true,
+        billingContact: { name: 'AP Desk', email: 'ap@metro.test' },
+        contractUrl: 'https://docs.example.test/contracts/metro'
       }
     });
     const contract = (await db.doc(`orgContracts/${orgId}`).get()).data();
     expect(contract).toMatchObject({
-      billingSource: 'invoice',
       autoRenew: true,
+      billingContact: { name: 'AP Desk', email: 'ap@metro.test' },
+      contractUrl: 'https://docs.example.test/contracts/metro',
       updatedBy: 'staff'
     });
     await expect(
       contracts.updateContract({ orgId, patch: { paidUntil: 1 } })
     ).rejects.toMatchObject({ reason: 'unknown-field' });
+    await expect(
+      contracts.updateContract({
+        orgId,
+        patch: { contractUrl: 'http://not-https.test' }
+      })
+    ).rejects.toMatchObject({ reason: 'invalid-contract' });
     await expect(
       contracts.updateContract({
         orgId: 'missing',
@@ -80,23 +78,37 @@ describe('team contracts (emulator)', () => {
     ).rejects.toMatchObject({ reason: 'org-not-found' });
   });
 
-  it('a payment extends paid-through, never shortens it, and reactivates', async () => {
+  it('setting a future paidThrough reactivates an inactive team and clears autoInactivatedFor', async () => {
     const orgId = await newOrg('inactive');
-    const later = Date.now() + 365 * DAY;
-    const first = await contracts.recordPayment({
-      orgId,
-      actorUid: 'staff',
-      payment: payment(later)
+    const past = Date.now() - 5 * DAY;
+    await db.doc(`orgContracts/${orgId}`).set({
+      paidThrough: admin.firestore.Timestamp.fromMillis(past),
+      autoInactivatedFor: '2026-01-01'
     });
-    expect(first).toMatchObject({ paidThrough: later, reactivated: true });
-    expect((await db.doc(`orgs/${orgId}`).get()).data().status).toBe('active');
 
-    const second = await contracts.recordPayment({
+    // Updating an unrelated field does not reactivate.
+    const unchanged = await contracts.updateContract({
       orgId,
       actorUid: 'staff',
-      payment: payment(Date.now() + 30 * DAY)
+      patch: { autoRenew: false }
     });
-    expect(second).toMatchObject({ paidThrough: later, reactivated: false });
+    expect(unchanged.reactivated).toBe(false);
+    expect((await db.doc(`orgs/${orgId}`).get()).data().status).toBe(
+      'inactive'
+    );
+
+    // Extending paidThrough into the future reactivates and clears autoInactivatedFor.
+    const later = Date.now() + 365 * DAY;
+    const renewed = await contracts.updateContract({
+      orgId,
+      actorUid: 'staff',
+      patch: { paidThrough: later }
+    });
+    expect(renewed).toMatchObject({ orgId, reactivated: true });
+    expect((await db.doc(`orgs/${orgId}`).get()).data().status).toBe('active');
+    expect(
+      (await db.doc(`orgContracts/${orgId}`).get()).data().autoInactivatedFor
+    ).toBeUndefined();
 
     const [team] = (await contracts.listTeams()).filter(
       (t) => t.orgId === orgId
@@ -106,12 +118,5 @@ describe('team contracts (emulator)', () => {
       status: 'active',
       contract: { paidThrough: later }
     });
-    expect(team.payments).toHaveLength(2);
-    await expect(
-      contracts.recordPayment({
-        orgId,
-        payment: payment(later, { amount: 0.5 })
-      })
-    ).rejects.toMatchObject({ reason: 'invalid-payment' });
   });
 });

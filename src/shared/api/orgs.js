@@ -27,6 +27,12 @@ export const getOrg = async (orgId) => {
   return snapshot.exists() ? { orgId, ...snapshot.data() } : null;
 };
 
+/** Renewal and contract link for a team. Readable by owners/managers & staff. */
+export const getOrgContract = async (orgId) => {
+  const snapshot = await getDoc(doc(db, 'orgContracts', orgId));
+  return snapshot.exists() ? { orgId, ...snapshot.data() } : null;
+};
+
 export const listMembers = async (orgId) =>
   (await getDocs(collection(db, 'orgs', orgId, 'members'))).docs.map((d) =>
     d.data()

@@ -161,9 +161,20 @@
   background: variables.$darkgray-100;
   font-size: 14px;
 
-  > button {
+  > button,
+  > a {
     flex-shrink: 0;
     white-space: nowrap;
+  }
+}
+
+.cardLink {
+  color: variables.$lightgray-100;
+  font-size: 13px;
+  text-decoration: underline;
+
+  &:hover {
+    color: variables.$white;
   }
 }
 

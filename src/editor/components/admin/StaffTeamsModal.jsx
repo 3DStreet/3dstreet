@@ -4,13 +4,14 @@
  *
  *   https://3dstreet.app/#admin/teams
  *
- * Lists every team with its terms, contract and wallet, and lets staff create
- * a team, change its terms (plan, seats or site license, storage, domains,
- * status), its contract (billing, price, paid-through, contacts, notes) and
- * its token budget, add tokens and record payments. Every change goes through
- * a staff-only callable (orgCreate, orgUpdate, orgUpdateContract,
- * orgUpdateWallet, orgRecordPayment); the admin claim check here only hides
- * the page. Staff-only, so its text is English and not in the i18n catalogs.
+ * Lists every team with its terms, renewal contract and wallet, and lets staff
+ * create a team, change its terms (plan, seats or site license, storage,
+ * domains, status), its renewal & contract reference (paid-through,
+ * auto-renew, billing contact, contract URL) and its token budget, add tokens,
+ * and run bulk transfers. Every change goes through a staff-only callable
+ * (orgCreate, orgUpdate, orgUpdateContract, orgUpdateWallet, orgBulkTransfer);
+ * the admin claim check here only hides the page. Staff-only, so its text is
+ * English and not in the i18n catalogs.
  */
 
 import { useCallback, useEffect, useState } from 'react';
@@ -66,9 +67,6 @@ const S = {
 // Dates travel as ms; inputs use YYYY-MM-DD (UTC).
 const toDay = (ms) => (ms ? new Date(ms).toISOString().slice(0, 10) : '');
 const fromDay = (day) => (day ? Date.parse(`${day}T00:00:00Z`) : null);
-const money = (cents, currency = 'usd') =>
-  `${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })} ${currency.toUpperCase()}`;
-const toCents = (text) => Math.round(Number(text) * 100);
 const formatBytes = (bytes) => {
   const n = Number(bytes) || 0;
   if (n >= 1e9) return `${(n / 1e9).toFixed(2)} GB`;
@@ -255,63 +253,32 @@ function TermsSection({ team, reload }) {
 function ContractSection({ team, reload }) {
   const c = team.contract || {};
   const [form, setForm] = useState({
-    billingSource: c.billingSource || 'invoice',
-    price: c.price ? String(c.price.amount / 100) : '',
-    currency: c.price?.currency || 'usd',
-    interval: c.price?.interval || 'year',
     paidThrough: toDay(c.paidThrough),
     autoRenew: c.autoRenew ?? false,
     contactName: c.billingContact?.name || '',
     contactEmail: c.billingContact?.email || '',
-    invoiceReference: c.invoiceReference || '',
-    notes: c.notes || ''
+    contractUrl: c.contractUrl || ''
   });
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
   const save = () =>
     call('orgUpdateContract', {
       orgId: team.orgId,
       patch: {
-        billingSource: form.billingSource,
-        price:
-          form.price === ''
-            ? null
-            : {
-                amount: toCents(form.price),
-                currency: form.currency.trim().toLowerCase(),
-                interval: form.interval
-              },
         paidThrough: fromDay(form.paidThrough),
         autoRenew: form.autoRenew,
         billingContact: form.contactEmail.trim()
           ? { name: form.contactName, email: form.contactEmail }
           : null,
-        invoiceReference: form.invoiceReference || null,
-        notes: form.notes || null
+        contractUrl: form.contractUrl.trim() || null
       }
     });
   return (
-    <Section title="Contract" onSave={save} reload={reload}>
+    <Section title="Renewal & contract" onSave={save} reload={reload}>
+      <p style={S.muted}>
+        Renewal reminders go out 90, 30, and 7 days before Paid through; setting
+        a future date automatically reactivates an inactive team.
+      </p>
       <div style={S.grid}>
-        <Field label="Billing">
-          <Select
-            value={form.billingSource}
-            onChange={set('billingSource')}
-            options={['invoice', 'stripe', 'comp']}
-          />
-        </Field>
-        <Field label="Agreed price (empty = published)">
-          <Input type="number" value={form.price} onChange={set('price')} />
-        </Field>
-        <Field label="Currency">
-          <Input value={form.currency} onChange={set('currency')} />
-        </Field>
-        <Field label="Per">
-          <Select
-            value={form.interval}
-            onChange={set('interval')}
-            options={['year', 'month']}
-          />
-        </Field>
         <Field label="Paid through">
           <Input
             type="date"
@@ -332,20 +299,12 @@ function ContractSection({ team, reload }) {
         <Field label="Billing contact email">
           <Input value={form.contactEmail} onChange={set('contactEmail')} />
         </Field>
-        <Field label="Invoice / PO reference">
-          <Input
-            value={form.invoiceReference}
-            onChange={set('invoiceReference')}
-          />
+      </div>
+      <div style={{ marginBottom: 8 }}>
+        <Field label="Contract URL (https://..., shown to team owners & managers)">
+          <Input value={form.contractUrl} onChange={set('contractUrl')} />
         </Field>
       </div>
-      <Field label="Notes (staff only)">
-        <textarea
-          style={{ ...S.input, minHeight: 50, marginBottom: 8 }}
-          value={form.notes}
-          onChange={(e) => set('notes')(e.target.value)}
-        />
-      </Field>
     </Section>
   );
 }
@@ -393,73 +352,6 @@ function TokensSection({ team, reload }) {
             Budget back to plan and seats
           </Button>
         </p>
-      )}
-    </Section>
-  );
-}
-
-function PaymentSection({ team, reload }) {
-  const currency = team.contract?.price?.currency || 'usd';
-  const [form, setForm] = useState(() => ({
-    amount: '',
-    paidAt: toDay(Date.now()),
-    paidThrough: '',
-    reference: ''
-  }));
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
-  const save = () =>
-    call('orgRecordPayment', {
-      orgId: team.orgId,
-      payment: {
-        amount: toCents(form.amount),
-        currency,
-        paidAt: fromDay(form.paidAt),
-        paidThrough: fromDay(form.paidThrough),
-        reference: form.reference || null
-      }
-    });
-  return (
-    <Section
-      title="Record a payment"
-      saveLabel="Record payment"
-      onSave={save}
-      reload={reload}
-    >
-      <p style={S.muted}>
-        Extends paid-through (never shortens it) and reactivates an inactive
-        team.
-      </p>
-      <div style={S.grid}>
-        <Field label={`Amount (${currency.toUpperCase()})`}>
-          <Input type="number" value={form.amount} onChange={set('amount')} />
-        </Field>
-        <Field label="Paid on">
-          <Input type="date" value={form.paidAt} onChange={set('paidAt')} />
-        </Field>
-        <Field label="Covers through">
-          <Input
-            type="date"
-            value={form.paidThrough}
-            onChange={set('paidThrough')}
-          />
-        </Field>
-        <Field label="Reference">
-          <Input value={form.reference} onChange={set('reference')} />
-        </Field>
-      </div>
-      {team.payments?.length > 0 && (
-        <table style={S.table}>
-          <tbody>
-            {team.payments.map((p) => (
-              <tr key={p.id}>
-                <td style={S.td}>{toDay(p.paidAt)}</td>
-                <td style={S.td}>{money(p.amount, p.currency)}</td>
-                <td style={S.td}>through {toDay(p.paidThrough)}</td>
-                <td style={S.td}>{p.reference || ''}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       )}
     </Section>
   );
@@ -989,7 +881,6 @@ export default function StaffTeamsModal() {
                       'License',
                       'Members',
                       'Status',
-                      'Billing',
                       'Paid through'
                     ].map((h) => (
                       <th key={h} style={S.th}>
@@ -1022,7 +913,6 @@ export default function StaffTeamsModal() {
                       >
                         {t.status}
                       </td>
-                      <td style={S.td}>{t.contract?.billingSource || '—'}</td>
                       <td
                         style={{
                           ...S.td,
@@ -1061,7 +951,6 @@ export default function StaffTeamsModal() {
                 <TermsSection team={team} reload={load} />
                 <ContractSection team={team} reload={load} />
                 <TokensSection team={team} reload={load} />
-                <PaymentSection team={team} reload={load} />
                 <BulkTransferSection team={team} />
               </div>
             )}

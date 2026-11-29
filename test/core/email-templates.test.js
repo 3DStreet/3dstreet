@@ -277,11 +277,10 @@ describe('lifecycle email templates (localization)', function () {
       plan: 'MAX',
       daysLeft: 30,
       paidThroughMs: Date.UTC(2027, 5, 1),
-      autoRenew: false,
-      invoiceReference: 'PO-42'
+      autoRenew: false
     };
 
-    it('renders renewal warning with escaped org name, date, reference and renewal mode', function () {
+    it('renders renewal warning with escaped org name, date and renewal mode', function () {
       const t = TEMPLATES.orgRenewalWarning;
       assert.strictEqual(
         t.getSubject('Ana', RENEWAL, 'en'),
@@ -293,7 +292,6 @@ describe('lifecycle email templates (localization)', function () {
       );
       assert.ok(!html.includes('<Planning>'));
       assert.ok(html.includes('June 1, 2027'));
-      assert.ok(html.includes('PO-42'));
       assert.ok(html.includes('before your renewal date'));
       assert.ok(
         t
@@ -311,7 +309,6 @@ describe('lifecycle email templates (localization)', function () {
       const text = t.getTextBody('Ana', RENEWAL, 'en');
       assert.ok(text.includes('June 1, 2027'));
       assert.ok(text.includes('team@3dstreet.com'));
-      assert.ok(text.includes('PO-42'));
     });
   });
 });

@@ -84,7 +84,6 @@ const REASON_TO_HTTPS = {
   'outside-domain': ['permission-denied', "This team's site license only takes email addresses on its domains."],
   'staff-only': ['permission-denied', 'Staff only.'],
   'invalid-contract': ['invalid-argument', 'Invalid contract terms.'],
-  'invalid-payment': ['invalid-argument', 'Invalid payment.'],
   'invalid-storage': ['invalid-argument', 'Invalid storage limit.'],
   'too-many': ['invalid-argument', 'Too many invitations at once.'],
   'org-not-found': ['not-found', 'Team not found.'],

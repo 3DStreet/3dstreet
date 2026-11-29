@@ -16,7 +16,7 @@ import { TeamContactLink } from '@shared/components/TeamContactLink';
 import { Button } from '@shared/components/Button';
 import { TokenDisplayInner } from '@shared/auth/components';
 import { formatDate } from '@shared/utils/format';
-import { getOrg, listMembers } from '@shared/api/orgs';
+import { getOrg, getOrgContract, listMembers } from '@shared/api/orgs';
 import { isDomainPro, personalPlanOf } from '@shared/utils/workspace';
 import { TeamWalletSection } from '../team/TeamWalletSection';
 import { TeamLibraryUsage } from '../team/TeamLibraryUsage';
@@ -224,12 +224,22 @@ function PersonalBilling() {
   );
 }
 
+const isHttpsUrl = (value) => {
+  if (typeof value !== 'string') return false;
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 function TeamBilling({ team }) {
   const covers = SEAT_ROLES.includes(team.role);
   const canManage = MANAGER_ROLES.includes(team.role);
-  // The org (for the storage limit), and, for managers, the members
-  // whose usage the wallet lists by name.
+  // The org (for the storage limit), and, for managers, the renewal/contract
+  // doc (paid-through date, contract link) and members for wallet usage.
   const [org, setOrg] = useState(null);
+  const [contract, setContract] = useState(null);
   const [members, setMembers] = useState([]);
   useEffect(() => {
     let cancelled = false;
@@ -237,6 +247,9 @@ function TeamBilling({ team }) {
       .then((loaded) => !cancelled && setOrg(loaded))
       .catch((error) => console.error('Error loading the team:', error));
     if (canManage) {
+      getOrgContract(team.orgId)
+        .then((loaded) => !cancelled && setContract(loaded))
+        .catch((error) => console.error('Error loading contract:', error));
       listMembers(team.orgId)
         .then((list) => !cancelled && setMembers(list))
         .catch((error) => console.error('Error loading members:', error));
@@ -245,6 +258,17 @@ function TeamBilling({ team }) {
       cancelled = true;
     };
   }, [team.orgId, canManage]);
+
+  const paidThroughMs =
+    typeof contract?.paidThrough?.toMillis === 'function'
+      ? contract.paidThrough.toMillis()
+      : typeof contract?.paidThrough === 'number'
+        ? contract.paidThrough
+        : null;
+  const contractUrl =
+    canManage && isHttpsUrl(contract?.contractUrl)
+      ? contract.contractUrl
+      : null;
 
   return (
     <>
@@ -257,6 +281,17 @@ function TeamBilling({ team }) {
               values={{ plan: team.plan, team: team.name }}
             />
           </span>
+          {canManage && paidThroughMs && (
+            <span className={styles.hint}>
+              <FormattedMessage
+                id="settings.teamPaidThrough"
+                defaultMessage="Paid through {date}"
+                values={{
+                  date: formatDate(paidThroughMs, { timeZone: 'UTC' })
+                }}
+              />
+            </span>
+          )}
           <span className={styles.hint}>
             {team.status !== 'active' ? (
               <FormattedMessage
@@ -277,6 +312,19 @@ function TeamBilling({ team }) {
             )}
           </span>
         </div>
+        {contractUrl && (
+          <a
+            className={styles.cardLink}
+            href={contractUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <FormattedMessage
+              id="settings.viewContract"
+              defaultMessage="View contract"
+            />
+          </a>
+        )}
       </div>
       {org && (
         <p className={styles.muted}>

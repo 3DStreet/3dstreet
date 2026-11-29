@@ -45,20 +45,11 @@ const escapeHtml = (value) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-const formatMoney = (price) => {
-  if (!price || !Number.isInteger(price.amount)) return 'published price';
-  const amount = (price.amount / 100).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
-  return `${amount} ${(price.currency || 'usd').toUpperCase()}/${price.interval || 'year'}`;
-};
-
 const formatDay = (ms) => (ms ? new Date(ms).toISOString().slice(0, 10) : '—');
 
 /**
  * Staff-only English summary email sent through sendLifecycleEmail. Includes
- * contract terms (billingSource, agreed price, billingContact, PO reference)
+ * renewal details (paid-through date, auto-renew, billingContact, contractUrl)
  * and a link straight to #admin/teams.
  */
 const STAFF_RENEWAL_TEMPLATE = {
@@ -76,14 +67,13 @@ const STAFF_RENEWAL_TEMPLATE = {
         (d.billingContact.name ? '>' : '')
       : 'none';
     const license = d.siteLicense ? 'site license' : `${d.seats} seats`;
+    const contractLine = d.contractUrl ? `\nContract: ${d.contractUrl}` : '';
     return `${headline}
 
 Team: ${d.orgName} (${d.orgId})
 Plan: ${d.plan} (${license})
-Billing: ${d.billingSource || 'unset'} · ${formatMoney(d.price)} · auto-renew ${d.autoRenew ? 'on' : 'off'}
-Paid through: ${formatDay(d.paidThroughMs)}
-Billing contact: ${contact}
-Invoice / PO: ${d.invoiceReference || '—'}
+Paid through: ${formatDay(d.paidThroughMs)} (auto-renew ${d.autoRenew ? 'on' : 'off'})
+Billing contact: ${contact}${contractLine}
 
 Manage teams: ${d.appBase}/#admin/teams`;
   },
@@ -99,25 +89,23 @@ Manage teams: ${d.appBase}/#admin/teams`;
     const rows = [
       ['Team', `${d.orgName} (${d.orgId})`],
       ['Plan', `${d.plan} (${license})`],
-      [
-        'Billing',
-        `${d.billingSource || 'unset'} · ${formatMoney(d.price)} · auto-renew ${d.autoRenew ? 'on' : 'off'}`
-      ],
-      ['Paid through', formatDay(d.paidThroughMs)],
-      ['Billing contact', contact],
-      ['Invoice / PO', d.invoiceReference || '—']
+      ['Paid through', `${formatDay(d.paidThroughMs)} (auto-renew ${d.autoRenew ? 'on' : 'off'})`],
+      ['Billing contact', contact]
     ]
       .map(
         ([k, v]) =>
           `<tr><td style="padding:4px 10px 4px 0;color:#666;">${escapeHtml(k)}</td><td style="padding:4px 0;">${escapeHtml(v)}</td></tr>`
       )
       .join('');
+    const contractRow = d.contractUrl
+      ? `<tr><td style="padding:4px 10px 4px 0;color:#666;">Contract</td><td style="padding:4px 0;"><a href="${escapeHtml(d.contractUrl)}" style="color:#6366f1;">${escapeHtml(d.contractUrl)}</a></td></tr>`
+      : '';
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"></head>
 <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;line-height:1.5;color:#222;max-width:600px;margin:0 auto;padding:20px;">
   <p>${headline}</p>
-  <table style="border-collapse:collapse;margin:16px 0;">${rows}</table>
+  <table style="border-collapse:collapse;margin:16px 0;">${rows}${contractRow}</table>
   <p><a href="${escapeHtml(d.appBase)}/#admin/teams" style="color:#6366f1;">Open #admin/teams</a></p>
 </body>
 </html>`;
@@ -241,7 +229,6 @@ async function runTeamRenewals(
       daysLeft: evaluation.daysLeft,
       paidThroughMs,
       autoRenew: contract.autoRenew === true,
-      invoiceReference: contract.invoiceReference || null,
       appBase
     };
 
@@ -305,13 +292,11 @@ async function runTeamRenewals(
       plan: org.plan,
       seats: org.seats,
       siteLicense: org.siteLicense === true,
-      billingSource: contract.billingSource || null,
-      price: contract.price || null,
       paidThroughMs,
       paidThroughDay: evaluation.paidThroughDay,
       autoRenew: contract.autoRenew === true,
       billingContact: contract.billingContact || null,
-      invoiceReference: contract.invoiceReference || null,
+      contractUrl: contract.contractUrl || null,
       notice: evaluation.notice,
       daysLeft: evaluation.daysLeft,
       appBase

@@ -2696,6 +2696,9 @@
   "settings.teamInactive": {
     "defaultMessage": "This team is inactive: its scenes can be viewed, not changed. Contact 3DStreet to reactivate it."
   },
+  "settings.teamPaidThrough": {
+    "defaultMessage": "Paid through {date}"
+  },
   "settings.teamPlan": {
     "defaultMessage": "Plan: {plan} · {team}"
   },
@@ -2710,6 +2713,9 @@
   },
   "settings.upgradeToPro": {
     "defaultMessage": "Upgrade to Pro"
+  },
+  "settings.viewContract": {
+    "defaultMessage": "View contract"
   },
   "settings.viewerOwnPlan": {
     "defaultMessage": "As a viewer of {team}, you work with your own plan."
