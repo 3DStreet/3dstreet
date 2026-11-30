@@ -139,8 +139,12 @@ service cloud.firestore {
       // Personal: in the caller's name, public.
       // Team: in the caller's name by an org editor, any visibility, in an
       // existing project of that org (or none), optionally holding the lock.
+      // Both visibility and orgId are required: the list queries filter on
+      // them, so a scene missing either would never be listed.
       allow create: if request.auth != null
         && request.resource.data.author == request.auth.uid
+        && 'visibility' in request.resource.data
+        && 'orgId' in request.resource.data
         && sceneAllowsRemix(request.resource.data) == true
         && (
           (sceneOrgId(request.resource.data) == null

@@ -144,10 +144,21 @@ describe('firestore.rules — scenes visibility', () => {
   describe('create', () => {
     it('a signed-in user creates a public scene as its author', async () => {
       await assertSucceeds(
-        setDoc(sceneRef(otherDb(), 'n1'), { author: OTHER })
-      );
-      await assertSucceeds(
         setDoc(sceneRef(otherDb(), 'n2'), {
+          author: OTHER,
+          visibility: 'public',
+          orgId: null
+        })
+      );
+    });
+
+    it('requires visibility and orgId (the list queries filter on them)', async () => {
+      await assertFails(setDoc(sceneRef(otherDb(), 'n1'), { author: OTHER }));
+      await assertFails(
+        setDoc(sceneRef(otherDb(), 'n1'), { author: OTHER, orgId: null })
+      );
+      await assertFails(
+        setDoc(sceneRef(otherDb(), 'n1'), {
           author: OTHER,
           visibility: 'public'
         })
@@ -158,7 +169,8 @@ describe('firestore.rules — scenes visibility', () => {
       await assertFails(
         setDoc(sceneRef(otherDb(), 'n3'), {
           author: OTHER,
-          visibility: 'unlisted'
+          visibility: 'unlisted',
+          orgId: null
         })
       );
     });
@@ -167,24 +179,38 @@ describe('firestore.rules — scenes visibility', () => {
       await assertFails(
         setDoc(sceneRef(otherDb(), 'n4'), {
           author: OTHER,
-          visibility: 'private'
+          visibility: 'private',
+          orgId: null
         })
       );
     });
 
     it('cannot create a scene in someone else’s name', async () => {
-      await assertFails(setDoc(sceneRef(otherDb(), 'n5'), { author: AUTHOR }));
+      await assertFails(
+        setDoc(sceneRef(otherDb(), 'n5'), {
+          author: AUTHOR,
+          visibility: 'public',
+          orgId: null
+        })
+      );
     });
 
     it('cannot create a scene signed out', async () => {
-      await assertFails(setDoc(sceneRef(anonDb(), 'n6'), { author: AUTHOR }));
+      await assertFails(
+        setDoc(sceneRef(anonDb(), 'n6'), {
+          author: AUTHOR,
+          visibility: 'public',
+          orgId: null
+        })
+      );
     });
 
     it('rejects an unknown visibility value', async () => {
       await assertFails(
         setDoc(sceneRef(otherDb(), 'n7'), {
           author: OTHER,
-          visibility: 'secret'
+          visibility: 'secret',
+          orgId: null
         })
       );
     });
@@ -193,6 +219,7 @@ describe('firestore.rules — scenes visibility', () => {
         setDoc(sceneRef(otherDb(), 'n8'), {
           author: OTHER,
           visibility: 'public',
+          orgId: null,
           allowRemix: false
         })
       );

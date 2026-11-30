@@ -88,7 +88,7 @@ Use **Bulk transfer into team** on `#admin/teams` to migrate personal scenes (an
 5. Click **Run transfer**.
    - Referenced personal assets are copied into the team library (originals remain untouched in the author's personal library) and scene JSON asset references are repointed to `org:<orgId>`.
    - An audit log and pre-transfer snapshots are saved in `orgTransfers/{transferId}` (admin-only read).
-6. **Undo:** Under **Recent transfers**, click **Undo** on any completed transfer to restore moved scenes back to personal with their pre-transfer asset references and soft-delete the team asset copies created by that transfer.
+6. **Undo:** Under **Recent transfers**, click **Undo** on any completed transfer to restore moved scenes back to personal with their pre-transfer asset references and soft-delete the team asset copies created by that transfer. Scenes the team has edited since (when their asset references were rewritten) stay in the team, with the asset copies they use, and are listed after the undo so you can move them by hand.
 
 ### Converting a personal Stripe subscription to a team (interim manual process)
 

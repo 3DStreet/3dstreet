@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const { checkAndRefillImageTokensInternal, chargeGenerationTokens, spendableGenTokens } = require('./token-management.js');
-const { refundToWallet } = require('./team-wallet.js');
+const { refundToWallet, memberAvailableAfterRefund } = require('./team-wallet.js');
 const { AI_MODEL_NAMES, DEFAULT_MODEL_VERSION, REPLICATE_MODELS } = require('./replicate-models.js');
 const { buildReplicateImageInput, resolveOutputTier } = require('./image-model-inputs.js');
 const { assertAppCheck } = require('./app-check.js');
@@ -1352,7 +1352,8 @@ function extractSplatUrl(output) {
 }
 
 // Refund a failed generation job's charge exactly once, guarded by the job's
-// `refunded` flag inside a transaction. Returns the resulting token count, or
+// `refunded` flag inside a transaction. Returns the resulting token count (a
+// team charge: what the member can still spend from the wallet), or
 // undefined if there was nothing to refund / the refund failed. Kind-generic
 // despite the name (splat was the first consumer): the tokenLog source is
 // derived from job.kind.
@@ -1365,6 +1366,7 @@ async function refundSplatToken(db, userId, jobRef, job) {
   try {
     await db.runTransaction(async (transaction) => {
       refundedOrgId = null; // the transaction may retry
+      remainingTokens = undefined;
       const jobDoc = await transaction.get(jobRef);
       if (jobDoc.exists && jobDoc.data().refunded) {
         return; // another poll already refunded
@@ -1372,12 +1374,16 @@ async function refundSplatToken(db, userId, jobRef, job) {
       // Charged to a team's wallet (#1267 Phase 3): it goes back there.
       const chargedOrgId = jobDoc.exists ? jobDoc.data().chargedOrgId : null;
       if (chargedOrgId) {
-        refundToWallet(transaction, {
+        const refund = {
           orgId: chargedOrgId,
           uid: userId,
           cost: tokenCost,
           chargedMonth: jobDoc.data().chargedMonth
-        });
+        };
+        // Defined, so callers count the refund; the member's spendable
+        // share, as the charge reports it.
+        remainingTokens = await memberAvailableAfterRefund(transaction, refund);
+        refundToWallet(transaction, refund);
         transaction.update(jobRef, { refunded: true });
         refundedOrgId = chargedOrgId;
         return;
@@ -1399,7 +1405,7 @@ async function refundSplatToken(db, userId, jobRef, job) {
     console.error('Failed to refund splat token:', error);
     return undefined;
   }
-  if (typeof remainingTokens !== 'undefined' || refundedOrgId) {
+  if (typeof remainingTokens !== 'undefined') {
     db.collection('tokenLog').add({
       userId,
       orgId: refundedOrgId,

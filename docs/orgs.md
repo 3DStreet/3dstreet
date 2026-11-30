@@ -231,7 +231,9 @@ also available on `#admin/teams`):
   `orgTransfers/{transferId}` (plus pre-transfer `scene.data` snapshots in
   `sceneSnapshots/{sceneId}` when rewritten), and can be reversed with
   `orgUndoTransfer` (restores scenes to personal and soft-deletes the team
-  asset copies created by that transfer).
+  asset copies created by that transfer). A rewritten scene edited in the
+  team since the transfer stays in the team with the copies it uses
+  (`keptScenes`): restoring its snapshot would discard that work.
 
 ## Staff page
 

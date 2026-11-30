@@ -116,6 +116,19 @@ const rewriteSceneAssetRefs = (sceneData, mapping) => {
   return { data: wasString ? JSON.stringify(cloned) : cloned, rewrittenCount };
 };
 
+/** Ids of the team assets (`org:<orgId>`) a saved scene's `data` uses. */
+const teamAssetIdsInScene = (sceneData, orgId) => {
+  const { parsed } = parseSceneData(sceneData);
+  const ids = new Set();
+  walkNodes(parsed, (node) => {
+    const assetId = node['data-asset-id'];
+    if (typeof assetId === 'string' && node['data-asset-owner-uid'] === `org:${orgId}`) {
+      ids.add(assetId);
+    }
+  });
+  return ids;
+};
+
 /**
  * Visibility never changes when moving a scene into a team: a public scene
  * stays public, unlisted stays unlisted, and private becomes team-only.
@@ -199,6 +212,7 @@ module.exports = {
   assetRefKey,
   extractSceneAssetRefs,
   rewriteSceneAssetRefs,
+  teamAssetIdsInScene,
   transferVisibility,
   validateTransferRequest
 };

@@ -443,6 +443,7 @@ const chargeGenerationTokens = async (db, { userId, jobRef, tokenCost, source, r
   const tokenProfileRef = db.collection('tokenProfile').doc(userId);
   let remainingTokens = 0;
   let tokensBefore = 0;
+  let tokensAfter = 0; // the balance actually charged (wallet or personal)
   // Team wallet (#1267 Phase 3, team-wallet.js): when the user's billing
   // team is still valid, the team pays. The job records it so the refund
   // goes back to the same wallet and month.
@@ -456,7 +457,10 @@ const chargeGenerationTokens = async (db, { userId, jobRef, tokenCost, source, r
         cost: tokenCost
       });
       tokensBefore = charge.tokensBefore;
-      remainingTokens = charge.tokensAfter;
+      tokensAfter = charge.tokensAfter;
+      // Clients show remainingTokens as the user's own: their spendable
+      // share of the wallet, not its whole balance.
+      remainingTokens = charge.memberAvailableAfter;
       charge.commit();
       transaction.update(jobRef, {
         tokenCharged: true,
@@ -475,6 +479,7 @@ const chargeGenerationTokens = async (db, { userId, jobRef, tokenCost, source, r
       throw new functions.https.HttpsError('resource-exhausted', 'Insufficient tokens');
     }
     remainingTokens = Math.max(0, currentTokens - tokenCost);
+    tokensAfter = remainingTokens;
     transaction.update(tokenProfileRef, {
       genToken: remainingTokens,
       updatedAt: FieldValue.serverTimestamp()
@@ -489,7 +494,7 @@ const chargeGenerationTokens = async (db, { userId, jobRef, tokenCost, source, r
     orgId: chargedOrgId,
     type: 'deduction',
     tokensBefore,
-    tokensAfter: remainingTokens,
+    tokensAfter,
     tokenCost,
     source,
     relatedModel,

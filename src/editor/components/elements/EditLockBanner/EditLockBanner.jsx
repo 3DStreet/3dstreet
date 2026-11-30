@@ -39,13 +39,20 @@ function useCurrentSceneId() {
       setTimeout(() => setSceneId(STREET.utils.getCurrentSceneId() || null));
     const sceneEl = document.querySelector('a-scene');
     sceneEl?.addEventListener('newScene', refresh);
-    const unsubscribe = useStore.subscribe(
-      (state) => [state.isSavingScene, state.sceneOrgId],
+    // Two selectors: an array selector would be a new value on every
+    // store change and fire on each one (e.g. per frame during a drag).
+    const unsubscribeSaving = useStore.subscribe(
+      (state) => state.isSavingScene,
+      refresh
+    );
+    const unsubscribeOrg = useStore.subscribe(
+      (state) => state.sceneOrgId,
       refresh
     );
     return () => {
       sceneEl?.removeEventListener('newScene', refresh);
-      unsubscribe();
+      unsubscribeSaving();
+      unsubscribeOrg();
     };
   }, []);
   return sceneId;

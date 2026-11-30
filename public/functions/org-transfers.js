@@ -26,6 +26,7 @@ const {
   assetRefKey,
   extractSceneAssetRefs,
   rewriteSceneAssetRefs,
+  teamAssetIdsInScene,
   transferVisibility,
   validateTransferRequest
 } = require('./org-transfer-utils.js');
@@ -401,7 +402,12 @@ async function bulkTransfer({
       await transferRef(transferId)
         .collection('sceneSnapshots')
         .doc(item.sceneId)
-        .set({ sceneId: item.sceneId, data: item.scene.data });
+        .set({
+          sceneId: item.sceneId,
+          data: item.scene.data,
+          // Undo restores `data` only while the scene is unchanged since.
+          updateTimestamp: item.scene.updateTimestamp || null
+        });
     }
   }
 
@@ -431,7 +437,9 @@ async function bulkTransfer({
  * Staff: reverse a completed bulk transfer. Restores each scene still in the
  * target team back to personal (and restores pre-transfer `data` if asset
  * refs were rewritten) and soft-deletes team asset copies created by this
- * transfer (leaving original personal assets intact).
+ * transfer (leaving original personal assets intact). A rewritten scene
+ * edited in the team since is kept there with the copies it uses
+ * (`keptScenes`), so undo never discards team work.
  */
 async function undoTransfer({ actorUid, transferId }) {
   if (typeof transferId !== 'string' || !/^[A-Za-z0-9_-]+$/.test(transferId)) {
@@ -442,7 +450,12 @@ async function undoTransfer({ actorUid, transferId }) {
   const transfer = snap.data();
   if (transfer.status !== 'completed') throw new OrgError('transfer-already-undone');
 
+  // A scene edited in the team since the transfer keeps its edits: it stays
+  // in the team (restoring the pre-transfer data would discard them), and
+  // the team asset copies it uses stay too. Staff move it back by hand.
   let restoredScenes = 0;
+  const keptScenes = [];
+  const keptAssetIds = new Set();
   for (const item of transfer.scenes || []) {
     const sceneRef = db().collection('scenes').doc(item.sceneId);
     const sceneSnap = await sceneRef.get();
@@ -457,7 +470,18 @@ async function undoTransfer({ actorUid, transferId }) {
         .collection('sceneSnapshots')
         .doc(item.sceneId)
         .get();
-      if (snapshot.exists) patch.data = snapshot.data().data;
+      const before = snapshot.exists ? snapshot.data() : null;
+      const unchanged =
+        before?.updateTimestamp != null &&
+        toMs(before.updateTimestamp) === toMs(sceneSnap.data().updateTimestamp);
+      if (!unchanged) {
+        keptScenes.push({ sceneId: item.sceneId, title: item.title || null });
+        for (const id of teamAssetIdsInScene(sceneSnap.data().data, transfer.targetOrgId)) {
+          keptAssetIds.add(id);
+        }
+        continue;
+      }
+      patch.data = before.data;
     }
     await sceneRef.update(patch);
     restoredScenes++;
@@ -466,6 +490,7 @@ async function undoTransfer({ actorUid, transferId }) {
   let removedAssets = 0;
   for (const asset of transfer.copiedAssets || []) {
     const assetRef = orgRef(transfer.targetOrgId).collection('assets').doc(asset.teamAssetId);
+    if (keptAssetIds.has(asset.teamAssetId)) continue;
     const assetSnap = await assetRef.get();
     if (!assetSnap.exists || assetSnap.data().deleted) continue;
     await assetRef.update({
@@ -480,10 +505,11 @@ async function undoTransfer({ actorUid, transferId }) {
   await transferRef(transferId).update({
     status: 'undone',
     undoneBy: actorUid,
-    undoneAt: FieldValue.serverTimestamp()
+    undoneAt: FieldValue.serverTimestamp(),
+    keptScenes
   });
 
-  return { transferId, restoredScenes, removedAssets };
+  return { transferId, restoredScenes, removedAssets, keptScenes };
 }
 
 /** Staff: recent bulk transfers into a team (newest first). */

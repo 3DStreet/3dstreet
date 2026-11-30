@@ -57,6 +57,10 @@ async function claim(sceneId, user, { force = false } = {}) {
     if (!force && isLive(lock) && lock.uid !== user.uid) {
       return { status: 'other', holderName: lock.name, holderUid: lock.uid };
     }
+    // A renewal keeps a live lock of ours; anything else is a fresh take,
+    // even when this tab still thinks it holds it (it expired meanwhile,
+    // e.g. the laptop slept, and someone else may have saved since).
+    const renewed = isLive(lock) && lock.uid === user.uid;
     tx.update(ref, {
       editLock: {
         uid: user.uid,
@@ -68,7 +72,8 @@ async function claim(sceneId, user, { force = false } = {}) {
       status: 'mine',
       holderName: null,
       holderUid: user.uid,
-      scene: snapshot.data()
+      scene: snapshot.data(),
+      renewed
     };
   });
 }
@@ -92,16 +97,17 @@ function reloadScene(sceneId, scene) {
 }
 
 /**
- * Apply a claim's result. Getting the lock (from not having it) reloads the
- * scene when Firestore has a newer revision than this tab.
+ * Apply a claim's result. Getting the lock (anything but renewing a live
+ * lock this tab held) reloads the scene when Firestore has a newer revision
+ * than this tab.
  */
 function apply(sceneId, next) {
   const before = useStore.getState().editLock.status;
-  const { scene, ...state } = next;
+  const { scene, renewed, ...state } = next;
   let reloaded = false;
   if (
     state.status === 'mine' &&
-    before !== 'mine' &&
+    (before !== 'mine' || !renewed) &&
     scene &&
     (scene.revision || 0) !== useStore.getState().sceneRevision
   ) {

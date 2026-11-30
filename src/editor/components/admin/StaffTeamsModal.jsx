@@ -446,7 +446,11 @@ function BulkTransferSection({ team }) {
     try {
       const res = await call('orgUndoTransfer', { transferId });
       setState({
-        ok: `Undone ${transferId}: restored ${res.restoredScenes} scene(s), removed ${res.removedAssets} copied asset(s).`
+        ok:
+          `Undone ${transferId}: restored ${res.restoredScenes} scene(s), removed ${res.removedAssets} copied asset(s).` +
+          (res.keptScenes?.length
+            ? ` Kept in the team (edited since the transfer): ${res.keptScenes.map((s) => s.title || s.sceneId).join(', ')}.`
+            : '')
       });
       await loadTransfers();
     } catch (error) {

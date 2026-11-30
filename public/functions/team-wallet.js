@@ -117,6 +117,12 @@ async function prepareWalletCharge(tx, { orgId, uid, cost }) {
   return {
     tokensBefore,
     tokensAfter,
+    // What this member can still spend (their cap, or the wallet), which is
+    // what clients show as "tokens remaining".
+    memberAvailableAfter: memberAvailable({
+      wallet: { ...refilled, genToken: tokensAfter },
+      usedThisMonth: usedThisMonth + cost
+    }),
     monthKey: key,
     commit: () => {
       tx.set(
@@ -131,6 +137,21 @@ async function prepareWalletCharge(tx, { orgId, uid, cost }) {
       );
     }
   };
+}
+
+/**
+ * Inside the caller's transaction, before its writes: what `uid` can spend
+ * once the refund of `cost` lands (for "tokens remaining" after a refund).
+ */
+async function memberAvailableAfterRefund(tx, { orgId, uid, cost, chargedMonth }) {
+  const key = monthKey();
+  const [wallet, usage] = await Promise.all([tx.get(walletRef(orgId)), tx.get(usageRef(orgId, key))]);
+  const refilled = refillWallet(wallet.exists ? wallet.data() : {}, key);
+  const used = (usage.exists && usage.data().members?.[uid]) || 0;
+  return memberAvailable({
+    wallet: { ...refilled, genToken: (refilled.genToken || 0) + cost },
+    usedThisMonth: chargedMonth === key ? Math.max(0, used - cost) : used
+  });
 }
 
 /**
@@ -279,6 +300,7 @@ module.exports = {
   spendableGenTokens,
   prepareWalletCharge,
   refundToWallet,
+  memberAvailableAfterRefund,
   setActiveOrg,
   readActiveOrgId,
   setMemberCap,
