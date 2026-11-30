@@ -117,6 +117,7 @@ const ScenesModal = ({ initialTab = 'owner', delay = undefined }) => {
       useStore.getState().setSceneTitle(sceneTitle);
       AFRAME.scenes[0].setAttribute('metadata', 'authorId', sceneData.author);
       useStore.getState().setSceneVisibility(sceneData.visibility);
+      useStore.getState().setSceneAllowRemix(sceneData.allowRemix);
       useStore.getState().setSceneTeam({
         orgId: sceneData.orgId,
         projectId: sceneData.projectId

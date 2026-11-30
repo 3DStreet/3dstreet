@@ -103,10 +103,11 @@ describe('team renewals & auto-inactivation (emulator)', () => {
     await Promise.all(snap.docs.map((d) => d.ref.delete()));
   });
 
-  it('sends 90/30/7d warnings once per bucket to managers, billing contact and staff (skipping staff members and duplicates)', async () => {
+  it('sends 90/30/7d warnings once per bucket to owners, billing contact and staff (skipping managers, members and staff seats)', async () => {
     const owner = await makeUser(`owner-${uniq()}@example.test`, 'Ana');
+    const manager = await makeUser(`manager-${uniq()}@example.test`, 'Dan');
     const member = await makeUser(`member-${uniq()}@example.test`, 'Ben');
-    const staffMember = await makeUser(`staff-${uniq()}@3dstreet.test`, 'Ops');
+    const staffOwner = await makeUser(`staff-${uniq()}@3dstreet.test`, 'Ops');
     const apEmail = `ap-${uniq()}@example.test`;
     const staffInbox = `team-${uniq()}@3dstreet.test`;
     const paidThroughMs = Date.UTC(2027, 5, 1);
@@ -117,11 +118,12 @@ describe('team renewals & auto-inactivation (emulator)', () => {
       billingContact: { name: 'AP Desk', email: apEmail },
       members: [
         { uid: owner.uid, email: owner.email, role: 'owner' },
+        { uid: manager.uid, email: manager.email, role: 'admin' },
         { uid: member.uid, email: member.email, role: 'member' },
         {
-          uid: staffMember.uid,
-          email: staffMember.email,
-          role: 'admin',
+          uid: staffOwner.uid,
+          email: staffOwner.email,
+          role: 'owner',
           isStaff: true
         }
       ]
@@ -131,7 +133,7 @@ describe('team renewals & auto-inactivation (emulator)', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     // 90 days before: owner + external billing contact + staff inbox = 3 sends
-    // (plain member and isStaff admin do not get customer notices).
+    // (manager, plain member, and isStaff owner do not get customer notices).
     const r90 = await renewals.runTeamRenewals(db, {
       nowMs: paidThroughMs - 90 * DAY,
       staffEmails: [staffInbox]

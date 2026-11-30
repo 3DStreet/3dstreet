@@ -33,6 +33,12 @@ restricted, so one whose Pro ended keeps what they have and can lower it.
 - **`setSceneVisibility` callable** (`public/functions/scene-visibility.js`):
   checks authorship and, to restrict a scene, the full Pro rule (`isUserProInternal`: plan claim, team domain, Project Pass).
   It never touches `updateTimestamp`, the feed's sort key.
+- **`setSceneRemix` callable** (`public/functions/scene-visibility.js`):
+  toggles `scenes/{id}.allowRemix` (missing / `true` = remix allowed; `false` =
+  hides editor entry for non-authors in Viewer Mode as a deterrent). Turning
+  remixing off on a personal scene requires Pro; turning it back on needs no
+  Pro. On a team scene, active Owners and Managers control it. Firestore rules
+  prevent clients from setting `allowRemix: false` directly.
 - **`createRestrictedScene` callable**: creates an empty scene that is
   unlisted or private from the start (Pro), for copying one without it ever
   being public; the client then saves the content into it.

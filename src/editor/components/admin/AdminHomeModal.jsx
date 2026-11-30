@@ -20,7 +20,13 @@ const TOOLS = [
     hash: '#admin/teams',
     title: 'Teams',
     description:
-      'Create teams, edit plans, seats or site licenses, contracts, tokens, record payments, and run bulk transfers.'
+      'Create teams, edit plans, seats or site licenses, renewals & contract links, tokens, and run bulk transfers.'
+  },
+  {
+    hash: '#admin/ai',
+    title: 'AI Outputs',
+    description:
+      'Live feed of AI generation jobs (images, videos, meshes, splats) with filters and visibility badges.'
   },
   {
     hash: '#admin/health',

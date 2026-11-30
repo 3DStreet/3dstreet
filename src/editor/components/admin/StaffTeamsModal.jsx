@@ -301,7 +301,7 @@ function ContractSection({ team, reload }) {
         </Field>
       </div>
       <div style={{ marginBottom: 8 }}>
-        <Field label="Contract URL (https://..., shown to team owners & managers)">
+        <Field label="Contract URL (https://..., shown to team owners)">
           <Input value={form.contractUrl} onChange={set('contractUrl')} />
         </Field>
       </div>

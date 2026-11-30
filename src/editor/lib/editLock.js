@@ -86,6 +86,7 @@ function reloadScene(sceneId, scene) {
   AFRAME.scenes[0].setAttribute('metadata', 'authorId', scene.author);
   store.setSceneTitle(scene.title);
   store.setSceneVisibility(scene.visibility);
+  store.setSceneAllowRemix(scene.allowRemix);
   store.setSceneTeam({ orgId: scene.orgId, projectId: scene.projectId });
   store.setSceneRevision(scene.revision);
 }

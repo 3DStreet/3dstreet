@@ -430,6 +430,7 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
       store.setNewSceneTarget(null);
       store.setSceneTeam(team);
       store.setSceneVisibility(visibility);
+      store.setSceneAllowRemix(true);
       store.setSceneRevision(0);
       finishSave(sceneId, currentUser, { created: true });
       return sceneId;
@@ -458,6 +459,7 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
     }
     store.setSceneTeam(null);
     useStore.getState().setSceneVisibility(visibility);
+    useStore.getState().setSceneAllowRemix(true);
   } else {
     const isTeamScene = !!store.sceneOrgId;
     await updateScene(

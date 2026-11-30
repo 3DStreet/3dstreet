@@ -12,6 +12,7 @@ Requires a Firebase Auth account with the `{ admin: true }` custom claim:
 
 - **Hub:** `https://3dstreet.app/#admin` (or click **Admin** in the Profile menu, shown only when signed in with the `admin` claim)
 - **Teams:** `#admin/teams` — create teams, edit terms, renewal/contract reference, tokens, and run bulk transfers
+- **AI Outputs:** `#admin/ai` — live feed of AI generation jobs (`images`, `videos`, `meshes`, `splats`) across all users with filters and visibility badges
 - **System Health:** `#admin/health` — heartbeats and run summaries for scheduled jobs, including `checkTeamRenewals`
 
 All actions are also exposed on `window.adminTools` in the browser console (`src/shared/services/firebase.js`), calling the same admin-gated Cloud Functions.
@@ -40,12 +41,12 @@ Open `#admin/teams` → **New team**:
 
 ## Renewals and contract link
 
-Each team's minimal renewal record lives in `orgContracts/{orgId}` (readable by 3DStreet Admins and the team's Owners/Managers; edited under **Renewal & contract** on `#admin/teams`). Pricing, invoices, and payment history stay in our external billing tools rather than Firebase:
+Each team's minimal renewal record lives in `orgContracts/{orgId}` (readable by 3DStreet Admins and the team's Owners; edited under **Renewal & contract** on `#admin/teams`). Pricing, invoices, and payment history stay in our external billing tools rather than Firebase:
 
-- **Fields:** `paidThrough` (UTC date), `autoRenew`, `billingContact` (name + email for finance/AP), and an optional `contractUrl` (`https://...` link to the signed agreement/order form, surfaced as a **View contract** link to team Owners and Managers in Settings → Usage and billing alongside the paid-through date).
+- **Fields:** `paidThrough` (UTC date), `autoRenew`, `billingContact` (name + email for finance/AP), and an optional `contractUrl` (`https://...` link to the signed agreement/order form, surfaced as a **View contract** link to team Owners in Settings → Usage and billing alongside the paid-through date).
 - **Recording a renewal:** Update **Paid through** under **Renewal & contract** to the new end date. Advancing `paidThrough` clears any prior `autoInactivatedFor` marker, and setting a future `paidThrough` date on an `inactive` team automatically reactivates it back to `active`.
 - **Automated renewal warnings & inactivation (`checkTeamRenewals`, daily 08:00 PT):**
-  - **90, 30, and 7 days before `paidThrough`:** Sends localized renewal warnings through `sendLifecycleEmail` (outbound transactional stream, deduped once per window per term) to non-staff team Owners & Managers, `billingContact`, and staff (`TEAM_RENEWAL_STAFF_EMAIL`, defaulting to `team@3dstreet.com`).
+  - **90, 30, and 7 days before `paidThrough`:** Sends localized renewal warnings through `sendLifecycleEmail` (outbound transactional stream, deduped once per window per term) to non-staff team Owners, `billingContact`, and staff (`TEAM_RENEWAL_STAFF_EMAIL`, defaulting to `team@3dstreet.com`).
   - **On or after `paidThrough`:** Sets an active team to `status: 'inactive'` (read-only), stamps `autoInactivatedFor: YYYY-MM-DD`, and sends the inactive notice to the same recipients.
   - **Manual override when payment is in transit:** Either bump `paidThrough` out (e.g. +30 days) under **Renewal & contract**, or flip `status` back to `active` under **Terms** — because `autoInactivatedFor` is recorded for that `paidThrough` date, the next day's cron will **not** re-inactivate the team for that same term.
   - **Dry-run on demand:** `await adminTools.triggerTeamRenewals()` (defaults to `dryRun: true`; pass `{ dryRun: false }` to execute).

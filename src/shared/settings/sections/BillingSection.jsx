@@ -236,8 +236,10 @@ const isHttpsUrl = (value) => {
 function TeamBilling({ team }) {
   const covers = SEAT_ROLES.includes(team.role);
   const canManage = MANAGER_ROLES.includes(team.role);
-  // The org (for the storage limit), and, for managers, the renewal/contract
-  // doc (paid-through date, contract link) and members for wallet usage.
+  const isOwner = team.role === 'owner';
+  // The org (for the storage limit), for owners the renewal/contract doc
+  // (paid-through date, contract link), and for managers the members for
+  // wallet usage.
   const [org, setOrg] = useState(null);
   const [contract, setContract] = useState(null);
   const [members, setMembers] = useState([]);
@@ -246,10 +248,14 @@ function TeamBilling({ team }) {
     getOrg(team.orgId)
       .then((loaded) => !cancelled && setOrg(loaded))
       .catch((error) => console.error('Error loading the team:', error));
-    if (canManage) {
+    if (isOwner) {
       getOrgContract(team.orgId)
         .then((loaded) => !cancelled && setContract(loaded))
         .catch((error) => console.error('Error loading contract:', error));
+    } else {
+      setContract(null);
+    }
+    if (canManage) {
       listMembers(team.orgId)
         .then((list) => !cancelled && setMembers(list))
         .catch((error) => console.error('Error loading members:', error));
@@ -257,7 +263,7 @@ function TeamBilling({ team }) {
     return () => {
       cancelled = true;
     };
-  }, [team.orgId, canManage]);
+  }, [team.orgId, canManage, isOwner]);
 
   const paidThroughMs =
     typeof contract?.paidThrough?.toMillis === 'function'
@@ -266,9 +272,7 @@ function TeamBilling({ team }) {
         ? contract.paidThrough
         : null;
   const contractUrl =
-    canManage && isHttpsUrl(contract?.contractUrl)
-      ? contract.contractUrl
-      : null;
+    isOwner && isHttpsUrl(contract?.contractUrl) ? contract.contractUrl : null;
 
   return (
     <>
@@ -281,7 +285,7 @@ function TeamBilling({ team }) {
               values={{ plan: team.plan, team: team.name }}
             />
           </span>
-          {canManage && paidThroughMs && (
+          {isOwner && paidThroughMs && (
             <span className={styles.hint}>
               <FormattedMessage
                 id="settings.teamPaidThrough"

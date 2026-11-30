@@ -106,8 +106,12 @@ describe('firestore.rules — organizations', () => {
     );
   });
 
-  it('staff and team managers read renewal/contract docs; members and outsiders cannot; nobody writes them', async () => {
+  it('staff and team owners read renewal/contract docs; managers, members and outsiders cannot; nobody writes them', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'orgs/org1/members/manager-uid'), {
+        uid: 'manager-uid',
+        role: 'admin'
+      });
       await setDoc(doc(ctx.firestore(), 'orgContracts/org1'), {
         autoRenew: true,
         contractUrl: 'https://docs.example.test/contracts/org1'
@@ -116,6 +120,7 @@ describe('firestore.rules — organizations', () => {
     const staff = as('staff-uid', { admin: true });
     await assertSucceeds(getDoc(doc(staff, 'orgContracts/org1')));
     await assertSucceeds(getDoc(doc(as(OWNER), 'orgContracts/org1')));
+    await assertFails(getDoc(doc(as('manager-uid'), 'orgContracts/org1')));
     await assertFails(getDoc(doc(as(MEMBER), 'orgContracts/org1')));
     await assertFails(getDoc(doc(as(OUTSIDER), 'orgContracts/org1')));
     await assertFails(

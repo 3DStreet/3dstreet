@@ -22,7 +22,7 @@ const { reconcileGenerationJobs, triggerReconcileGenerationJobs } = require('./s
 const { checkTeamRenewals, triggerTeamRenewals } = require('./scheduled/team-renewals.js');
 const { onSplatAssetCreated, onTeamSplatAssetCreated } = require('./rad-dispatch.js');
 const { generateEditorChat } = require('./ai-chat-proxy.js');
-const { setSceneVisibility, createRestrictedSceneCallable, canReadScene, readSceneAccess, uidFromAuthorizationHeader } = require('./scene-visibility.js');
+const { setSceneVisibility, setSceneRemix, createRestrictedSceneCallable, canReadScene, readSceneAccess, uidFromAuthorizationHeader } = require('./scene-visibility.js');
 const {
   orgCreate,
   orgUpdate,
@@ -40,6 +40,7 @@ const { orgCreateProject, orgRenameProject, orgMoveScene, orgCopySceneToPersonal
 const { orgSetActive, orgSetMemberCap, orgUpdateWallet } = require('./team-wallet.js');
 const { orgUpdateContract, orgListTeams } = require('./org-contracts.js');
 const { orgBulkTransfer, orgUndoTransfer, orgListTransfers } = require('./org-transfers.js');
+const { adminListGenerationJobs } = require('./admin-ai-feed.js');
 const { orgAddAsset, orgReplaceAssetFile, orgRemoveAsset, onTeamAssetWritten } = require('./team-assets.js');
 
 // Re-export the getGeoidHeight function
@@ -128,8 +129,9 @@ exports.onTeamSplatAssetCreated = onTeamSplatAssetCreated;
 // callable. See ai-chat-proxy.js.
 exports.generateEditorChat = generateEditorChat;
 
-// Scene visibility (#1267): the only writer of visibility 'private'.
+// Scene visibility & remix controls (#1267): server-gated sharing settings.
 exports.setSceneVisibility = setSceneVisibility;
+exports.setSceneRemix = setSceneRemix;
 exports.createRestrictedScene = createRestrictedSceneCallable;
 
 // Organizations (#1267 Phase 1, docs/orgs.md). orgCreate / orgUpdate are
@@ -168,6 +170,9 @@ exports.triggerTeamRenewals = triggerTeamRenewals;
 exports.orgBulkTransfer = orgBulkTransfer;
 exports.orgUndoTransfer = orgUndoTransfer;
 exports.orgListTransfers = orgListTransfers;
+
+// 3DStreet Admin live feed of AI outputs (#admin/ai, P4 4.5).
+exports.adminListGenerationJobs = adminListGenerationJobs;
 
 // Team asset library (#1267 Phase 4, docs/team-assets.md).
 exports.orgAddAsset = orgAddAsset;

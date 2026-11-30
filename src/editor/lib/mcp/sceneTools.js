@@ -133,6 +133,7 @@ async function loadSceneHandler(args) {
     useStore.getState().setSceneTitle(json.title);
   }
   useStore.getState().setSceneVisibility(json.visibility);
+  useStore.getState().setSceneAllowRemix(json.allowRemix);
   useStore
     .getState()
     .setSceneTeam({ orgId: json.orgId, projectId: json.projectId });

@@ -184,11 +184,11 @@ domains, siteLicense, storageLimitGb, monthlyTokenBudget })` and `adminTools.upd
 ## Contract terms
 
 Minimal operational renewal fields live in `orgContracts/{orgId}` (readable by
-staff and the team's owners/managers; written only by `orgUpdateContract` in
+staff and the team's owners; written only by `orgUpdateContract` in
 `org-contracts.js`, validated by `contract-utils.js`): `paidThrough`,
 `autoRenew`, `billingContact` { name, email }, and an optional `contractUrl`
 (`https://...` link to the signed contract stored outside Firebase, shown to
-team owners and managers in Settings → Usage and billing). Pricing, invoices,
+team owners in Settings → Usage and billing). Pricing, invoices,
 and payment records stay in external billing tools rather than Firebase. The
 token budget override stays on the wallet ([team-wallet.md](team-wallet.md)).
 
@@ -201,7 +201,7 @@ Daily renewal job (`checkTeamRenewals` + admin `triggerTeamRenewals` in
 
 - **90 / 30 / 7 days before `paidThrough`**: sends `orgRenewalWarning` through
   `sendLifecycleEmail` (outbound transactional stream, deduped once per bucket
-  per `paidThrough` date) to non-staff owners & managers, `billingContact`, and
+  per `paidThrough` date) to non-staff owners, `billingContact`, and
   staff (`TEAM_RENEWAL_STAFF_EMAIL`, defaulting to `team@3dstreet.com`).
 - **On/after `paidThrough`**: sets an active team to `status: 'inactive'`
   (read-only), stamps `autoInactivatedFor` on `orgContracts/{orgId}`, and sends

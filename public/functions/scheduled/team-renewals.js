@@ -3,8 +3,8 @@
  * (docs/orgs.md#contract-terms):
  *
  *   - 90 / 30 / 7 days before `orgContracts/{orgId}.paidThrough`: sends a
- *     renewal warning through `sendLifecycleEmail` to the team's owners &
- *     admins, its billingContact (when set), and 3DStreet staff.
+ *     renewal warning through `sendLifecycleEmail` to the team's owners,
+ *     its billingContact (when set), and 3DStreet staff.
  *   - On/after `paidThrough`: flips an active team to `status: 'inactive'`
  *     (read-only), records `autoInactivatedFor: YYYY-MM-DD` on the contract,
  *     and sends the inactive notice to the same recipients. If staff manually
@@ -233,14 +233,14 @@ async function runTeamRenewals(
     };
 
     const seenEmails = new Set();
-    const managersSnap = await db
+    const ownersSnap = await db
       .collection('orgs')
       .doc(orgId)
       .collection('members')
-      .where('role', 'in', ['owner', 'admin'])
+      .where('role', '==', 'owner')
       .get();
 
-    for (const memberDoc of managersSnap.docs) {
+    for (const memberDoc of ownersSnap.docs) {
       const m = memberDoc.data();
       // 3DStreet staff receive the richer staff summary instead.
       if (m.isStaff === true) continue;

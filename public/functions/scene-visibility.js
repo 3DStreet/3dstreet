@@ -29,6 +29,9 @@ const SCENE_VISIBILITIES = ['public', 'unlisted', 'private'];
 // Docs written before the field existed are public.
 const sceneVisibility = (scene) => (scene && scene.visibility) || 'public';
 
+// Docs written before `allowRemix` existed allow remixing (true).
+const sceneAllowsRemix = (scene) => !(scene && scene.allowRemix === false);
+
 /**
  * Whether `uid` may read `scene`. For a private team scene, `isOrgMember`
  * says whether uid is a member of the scene's org (callers look it up only
@@ -86,6 +89,34 @@ async function visibilityChangeRefusal({ scene, uid, visibility, isPro, orgRole 
   const isRestricting =
     visibility === 'private' || (visibility === 'unlisted' && sceneVisibility(scene) !== 'private');
   if (isRestricting && visibility !== sceneVisibility(scene) && !(await isPro())) {
+    return 'pro-required';
+  }
+  return null;
+}
+
+/**
+ * Whether `uid` may set `scene.allowRemix` to `allowRemix`. Turning remixing
+ * off (`false`) on a personal scene requires Pro; turning it back on (`true`)
+ * needs no Pro (in case Pro lapsed). On a team scene, owners and managers of
+ * an active team control remixing (the team's plan covers it).
+ */
+async function remixChangeRefusal({
+  scene,
+  uid,
+  allowRemix,
+  isPro,
+  orgRole = async () => null,
+  orgIsActive = async () => true
+}) {
+  if (typeof allowRemix !== 'boolean') return 'invalid-remix';
+  if (!scene) return 'not-found';
+  if (scene.orgId) {
+    const role = await orgRole();
+    if (role !== 'owner' && role !== 'admin') return 'not-manager';
+    return (await orgIsActive()) ? null : 'org-inactive';
+  }
+  if (scene.author !== uid) return 'not-author';
+  if (allowRemix === false && sceneAllowsRemix(scene) && !(await isPro())) {
     return 'pro-required';
   }
   return null;
@@ -157,11 +188,12 @@ async function createRestrictedScene({ uid, visibility, isPro }) {
 
 const REASON_TO_HTTPS = {
   'invalid-visibility': ['invalid-argument', 'Unknown visibility.'],
+  'invalid-remix': ['invalid-argument', 'allowRemix must be a boolean.'],
   'not-found': ['not-found', 'Scene not found.'],
-  'not-author': ['permission-denied', 'Only the scene author can change its visibility.'],
+  'not-author': ['permission-denied', 'Only the scene author can change its sharing settings.'],
   'not-manager': ['permission-denied', "Only the team's owners and managers can change its sharing."],
   'org-inactive': ['failed-precondition', 'This team is inactive.'],
-  'pro-required': ['permission-denied', 'Unlisted and private scenes are a Pro feature.']
+  'pro-required': ['permission-denied', 'This sharing control is a Pro feature.']
 };
 
 // ALLOWED_PRO_TEAM_DOMAINS: team-domain users are Pro (isUserProInternal).
@@ -200,6 +232,42 @@ const setSceneVisibility = functions
     // Not a content change: updateTimestamp (the feed's sort key) is left alone.
     await sceneRef.update({ visibility });
     return { sceneId, visibility };
+  });
+
+const setSceneRemix = functions
+  .runWith({ secrets: ['ALLOWED_PRO_TEAM_DOMAINS'] })
+  .https
+  .onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError('unauthenticated', 'Sign in to change remixing.');
+    }
+    assertAppCheck(context);
+
+    const uid = context.auth.uid;
+    const sceneId = data && data.sceneId;
+    const allowRemix = data && data.allowRemix;
+    if (typeof sceneId !== 'string' || !sceneId) {
+      throw new functions.https.HttpsError('invalid-argument', 'sceneId is required.');
+    }
+
+    const sceneRef = admin.firestore().collection('scenes').doc(sceneId);
+    const snapshot = await sceneRef.get();
+    const reason = await remixChangeRefusal({
+      scene: snapshot.exists ? snapshot.data() : null,
+      uid,
+      allowRemix,
+      isPro: () => isUserProInternal(uid),
+      orgRole: () => readOrgRole(snapshot.data().orgId, uid),
+      orgIsActive: () => readOrgIsActive(snapshot.data().orgId)
+    });
+    if (reason) {
+      const [code, message] = REASON_TO_HTTPS[reason];
+      throw new functions.https.HttpsError(code, message, { reason });
+    }
+
+    // Not a content change: updateTimestamp (the feed's sort key) is left alone.
+    await sceneRef.update({ allowRemix });
+    return { sceneId, allowRemix };
   });
 
 const createRestrictedSceneCallable = functions
@@ -241,15 +309,18 @@ async function uidFromAuthorizationHeader(req) {
 module.exports = {
   SCENE_VISIBILITIES,
   sceneVisibility,
+  sceneAllowsRemix,
   canReadScene,
   readOrgRole,
   readSceneAccess,
   visibilityChangeRefusal,
+  remixChangeRefusal,
   communityPostLevel,
   readCommunityPostLevel,
   minimalCommunityMessage,
   createRestrictedScene,
   createRestrictedSceneCallable,
   setSceneVisibility,
+  setSceneRemix,
   uidFromAuthorizationHeader
 };

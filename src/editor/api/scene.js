@@ -427,6 +427,14 @@ const setSceneVisibility = async (sceneId, visibility) => {
   return result.data.visibility;
 };
 
+// Toggle whether visitors can open a copy of the scene in the editor (Pro /
+// active team managers, server-gated via setSceneRemix).
+const setSceneRemix = async (sceneId, allowRemix) => {
+  const callable = httpsCallable(getFunctions(), 'setSceneRemix');
+  const result = await callable({ sceneId, allowRemix });
+  return result.data.allowRemix;
+};
+
 export {
   checkIfImagePathIsEmpty,
   createScene,
@@ -436,6 +444,7 @@ export {
   getUserScenes,
   getTeamScenes,
   setSceneVisibility,
+  setSceneRemix,
   updateScene,
   updateSceneIdAndTitle,
   uploadThumbnailImage,

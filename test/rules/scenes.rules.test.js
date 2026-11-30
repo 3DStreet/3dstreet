@@ -188,12 +188,37 @@ describe('firestore.rules — scenes visibility', () => {
         })
       );
     });
+    it('cannot create a scene with allowRemix disabled directly', async () => {
+      await assertFails(
+        setDoc(sceneRef(otherDb(), 'n8'), {
+          author: OTHER,
+          visibility: 'public',
+          allowRemix: false
+        })
+      );
+    });
   });
 
   describe('update', () => {
     it('the author saves a private scene without touching visibility', async () => {
       await assertSucceeds(
         updateDoc(sceneRef(authorDb(), 'private'), { title: 'Renamed' })
+      );
+    });
+
+    it('the author cannot disable remixing directly, but can re-enable or save unchanged', async () => {
+      await seed(
+        'no-remix',
+        scene({ visibility: 'public', orgId: null, allowRemix: false })
+      );
+      await assertFails(
+        updateDoc(sceneRef(authorDb(), 'public'), { allowRemix: false })
+      );
+      await assertSucceeds(
+        updateDoc(sceneRef(authorDb(), 'no-remix'), { title: 'Edited' })
+      );
+      await assertSucceeds(
+        updateDoc(sceneRef(authorDb(), 'no-remix'), { allowRemix: true })
       );
     });
 

@@ -156,6 +156,12 @@ const useStore = create(
         sceneVisibility: 'public',
         setSceneVisibility: (sceneVisibility) =>
           set({ sceneVisibility: sceneVisibility || 'public' }),
+        // Whether non-authors may open the scene in the editor to remix/copy
+        // (#1267 P4 4.2): true by default; Pro authors and team managers can
+        // turn it off via setSceneRemix.
+        sceneAllowRemix: true,
+        setSceneAllowRemix: (allowRemix) =>
+          set({ sceneAllowRemix: allowRemix !== false }),
         // The team the current cloud scene belongs to (#1267 Phase 2,
         // docs/team-scenes.md): orgId null for a personal scene. Set with
         // the visibility when a scene loads or saves.
@@ -227,6 +233,7 @@ const useStore = create(
             sceneId: null,
             sceneTitle: null,
             sceneVisibility: 'public',
+            sceneAllowRemix: true,
             sceneOrgId: null,
             sceneProjectId: null,
             authorId: null,

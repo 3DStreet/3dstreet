@@ -9,7 +9,10 @@ import posthog from 'posthog-js';
 import useStore from '@/store';
 import { getDoc, doc } from 'firebase/firestore';
 import { db } from '@shared/services/firebase';
-import { setSceneVisibility as saveSceneVisibility } from '../../../api/scene';
+import {
+  setSceneVisibility as saveSceneVisibility,
+  setSceneRemix as saveSceneRemix
+} from '../../../api/scene';
 import { faGlobe, faLink, faLock } from '@fortawesome/free-solid-svg-icons';
 import { AwesomeIcon } from '../../elements/AwesomeIcon';
 import { isTeamManagerRole } from '@/editor/lib/sceneAccess';
@@ -179,6 +182,7 @@ function ShareModal() {
   const [authorUsername, setAuthorUsername] = useState(null);
   const [locationString, setLocationString] = useState(null);
   const [isSavingVisibility, setIsSavingVisibility] = useState(false);
+  const [isSavingRemix, setIsSavingRemix] = useState(false);
 
   // Get current scene data
   useEffect(() => {
@@ -367,6 +371,7 @@ function ShareModal() {
   const shareUrl = getShareUrl();
   const canShare = currentUser && sceneId;
   const visibility = sceneData?.visibility || 'public';
+  const allowRemix = sceneData?.allowRemix !== false;
   const isAuthor = !!currentUser && sceneData?.author === currentUser.uid;
   // A team scene (#1267 Phase 2): its owners and admins manage sharing.
   const sceneTeam = sceneData?.orgId
@@ -416,6 +421,38 @@ function ShareModal() {
       }
     } finally {
       setIsSavingVisibility(false);
+    }
+  };
+
+  const handleRemixChange = async (next) => {
+    if (next === allowRemix || isSavingRemix) return;
+    if (next === false && !sceneData?.orgId && !currentUser?.isPro) {
+      openPrivateScenePaywall('no_remix');
+      return;
+    }
+    setIsSavingRemix(true);
+    try {
+      const saved = await saveSceneRemix(sceneId, next);
+      setSceneData((data) => ({ ...data, allowRemix: saved }));
+      useStore.getState().setSceneAllowRemix(saved);
+      posthog.capture('scene_remix_changed', {
+        scene_id: sceneId,
+        allow_remix: saved
+      });
+    } catch (error) {
+      if (error?.details?.reason === 'pro-required') {
+        openPrivateScenePaywall('no_remix');
+      } else {
+        console.error('Error changing scene remix setting:', error);
+        STREET.notify.errorMessage(
+          intl.formatMessage({
+            id: 'shareModal.remixError',
+            defaultMessage: 'Could not update the remix setting.'
+          })
+        );
+      }
+    } finally {
+      setIsSavingRemix(false);
     }
   };
 
@@ -529,13 +566,40 @@ function ShareModal() {
               </div>
 
               {canManageSharing && (
-                <VisibilityPicker
-                  value={visibility}
-                  isPro={!!currentUser?.isPro}
-                  isSaving={isSavingVisibility}
-                  onChange={handleVisibilityChange}
-                  teamName={sceneTeam?.name}
-                />
+                <>
+                  <VisibilityPicker
+                    value={visibility}
+                    isPro={!!currentUser?.isPro}
+                    isSaving={isSavingVisibility}
+                    onChange={handleVisibilityChange}
+                    teamName={sceneTeam?.name}
+                  />
+                  <label className={styles.remixToggle}>
+                    <input
+                      type="checkbox"
+                      checked={allowRemix}
+                      disabled={isSavingRemix}
+                      onChange={(e) => handleRemixChange(e.target.checked)}
+                    />
+                    <span className={styles.remixCopy}>
+                      <span className={styles.remixLabel}>
+                        <FormattedMessage
+                          id="shareModal.allowRemix"
+                          defaultMessage="Allow remixing"
+                        />
+                        {!currentUser?.isPro && !sceneData?.orgId && (
+                          <span className={styles.proBadge}>PRO</span>
+                        )}
+                      </span>
+                      <span className={styles.remixDescription}>
+                        <FormattedMessage
+                          id="shareModal.allowRemixDescription"
+                          defaultMessage="Let others open a copy of this scene in the editor."
+                        />
+                      </span>
+                    </span>
+                  </label>
+                </>
               )}
               {sceneTeam?.status === 'active' && !canManageSharing && (
                 <p className={styles.privateLinkNote}>

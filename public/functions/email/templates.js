@@ -1515,7 +1515,7 @@ const orgRenewalWarning = defineTemplate(
         'If a plan is not renewed by its end date, the team becomes inactive (read-only): your scenes and members stay safe and viewable, and full access returns as soon as renewal is recorded.',
       cta: 'Open team billing',
       footnote:
-        'You received this email because you are an owner, manager, or billing contact for a 3DStreet team.'
+        'You received this email because you are an owner or billing contact for a 3DStreet team.'
     }),
     es: orgRenewalWarningCopy('es', {
       subjectDays: (org, days) =>
@@ -1534,7 +1534,7 @@ const orgRenewalWarning = defineTemplate(
         'Si un plan no se renueva antes de su fecha de vencimiento, el equipo pasa a estado inactivo (solo lectura): tus escenas y miembros permanecen seguros y visibles, y el acceso completo vuelve en cuanto se registra la renovación.',
       cta: 'Abrir facturación del equipo',
       footnote:
-        'Recibes este correo porque eres propietario, gestor o contacto de facturación de un equipo de 3DStreet.'
+        'Recibes este correo porque eres propietario o contacto de facturación de un equipo de 3DStreet.'
     }),
     'pt-BR': orgRenewalWarningCopy('pt-BR', {
       subjectDays: (org, days) =>
@@ -1553,7 +1553,7 @@ const orgRenewalWarning = defineTemplate(
         'Se o plano não for renovado até a data final, a equipe fica inativa (somente leitura): suas cenas e membros continuam seguros e visíveis, e o acesso completo retorna assim que a renovação for registrada.',
       cta: 'Abrir cobrança da equipe',
       footnote:
-        'Você recebeu este e-mail porque é proprietário, gerente ou contato de cobrança de uma equipe no 3DStreet.'
+        'Você recebeu este e-mail porque é proprietário ou contato de cobrança de uma equipe no 3DStreet.'
     }),
     fr: orgRenewalWarningCopy('fr', {
       subjectDays: (org, days) =>
@@ -1572,7 +1572,7 @@ const orgRenewalWarning = defineTemplate(
         "Si un abonnement n'est pas renouvelé à son échéance, l'équipe devient inactive (lecture seule) : vos scènes et vos membres restent en sécurité et consultables, et l'accès complet revient dès que le renouvellement est enregistré.",
       cta: "Ouvrir la facturation de l'équipe",
       footnote:
-        "Vous recevez cet e-mail parce que vous êtes propriétaire, gestionnaire ou contact de facturation d'une équipe 3DStreet."
+        "Vous recevez cet e-mail parce que vous êtes propriétaire ou contact de facturation d'une équipe 3DStreet."
     })
   },
   {
@@ -1633,7 +1633,7 @@ const orgInactive = defineTemplate(
         'Everything returns as soon as renewal is recorded. Email team@3dstreet.com to reactivate your team or let us know if payment is on the way.',
       cta: 'Open team billing',
       footnote:
-        'You received this email because you are an owner, manager, or billing contact for a 3DStreet team.'
+        'You received this email because you are an owner or billing contact for a 3DStreet team.'
     }),
     es: orgInactiveCopy('es', {
       subject: (org) => `${org} en 3DStreet está ahora inactivo (solo lectura)`,
@@ -1648,7 +1648,7 @@ const orgInactive = defineTemplate(
         'Todo vuelve en cuanto se registra la renovación. Escribe a team@3dstreet.com para reactivar tu equipo o avisarnos si el pago está en camino.',
       cta: 'Abrir facturación del equipo',
       footnote:
-        'Recibes este correo porque eres propietario, gestor o contacto de facturación de un equipo de 3DStreet.'
+        'Recibes este correo porque eres propietario o contacto de facturación de un equipo de 3DStreet.'
     }),
     'pt-BR': orgInactiveCopy('pt-BR', {
       subject: (org) => `${org} no 3DStreet está agora inativa (somente leitura)`,
@@ -1663,7 +1663,7 @@ const orgInactive = defineTemplate(
         'Tudo volta assim que a renovação for registrada. Envie um e-mail para team@3dstreet.com para reativar sua equipe ou avisar se o pagamento está a caminho.',
       cta: 'Abrir cobrança da equipe',
       footnote:
-        'Você recebeu este e-mail porque é proprietário, gerente ou contato de cobrança de uma equipe no 3DStreet.'
+        'Você recebeu este e-mail porque é proprietário ou contato de cobrança de uma equipe no 3DStreet.'
     }),
     fr: orgInactiveCopy('fr', {
       subject: (org) => `${org} sur 3DStreet est désormais inactive (lecture seule)`,
@@ -1678,7 +1678,7 @@ const orgInactive = defineTemplate(
         'Tout revient dès que le renouvellement est enregistré. Écrivez à team@3dstreet.com pour réactiver votre équipe ou nous prévenir si le paiement est en cours.',
       cta: "Ouvrir la facturation de l'équipe",
       footnote:
-        "Vous recevez cet e-mail parce que vous êtes propriétaire, gestionnaire ou contact de facturation d'une équipe 3DStreet."
+        "Vous recevez cet e-mail parce que vous êtes propriétaire ou contact de facturation d'une équipe 3DStreet."
     })
   },
   {

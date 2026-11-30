@@ -13,6 +13,10 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/orgs/$(orgId)/members/$(request.auth.uid));
     }
 
+    function isOrgOwner(orgId) {
+      return isOrgMember(orgId) && orgMember(orgId).data.role == 'owner';
+    }
+
     function isOrgManager(orgId) {
       return isOrgMember(orgId) && orgMember(orgId).data.role in ['owner', 'admin'];
     }
@@ -67,6 +71,16 @@ service cloud.firestore {
 
     function sceneOrgId(data) {
       return data.get('orgId', null);
+    }
+
+    function sceneAllowsRemix(data) {
+      return data.get('allowRemix', true) != false;
+    }
+
+    // Unchanged, or turning remixing back on (turning it off is Pro-only via setSceneRemix).
+    function isAllowedRemixChange(before, after) {
+      return sceneAllowsRemix(after) == sceneAllowsRemix(before)
+        || sceneAllowsRemix(after) == true;
     }
 
     function isSceneAuthor(data) {
@@ -127,6 +141,7 @@ service cloud.firestore {
       // existing project of that org (or none), optionally holding the lock.
       allow create: if request.auth != null
         && request.resource.data.author == request.auth.uid
+        && sceneAllowsRemix(request.resource.data) == true
         && (
           (sceneOrgId(request.resource.data) == null
             && sceneVisibility(request.resource.data) == 'public')
@@ -140,20 +155,22 @@ service cloud.firestore {
         );
 
       // Personal: the author keeps the scene, can lower its visibility or
-      // leave it untouched, never raise it, never give it to an org
-      // (moving into a team is the orgMoveScene callable).
+      // leave it untouched, never raise it, never disable remixing directly
+      // (setSceneRemix checks Pro), never give it to an org (moving into a
+      // team is the orgMoveScene callable).
       // Team: editors take, renew or release the lock (managers can take it
-      // over), and save content while holding it; the org, project, author
-      // and visibility only change through the callables.
+      // over), and save content while holding it; the org, project, author,
+      // visibility and allowRemix only change through the callables.
       allow update: if
         (sceneOrgId(resource.data) == null
           && isSceneAuthor(resource.data)
           && request.resource.data.author == resource.data.author
           && sceneOrgId(request.resource.data) == null
-          && isAllowedVisibilityChange(resource.data, request.resource.data))
+          && isAllowedVisibilityChange(resource.data, request.resource.data)
+          && isAllowedRemixChange(resource.data, request.resource.data))
         || (sceneOrgId(resource.data) != null
           && isOrgEditor(resource.data.orgId)
-          && !changedKeys().hasAny(['author', 'orgId', 'projectId', 'visibility'])
+          && !changedKeys().hasAny(['author', 'orgId', 'projectId', 'visibility', 'allowRemix'])
           && (
             // Take or renew the lock (not on another member's scene when
             // members edit only their own).
@@ -497,12 +514,12 @@ service cloud.firestore {
     }
 
     // A team's renewal and contract reference (docs/orgs.md#contract-terms):
-    // readable by 3DStreet admins and the team's owners/managers (so they can
-    // see their renewal date and contract link in Settings); written only by
-    // the orgUpdateContract callable.
+    // readable by 3DStreet admins and the team's owners (so owners can see
+    // their renewal date and contract link in Settings); written only by the
+    // orgUpdateContract callable.
     match /orgContracts/{orgId} {
       allow read: if request.auth != null
-        && (request.auth.token.admin == true || isOrgManager(orgId));
+        && (request.auth.token.admin == true || isOrgOwner(orgId));
       allow write: if false;
     }
 

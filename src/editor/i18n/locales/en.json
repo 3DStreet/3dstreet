@@ -2987,6 +2987,12 @@
   "shapeTool.title": {
     "defaultMessage": "Shape Tool"
   },
+  "shareModal.allowRemix": {
+    "defaultMessage": "Allow remixing"
+  },
+  "shareModal.allowRemixDescription": {
+    "defaultMessage": "Let others open a copy of this scene in the editor."
+  },
   "shareModal.anonymous": {
     "defaultMessage": "anonymous"
   },
@@ -3022,6 +3028,9 @@
   },
   "shareModal.privateLinkNote": {
     "defaultMessage": "This scene is private: only you can open this link."
+  },
+  "shareModal.remixError": {
+    "defaultMessage": "Could not update the remix setting."
   },
   "shareModal.saveToShare": {
     "defaultMessage": "Please save your scene to share it"

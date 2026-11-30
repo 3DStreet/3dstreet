@@ -9,8 +9,10 @@
 const assert = require('assert');
 const {
   sceneVisibility,
+  sceneAllowsRemix,
   canReadScene,
   visibilityChangeRefusal,
+  remixChangeRefusal,
   communityPostLevel,
   readCommunityPostLevel,
   minimalCommunityMessage,
@@ -325,6 +327,127 @@ describe('scene visibility', () => {
           isPro: notCalled
         }),
         'invalid-visibility'
+      );
+    });
+  });
+
+  describe('remix controls', () => {
+    const scene = { author: AUTHOR, visibility: 'public' };
+    const notCalled = () => {
+      throw new Error('isPro must not be looked up');
+    };
+
+    it('defaults allowRemix to true when omitted', () => {
+      assert.strictEqual(sceneAllowsRemix({ author: AUTHOR }), true);
+      assert.strictEqual(sceneAllowsRemix({ allowRemix: true }), true);
+      assert.strictEqual(sceneAllowsRemix({ allowRemix: false }), false);
+    });
+
+    it('requires Pro to turn off remixing on a personal scene; turning back on needs no Pro', async () => {
+      assert.strictEqual(
+        await remixChangeRefusal({
+          scene,
+          uid: AUTHOR,
+          allowRemix: false,
+          isPro: async () => false
+        }),
+        'pro-required'
+      );
+      assert.strictEqual(
+        await remixChangeRefusal({
+          scene,
+          uid: AUTHOR,
+          allowRemix: false,
+          isPro: async () => true
+        }),
+        null
+      );
+      assert.strictEqual(
+        await remixChangeRefusal({
+          scene: { ...scene, allowRemix: false },
+          uid: AUTHOR,
+          allowRemix: true,
+          isPro: notCalled
+        }),
+        null
+      );
+      assert.strictEqual(
+        await remixChangeRefusal({
+          scene: { ...scene, allowRemix: false },
+          uid: AUTHOR,
+          allowRemix: false,
+          isPro: notCalled
+        }),
+        null
+      );
+    });
+
+    it('refuses non-authors, invalid values and missing scenes', async () => {
+      assert.strictEqual(
+        await remixChangeRefusal({
+          scene,
+          uid: 'someone',
+          allowRemix: false,
+          isPro: notCalled
+        }),
+        'not-author'
+      );
+      assert.strictEqual(
+        await remixChangeRefusal({
+          scene,
+          uid: AUTHOR,
+          allowRemix: 'no',
+          isPro: notCalled
+        }),
+        'invalid-remix'
+      );
+      assert.strictEqual(
+        await remixChangeRefusal({
+          scene: null,
+          uid: AUTHOR,
+          allowRemix: false,
+          isPro: notCalled
+        }),
+        'not-found'
+      );
+    });
+
+    it('lets active team owners and managers toggle remixing without a Pro check', async () => {
+      const teamScene = { author: AUTHOR, orgId: 'org1', visibility: 'public' };
+      for (const role of ['owner', 'admin']) {
+        assert.strictEqual(
+          await remixChangeRefusal({
+            scene: teamScene,
+            uid: 'manager-uid',
+            allowRemix: false,
+            isPro: notCalled,
+            orgRole: async () => role
+          }),
+          null
+        );
+      }
+      for (const role of ['member', 'viewer', null]) {
+        assert.strictEqual(
+          await remixChangeRefusal({
+            scene: teamScene,
+            uid: AUTHOR,
+            allowRemix: false,
+            isPro: notCalled,
+            orgRole: async () => role
+          }),
+          'not-manager'
+        );
+      }
+      assert.strictEqual(
+        await remixChangeRefusal({
+          scene: teamScene,
+          uid: AUTHOR,
+          allowRemix: false,
+          isPro: notCalled,
+          orgRole: async () => 'owner',
+          orgIsActive: async () => false
+        }),
+        'org-inactive'
       );
     });
   });

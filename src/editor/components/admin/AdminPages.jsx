@@ -3,7 +3,8 @@
  * stay out of the main bundle:
  *   #admin         Admin hub (AdminHomeModal)
  *   #admin/health  System Health (JobHealthModal)
- *   #admin/teams   Teams: terms, contracts, payments, tokens, transfers (StaffTeamsModal)
+ *   #admin/teams   Teams: terms, renewals, tokens, transfers (StaffTeamsModal)
+ *   #admin/ai      Live feed of AI outputs (AdminAiFeedModal)
  * Each page checks the `admin` claim; the data behind it is admin-only.
  */
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -13,7 +14,8 @@ const PAGES = {
   '#admin': AdminHomeModal,
   '#admin/': AdminHomeModal,
   '#admin/health': lazy(() => import('./JobHealthModal.jsx')),
-  '#admin/teams': lazy(() => import('./StaffTeamsModal.jsx'))
+  '#admin/teams': lazy(() => import('./StaffTeamsModal.jsx')),
+  '#admin/ai': lazy(() => import('./AdminAiFeedModal.jsx'))
 };
 
 const pageOf = () => PAGES[(window.location.hash || '').toLowerCase()] || null;

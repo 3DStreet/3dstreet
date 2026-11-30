@@ -1387,6 +1387,7 @@ AFRAME.registerComponent('set-loader-from-hash', {
             jsonData.author
           );
           useStore.getState().setSceneVisibility(jsonData.visibility);
+          useStore.getState().setSceneAllowRemix(jsonData.allowRemix);
           useStore.getState().setSceneTeam({
             orgId: jsonData.orgId,
             projectId: jsonData.projectId
