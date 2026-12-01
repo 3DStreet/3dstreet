@@ -171,7 +171,7 @@ exports.orgBulkTransfer = orgBulkTransfer;
 exports.orgUndoTransfer = orgUndoTransfer;
 exports.orgListTransfers = orgListTransfers;
 
-// 3DStreet Admin live feed of AI outputs (#admin/ai, P4 4.5).
+// 3DStreet Admin live feed of AI outputs (#admin/feed, P4 4.5).
 exports.adminListGenerationJobs = adminListGenerationJobs;
 
 // Team asset library (#1267 Phase 4, docs/team-assets.md).

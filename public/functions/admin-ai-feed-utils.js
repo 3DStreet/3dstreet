@@ -1,5 +1,5 @@
 /**
- * Pure helpers for the 3DStreet Admin live feed of AI outputs (#admin/ai,
+ * Pure helpers for the 3DStreet Admin live feed of AI outputs (#admin/feed,
  * P4 4.5). No Firebase imports so this runs in fast mocha unit tests.
  */
 

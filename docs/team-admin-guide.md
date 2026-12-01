@@ -12,7 +12,7 @@ Requires a Firebase Auth account with the `{ admin: true }` custom claim:
 
 - **Hub:** `https://3dstreet.app/#admin` (or click **Admin** in the Profile menu, shown only when signed in with the `admin` claim)
 - **Teams:** `#admin/teams` — create teams, edit terms, renewal/contract reference, tokens, and run bulk transfers
-- **AI Outputs:** `#admin/ai` — live feed of AI generation jobs (`images`, `videos`, `meshes`, `splats`) across all users with filters and visibility badges
+- **Feed:** `#admin/feed`, a live feed of what people create, replacing the public Discord posts for anything private or team-paid. Today it lists AI generation jobs (`images`, `videos`, `meshes`, `splats`) across all users, with filters and visibility badges.
 - **System Health:** `#admin/health` — heartbeats and run summaries for scheduled jobs, including `checkTeamRenewals`
 
 All actions are also exposed on `window.adminTools` in the browser console (`src/shared/services/firebase.js`), calling the same admin-gated Cloud Functions.

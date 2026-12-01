@@ -1,8 +1,11 @@
 /**
- * AdminAiFeedModal: the 3DStreet Admin live feed of AI outputs (P4 4.5),
- * opened from the URL hash:
+ * AdminFeedModal: the 3DStreet Admin live feed (P4 4.5), opened from the
+ * URL hash:
  *
- *   https://3dstreet.app/#admin/ai
+ *   https://3dstreet.app/#admin/feed
+ *
+ * Staff review of what people create, now that outputs no longer all go to
+ * Discord (privacy). AI outputs today; other kinds of content join later.
  *
  * Lists recent generationJobs across all users (images, videos, meshes,
  * splats), enriched with user identity, team/scene visibility badge, model,
@@ -17,7 +20,7 @@ import Modal from '@shared/components/Modal/Modal.jsx';
 import { Button } from '@shared/components/Button';
 import useStore from '@/store';
 
-const HASH = '#admin/ai';
+const HASH = '#admin/feed';
 const isOpenHash = () => (window.location.hash || '').toLowerCase() === HASH;
 const call = async (name, data) =>
   (await httpsCallable(functions, name)(data)).data;
@@ -207,7 +210,7 @@ function OutputPreview({ job }) {
   );
 }
 
-export default function AdminAiFeedModal() {
+export default function AdminFeedModal() {
   const [open, setOpen] = useState(isOpenHash);
   const [user, setUser] = useState(undefined);
   const [isAdmin, setIsAdmin] = useState(null);
@@ -314,7 +317,7 @@ export default function AdminAiFeedModal() {
   });
 
   return (
-    <Modal isOpen={open} onClose={close} title="AI Outputs (Admin)">
+    <Modal isOpen={open} onClose={close} title="Feed (Admin)">
       <div style={S.page}>
         <p style={{ marginTop: 0, marginBottom: 10 }}>
           <a href="#admin" style={S.link}>

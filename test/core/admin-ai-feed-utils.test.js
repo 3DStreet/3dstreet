@@ -1,7 +1,7 @@
 /* global describe, it */
 
 /**
- * Pure rules for the 3DStreet Admin AI outputs feed (#admin/ai, P4 4.5).
+ * Pure rules for the 3DStreet Admin AI outputs feed (#admin/feed, P4 4.5).
  */
 
 const assert = require('assert');

@@ -23,10 +23,10 @@ const TOOLS = [
       'Create teams, edit plans, seats or site licenses, renewals & contract links, tokens, and run bulk transfers.'
   },
   {
-    hash: '#admin/ai',
-    title: 'AI Outputs',
+    hash: '#admin/feed',
+    title: 'Feed',
     description:
-      'Live feed of AI generation jobs (images, videos, meshes, splats) with filters and visibility badges.'
+      'Live feed of what people create, starting with AI outputs (images, videos, meshes, splats), with filters and visibility badges.'
   },
   {
     hash: '#admin/health',

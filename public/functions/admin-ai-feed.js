@@ -1,5 +1,5 @@
 /**
- * 3DStreet Admin live feed of AI outputs (#admin/ai, P4 4.5).
+ * 3DStreet Admin live feed of AI outputs (#admin/feed, P4 4.5).
  *
  * Reads the collectionGroup `generationJobs` newest-first, enriches each job
  * with user identity (Auth), scene visibility (Firestore scenes), and team
