@@ -8,6 +8,8 @@ import { DropdownIcon } from '@shared/icons';
 import { deleteScene, updateSceneIdAndTitle } from '../../../api/scene';
 import { Button } from '../Button';
 import { getUserProfile } from '@shared/utils/username';
+import { dialog } from '@shared/dialog';
+import { formatSharedMessage } from '@shared/i18n/sharedMessages';
 
 // Maps our i18n locale codes to date-fns locale objects so the "time ago"
 // string ("about 2 months ago") is localized. English is date-fns' default,
@@ -48,13 +50,16 @@ const SceneCard = ({
     setEditIndex(null);
   };
 
-  const handleDeleteScene = (scene, e) => {
+  const handleDeleteScene = async (scene, e) => {
     e.stopPropagation();
 
-    // Show the system confirm dialog
-    const isConfirmed = window.confirm(
-      'Are you sure you want to delete this scene?'
-    );
+    const isConfirmed = await dialog.confirm({
+      message: formatSharedMessage('deleteSceneConfirm', {
+        name: scene.data().title || formatSharedMessage('meshUntitled')
+      }),
+      confirmLabel: formatSharedMessage('dialogDelete'),
+      danger: true
+    });
 
     // Only proceed with the delete if the user pressed OK
     if (isConfirmed) {

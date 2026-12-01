@@ -22,6 +22,7 @@ import {
 } from '../utils.js';
 import { isEditableTarget } from '@shared/utils/dom.js';
 import { useSharedMessages } from '@shared/i18n/sharedMessages.js';
+import { dialog } from '@shared/dialog';
 import {
   clearReoptimizeRun,
   getReoptimizeRun,
@@ -459,9 +460,12 @@ const MeshDetailsModal = ({
   const onDelete = async () => {
     if (!isOwner || !data) return;
     const label = savedName || data.originalFilename;
-    if (!window.confirm(t('meshDeleteConfirm', { name: label }))) {
-      return;
-    }
+    const ok = await dialog.confirm({
+      message: t('meshDeleteConfirm', { name: label }),
+      confirmLabel: t('meshDelete'),
+      danger: true
+    });
+    if (!ok) return;
     try {
       await assetsService.deleteAsset(assetId, ownerUid, false);
       onClose();

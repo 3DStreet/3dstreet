@@ -11,6 +11,9 @@ import { getCurrentCameraState } from '@/editor/lib/cameraUtils.js';
 import { scenePath, clearedSceneUrl } from '@/tested/scene-url-utils.js';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@shared/services/firebase';
+import { dialog } from '@shared/dialog';
+import { formatSharedMessage as t } from '@shared/i18n/sharedMessages';
+import { promptStreetmixURL } from '@/editor/lib/importPrompts.js';
 
 export function createBlankScene() {
   // Order matters, all in one task so nothing renders in between:
@@ -31,14 +34,13 @@ export function createBlankScene() {
   STREET.utils.emitNewScene({ skipFlyIn: true });
 }
 
-// Returns false, leaving the current scene untouched, when the prompt is
-// cancelled or left blank.
-export function inputStreetmix() {
-  const streetmixURL = prompt(
-    'Please enter a Streetmix URL',
+// Resolves false, leaving the current scene untouched, when the prompt is
+// cancelled (in-app dialog, #2192: window.prompt throws in in-app browsers).
+export async function inputStreetmix() {
+  const streetmixURL = await promptStreetmixURL(
     'https://streetmix.net/kfarr/3/example-street'
   );
-  if (!streetmixURL?.trim()) return false;
+  if (!streetmixURL) return false;
 
   // clear scene data, create new blank scene.
   // clearMetadata = true, clearUrlHash = false
@@ -344,10 +346,12 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
     let title = sceneTitle;
     if (doPromptTitle) {
       // Prompt user for new scene title when saving as
-      const newTitle = window.prompt(
-        'Enter a title for your scene:',
-        sceneTitle || 'Untitled'
-      );
+      const newTitle = await dialog.prompt({
+        title: t('saveSceneAsTitle'),
+        label: t('saveSceneAsLabel'),
+        defaultValue: sceneTitle || 'Untitled',
+        confirmLabel: t('dialogSave')
+      });
       if (!newTitle) return; // User cancelled the prompt
       store.setSceneTitle(newTitle);
       title = newTitle;
