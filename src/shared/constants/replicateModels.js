@@ -94,7 +94,8 @@ export const REPLICATE_MODELS = {
     estimatedTime: 15,
     includeIn4x: true,
     tokenCost: 1,
-    requiresSourceImage: true,
+    // Optional reference (#2188): without one the server uses Klein's
+    // text-to-image endpoint (textEndpoint in public/functions).
     // Output matches the input size; capping the input keeps cost and render
     // time down.
     maxInputMegapixels: 2

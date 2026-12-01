@@ -91,7 +91,8 @@ function buildReplicateImageInput(
  * @param {Object} modelConfig - REPLICATE_MODELS entry with type 'fal'
  * @param {Object} args
  * @param {string} args.prompt
- * @param {string} args.imageUrl - Public URL of the source image (required)
+ * @param {string|null} args.imageUrl - Public URL of the source image;
+ *   required except for a model with a `textEndpoint` (text-only run)
  * @param {string|Object} args.imageSize - FLUX.2 [pro/max/dev] only: preset or
  *   {width, height}
  * @param {number} args.guidanceScale - FLUX.2 [pro/max/dev] only
@@ -113,6 +114,16 @@ function buildFalImagePayload(
         output_format: 'jpeg'
       };
     case 'flux-2-klein':
+      // Text-only (#2188): the text-to-image endpoint (`textEndpoint`) takes
+      // no image_urls and needs a size; 16:9 matches the generator default.
+      if (!imageUrl) {
+        return {
+          prompt,
+          image_size: 'landscape_16_9',
+          enable_safety_checker: true,
+          output_format: 'jpeg'
+        };
+      }
       // Distilled 4-step model: no guidance input, and no image_size so the
       // output keeps the input image's size (capped client-side by
       // maxInputMegapixels).

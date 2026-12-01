@@ -4,21 +4,16 @@ import React from 'react';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
 import { faLink, faLinkSlash } from '@fortawesome/free-solid-svg-icons';
 import { areVectorsEqual } from '../../lib/utils.js';
-import {
-  isUniformScale,
-  linkedScaleUpdate,
-  readScaleLinked,
-  writeScaleLinked
-} from '../../lib/linkedScale.js';
+import { isUniformScale, linkedScaleUpdate } from '../../lib/linkedScale.js';
 
 export default class Vec3Widget extends React.Component {
   static propTypes = {
     onChange: PropTypes.func,
     value: PropTypes.object.isRequired,
-    // Show a link toggle; while linked (and the axes are already equal),
-    // editing one axis writes the same value to all three (scale rows). Off
-    // by default so position/rotation and other vec3 props keep independent
-    // axes.
+    // Show a link toggle; a uniform value is linked (editing one axis writes
+    // the same value to all three) unless the toggle unlinked it (scale rows).
+    // Off by default so position/rotation and other vec3 props keep
+    // independent axes.
     linkable: PropTypes.bool,
     linkTitle: PropTypes.string,
     unlinkTitle: PropTypes.string,
@@ -32,15 +27,17 @@ export default class Vec3Widget extends React.Component {
       x: props.value.x,
       y: props.value.y,
       z: props.value.z,
-      linked: props.linkable ? readScaleLinked() : false
+      // The toggle's one-shot override: unlink a uniform scale so the next
+      // edit changes one axis. Cleared once the axes differ or the value
+      // changes from outside, so a uniform scale is linked again by default.
+      unlinked: false
     };
   }
 
-  // Linking only applies to a uniform scale; a non-uniform one (e.g. after
-  // unlinked edits) keeps independent axes until reset makes it uniform.
+  // Linked whenever the axes are equal (see linkedScale.js), unless unlinked.
   isLinkActive() {
     return (
-      this.props.linkable && this.state.linked && isUniformScale(this.state)
+      this.props.linkable && !this.state.unlinked && isUniformScale(this.state)
     );
   }
 
@@ -49,6 +46,9 @@ export default class Vec3Widget extends React.Component {
     const next = this.isLinkActive()
       ? linkedScaleUpdate(rounded)
       : { [name]: rounded };
+    // Once the axes differ the unlink override is spent: making them equal
+    // again relinks.
+    if (!isUniformScale({ ...this.state, ...next })) next.unlinked = false;
     this.setState(next, () => {
       if (this.props.onChange) {
         const { x, y, z } = this.state;
@@ -58,18 +58,19 @@ export default class Vec3Widget extends React.Component {
   };
 
   toggleLinked = () => {
-    const linked = !this.state.linked;
-    writeScaleLinked(linked);
-    this.setState({ linked });
+    this.setState((state) => ({ unlinked: !state.unlinked }));
   };
 
   componentDidUpdate() {
     const props = this.props;
     if (!areVectorsEqual(props.value, this.state)) {
+      // A change from outside (another entity selected, undo, gizmo) starts
+      // from the default again: linked if uniform.
       this.setState({
         x: props.value.x,
         y: props.value.y,
-        z: props.value.z
+        z: props.value.z,
+        unlinked: false
       });
     }
   }
@@ -77,8 +78,8 @@ export default class Vec3Widget extends React.Component {
   render() {
     const { linkable, linkTitle, unlinkTitle, linkUnavailableTitle } =
       this.props;
-    const { linked } = this.state;
     const uniform = isUniformScale(this.state);
+    const linked = uniform && !this.state.unlinked;
     return (
       <div className="vec3">
         <NumberWidget name="x" value={this.state.x} onChange={this.onChange} />
@@ -87,15 +88,13 @@ export default class Vec3Widget extends React.Component {
         {linkable && (
           <button
             type="button"
-            className={`vec3-tool vec3-link${
-              linked && uniform ? ' vec3-link--on' : ''
-            }`}
+            className={`vec3-tool vec3-link${linked ? ' vec3-link--on' : ''}`}
             onClick={this.toggleLinked}
             disabled={!uniform}
             title={
               !uniform ? linkUnavailableTitle : linked ? unlinkTitle : linkTitle
             }
-            aria-pressed={linked && uniform}
+            aria-pressed={linked}
             data-testid="vec3-link"
           >
             <AwesomeIcon icon={linked ? faLink : faLinkSlash} size={13} />

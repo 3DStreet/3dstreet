@@ -3,7 +3,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { History } from '@/editor/lib/history.js';
 import { resolveCommand } from '@/editor/lib/resolveCommand.js';
-import { SCALE_LINK_STORAGE_KEY } from '@/editor/lib/linkedScale.js';
 import CommonComponents from '@/editor/components/elements/CommonComponents.jsx';
 import { entity, group, scene } from '../lib/groups/_groupFixtures.js';
 
@@ -143,14 +142,54 @@ describe('the Transform section of an ordinary entity', () => {
     expect(refusals).toEqual([]);
   });
 
-  it('still stores the link preference when its toggle is used, and then scales one axis alone', () => {
+  it('unlinks for one edit when the toggle is used, then scales one axis alone', () => {
     const el = entity(root);
     show(el);
 
     fireEvent.click(screen.getByTestId('vec3-link'));
-    expect(localStorage.getItem(SCALE_LINK_STORAGE_KEY)).toBe('false');
     typeInto(scaleField('y'), '4');
     expect(el.getAttribute('scale')).toEqual({ x: 1, y: 4, z: 1 });
     expect(refusals).toEqual([]);
+  });
+
+  it('links by default from the values, with no stored preference (#2188)', () => {
+    // A preference left behind by the old stored toggle is ignored.
+    localStorage.setItem('vec3ScaleLinked', 'false');
+    const el = entity(root, { scale: [2, 2, 2] });
+    el.setAttribute('scale', '2 2 2');
+    show(el);
+
+    expect(screen.getByTestId('vec3-link').getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+    typeInto(scaleField('x'), '3');
+    expect(el.getAttribute('scale')).toEqual({ x: 3, y: 3, z: 3 });
+  });
+
+  it('is unlinked while the axes differ and relinks once they are equal again', () => {
+    const el = entity(root, { scale: [1, 2, 1] });
+    el.setAttribute('scale', '1 2 1');
+    // The panel reads scale from the object3D; keep it in step with writes,
+    // as A-Frame does, so the widget sees each committed value.
+    const set = el.setAttribute;
+    el.setAttribute = (name, value) => {
+      set(name, value);
+      if (name === 'scale') {
+        const v = el.getAttribute('scale');
+        el.object3D.scale.set(v.x, v.y, v.z);
+      }
+    };
+    show(el);
+
+    const link = screen.getByTestId('vec3-link');
+    expect(link.getAttribute('aria-pressed')).toBe('false');
+    expect(link.disabled).toBe(true);
+
+    typeInto(scaleField('y'), '1');
+    expect(el.getAttribute('scale')).toEqual({ x: 1, y: 1, z: 1 });
+    expect(link.getAttribute('aria-pressed')).toBe('true');
+
+    typeInto(scaleField('z'), '5');
+    expect(el.getAttribute('scale')).toEqual({ x: 5, y: 5, z: 5 });
   });
 });

@@ -34,6 +34,7 @@ import { t } from './i18n/messages.js';
 import { isTokenExhaustedError } from '@shared/utils/tokens.js';
 import { MODEL3D_MODELS } from './model3d-models.js';
 import { mountModelSelector } from './mount-model-selector.js';
+import { pickImageFromAssets } from './mount-asset-picker.jsx';
 
 const Model3DTab = {
   imageData: null,
@@ -97,6 +98,9 @@ const Model3DTab = {
                 </div>
                 <input id="model3d-image-input" type="file" class="hidden" accept="image/png, image/jpeg, image/jpg" />
               </label>
+              <button id="model3d-image-pick" type="button" class="flex items-center justify-center gap-1 w-full px-3 py-1.5 text-sm text-gray-500 border border-gray-300 rounded-lg hover:bg-gray-50">
+                ${t('model3d.chooseFromAssets')}
+              </button>
               <div id="model3d-image-preview-container" class="hidden relative">
                 <img id="model3d-image-preview" class="w-full rounded-lg border border-gray-300" alt="${t('model3d.referenceImageAlt')}">
                 <button id="model3d-image-clear" class="absolute top-2 right-2 p-1 bg-white bg-opacity-80 rounded-full hover:bg-opacity-100 hover:bg-red-50 shadow hover:shadow-lg transition-all duration-200" title="${t('model3d.clearImageTooltip')}">
@@ -199,6 +203,7 @@ const Model3DTab = {
       ),
       imagePreview: document.getElementById('model3d-image-preview'),
       imageClear: document.getElementById('model3d-image-clear'),
+      imagePick: document.getElementById('model3d-image-pick'),
       generateBtn: document.getElementById('model3d-generate-btn'),
       generateSpinner: document.getElementById('model3d-generate-spinner'),
       generateText: document.getElementById('model3d-generate-text'),
@@ -247,6 +252,10 @@ const Model3DTab = {
     this.elements.imageClear.addEventListener(
       'click',
       this.clearImage.bind(this)
+    );
+
+    this.elements.imagePick.addEventListener('click', () =>
+      this.pickReferenceFromAssets()
     );
 
     this.elements.generateBtn.addEventListener(
@@ -333,6 +342,21 @@ const Model3DTab = {
     this.elements.imagePreview.src = dataUrl;
     this.elements.imageUploadLabel.classList.add('hidden');
     this.elements.imagePreviewContainer.classList.remove('hidden');
+  },
+
+  // Fill the reference image from the user's asset library (#2188).
+  async pickReferenceFromAssets() {
+    try {
+      const picked = await pickImageFromAssets({
+        title: t('model3d.chooseReferenceImage')
+      });
+      if (!picked) return;
+      await this.setImage(picked.dataUrl, picked.name);
+      posthog.capture('generator_source_image_picked', { tab: 'model3d' });
+    } catch (error) {
+      console.error('Failed to load image from assets:', error);
+      FluxUI.showNotification(t('model3d.chooseFromAssetsFailed'), 'error');
+    }
   },
 
   clearImage() {

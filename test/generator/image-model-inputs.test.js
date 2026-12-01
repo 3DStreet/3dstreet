@@ -144,6 +144,27 @@ describe('buildFalImagePayload', () => {
     });
   });
 
+  it('FLUX.2 klein text-only sends no image_urls and a 16:9 size, for its text endpoint (#2188)', () => {
+    const klein = REPLICATE_MODELS['fal-flux-2-klein-9b-edit'];
+    expect(klein.textEndpoint).toBe('fal-ai/flux-2/klein/9b');
+    expect(buildFalImagePayload(klein, { ...falArgs, imageUrl: null })).toEqual(
+      {
+        prompt: 'p',
+        image_size: 'landscape_16_9',
+        enable_safety_checker: true,
+        output_format: 'jpeg'
+      }
+    );
+  });
+
+  it('only Klein offers a text-only endpoint among the fal edit models', () => {
+    // Muse has no text-to-image endpoint on fal (its edit endpoint requires
+    // image_urls), so it must keep requiring a reference image.
+    expect(REPLICATE_MODELS['fal-muse-image-edit'].textEndpoint).toBe(
+      undefined
+    );
+  });
+
   it('Muse sends only the prompt, image and format', () => {
     expect(
       buildFalImagePayload(REPLICATE_MODELS['fal-muse-image-edit'], falArgs)

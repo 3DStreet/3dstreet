@@ -32,6 +32,9 @@ const REPLICATE_MODELS = {
     name: 'Flux 2 Klein',
     type: 'fal',
     endpoint: 'fal-ai/flux-2/klein/9b/edit',
+    // Text-only runs (no reference image) go to the base text-to-image
+    // endpoint (#2188); the edit endpoint requires image_urls.
+    textEndpoint: 'fal-ai/flux-2/klein/9b',
     payloadStyle: 'flux-2-klein',
     tokenCost: 1
   },

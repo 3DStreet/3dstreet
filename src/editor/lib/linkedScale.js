@@ -1,14 +1,16 @@
 /**
  * Linked (uniform) scale editing for the Vec3 widget.
  *
- * Linking is only offered while the three axes are already equal: a linked
- * edit then writes the edited value to every axis. Restricting the link to
- * uniform scales keeps the math trivial (no ratios, so scrubbing through 0
- * or into negatives just mirrors uniformly) and gives the reset button a
- * second job: a non-uniform scale can't be linked until reset makes it
- * uniform again.
+ * The link follows the values, not a stored preference (#2188): a scale whose
+ * three axes are equal is linked, so editing one axis writes the same value
+ * to all three; a non-uniform scale is unlinked. The toggle only unlinks a
+ * uniform scale for the next edit, so one axis can be stretched; once the
+ * axes differ the override is spent, and the scale relinks by itself when the
+ * axes are equal again (by edit, reset, undo or selecting another entity).
+ *
+ * Restricting the link to uniform scales keeps the math trivial (no ratios,
+ * so scrubbing through 0 or into negatives just mirrors uniformly).
  */
-export const SCALE_LINK_STORAGE_KEY = 'vec3ScaleLinked';
 
 const UNIFORM_EPSILON = 1e-6;
 
@@ -23,21 +25,4 @@ export function isUniformScale(v) {
 
 export function linkedScaleUpdate(value) {
   return { x: value, y: value, z: value };
-}
-
-export function readScaleLinked() {
-  try {
-    const stored = localStorage.getItem(SCALE_LINK_STORAGE_KEY);
-    return stored === null ? true : stored === 'true';
-  } catch {
-    return true;
-  }
-}
-
-export function writeScaleLinked(linked) {
-  try {
-    localStorage.setItem(SCALE_LINK_STORAGE_KEY, String(!!linked));
-  } catch {
-    // storage unavailable — the toggle still works for this session
-  }
 }

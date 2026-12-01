@@ -100,11 +100,13 @@ const generateFalImage = functions
       throw new functions.https.HttpsError('invalid-argument', 'Missing required prompt.');
     }
 
-    // fal.ai edit models require an input image
-    if (!input_image) {
+    // fal.ai edit models require an input image, unless the model has a
+    // text-to-image endpoint for text-only runs (#2188).
+    if (!input_image && !modelConfig.textEndpoint) {
       console.error(`Missing required input image for fal.ai edit model: ${model_id}`);
       throw new functions.https.HttpsError('invalid-argument', 'This model requires a source image. Please upload a reference image.');
     }
+    const endpoint = input_image ? modelConfig.endpoint : modelConfig.textEndpoint;
 
     const db = admin.firestore();
     // jobId (a uuid) is the Firestore doc id; the fal request_id is stored as
@@ -131,7 +133,8 @@ const generateFalImage = functions
       // If input_image is a base64 data URL, upload it to Firebase Storage
       // first. The staged path is recorded on the job doc (tempFilePath) and
       // deleted by the terminal processor when the job finishes.
-      if (input_image.startsWith('data:image/')) {
+      // A text-only run (no input_image) has nothing to stage.
+      if (input_image && input_image.startsWith('data:image/')) {
         // Extract the base64 data and mime type
         const matches = input_image.match(/^data:([^;]+);base64,(.+)$/);
         if (!matches) {
@@ -164,7 +167,7 @@ const generateFalImage = functions
 
         // Get the public URL
         imageUrl = `https://storage.googleapis.com/${bucket.name}/${tempImagePath}`;
-      } else {
+      } else if (input_image) {
         // input_image is already a URL
         imageUrl = input_image;
       }
@@ -181,7 +184,7 @@ const generateFalImage = functions
         responseUrl: null,
         model: modelConfig.name,
         modelId: model_id,
-        endpoint: modelConfig.endpoint,
+        endpoint,
         source,
         tokenCost,
         tokenCharged: false,
@@ -240,7 +243,7 @@ const generateFalImage = functions
       // falJobWebhook on completion for real-time finalize + email; the client
       // poll and the reconciler remain as backstops.
       const submitResponse = await fetch(
-        falQueueSubmitUrl(modelConfig.endpoint, {
+        falQueueSubmitUrl(endpoint, {
           jobId,
           userId,
           webhookSecret
@@ -314,7 +317,7 @@ const generateFalImage = functions
       admin.firestore().collection('generationLog').add({
         userId,
         provider: 'fal',
-        model: modelConfig.endpoint,
+        model: endpoint,
         modelId: model_id,
         generationType: 'image',
         tokenCost,

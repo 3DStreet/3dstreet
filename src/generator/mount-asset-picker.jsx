@@ -79,3 +79,31 @@ export async function pickImageFromAssets({ title, confirmLabel }) {
   const dataUrl = await blobToDataUrl(await response.blob());
   return { dataUrl, name: item.name || item.originalFilename || item.id, item };
 }
+
+/**
+ * Pick a video from the user's library. Videos are too large to round-trip
+ * through a data URL, so this resolves with the asset's Storage download URL,
+ * which a provider can fetch directly.
+ *
+ * Callers must send this as a URL, never as the asset's Storage PATH: the
+ * splat callable treats a path as a temporary upload and deletes it when the
+ * job finishes.
+ * @param {{ title: string, confirmLabel?: string }} options
+ * @returns {Promise<{ url: string, name: string, size: number|undefined,
+ *   item: object } | null>} null when the user cancels.
+ */
+export async function pickVideoFromAssets({ title, confirmLabel }) {
+  const item = await openAssetPicker({
+    type: ASSET_TYPES.VIDEO,
+    title,
+    confirmLabel: confirmLabel || formatSharedMessage('choose')
+  });
+  if (!item) return null;
+  if (!item.storageUrl) throw new Error('Video asset has no download URL');
+  return {
+    url: item.storageUrl,
+    name: item.name || item.originalFilename || item.id,
+    size: item.size,
+    item
+  };
+}

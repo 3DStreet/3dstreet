@@ -38,6 +38,10 @@ import {
   forceJobNotifyEmail
 } from '@shared/utils/generationJobs.js';
 import { t } from './i18n/messages.js';
+import {
+  pickImageFromAssets,
+  pickVideoFromAssets
+} from './mount-asset-picker.jsx';
 import { mountModelSelector } from './mount-model-selector.js';
 import { isTokenExhaustedError } from '@shared/utils/tokens.js';
 
@@ -119,6 +123,10 @@ const SplatTab = {
   currentModelId: DEFAULT_SPLAT_MODEL,
   sourceImageData: null, // full data URL of the uploaded source image
   sourceVideoFile: null, // File object for the uploaded source video
+  // Or a video picked from the asset library: { url, name, size }. Sent to
+  // the server as its download URL — never its Storage path, which the
+  // callable would treat as a temp upload and delete after the job.
+  sourceVideoAsset: null,
   currentSplatUrl: '',
   timerInterval: null,
   startTime: null,
@@ -204,6 +212,9 @@ const SplatTab = {
               </div>
               <input id="splat-source-input" type="file" class="hidden" accept="image/png, image/jpeg, image/jpg, image/webp" />
             </label>
+            <button id="splat-source-pick" type="button" class="flex items-center justify-center gap-1 w-full mt-2 px-3 py-1.5 text-sm text-gray-500 border border-gray-300 rounded-lg hover:bg-gray-50">
+              ${t('splat.chooseFromAssets')}
+            </button>
             <div id="splat-source-preview-container" class="hidden relative mt-2">
               <img id="splat-source-preview" class="w-full rounded-lg border border-gray-300" alt="${t('splat.selectedImageAlt')}">
               <button id="splat-source-clear"
@@ -229,6 +240,9 @@ const SplatTab = {
               </div>
               <input id="splat-video-input" type="file" class="hidden" accept="video/mp4, video/quicktime, video/webm, video/*" />
             </label>
+            <button id="splat-video-pick" type="button" class="flex items-center justify-center gap-1 w-full mt-2 px-3 py-1.5 text-sm text-gray-500 border border-gray-300 rounded-lg hover:bg-gray-50">
+              ${t('splat.chooseFromAssets')}
+            </button>
             <div id="splat-video-selected" class="hidden relative mt-2 flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
               <span id="splat-video-selected-name" class="text-sm text-gray-700 truncate"></span>
               <button id="splat-video-clear"
@@ -350,6 +364,7 @@ const SplatTab = {
       sourcePreviewContainer: byId('splat-source-preview-container'),
       sourcePreview: byId('splat-source-preview'),
       sourceClear: byId('splat-source-clear'),
+      sourcePick: byId('splat-source-pick'),
       // video inputs
       videoUploadLabel: byId('splat-video-upload-label'),
       videoInput: byId('splat-video-input'),
@@ -357,6 +372,7 @@ const SplatTab = {
       videoSelected: byId('splat-video-selected'),
       videoSelectedName: byId('splat-video-selected-name'),
       videoClear: byId('splat-video-clear'),
+      videoPick: byId('splat-video-pick'),
       // shared
       generateBtn: byId('splat-generate-btn'),
       generateSpinner: byId('splat-generate-spinner'),
@@ -412,6 +428,10 @@ const SplatTab = {
       this.clearSourceImage();
     });
 
+    els.sourcePick.addEventListener('click', () =>
+      this.pickSourceImageFromAssets()
+    );
+
     // Video input
     els.videoInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
@@ -423,6 +443,10 @@ const SplatTab = {
       e.preventDefault();
       this.clearSourceVideo();
     });
+
+    els.videoPick.addEventListener('click', () =>
+      this.pickSourceVideoFromAssets()
+    );
 
     els.generateBtn.addEventListener('click', () => this.generateSplat());
 
@@ -483,7 +507,23 @@ const SplatTab = {
     this.elements.sourceName.textContent = fileName;
     this.elements.sourcePreview.src = dataUrl;
     this.elements.sourceUploadLabel.classList.add('hidden');
+    this.elements.sourcePick.classList.add('hidden');
     this.elements.sourcePreviewContainer.classList.remove('hidden');
+  },
+
+  // Fill the source image from the user's asset library (#2188).
+  async pickSourceImageFromAssets() {
+    try {
+      const picked = await pickImageFromAssets({
+        title: t('splat.chooseSourceImage')
+      });
+      if (!picked) return;
+      this.setSourceImage(picked.dataUrl, picked.name);
+      posthog.capture('generator_source_image_picked', { tab: 'splat' });
+    } catch (error) {
+      console.error('Failed to load image from assets:', error);
+      FluxUI.showNotification(t('splat.chooseImageFromAssetsFailed'), 'error');
+    }
   },
 
   clearSourceImage() {
@@ -493,12 +533,16 @@ const SplatTab = {
     this.elements.sourcePreview.src = '';
     this.elements.sourcePreviewContainer.classList.add('hidden');
     this.elements.sourceUploadLabel.classList.remove('hidden');
+    this.elements.sourcePick.classList.remove('hidden');
   },
 
   // Plan-scaled per-file cap check. Resolves to an error message when the
   // file exceeds the user's per-file limit, else null. Falls back to the
   // flat 200 MB guard when the plan can't be resolved.
   async videoSizeError(file) {
+    // A library video with no recorded size can't be checked here; the
+    // server still enforces its own limits.
+    if (!Number.isFinite(file?.size)) return null;
     const fallbackError =
       file.size > VIDEO_FALLBACK_MAX_BYTES
         ? t('splat.videoTooLargeFallback', {
@@ -532,13 +576,19 @@ const SplatTab = {
     }
   },
 
+  showSelectedVideo(name) {
+    this.elements.videoSelectedName.textContent = name;
+    this.elements.videoUploadLabel.classList.add('hidden');
+    this.elements.videoPick.classList.add('hidden');
+    this.elements.videoSelected.classList.remove('hidden');
+  },
+
   async setSourceVideo(file) {
     // Show the selection immediately, then validate against the plan's
     // per-file cap (callable round-trip) and roll back if it fails.
+    this.sourceVideoAsset = null;
     this.sourceVideoFile = file;
-    this.elements.videoSelectedName.textContent = file.name;
-    this.elements.videoUploadLabel.classList.add('hidden');
-    this.elements.videoSelected.classList.remove('hidden');
+    this.showSelectedVideo(file.name);
 
     const error = await this.videoSizeError(file);
     // Only roll back if this file is still the active selection.
@@ -548,13 +598,41 @@ const SplatTab = {
     }
   },
 
+  // Fill the source video from the user's asset library (#2188). The video is
+  // already in Storage, so nothing is uploaded: the job fetches it by URL.
+  async pickSourceVideoFromAssets() {
+    try {
+      const picked = await pickVideoFromAssets({
+        title: t('splat.chooseSourceVideo')
+      });
+      if (!picked) return;
+      const asset = { url: picked.url, name: picked.name, size: picked.size };
+      this.sourceVideoFile = null;
+      this.elements.videoInput.value = '';
+      this.sourceVideoAsset = asset;
+      this.showSelectedVideo(asset.name);
+      posthog.capture('generator_source_video_picked', { tab: 'splat' });
+
+      const error = await this.videoSizeError(asset);
+      if (error && this.sourceVideoAsset === asset) {
+        FluxUI.showNotification(error, 'error');
+        this.clearSourceVideo();
+      }
+    } catch (error) {
+      console.error('Failed to load video from assets:', error);
+      FluxUI.showNotification(t('splat.chooseVideoFromAssetsFailed'), 'error');
+    }
+  },
+
   clearSourceVideo() {
+    this.sourceVideoAsset = null;
     this.sourceVideoFile = null;
     this.elements.videoInput.value = '';
     this.elements.videoName.textContent = t('splat.noFileSelected');
     this.elements.videoSelectedName.textContent = '';
     this.elements.videoSelected.classList.add('hidden');
     this.elements.videoUploadLabel.classList.remove('hidden');
+    this.elements.videoPick.classList.remove('hidden');
   },
 
   validate() {
@@ -573,7 +651,7 @@ const SplatTab = {
       return false;
     }
     if (this.currentModel().inputKind === 'video') {
-      if (!this.sourceVideoFile) {
+      if (!this.sourceVideoFile && !this.sourceVideoAsset) {
         FluxUI.showNotification(t('splat.chooseSourceVideoFirst'), 'error');
         return false;
       }
@@ -712,7 +790,9 @@ const SplatTab = {
     // Re-check the per-file cap at generate time: the file may have been
     // staged while signed out, or the plan may have changed since selection.
     if (model.inputKind === 'video') {
-      const sizeError = await this.videoSizeError(this.sourceVideoFile);
+      const sizeError = await this.videoSizeError(
+        this.sourceVideoFile || this.sourceVideoAsset
+      );
       if (sizeError) {
         FluxUI.showNotification(sizeError, 'error');
         return;
@@ -739,7 +819,11 @@ const SplatTab = {
       if (model.inputKind === 'video') {
         // Videos are too large to base64 through the callable, so upload to
         // Storage first and pass the path.
-        payload.input_video = await this.uploadSourceVideo();
+        // A library video is already in Storage: pass its download URL
+        // (never its path — the server deletes staged paths after the job).
+        payload.input_video = this.sourceVideoAsset
+          ? this.sourceVideoAsset.url
+          : await this.uploadSourceVideo();
       } else {
         payload.input_image = this.sourceImageData;
       }
