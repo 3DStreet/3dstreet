@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { auth, db } from '@shared/services/firebase';
 import PropTypes from 'prop-types';
 import { isUserPro } from '@shared/auth/api/user';
@@ -242,6 +242,35 @@ const AuthProvider = ({ children }) => {
 
     return () => unsubscribe();
   }, []);
+
+  // Live token balance (#2191). Every server-side grant — Pro upgrade,
+  // monthly refill, token pack, Project Pass — and every charge-at-submit
+  // lands in tokenProfile/{uid}, so a listener keeps the UI in step without
+  // each purchase flow remembering to refresh. Without it a brand-new Pro
+  // user kept their free-tier balance for the session and was sent to buy a
+  // token pack they didn't need. The tokenCountChanged event below stays for
+  // the Pro refill call it triggers. A missing doc is ignored: the initial
+  // fetch (getTokenProfile) creates it, and the listener then picks it up.
+  const uid = currentUser?.uid ?? null;
+  useEffect(() => {
+    if (!uid) return undefined;
+    const unsubscribe = onSnapshot(
+      doc(db, 'tokenProfile', uid),
+      (snapshot) => {
+        if (!snapshot.exists()) return;
+        const data = snapshot.data();
+        // Same migration default as getTokenProfile.
+        if (data.geoToken !== undefined && data.genToken === undefined) {
+          data.genToken = 0;
+        }
+        setTokenProfile(data);
+      },
+      (error) => {
+        console.error('Error listening to token profile:', error);
+      }
+    );
+    return () => unsubscribe();
+  }, [uid]);
 
   // Listen for token count changes (e.g., after image generation)
   useEffect(() => {
