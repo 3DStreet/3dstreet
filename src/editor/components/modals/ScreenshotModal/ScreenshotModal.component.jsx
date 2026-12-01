@@ -3,6 +3,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import styles from './ScreenshotModal.module.scss';
 import Modal from '@shared/components/Modal/Modal.jsx';
 import posthog from 'posthog-js';
+import { dialog } from '@shared/dialog';
 import useStore from '@/store';
 import { Button } from '../../elements';
 import { DownloadIcon } from '@shared/icons';
@@ -230,19 +231,19 @@ function ScreenshotModal() {
     // Keep model selection and render mode when resetting
   };
 
-  const handleClose = () => {
+  const handleClose = async () => {
     // Since #1835 the render finishes server-side either way; closing only
     // stops the live preview. With the email opt-in checked, closing
     // mid-render is the advertised flow ("you can close this window"), so
     // only an opted-out user gets the are-you-sure prompt.
     if (isAnyRendering && !notifyEmail) {
-      const confirmClose = window.confirm(
-        intl.formatMessage({
+      const confirmClose = await dialog.confirm({
+        message: intl.formatMessage({
           id: 'screenshotModal.confirmClose',
           defaultMessage:
             'Rendering in progress. Close anyway? The render will finish in the background and be saved to your gallery.'
         })
-      );
+      });
       if (!confirmClose) {
         return;
       }

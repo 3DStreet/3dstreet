@@ -10,6 +10,8 @@ import styles from './Assets.module.scss';
 import { REPLICATE_MODELS } from '@shared/constants/replicateModels.js';
 import { getAssetTitle, formatBytes, formatDate } from '../utils.js';
 import { isEditableTarget } from '@shared/utils/dom.js';
+import { dialog } from '@shared/dialog';
+import { formatSharedMessage } from '@shared/i18n/sharedMessages';
 
 const METADATA_VISIBILITY_KEY = 'galleryModalMetadataVisible';
 
@@ -147,9 +149,14 @@ const AssetsModal = ({
     ? `${window.location.origin}/scenes/${sceneId}`
     : null;
 
-  const handleDelete = (e) => {
+  const handleDelete = async (e) => {
     e.stopPropagation();
-    if (window.confirm('Are you sure you want to delete this item?')) {
+    const ok = await dialog.confirm({
+      message: formatSharedMessage('deleteItemConfirm'),
+      confirmLabel: formatSharedMessage('dialogDelete'),
+      danger: true
+    });
+    if (ok) {
       onDelete(item.id);
       onClose();
     }
