@@ -1200,7 +1200,8 @@
     "shareModal.settingsTitle": "Settings",
     "shareModal.thumbnail": "Thumbnail",
     "shareModal.thumbnailDescription": "Shown in link previews and scene lists.",
-    "shareModal.titleWithName": "Share “{title}”"
+    "shareModal.titleWithName": "Share “{title}”",
+    "shareModal.updatingAccess": "Updating…"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2403,7 +2404,8 @@
     "shareModal.settingsTitle": "Settings",
     "shareModal.thumbnail": "Thumbnail",
     "shareModal.thumbnailDescription": "Shown in link previews and scene lists.",
-    "shareModal.titleWithName": "Share “{title}”"
+    "shareModal.titleWithName": "Share “{title}”",
+    "shareModal.updatingAccess": "Updating…"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3606,6 +3608,7 @@
     "shareModal.settingsTitle": "Settings",
     "shareModal.thumbnail": "Thumbnail",
     "shareModal.thumbnailDescription": "Shown in link previews and scene lists.",
-    "shareModal.titleWithName": "Share “{title}”"
+    "shareModal.titleWithName": "Share “{title}”",
+    "shareModal.updatingAccess": "Updating…"
   }
 }

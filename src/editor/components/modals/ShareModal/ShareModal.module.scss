@@ -18,7 +18,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 20px 48px 0 0;
+  // The shared modal header already leaves room for its close button.
+  padding: 20px 6px 0 0;
   min-width: 0;
 }
 
@@ -103,6 +104,17 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);
   color: white;
+}
+
+.spinning {
+  display: inline-flex;
+  animation: share-spin 1s linear infinite;
+}
+
+@keyframes share-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .accessBody {

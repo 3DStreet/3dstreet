@@ -3077,6 +3077,9 @@
   "shareModal.untitledScene": {
     "defaultMessage": "Untitled Scene"
   },
+  "shareModal.updatingAccess": {
+    "defaultMessage": "Updating…"
+  },
   "shareModal.visibilityError": {
     "defaultMessage": "Could not change who can open this scene."
   },

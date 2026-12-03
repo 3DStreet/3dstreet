@@ -1025,6 +1025,7 @@
   "shareModal.title": "Compartilhar Cena",
   "shareModal.titleWithName": "Compartilhar “{title}”",
   "shareModal.untitledScene": "Cena Sem Título",
+  "shareModal.updatingAccess": "Atualizando…",
   "shareModal.visibilityError": "Não foi possível alterar quem pode abrir esta cena.",
   "shareModal.visibilityPrivateDescription": "Só você pode abri-la. Não pode ser incorporada.",
   "shareModal.visibilityPublic": "Pública",

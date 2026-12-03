@@ -17,6 +17,7 @@ import {
   faArrowUpFromBracket,
   faEnvelope,
   faGear,
+  faSpinner,
   faGlobe,
   faLink,
   faLock,
@@ -62,6 +63,7 @@ const accessMessages = defineMessages({
     defaultMessage: 'Only members of {team} can open it. Embeds are disabled.'
   },
   proSuffix: { id: 'shareModal.proSuffix', defaultMessage: '{label} (Pro)' },
+  updating: { id: 'shareModal.updatingAccess', defaultMessage: 'Updating…' },
   teamSharingManagersOnly: {
     id: 'shareModal.teamSharingManagersOnly',
     defaultMessage:
@@ -71,10 +73,10 @@ const accessMessages = defineMessages({
 
 const ACCESS_OPTIONS = [
   {
-    value: 'private',
-    icon: faLock,
-    label: accessMessages.privateLabel,
-    description: accessMessages.privateDescription
+    value: 'public',
+    icon: faGlobe,
+    label: accessMessages.publicLabel,
+    description: accessMessages.publicDescription
   },
   {
     value: 'unlisted',
@@ -83,10 +85,10 @@ const ACCESS_OPTIONS = [
     description: accessMessages.unlistedDescription
   },
   {
-    value: 'public',
-    icon: faGlobe,
-    label: accessMessages.publicLabel,
-    description: accessMessages.publicDescription
+    value: 'private',
+    icon: faLock,
+    label: accessMessages.privateLabel,
+    description: accessMessages.privateDescription
   }
 ];
 
@@ -110,7 +112,9 @@ function GeneralAccess({ value, isPro, isSaving, onChange, teamName }) {
         }
       : base;
   const options = ACCESS_OPTIONS.map(optionFor);
-  const current = options.find((o) => o.value === value) || options[2];
+  const current =
+    options.find((o) => o.value === value) ||
+    options.find((o) => o.value === 'public');
   const labelOf = (option) => {
     const label = intl.formatMessage(option.label, option.label.values);
     return option.value !== 'public' && !isPro && !teamName
@@ -124,7 +128,13 @@ function GeneralAccess({ value, isPro, isSaving, onChange, teamName }) {
       </div>
       <div className={styles.accessRow}>
         <span className={styles.accessIcon}>
-          <AwesomeIcon icon={current.icon} size={16} />
+          {isSaving ? (
+            <span className={styles.spinning}>
+              <AwesomeIcon icon={faSpinner} size={16} />
+            </span>
+          ) : (
+            <AwesomeIcon icon={current.icon} size={16} />
+          )}
         </span>
         <div className={styles.accessBody}>
           {onChange ? (
@@ -144,11 +154,15 @@ function GeneralAccess({ value, isPro, isSaving, onChange, teamName }) {
           ) : (
             <div className={styles.accessLabel}>{labelOf(current)}</div>
           )}
-          <div className={styles.accessDescription}>
-            <FormattedMessage
-              {...current.description}
-              values={current.description.values}
-            />
+          <div className={styles.accessDescription} aria-live="polite">
+            {isSaving ? (
+              <FormattedMessage {...accessMessages.updating} />
+            ) : (
+              <FormattedMessage
+                {...current.description}
+                values={current.description.values}
+              />
+            )}
           </div>
         </div>
       </div>
@@ -160,6 +174,7 @@ function ShareModal() {
   const intl = useIntl();
   const setModal = useStore((state) => state.setModal);
   const modal = useStore((state) => state.modal);
+  const storeVisibility = useStore((state) => state.sceneVisibility);
   const { currentUser } = useAuthContext();
 
   const [sceneData, setSceneData] = useState(null);
@@ -360,7 +375,9 @@ function ShareModal() {
   const sceneId = STREET.utils.getCurrentSceneId();
   const shareUrl = getShareUrl();
   const canShare = currentUser && sceneId;
-  const visibility = sceneData?.visibility || 'public';
+  // The store knows the open scene's visibility, so the dropdown shows it
+  // before the scene doc arrives instead of flashing Public.
+  const visibility = sceneData?.visibility || storeVisibility || 'public';
   const allowRemix = sceneData?.allowRemix !== false;
   const isAuthor = !!currentUser && sceneData?.author === currentUser.uid;
   // A team scene (#1267 Phase 2): its owners and admins manage sharing.

@@ -1025,6 +1025,7 @@
   "shareModal.title": "Partager la scène",
   "shareModal.titleWithName": "Partager « {title} »",
   "shareModal.untitledScene": "Scène sans titre",
+  "shareModal.updatingAccess": "Mise à jour…",
   "shareModal.visibilityError": "Impossible de modifier qui peut ouvrir cette scène.",
   "shareModal.visibilityPrivateDescription": "Vous seul pouvez l'ouvrir. Intégration désactivée.",
   "shareModal.visibilityPublic": "Publique",
