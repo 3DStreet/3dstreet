@@ -568,19 +568,30 @@ function ShareModal() {
                       <span className={styles.proBadge}>PRO</span>
                     )}
                   </div>
-                  <div className={styles.settingDescription}>
-                    <FormattedMessage
-                      id="shareModal.allowRemixSwitchDescription"
-                      defaultMessage="Turning this off hides Remix. It's a deterrent, not protection: anyone who can open the scene can still see it."
-                    />
+                  <div className={styles.settingDescription} aria-live="polite">
+                    {isSavingRemix ? (
+                      <FormattedMessage {...accessMessages.updating} />
+                    ) : (
+                      <FormattedMessage
+                        id="shareModal.allowRemixSwitchDescription"
+                        defaultMessage="Turning this off hides Remix. It's a deterrent, not protection: anyone who can open the scene can still see it."
+                      />
+                    )}
                   </div>
                 </div>
-                <Toggle
-                  id="share-allow-remix"
-                  status={allowRemix}
-                  disabled={isSavingRemix}
-                  onChange={handleRemixChange}
-                />
+                <div className={styles.settingControl}>
+                  {isSavingRemix && (
+                    <span className={styles.spinning}>
+                      <AwesomeIcon icon={faSpinner} size={16} />
+                    </span>
+                  )}
+                  <Toggle
+                    id="share-allow-remix"
+                    status={allowRemix}
+                    disabled={isSavingRemix}
+                    onChange={handleRemixChange}
+                  />
+                </div>
               </div>
             )}
             {canManageSharing && (
