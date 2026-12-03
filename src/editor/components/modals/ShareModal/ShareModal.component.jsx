@@ -15,7 +15,6 @@ import {
 import {
   faArrowLeft,
   faArrowUpFromBracket,
-  faEnvelope,
   faGear,
   faSpinner,
   faGlobe,
@@ -28,7 +27,6 @@ import { isTeamManagerRole } from '@/editor/lib/sceneAccess';
 import { ShareTeamSection } from './ShareTeamSection.jsx';
 import { getUserProfile } from '@shared/utils/username';
 import { commonMessages } from '@/editor/i18n/commonMessages';
-import { formatLocationString } from '../../../../utils.js';
 import { scenePath } from '@/tested/scene-url-utils.js';
 
 // Who can open the scene (#1267): one "General access" dropdown, ordered
@@ -179,7 +177,6 @@ function ShareModal() {
 
   const [sceneData, setSceneData] = useState(null);
   const [authorUsername, setAuthorUsername] = useState(null);
-  const [locationString, setLocationString] = useState(null);
   const [isSavingVisibility, setIsSavingVisibility] = useState(false);
   const [isSavingRemix, setIsSavingRemix] = useState(false);
   // The gear's settings view: remixing, thumbnail, team.
@@ -228,18 +225,6 @@ function ShareModal() {
 
     if (modal === 'share') {
       fetchSceneData();
-
-      // Get location string from street-geo component
-      const geoLayer = document.getElementById('reference-layers');
-      if (geoLayer && geoLayer.hasAttribute('street-geo')) {
-        const geoData = geoLayer.getAttribute('street-geo');
-        const cleanedLocation = formatLocationString(geoData.locationString);
-        if (cleanedLocation) {
-          setLocationString(cleanedLocation);
-        }
-      } else {
-        setLocationString(null);
-      }
     }
   }, [modal, currentUser]);
 
@@ -273,51 +258,6 @@ function ShareModal() {
       return `https://3dstreet.app${scenePath(sceneId)}`;
     }
     return window.location.href;
-  };
-
-  const handleEmailShare = () => {
-    const sceneTitle =
-      sceneData?.title ||
-      intl.formatMessage({
-        id: 'shareModal.untitledScene',
-        defaultMessage: 'Untitled Scene'
-      });
-    const authorName =
-      authorUsername ||
-      intl.formatMessage({
-        id: 'shareModal.anonymous',
-        defaultMessage: 'anonymous'
-      });
-    const location =
-      locationString ||
-      intl.formatMessage({
-        id: 'shareModal.locationNotSet',
-        defaultMessage: 'Location not set'
-      });
-
-    const subject = encodeURIComponent(
-      intl.formatMessage(
-        {
-          id: 'shareModal.emailSubject',
-          defaultMessage: 'Check out "{sceneTitle}" on 3DStreet'
-        },
-        { sceneTitle }
-      )
-    );
-    const body = encodeURIComponent(
-      intl.formatMessage(
-        {
-          id: 'shareModal.emailBody',
-          defaultMessage:
-            'I wanted to share this 3DStreet scene with you:\n\nTitle: {sceneTitle}\nCreated by: @{authorName}\nLocation: {location}\n\nView scene: {shareUrl}'
-        },
-        { sceneTitle, authorName, location, shareUrl }
-      )
-    );
-    window.open(`mailto:?subject=${subject}&body=${body}`);
-    posthog.capture('share_via_email', {
-      scene_id: STREET.utils.getCurrentSceneId()
-    });
   };
 
   const handleOSShare = async () => {
@@ -649,12 +589,12 @@ function ShareModal() {
               <div className={styles.actions}>
                 <Button
                   variant="toolbtn"
-                  onClick={handleEmailShare}
-                  leadingIcon={<AwesomeIcon icon={faEnvelope} size={14} />}
+                  onClick={() => copyToClipboard(shareUrl)}
+                  leadingIcon={<AwesomeIcon icon={faLink} size={14} />}
                 >
                   <FormattedMessage
-                    id="shareModal.emailButton"
-                    defaultMessage="Email"
+                    id="shareModal.copyLink"
+                    defaultMessage="Copy link"
                   />
                 </Button>
                 {canNativeShare && (
@@ -668,16 +608,6 @@ function ShareModal() {
                     <FormattedMessage {...commonMessages.share} />
                   </Button>
                 )}
-                <Button
-                  variant="toolbtn"
-                  onClick={() => copyToClipboard(shareUrl)}
-                  leadingIcon={<AwesomeIcon icon={faLink} size={14} />}
-                >
-                  <FormattedMessage
-                    id="shareModal.copyLink"
-                    defaultMessage="Copy link"
-                  />
-                </Button>
               </div>
               <Button onClick={close}>
                 <FormattedMessage id="shareModal.done" defaultMessage="Done" />

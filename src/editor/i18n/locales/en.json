@@ -3017,23 +3017,11 @@
   "shareModal.done": {
     "defaultMessage": "Done"
   },
-  "shareModal.emailBody": {
-    "defaultMessage": "I wanted to share this 3DStreet scene with you: Title: {sceneTitle} Created by: @{authorName} Location: {location} View scene: {shareUrl}"
-  },
-  "shareModal.emailButton": {
-    "defaultMessage": "Email"
-  },
-  "shareModal.emailSubject": {
-    "defaultMessage": "Check out \"{sceneTitle}\" on 3DStreet"
-  },
   "shareModal.generalAccess": {
     "defaultMessage": "General access"
   },
   "shareModal.linkCopied": {
     "defaultMessage": "Link copied"
-  },
-  "shareModal.locationNotSet": {
-    "defaultMessage": "Location not set"
   },
   "shareModal.osShareText": {
     "defaultMessage": "Check out \"{sceneTitle}\" by @{authorName} on 3DStreet"
