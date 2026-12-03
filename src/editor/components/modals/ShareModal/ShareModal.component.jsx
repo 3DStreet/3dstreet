@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react';
 import { FormattedMessage, defineMessages, useIntl } from 'react-intl';
 import styles from './ShareModal.module.scss';
 import { useAuthContext } from '../../../contexts';
-import { Copy32Icon } from '@shared/icons';
-import { Button } from '../../elements';
+import { Button, Toggle } from '../../elements';
 import Modal from '@shared/components/Modal/Modal.jsx';
 import posthog from 'posthog-js';
 import useStore from '@/store';
@@ -13,77 +12,56 @@ import {
   setSceneVisibility as saveSceneVisibility,
   setSceneRemix as saveSceneRemix
 } from '../../../api/scene';
-import { faGlobe, faLink, faLock } from '@fortawesome/free-solid-svg-icons';
+import {
+  faArrowLeft,
+  faArrowUpFromBracket,
+  faEnvelope,
+  faGear,
+  faGlobe,
+  faLink,
+  faLock,
+  faUsers
+} from '@fortawesome/free-solid-svg-icons';
 import { AwesomeIcon } from '../../elements/AwesomeIcon';
 import { isTeamManagerRole } from '@/editor/lib/sceneAccess';
 import { ShareTeamSection } from './ShareTeamSection.jsx';
-import ScenePlaceholder from '../../../../../ui_assets/ScenePlaceholder.svg';
 import { getUserProfile } from '@shared/utils/username';
-import { Tooltip } from 'radix-ui';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { formatLocationString } from '../../../../utils.js';
 import { scenePath } from '@/tested/scene-url-utils.js';
 
-const TooltipWrapper = ({ children, content, side = 'bottom', ...props }) => {
-  return (
-    <Tooltip.Root delayDuration={0}>
-      <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content
-          side={side}
-          sideOffset={5}
-          style={{
-            backgroundColor: '#2d2d2d',
-            color: 'white',
-            padding: '8px 12px',
-            borderRadius: '6px',
-            fontSize: '12px',
-            border: '1px solid #4b4b4b',
-            zIndex: 1000,
-            maxWidth: '200px'
-          }}
-          {...props}
-        >
-          {content}
-          <Tooltip.Arrow style={{ fill: '#2d2d2d' }} />
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
-  );
-};
-
-// Who can open the scene (#1267). Order matches the share link's reach.
-const visibilityMessages = defineMessages({
-  publicLabel: { id: 'shareModal.visibilityPublic', defaultMessage: 'Public' },
-  publicDescription: {
-    id: 'shareModal.visibilityPublicDescription',
-    defaultMessage: 'Anyone can open it. Listed in the community scenes.'
+// Who can open the scene (#1267): one "General access" dropdown, ordered
+// from most to least restricted.
+const accessMessages = defineMessages({
+  heading: { id: 'shareModal.generalAccess', defaultMessage: 'General access' },
+  privateLabel: { id: 'shareModal.accessOnlyMe', defaultMessage: 'Only me' },
+  privateDescription: {
+    id: 'shareModal.visibilityPrivateDescription',
+    defaultMessage: 'Only you can open it. Embeds are disabled.'
   },
   unlistedLabel: {
-    id: 'shareModal.visibilityUnlisted',
-    defaultMessage: 'Unlisted'
+    id: 'shareModal.accessAnyoneWithLink',
+    defaultMessage: 'Anyone with the link'
   },
   unlistedDescription: {
     id: 'shareModal.visibilityUnlistedDescription',
     defaultMessage: 'Anyone with the link can open it. Not listed.'
   },
-  privateLabel: {
-    id: 'shareModal.visibilityPrivate',
-    defaultMessage: 'Private'
-  },
-  privateDescription: {
-    id: 'shareModal.visibilityPrivateDescription',
-    defaultMessage: 'Only you can open it. Embeds are disabled.'
+  publicLabel: { id: 'shareModal.visibilityPublic', defaultMessage: 'Public' },
+  publicDescription: {
+    id: 'shareModal.visibilityPublicDescription',
+    defaultMessage: 'Anyone can open it. Listed in the community scenes.'
   },
   // A team scene's private (#1267 Phase 2): the team's members.
   teamOnlyLabel: {
-    id: 'shareModal.visibilityTeamOnly',
-    defaultMessage: 'Team only'
+    id: 'shareModal.accessTeamOnly',
+    defaultMessage: 'Only {team}'
   },
   teamOnlyDescription: {
     id: 'shareModal.visibilityTeamOnlyDescription',
     defaultMessage: 'Only members of {team} can open it. Embeds are disabled.'
   },
+  proSuffix: { id: 'shareModal.proSuffix', defaultMessage: '{label} (Pro)' },
   teamSharingManagersOnly: {
     id: 'shareModal.teamSharingManagersOnly',
     defaultMessage:
@@ -91,82 +69,88 @@ const visibilityMessages = defineMessages({
   }
 });
 
-const VISIBILITY_OPTIONS = [
+const ACCESS_OPTIONS = [
   {
-    value: 'public',
-    icon: faGlobe,
-    label: visibilityMessages.publicLabel,
-    description: visibilityMessages.publicDescription
+    value: 'private',
+    icon: faLock,
+    label: accessMessages.privateLabel,
+    description: accessMessages.privateDescription
   },
   {
     value: 'unlisted',
     icon: faLink,
-    label: visibilityMessages.unlistedLabel,
-    description: visibilityMessages.unlistedDescription
+    label: accessMessages.unlistedLabel,
+    description: accessMessages.unlistedDescription
   },
   {
-    value: 'private',
-    icon: faLock,
-    label: visibilityMessages.privateLabel,
-    description: visibilityMessages.privateDescription
+    value: 'public',
+    icon: faGlobe,
+    label: accessMessages.publicLabel,
+    description: accessMessages.publicDescription
   }
 ];
 
 // `teamName`: a team scene, whose private is team-only and paid by the team.
-function VisibilityPicker({ value, isPro, isSaving, onChange, teamName }) {
+// Without `onChange` the access is shown read-only.
+function GeneralAccess({ value, isPro, isSaving, onChange, teamName }) {
   const intl = useIntl();
+  const optionFor = (base) =>
+    teamName && base.value === 'private'
+      ? {
+          ...base,
+          icon: faUsers,
+          label: {
+            ...accessMessages.teamOnlyLabel,
+            values: { team: teamName }
+          },
+          description: {
+            ...accessMessages.teamOnlyDescription,
+            values: { team: teamName }
+          }
+        }
+      : base;
+  const options = ACCESS_OPTIONS.map(optionFor);
+  const current = options.find((o) => o.value === value) || options[2];
+  const labelOf = (option) => {
+    const label = intl.formatMessage(option.label, option.label.values);
+    return option.value !== 'public' && !isPro && !teamName
+      ? intl.formatMessage(accessMessages.proSuffix, { label })
+      : label;
+  };
   return (
-    <div className={styles.visibilitySection}>
-      <div className={styles.visibilityHeading}>
-        <FormattedMessage
-          id="shareModal.visibilityHeading"
-          defaultMessage="Who can open this scene"
-        />
+    <div className={styles.access}>
+      <div className={styles.sectionHeading}>
+        <FormattedMessage {...accessMessages.heading} />
       </div>
-      <div
-        role="radiogroup"
-        aria-label={intl.formatMessage({
-          id: 'shareModal.visibilityHeading',
-          defaultMessage: 'Who can open this scene'
-        })}
-        className={styles.visibilityOptions}
-      >
-        {VISIBILITY_OPTIONS.map((baseOption) => {
-          const option =
-            teamName && baseOption.value === 'private'
-              ? {
-                  ...baseOption,
-                  label: visibilityMessages.teamOnlyLabel,
-                  description: {
-                    ...visibilityMessages.teamOnlyDescription,
-                    values: { team: teamName }
-                  }
-                }
-              : baseOption;
-          const selected = option.value === value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={selected}
+      <div className={styles.accessRow}>
+        <span className={styles.accessIcon}>
+          <AwesomeIcon icon={current.icon} size={16} />
+        </span>
+        <div className={styles.accessBody}>
+          {onChange ? (
+            <select
+              className={styles.accessSelect}
+              value={current.value}
               disabled={isSaving}
-              className={`${styles.visibilityOption} ${selected ? styles.selected : ''}`}
-              onClick={() => onChange(option.value)}
+              aria-label={intl.formatMessage(accessMessages.heading)}
+              onChange={(e) => onChange(e.target.value)}
             >
-              <span className={styles.visibilityLabel}>
-                <AwesomeIcon icon={option.icon} size={14} />
-                <FormattedMessage {...option.label} />
-                {option.value !== 'public' && !isPro && !teamName && (
-                  <span className={styles.proBadge}>PRO</span>
-                )}
-              </span>
-              <span className={styles.visibilityDescription}>
-                <FormattedMessage {...option.description} />
-              </span>
-            </button>
-          );
-        })}
+              {options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {labelOf(option)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div className={styles.accessLabel}>{labelOf(current)}</div>
+          )}
+          <div className={styles.accessDescription}>
+            <FormattedMessage
+              {...current.description}
+              values={current.description.values}
+            />
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -183,6 +167,12 @@ function ShareModal() {
   const [locationString, setLocationString] = useState(null);
   const [isSavingVisibility, setIsSavingVisibility] = useState(false);
   const [isSavingRemix, setIsSavingRemix] = useState(false);
+  // The gear's settings view: remixing, thumbnail, team.
+  const [showSettings, setShowSettings] = useState(false);
+
+  useEffect(() => {
+    if (modal !== 'share') setShowSettings(false);
+  }, [modal]);
 
   // Get current scene data
   useEffect(() => {
@@ -252,8 +242,8 @@ function ShareModal() {
       await navigator.clipboard.writeText(text);
       STREET.notify.successMessage(
         intl.formatMessage({
-          id: 'shareModal.urlCopied',
-          defaultMessage: 'Scene URL copied to clipboard'
+          id: 'shareModal.linkCopied',
+          defaultMessage: 'Link copied'
         })
       );
     } catch (err) {
@@ -456,251 +446,219 @@ function ShareModal() {
     }
   };
 
+  const sceneTitle =
+    sceneData?.title ||
+    intl.formatMessage({
+      id: 'shareModal.untitledScene',
+      defaultMessage: 'Untitled Scene'
+    });
+  const canNativeShare =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const close = () => setModal(null);
+
   return (
-    <Tooltip.Provider>
-      <Modal
-        className={styles.shareModalWrapper}
-        isOpen={modal === 'share'}
-        onClose={() => setModal(null)}
-        titleElement={
-          <div className="flex pr-4 pt-5">
-            <div className="font-large text-center text-2xl">
-              <FormattedMessage
-                id="shareModal.title"
-                defaultMessage="Share Scene"
-              />
-            </div>
-          </div>
-        }
-      >
-        <div className={styles.wrapper}>
-          {!canShare ? (
-            <div className={styles.notShareable}>
-              <h3>
-                {!currentUser ? (
-                  <FormattedMessage
-                    id="shareModal.signInToShare"
-                    defaultMessage="Please sign in to share your scene"
-                  />
-                ) : (
-                  <FormattedMessage
-                    id="shareModal.saveToShare"
-                    defaultMessage="Please save your scene to share it"
-                  />
-                )}
-              </h3>
-              {!currentUser && (
-                <Button onClick={() => useStore.getState().openSignInToSave()}>
-                  <FormattedMessage {...commonMessages.signInToCloud} />
-                </Button>
-              )}
-            </div>
+    <Modal
+      className={styles.shareModalWrapper}
+      isOpen={modal === 'share'}
+      onClose={close}
+      titleElement={
+        <div className={styles.header}>
+          {showSettings ? (
+            <>
+              <button
+                type="button"
+                className={styles.iconButton}
+                onClick={() => setShowSettings(false)}
+                aria-label={intl.formatMessage({
+                  id: 'shareModal.back',
+                  defaultMessage: 'Back'
+                })}
+              >
+                <AwesomeIcon icon={faArrowLeft} size={16} />
+              </button>
+              <h2 className={styles.title}>
+                <FormattedMessage
+                  id="shareModal.settingsTitle"
+                  defaultMessage="Settings"
+                />
+              </h2>
+            </>
           ) : (
-            <div className={styles.shareableContent}>
-              {/* Top row - Image and Scene details */}
-              <div className={styles.topRow}>
-                {/* Left side - Image */}
-                <div className={styles.leftColumn}>
-                  <div className={styles.imageWrapper}>
-                    <div className={styles.screenshotWrapper}>
-                      {sceneData?.imagePath ? (
-                        <img src={sceneData.imagePath} alt="Scene preview" />
-                      ) : (
-                        <img src={ScenePlaceholder} alt="Scene placeholder" />
-                      )}
-                    </div>
-                    <Button
-                      className={styles.changeThumbnailBtn}
-                      onClick={() => setModal('screenshot')}
-                      variant="toolbtn"
-                    >
-                      <FormattedMessage
-                        id="shareModal.changeThumbnail"
-                        defaultMessage="Change Thumbnail"
-                      />
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Right side - Scene details */}
-                <div className={styles.rightColumn}>
-                  <div className={styles.sceneDetails}>
-                    <h2 className={styles.sceneTitle}>
-                      {sceneData?.title || (
-                        <FormattedMessage
-                          id="shareModal.untitledScene"
-                          defaultMessage="Untitled Scene"
-                        />
-                      )}
-                    </h2>
-
-                    <div
-                      className={`${styles.locationInfo} ${!locationString ? styles.placeholder : ''}`}
-                    >
-                      {locationString || (
-                        <FormattedMessage
-                          id="shareModal.locationNotSet"
-                          defaultMessage="Location not set"
-                        />
-                      )}
-                    </div>
-
-                    <div
-                      className={`${styles.authorInfo} ${!authorUsername ? styles.placeholder : ''}`}
-                      onClick={() =>
-                        authorUsername
-                          ? useStore.getState().openSettings({ id: 'profile' })
-                          : null
-                      }
-                      style={{ cursor: authorUsername ? 'pointer' : 'default' }}
-                    >
-                      @
-                      {authorUsername ||
-                        intl.formatMessage({
-                          id: 'shareModal.anonymous',
-                          defaultMessage: 'anonymous'
-                        })}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {canManageSharing && (
-                <>
-                  <VisibilityPicker
-                    value={visibility}
-                    isPro={!!currentUser?.isPro}
-                    isSaving={isSavingVisibility}
-                    onChange={handleVisibilityChange}
-                    teamName={sceneTeam?.name}
-                  />
-                  <label className={styles.remixToggle}>
-                    <input
-                      type="checkbox"
-                      checked={allowRemix}
-                      disabled={isSavingRemix}
-                      onChange={(e) => handleRemixChange(e.target.checked)}
-                    />
-                    <span className={styles.remixCopy}>
-                      <span className={styles.remixLabel}>
-                        <FormattedMessage
-                          id="shareModal.allowRemix"
-                          defaultMessage="Allow remixing"
-                        />
-                        {!currentUser?.isPro && !sceneData?.orgId && (
-                          <span className={styles.proBadge}>PRO</span>
-                        )}
-                      </span>
-                      <span className={styles.remixDescription}>
-                        <FormattedMessage
-                          id="shareModal.allowRemixDescription"
-                          defaultMessage="Let others open a copy of this scene in the editor."
-                        />
-                      </span>
-                    </span>
-                  </label>
-                </>
+            <h2 className={styles.title}>
+              {canShare ? (
+                <FormattedMessage
+                  id="shareModal.titleWithName"
+                  defaultMessage="Share “{title}”"
+                  values={{ title: sceneTitle }}
+                />
+              ) : (
+                <FormattedMessage
+                  id="shareModal.title"
+                  defaultMessage="Share Scene"
+                />
               )}
-              {sceneTeam?.status === 'active' && !canManageSharing && (
-                <p className={styles.privateLinkNote}>
-                  <FormattedMessage
-                    {...visibilityMessages.teamSharingManagersOnly}
-                  />
-                </p>
-              )}
-
-              <ShareTeamSection
-                sceneId={sceneId}
-                sceneData={sceneData}
-                currentUser={currentUser}
-                onMoved={(orgId, projectId) =>
-                  setSceneData((data) => ({ ...data, orgId, projectId }))
-                }
-              />
-
-              {/* Share buttons section */}
-              <div className={styles.shareButtonsSection}>
-                <TooltipWrapper
-                  content={intl.formatMessage({
-                    id: 'shareModal.emailTooltip',
-                    defaultMessage: 'Share scene as a new email draft'
-                  })}
-                  side="top"
-                >
-                  <Button
-                    onClick={handleEmailShare}
-                    variant="toolbtn"
-                    className={styles.shareButton}
-                  >
-                    ✉️{' '}
-                    <FormattedMessage
-                      id="shareModal.emailButton"
-                      defaultMessage="Email"
-                    />
-                  </Button>
-                </TooltipWrapper>
-                <TooltipWrapper
-                  content={intl.formatMessage({
-                    id: 'shareModal.osShareTooltip',
-                    defaultMessage:
-                      "Use your browser's share feature to send your scene to others"
-                  })}
-                  side="top"
-                >
-                  <Button
-                    onClick={handleOSShare}
-                    variant="toolbtn"
-                    className={styles.shareButton}
-                  >
-                    📤 <FormattedMessage {...commonMessages.share} />
-                  </Button>
-                </TooltipWrapper>
-              </div>
-
-              {/* Share URL section */}
-              <div className={styles.shareUrlSection}>
-                {visibility === 'private' && (
-                  <p className={styles.privateLinkNote}>
-                    <AwesomeIcon icon={faLock} size={12} />
-                    {sceneData?.orgId ? (
-                      <FormattedMessage
-                        id="shareModal.teamOnlyLinkNote"
-                        defaultMessage="This scene is team-only: only members of {team} can open this link."
-                        values={{ team: sceneTeam?.name || '' }}
-                      />
-                    ) : (
-                      <FormattedMessage
-                        id="shareModal.privateLinkNote"
-                        defaultMessage="This scene is private: only you can open this link."
-                      />
-                    )}
-                  </p>
-                )}
-                <div className={styles.urlInputWrapper}>
-                  <textarea
-                    readOnly
-                    value={shareUrl}
-                    className={styles.urlTextarea}
-                    rows={2}
-                  />
-                  <Button
-                    onClick={() => copyToClipboard(shareUrl)}
-                    leadingIcon={<Copy32Icon />}
-                    variant="toolbtn"
-                    className={styles.copyButton}
-                  >
-                    <FormattedMessage
-                      id="shareModal.copyUrl"
-                      defaultMessage="Copy URL"
-                    />
-                  </Button>
-                </div>
-              </div>
-            </div>
+            </h2>
+          )}
+          {canShare && !showSettings && (
+            <button
+              type="button"
+              className={styles.iconButton}
+              onClick={() => setShowSettings(true)}
+              aria-label={intl.formatMessage({
+                id: 'shareModal.settings',
+                defaultMessage: 'Sharing settings'
+              })}
+            >
+              <AwesomeIcon icon={faGear} size={16} />
+            </button>
           )}
         </div>
-      </Modal>
-    </Tooltip.Provider>
+      }
+    >
+      <div className={styles.wrapper}>
+        {!canShare ? (
+          <div className={styles.notShareable}>
+            <h3>
+              {!currentUser ? (
+                <FormattedMessage
+                  id="shareModal.signInToShare"
+                  defaultMessage="Please sign in to share your scene"
+                />
+              ) : (
+                <FormattedMessage
+                  id="shareModal.saveToShare"
+                  defaultMessage="Please save your scene to share it"
+                />
+              )}
+            </h3>
+            {!currentUser && (
+              <Button onClick={() => useStore.getState().openSignInToSave()}>
+                <FormattedMessage {...commonMessages.signInToCloud} />
+              </Button>
+            )}
+          </div>
+        ) : showSettings ? (
+          <div className={styles.content}>
+            {canManageSharing && (
+              <div className={styles.settingRow}>
+                <div className={styles.settingText}>
+                  <div className={styles.settingLabel}>
+                    <FormattedMessage
+                      id="shareModal.allowRemixSwitch"
+                      defaultMessage="Others can open a copy in the editor"
+                    />
+                    {!currentUser?.isPro && !sceneData?.orgId && (
+                      <span className={styles.proBadge}>PRO</span>
+                    )}
+                  </div>
+                  <div className={styles.settingDescription}>
+                    <FormattedMessage
+                      id="shareModal.allowRemixSwitchDescription"
+                      defaultMessage="Turning this off hides Remix. It's a deterrent, not protection: anyone who can open the scene can still see it."
+                    />
+                  </div>
+                </div>
+                <Toggle
+                  id="share-allow-remix"
+                  status={allowRemix}
+                  disabled={isSavingRemix}
+                  onChange={handleRemixChange}
+                />
+              </div>
+            )}
+            {canManageSharing && (
+              <div className={styles.settingRow}>
+                <div className={styles.settingText}>
+                  <div className={styles.settingLabel}>
+                    <FormattedMessage
+                      id="shareModal.thumbnail"
+                      defaultMessage="Thumbnail"
+                    />
+                  </div>
+                  <div className={styles.settingDescription}>
+                    <FormattedMessage
+                      id="shareModal.thumbnailDescription"
+                      defaultMessage="Shown in link previews and scene lists."
+                    />
+                  </div>
+                </div>
+                <Button
+                  variant="toolbtn"
+                  onClick={() => setModal('screenshot')}
+                >
+                  <FormattedMessage
+                    id="shareModal.changeThumbnail"
+                    defaultMessage="Change Thumbnail"
+                  />
+                </Button>
+              </div>
+            )}
+            <ShareTeamSection
+              sceneId={sceneId}
+              sceneData={sceneData}
+              currentUser={currentUser}
+              onMoved={(orgId, projectId) =>
+                setSceneData((data) => ({ ...data, orgId, projectId }))
+              }
+            />
+          </div>
+        ) : (
+          <div className={styles.content}>
+            <GeneralAccess
+              value={visibility}
+              isPro={!!currentUser?.isPro}
+              isSaving={isSavingVisibility}
+              onChange={canManageSharing ? handleVisibilityChange : null}
+              teamName={sceneTeam?.name}
+            />
+            {sceneTeam?.status === 'active' && !canManageSharing && (
+              <p className={styles.note}>
+                <FormattedMessage {...accessMessages.teamSharingManagersOnly} />
+              </p>
+            )}
+
+            <div className={styles.footer}>
+              <div className={styles.actions}>
+                <Button
+                  variant="toolbtn"
+                  onClick={handleEmailShare}
+                  leadingIcon={<AwesomeIcon icon={faEnvelope} size={14} />}
+                >
+                  <FormattedMessage
+                    id="shareModal.emailButton"
+                    defaultMessage="Email"
+                  />
+                </Button>
+                {canNativeShare && (
+                  <Button
+                    variant="toolbtn"
+                    onClick={handleOSShare}
+                    leadingIcon={
+                      <AwesomeIcon icon={faArrowUpFromBracket} size={14} />
+                    }
+                  >
+                    <FormattedMessage {...commonMessages.share} />
+                  </Button>
+                )}
+                <Button
+                  variant="toolbtn"
+                  onClick={() => copyToClipboard(shareUrl)}
+                  leadingIcon={<AwesomeIcon icon={faLink} size={14} />}
+                >
+                  <FormattedMessage
+                    id="shareModal.copyLink"
+                    defaultMessage="Copy link"
+                  />
+                </Button>
+              </div>
+              <Button onClick={close}>
+                <FormattedMessage id="shareModal.done" defaultMessage="Done" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </Modal>
   );
 }
 

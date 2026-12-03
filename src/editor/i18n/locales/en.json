@@ -2987,20 +2987,35 @@
   "shapeTool.title": {
     "defaultMessage": "Shape Tool"
   },
-  "shareModal.allowRemix": {
-    "defaultMessage": "Allow remixing"
+  "shareModal.accessAnyoneWithLink": {
+    "defaultMessage": "Anyone with the link"
   },
-  "shareModal.allowRemixDescription": {
-    "defaultMessage": "Let others open a copy of this scene in the editor."
+  "shareModal.accessOnlyMe": {
+    "defaultMessage": "Only me"
+  },
+  "shareModal.accessTeamOnly": {
+    "defaultMessage": "Only {team}"
+  },
+  "shareModal.allowRemixSwitch": {
+    "defaultMessage": "Others can open a copy in the editor"
+  },
+  "shareModal.allowRemixSwitchDescription": {
+    "defaultMessage": "Turning this off hides Remix. It's a deterrent, not protection: anyone who can open the scene can still see it."
   },
   "shareModal.anonymous": {
     "defaultMessage": "anonymous"
   },
+  "shareModal.back": {
+    "defaultMessage": "Back"
+  },
   "shareModal.changeThumbnail": {
     "defaultMessage": "Change Thumbnail"
   },
-  "shareModal.copyUrl": {
-    "defaultMessage": "Copy URL"
+  "shareModal.copyLink": {
+    "defaultMessage": "Copy link"
+  },
+  "shareModal.done": {
+    "defaultMessage": "Done"
   },
   "shareModal.emailBody": {
     "defaultMessage": "I wanted to share this 3DStreet scene with you: Title: {sceneTitle} Created by: @{authorName} Location: {location} View scene: {shareUrl}"
@@ -3011,8 +3026,11 @@
   "shareModal.emailSubject": {
     "defaultMessage": "Check out \"{sceneTitle}\" on 3DStreet"
   },
-  "shareModal.emailTooltip": {
-    "defaultMessage": "Share scene as a new email draft"
+  "shareModal.generalAccess": {
+    "defaultMessage": "General access"
+  },
+  "shareModal.linkCopied": {
+    "defaultMessage": "Link copied"
   },
   "shareModal.locationNotSet": {
     "defaultMessage": "Location not set"
@@ -3023,11 +3041,8 @@
   "shareModal.osShareTitle": {
     "defaultMessage": "{sceneTitle} - 3DStreet Scene"
   },
-  "shareModal.osShareTooltip": {
-    "defaultMessage": "Use your browser's share feature to send your scene to others"
-  },
-  "shareModal.privateLinkNote": {
-    "defaultMessage": "This scene is private: only you can open this link."
+  "shareModal.proSuffix": {
+    "defaultMessage": "{label} (Pro)"
   },
   "shareModal.remixError": {
     "defaultMessage": "Could not update the remix setting."
@@ -3035,32 +3050,35 @@
   "shareModal.saveToShare": {
     "defaultMessage": "Please save your scene to share it"
   },
+  "shareModal.settings": {
+    "defaultMessage": "Sharing settings"
+  },
+  "shareModal.settingsTitle": {
+    "defaultMessage": "Settings"
+  },
   "shareModal.signInToShare": {
     "defaultMessage": "Please sign in to share your scene"
-  },
-  "shareModal.teamOnlyLinkNote": {
-    "defaultMessage": "This scene is team-only: only members of {team} can open this link."
   },
   "shareModal.teamSharingManagersOnly": {
     "defaultMessage": "Only the team's owners and managers can change who can open it."
   },
+  "shareModal.thumbnail": {
+    "defaultMessage": "Thumbnail"
+  },
+  "shareModal.thumbnailDescription": {
+    "defaultMessage": "Shown in link previews and scene lists."
+  },
   "shareModal.title": {
     "defaultMessage": "Share Scene"
+  },
+  "shareModal.titleWithName": {
+    "defaultMessage": "Share “{title}”"
   },
   "shareModal.untitledScene": {
     "defaultMessage": "Untitled Scene"
   },
-  "shareModal.urlCopied": {
-    "defaultMessage": "Scene URL copied to clipboard"
-  },
   "shareModal.visibilityError": {
     "defaultMessage": "Could not change who can open this scene."
-  },
-  "shareModal.visibilityHeading": {
-    "defaultMessage": "Who can open this scene"
-  },
-  "shareModal.visibilityPrivate": {
-    "defaultMessage": "Private"
   },
   "shareModal.visibilityPrivateDescription": {
     "defaultMessage": "Only you can open it. Embeds are disabled."
@@ -3071,14 +3089,8 @@
   "shareModal.visibilityPublicDescription": {
     "defaultMessage": "Anyone can open it. Listed in the community scenes."
   },
-  "shareModal.visibilityTeamOnly": {
-    "defaultMessage": "Team only"
-  },
   "shareModal.visibilityTeamOnlyDescription": {
     "defaultMessage": "Only members of {team} can open it. Embeds are disabled."
-  },
-  "shareModal.visibilityUnlisted": {
-    "defaultMessage": "Unlisted"
   },
   "shareModal.visibilityUnlistedDescription": {
     "defaultMessage": "Anyone with the link can open it. Not listed."
