@@ -169,12 +169,16 @@ const useStore = create(
         sceneProjectId: null,
         // Loading or saving a scene also ends a pending "new scene in this
         // project" (newSceneTarget).
-        setSceneTeam: ({ orgId = null, projectId = null } = {}) =>
+        // null (a personal scene) is allowed: a destructuring default only
+        // covers undefined, so `({ orgId } = {})` would throw on null.
+        setSceneTeam: (team) => {
+          const { orgId = null, projectId = null } = team || {};
           set({
             sceneOrgId: orgId || null,
             sceneProjectId: projectId || null,
             newSceneTarget: null
-          }),
+          });
+        },
         // The team scene's revision this tab has (#1267): set on load,
         // incremented by each in-place save. Taking the edit lock reloads
         // the scene first when Firestore's revision differs (editLock.js),
