@@ -33,7 +33,7 @@ const THREE = AFRAME.THREE;
 
 // Terrain vertices per window side. The texture keeps one pixel per cell
 // regardless, so habitat edges stay crisp when the mesh is decimated.
-const MAX_TERRAIN_VERTS_PER_SIDE = 256;
+const MAX_TERRAIN_VERTS_PER_SIDE = 512;
 // The water surface is flat apart from earth curvature: a coarse grid is
 // enough to follow it.
 const MAX_WATER_VERTS_PER_SIDE = 32;

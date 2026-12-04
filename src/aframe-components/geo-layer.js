@@ -125,8 +125,9 @@ AFRAME.registerComponent('geo-layer', {
     source: { type: 'string', default: '' },
     // Percent, like street-geo.opacity. 0 skips drawing.
     opacity: { type: 'number', default: 100, min: 0, max: 100 },
-    // Metres around the street-geo origin to draw.
-    radius: { type: 'number', default: 2000, min: 250, max: 6000 },
+    // Metres around the street-geo origin to draw, clamped to the source's
+    // extent. The default covers a whole city-scale source.
+    radius: { type: 'number', default: 20000, min: 250, max: 20000 },
     // Feature toggles for terrain-grid sources.
     water: { type: 'boolean', default: true },
     creeks: { type: 'boolean', default: true }
