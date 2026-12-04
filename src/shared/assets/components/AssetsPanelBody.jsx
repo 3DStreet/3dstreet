@@ -8,7 +8,7 @@
  * place flow while the generator uses a scene-free shared uploadAsset.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import posthog from 'posthog-js';
 import {
   useAssets,
@@ -28,28 +28,14 @@ import { useSharedMessages } from '@shared/i18n/sharedMessages';
 import { getUploadStageLabel } from '../uploadStageLabels.js';
 import styles from './AssetsPanelBody.module.scss';
 
+// Each tab but All is an asset type, queried server-side (useAssets) so
+// paging walks that type alone.
 const FILTERS = [
-  { key: 'all', labelId: 'filterAll', match: () => true },
-  {
-    key: 'mesh',
-    labelId: 'filterMeshes',
-    match: (item) => item.type === 'mesh'
-  },
-  {
-    key: 'splat',
-    labelId: 'filterSplats',
-    match: (item) => item.type === 'splat'
-  },
-  {
-    key: 'image',
-    labelId: 'filterImages',
-    match: (item) => item.type === 'image'
-  },
-  {
-    key: 'video',
-    labelId: 'filterVideo',
-    match: (item) => item.type === 'video'
-  }
+  { key: 'all', labelId: 'filterAll' },
+  { key: 'mesh', labelId: 'filterMeshes' },
+  { key: 'splat', labelId: 'filterSplats' },
+  { key: 'image', labelId: 'filterImages' },
+  { key: 'video', labelId: 'filterVideo' }
 ];
 
 // Empty-state message per active filter tab.
@@ -89,13 +75,13 @@ const AssetsPanelBody = ({
   // no upgrade CTAs render — keeps this shared body free of checkout wiring.
   onUpgrade
 }) => {
-  const assetsState = useAssets();
+  const [filter, setFilter] = useState('all');
+  const assetsState = useAssets({ type: filter === 'all' ? null : filter });
   const { items, isLoggedIn, isLoadingMore, hasMore, reloadItems, loadMore } =
     assetsState;
   const t = useSharedMessages();
 
   const sentinelRef = useRef(null);
-  const [filter, setFilter] = useState('all');
   const usage = useStorageUsage(isLoggedIn);
   // Status only, never the whole upload object: that object is replaced on
   // every progress tick and this component fans out to every gallery card.
@@ -171,11 +157,6 @@ const AssetsPanelBody = ({
     return () => observer.disconnect();
   }, [hasMore, isLoadingMore, loadMore, items.length]);
 
-  const filteredItems = useMemo(() => {
-    const filterDef = FILTERS.find((f) => f.key === filter) || FILTERS[0];
-    return items.filter(filterDef.match);
-  }, [items, filter]);
-
   const triggerUploadPicker = () => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -228,15 +209,13 @@ const AssetsPanelBody = ({
     onUpgrade();
   };
 
-  const filteredAssetsState = { ...assetsState, items: filteredItems };
-
   return (
     <div className={styles.body}>
       <div className={styles.toolbar}>
         <span className={styles.count}>
-          {filteredItems.length}
+          {items.length}
           {hasMore ? '+' : ''}{' '}
-          {filteredItems.length === 1 ? t('itemSingular') : t('itemPlural')}
+          {items.length === 1 ? t('itemSingular') : t('itemPlural')}
         </span>
         <div className={styles.toolbarActions}>
           <button
@@ -361,7 +340,7 @@ const AssetsPanelBody = ({
       )}
       <div className={styles.scrollArea}>
         <AssetsContent
-          gallery={filteredAssetsState}
+          gallery={assetsState}
           variant="unbounded"
           gridClassName={styles.grid}
           sentinelRef={sentinelRef}
