@@ -456,6 +456,22 @@
     font-size: 13px;
   }
 
+  // Links and quiet buttons take the size of the text around them.
+  a.link {
+    color: inherit;
+    font-size: inherit;
+    text-underline-offset: 2px;
+
+    &:hover {
+      color: white;
+    }
+  }
+
+  button.textButton,
+  button.dangerLink {
+    font-size: 13px;
+  }
+
   input.capInput {
     padding: 4px 8px;
     border: 1px solid #4b4b4b;
