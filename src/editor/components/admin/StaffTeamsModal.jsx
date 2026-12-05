@@ -80,7 +80,20 @@ const S = {
     borderRadius: 4,
     padding: '7px 8px',
     fontSize: 13,
-    fontWeight: 400
+    fontWeight: 400,
+    // Light native controls (the date picker's icon) on the dark inputs.
+    colorScheme: 'dark'
+  },
+  // The editor hides native checkboxes (#aframeInspector, index.scss): these
+  // are real ones.
+  checkbox: {
+    visibility: 'visible',
+    appearance: 'auto',
+    width: 16,
+    height: 16,
+    margin: 0,
+    accentColor: '#7c3aed',
+    cursor: 'pointer'
   },
   muted: { color: '#9ca3af', fontSize: 12, lineHeight: 1.4 },
   error: { color: '#fca5a5' },
@@ -161,7 +174,7 @@ function Checkbox({ label, value, onChange, hint }) {
           type="checkbox"
           checked={!!value}
           onChange={(e) => onChange(e.target.checked)}
-          style={{ width: 16, height: 16, accentColor: '#7c3aed', margin: 0 }}
+          style={S.checkbox}
         />
         {label}
       </label>
@@ -712,7 +725,8 @@ function BulkTransferSection({ team }) {
     try {
       const result = await call('orgBulkTransfer', payload(true));
       setPreview(result);
-      setSelectedIds(new Set(result.scenes.map((s) => s.sceneId)));
+      // Nothing ticked: staff pick the scenes to move (newest first).
+      setSelectedIds(new Set());
       setTitleFilter('');
       setState(null);
     } catch (error) {
@@ -867,13 +881,15 @@ function BulkTransferSection({ team }) {
       {preview && (
         <div style={{ marginTop: 8 }}>
           <p style={S.muted}>
-            Loaded {preview.scenes.length} personal scene(s) ({selectedIds.size}{' '}
-            selected)
+            {preview.scenes.length} personal scene(s), most recently edited
+            first. Tick the ones to move ({selectedIds.size} selected)
             {preview.skippedScenes.length > 0
               ? `, ${preview.skippedScenes.length} skipped`
               : ''}
-            {preview.truncated ? ' (capped at 200; run in batches)' : ''}.
-            Storage: {formatBytes(preview.storage.bytesUsed)} +{' '}
+            {preview.truncated
+              ? '. Only the 200 most recently edited are listed; paste scene links above to reach older ones'
+              : ''}
+            . Storage: {formatBytes(preview.storage.bytesUsed)} +{' '}
             {formatBytes(preview.storage.bytesAdding)} /{' '}
             {formatBytes(preview.storage.bytesLimit)}{' '}
             {preview.storage.fits ? '(fits)' : '(EXCEEDS LIMIT)'}.
@@ -897,10 +913,12 @@ function BulkTransferSection({ team }) {
                         type="checkbox"
                         checked={allVisibleSelected}
                         onChange={toggleAllVisible}
+                        style={S.checkbox}
                         aria-label="Select all visible scenes"
                       />
                     </th>
                     <th style={S.th}>Scene</th>
+                    <th style={S.th}>Last edited</th>
                     <th style={S.th}>Visibility</th>
                     <th style={S.th}>After move</th>
                     <th style={S.th}>Asset refs</th>
@@ -914,6 +932,7 @@ function BulkTransferSection({ team }) {
                           type="checkbox"
                           checked={selectedIds.has(s.sceneId)}
                           onChange={() => toggleOne(s.sceneId)}
+                          style={S.checkbox}
                           aria-label={s.title || s.sceneId}
                         />
                       </td>
@@ -927,6 +946,7 @@ function BulkTransferSection({ team }) {
                           {s.title || '(untitled)'}
                         </a>
                       </td>
+                      <td style={S.td}>{toDay(s.updatedAt) || '—'}</td>
                       <td style={S.td}>{s.visibility}</td>
                       <td style={S.td}>{s.resultingMeaning}</td>
                       <td style={S.td}>{s.assetRefsCount}</td>

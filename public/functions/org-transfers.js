@@ -174,6 +174,7 @@ async function bulkTransfer({
         sceneId,
         title: scene.title || null,
         author: scene.author || null,
+        updatedAt: toMs(scene.updateTimestamp) || null,
         visibility: vis.before,
         resultingVisibility: vis.after,
         resultingMeaning: vis.meaning,
