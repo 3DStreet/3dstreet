@@ -13,9 +13,9 @@ export const settingsMessages = defineMessages({
     defaultMessage: 'Usage and billing · {name}'
   },
   teams: { id: 'settings.nav.teams', defaultMessage: 'Teams' },
-  manageTeam: {
-    id: 'settings.nav.manageTeam',
-    defaultMessage: 'Manage {team}'
+  usageAndBilling: {
+    id: 'settings.usageAndBilling',
+    defaultMessage: 'Usage and billing'
   },
   personal: { id: 'settings.personal', defaultMessage: 'Personal' },
   rename: { id: 'settings.rename', defaultMessage: 'Rename' },

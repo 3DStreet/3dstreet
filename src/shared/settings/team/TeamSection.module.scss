@@ -197,3 +197,15 @@
   margin: 0;
   cursor: pointer;
 }
+
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.teamName {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}

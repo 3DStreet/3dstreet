@@ -57,12 +57,11 @@ and the paying team as `billingOrgOf(currentUser)`
 `src/shared/settings/SettingsModal.jsx`: the sections on the left (tabs on
 a phone), the selected one on the right.
 
-| Section (id)                                                   | Holds                                                                                                            |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Profile (`profile`)                                            | who is signed in, the provider, Log Out; the @username (`UsernameEditor`); pending team invitations; the version |
-| Usage and billing · Personal (`billing`)                       | the user's own plan (upgrade, or the Stripe portal) and tokens; a line when the active team pays their AI        |
-| Teams, for each: Usage and billing · {team} (`billing`, orgId) | the team's plan (covers a seat, not a viewer), library storage, AI wallet (`TeamWalletSection`)                  |
-| Manage {team} (`team`, orgId)                                  | `TeamSection`: members, roles, invitations, what members can edit                                                |
+| Section (id)                                | Holds                                                                                                                                                                                                                                     |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Profile (`profile`)                         | who is signed in, the provider, Log Out; the @username (`UsernameEditor`); pending team invitations; the version                                                                                                                          |
+| Usage and billing · Personal (`billing`)    | the user's own plan (upgrade, or the Stripe portal) and tokens; a line when the active team pays their AI                                                                                                                                 |
+| Teams, one per team: {team} (`team`, orgId) | `TeamSection`: name (rename); usage and billing (plan, seats, renewal, storage, AI wallet: `BillingSection`); members and roles; what members can edit; invite people and pending invitations. A team's `billing` section opens this page |
 
 The plan badge beside the profile button opens the active workspace's
 Usage and billing.

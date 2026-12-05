@@ -5,16 +5,17 @@
  *   Profile                        the account, the public @username,
  *                                  pending team invitations
  *   Usage and billing · Personal   the user's own plan and tokens
- *   Teams, for each team:
- *     Usage and billing · {team}   its plan, storage and AI wallet
- *     Manage {team}                members, roles, invitations, what
- *                                  members can edit
+ *   Teams, one entry per team:
+ *     {team}                       usage and billing (plan, seats, storage,
+ *                                  AI wallet), then members, what members
+ *                                  can edit, invitations
  * Shared by the editor and the generator; each passes what's app-specific
  * (SettingsHost.js).
  *
  * Props:
  *   isOpen, onClose
  *   section          { id: 'profile' | 'billing' | 'team', orgId? } and
+ *                    (a team's 'billing' opens its 'team' page)
  *                    onSectionChange(section)
  *   notify, onUpgrade, onOpenInvitation   see SettingsHost.js
  *   loadMessages     for an app without a react-intl IntlProvider (the
@@ -71,11 +72,12 @@ function SettingsPanel({
   const team = section?.orgId
     ? teams.find((org) => org.orgId === section.orgId)
     : null;
+  // A team has one page, its usage and billing first.
   const current =
-    section?.id === 'team' && team
+    (section?.id === 'team' || section?.id === 'billing') && team
       ? { id: 'team', orgId: team.orgId }
       : section?.id === 'billing'
-        ? { id: 'billing', orgId: team ? team.orgId : null }
+        ? { id: 'billing', orgId: null }
         : { id: 'profile', orgId: null };
 
   useEffect(() => {
@@ -134,22 +136,9 @@ function SettingsPanel({
                   {intl.formatMessage(settingsMessages.teams)}
                 </li>
               )}
-              {teams.flatMap((org) => [
-                navItem(
-                  { id: 'billing', orgId: org.orgId },
-                  intl.formatMessage(settingsMessages.billingOf, {
-                    name: org.name
-                  }),
-                  true
-                ),
-                navItem(
-                  { id: 'team', orgId: org.orgId },
-                  intl.formatMessage(settingsMessages.manageTeam, {
-                    team: org.name
-                  }),
-                  true
-                )
-              ])}
+              {teams.map((org) =>
+                navItem({ id: 'team', orgId: org.orgId }, org.name, true)
+              )}
             </ul>
           </nav>
           <section className={styles.content}>

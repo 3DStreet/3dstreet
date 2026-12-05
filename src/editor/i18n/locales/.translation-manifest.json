@@ -891,7 +891,6 @@
     "settings.invitations": "Team invitations",
     "settings.nav.billingOf": "Usage and billing · {name}",
     "settings.nav.label": "Settings sections",
-    "settings.nav.manageTeam": "Manage {team}",
     "settings.nav.profile": "Profile",
     "settings.nav.teams": "Teams",
     "settings.personal": "Personal",
@@ -900,7 +899,6 @@
     "settings.rename": "Rename",
     "settings.teamInactive": "This team is inactive: its scenes can be viewed, not changed. Contact 3DStreet to reactivate it.",
     "settings.teamPaidThrough": "Paid through {date}",
-    "settings.teamPlan": "Plan: {plan} · {team}",
     "settings.teamPlanHint": "Your team's plan. Its owners and managers manage it with 3DStreet.",
     "settings.title": "Settings",
     "settings.tokens": "Tokens",
@@ -1197,7 +1195,8 @@
     "shareModal.thumbnail": "Thumbnail",
     "shareModal.thumbnailDescription": "Shown in link previews and scene lists.",
     "shareModal.titleWithName": "Share “{title}”",
-    "shareModal.updatingAccess": "Updating…"
+    "shareModal.updatingAccess": "Updating…",
+    "settings.usageAndBilling": "Usage and billing"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2091,7 +2090,6 @@
     "settings.invitations": "Team invitations",
     "settings.nav.billingOf": "Usage and billing · {name}",
     "settings.nav.label": "Settings sections",
-    "settings.nav.manageTeam": "Manage {team}",
     "settings.nav.profile": "Profile",
     "settings.nav.teams": "Teams",
     "settings.personal": "Personal",
@@ -2100,7 +2098,6 @@
     "settings.rename": "Rename",
     "settings.teamInactive": "This team is inactive: its scenes can be viewed, not changed. Contact 3DStreet to reactivate it.",
     "settings.teamPaidThrough": "Paid through {date}",
-    "settings.teamPlan": "Plan: {plan} · {team}",
     "settings.teamPlanHint": "Your team's plan. Its owners and managers manage it with 3DStreet.",
     "settings.title": "Settings",
     "settings.tokens": "Tokens",
@@ -2397,7 +2394,8 @@
     "shareModal.thumbnail": "Thumbnail",
     "shareModal.thumbnailDescription": "Shown in link previews and scene lists.",
     "shareModal.titleWithName": "Share “{title}”",
-    "shareModal.updatingAccess": "Updating…"
+    "shareModal.updatingAccess": "Updating…",
+    "settings.usageAndBilling": "Usage and billing"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3291,7 +3289,6 @@
     "settings.invitations": "Team invitations",
     "settings.nav.billingOf": "Usage and billing · {name}",
     "settings.nav.label": "Settings sections",
-    "settings.nav.manageTeam": "Manage {team}",
     "settings.nav.profile": "Profile",
     "settings.nav.teams": "Teams",
     "settings.personal": "Personal",
@@ -3300,7 +3297,6 @@
     "settings.rename": "Rename",
     "settings.teamInactive": "This team is inactive: its scenes can be viewed, not changed. Contact 3DStreet to reactivate it.",
     "settings.teamPaidThrough": "Paid through {date}",
-    "settings.teamPlan": "Plan: {plan} · {team}",
     "settings.teamPlanHint": "Your team's plan. Its owners and managers manage it with 3DStreet.",
     "settings.title": "Settings",
     "settings.tokens": "Tokens",
@@ -3597,6 +3593,7 @@
     "shareModal.thumbnail": "Thumbnail",
     "shareModal.thumbnailDescription": "Shown in link previews and scene lists.",
     "shareModal.titleWithName": "Share “{title}”",
-    "shareModal.updatingAccess": "Updating…"
+    "shareModal.updatingAccess": "Updating…",
+    "settings.usageAndBilling": "Usage and billing"
   }
 }

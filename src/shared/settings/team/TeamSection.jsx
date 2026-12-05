@@ -1,8 +1,9 @@
 /**
- * Settings > Manage {team} (docs/orgs.md, docs/settings.md): its members,
- * roles, seats and pending invitations, and what members can edit. Its
- * plan, AI tokens and storage are in Usage and billing (BillingSection). Everyone in the team sees the members;
- * owners and admins also manage them and invite people.
+ * Settings > {team} (docs/orgs.md, docs/settings.md), the team's one page:
+ * its name, plan and seats with its usage and billing (BillingSection:
+ * renewal, storage, AI tokens), then members and roles, what members can
+ * edit, and inviting people with the pending invitations. Everyone in the
+ * team sees it; owners and admins also manage members and invite people.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -36,6 +37,7 @@ import { useSettingsHost } from '../SettingsHost';
 import { settingsMessages } from '../settingsMessages';
 import styles from './TeamSection.module.scss';
 import { TeamPermissionsSection } from './TeamPermissionsSection.jsx';
+import { BillingSection } from '../sections/BillingSection';
 
 const ROLES = ['owner', 'admin', 'member', 'viewer'];
 const SEAT_ROLES = ['owner', 'admin', 'member'];
@@ -251,6 +253,48 @@ function TeamSection({ orgId }) {
         </p>
       ) : !org ? null : (
         <>
+          {newName === null ? (
+            <div className={styles.nameRow}>
+              <h2 className={styles.teamName}>{org.name}</h2>
+              {canManage && (
+                <Button
+                  variant="toolbtn"
+                  onClick={() => setNewName(org.name)}
+                  disabled={busy}
+                >
+                  <FormattedMessage {...settingsMessages.rename} />
+                </Button>
+              )}
+            </div>
+          ) : (
+            <form className={styles.inlineForm} onSubmit={handleRename}>
+              <input
+                className={styles.input}
+                value={newName}
+                maxLength={80}
+                autoFocus
+                aria-label={intl.formatMessage({
+                  id: 'teamModal.nameLabel',
+                  defaultMessage: 'Team name'
+                })}
+                onChange={(e) => setNewName(e.target.value)}
+              />
+              <Button type="submit" disabled={busy || !newName.trim()}>
+                <FormattedMessage id="teamModal.save" defaultMessage="Save" />
+              </Button>
+              <Button
+                variant="toolbtn"
+                onClick={() => setNewName(null)}
+                disabled={busy}
+              >
+                <FormattedMessage {...settingsMessages.cancel} />
+              </Button>
+            </form>
+          )}
+
+          <h3 className={styles.sectionTitle}>
+            <FormattedMessage {...settingsMessages.usageAndBilling} />
+          </h3>
           <div className={styles.summary}>
             <span className={styles.planBadge}>{org.plan}</span>
             {/* Pending invitations hold seats and only managers can read
@@ -279,42 +323,8 @@ function TeamSection({ orgId }) {
                 />
               </span>
             )}
-            {canManage && newName === null && (
-              <Button
-                variant="toolbtn"
-                onClick={() => setNewName(org.name)}
-                disabled={busy}
-              >
-                <FormattedMessage {...settingsMessages.rename} />
-              </Button>
-            )}
           </div>
-
-          {newName !== null && (
-            <form className={styles.inlineForm} onSubmit={handleRename}>
-              <input
-                className={styles.input}
-                value={newName}
-                maxLength={80}
-                autoFocus
-                aria-label={intl.formatMessage({
-                  id: 'teamModal.nameLabel',
-                  defaultMessage: 'Team name'
-                })}
-                onChange={(e) => setNewName(e.target.value)}
-              />
-              <Button type="submit" disabled={busy || !newName.trim()}>
-                <FormattedMessage id="teamModal.save" defaultMessage="Save" />
-              </Button>
-              <Button
-                variant="toolbtn"
-                onClick={() => setNewName(null)}
-                disabled={busy}
-              >
-                <FormattedMessage {...settingsMessages.cancel} />
-              </Button>
-            </form>
-          )}
+          <BillingSection orgId={orgId} />
 
           <h3 className={styles.sectionTitle}>
             <FormattedMessage
@@ -412,6 +422,72 @@ function TeamSection({ orgId }) {
               await refreshMembershipStatus(setCurrentUser);
             }}
           />
+          {canManage && (
+            <form className={styles.inviteForm} onSubmit={handleInvite}>
+              <h3 className={styles.sectionTitle}>
+                <FormattedMessage
+                  id="teamModal.inviteTitle"
+                  defaultMessage="Invite people"
+                />
+              </h3>
+              <textarea
+                className={styles.input}
+                rows={2}
+                value={inviteText}
+                placeholder="ana@example.org, ben@example.org"
+                aria-label={intl.formatMessage({
+                  id: 'teamModal.inviteEmailsLabel',
+                  defaultMessage: 'Email addresses'
+                })}
+                onChange={(e) => setInviteText(e.target.value)}
+              />
+              <div className={styles.inviteControls}>
+                <RoleSelect
+                  value={inviteRole}
+                  roles={assignableRoles}
+                  disabled={busy}
+                  label={intl.formatMessage({
+                    id: 'teamModal.inviteRoleLabel',
+                    defaultMessage: 'Role for the people invited'
+                  })}
+                  onChange={setInviteRole}
+                />
+                <span className={styles.muted}>
+                  {intl.formatMessage(describeRole(inviteRole))}
+                </span>
+                <Button
+                  type="submit"
+                  disabled={busy || parseEmails(inviteText).length === 0}
+                >
+                  <FormattedMessage
+                    id="teamModal.invite"
+                    defaultMessage="Invite"
+                  />
+                </Button>
+              </div>
+              {inviteResults.length > 0 && (
+                <ul className={styles.results}>
+                  {inviteResults.map((r) => (
+                    <li
+                      key={r.email}
+                      className={
+                        r.status === 'invited' && r.emailSent !== false
+                          ? styles.ok
+                          : styles.warning
+                      }
+                    >
+                      {intl.formatMessage(
+                        r.status === 'invited' && r.emailSent === false
+                          ? inviteResultMessages.invitedNoEmail
+                          : inviteResultMessages[r.status],
+                        { email: r.email }
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </form>
+          )}
           {canManage && invitations.length > 0 && (
             <>
               <h3 className={styles.sectionTitle}>
@@ -501,73 +577,6 @@ function TeamSection({ orgId }) {
                 })}
               </ul>
             </>
-          )}
-
-          {canManage && (
-            <form className={styles.inviteForm} onSubmit={handleInvite}>
-              <h3 className={styles.sectionTitle}>
-                <FormattedMessage
-                  id="teamModal.inviteTitle"
-                  defaultMessage="Invite people"
-                />
-              </h3>
-              <textarea
-                className={styles.input}
-                rows={2}
-                value={inviteText}
-                placeholder="ana@example.org, ben@example.org"
-                aria-label={intl.formatMessage({
-                  id: 'teamModal.inviteEmailsLabel',
-                  defaultMessage: 'Email addresses'
-                })}
-                onChange={(e) => setInviteText(e.target.value)}
-              />
-              <div className={styles.inviteControls}>
-                <RoleSelect
-                  value={inviteRole}
-                  roles={assignableRoles}
-                  disabled={busy}
-                  label={intl.formatMessage({
-                    id: 'teamModal.inviteRoleLabel',
-                    defaultMessage: 'Role for the people invited'
-                  })}
-                  onChange={setInviteRole}
-                />
-                <span className={styles.muted}>
-                  {intl.formatMessage(describeRole(inviteRole))}
-                </span>
-                <Button
-                  type="submit"
-                  disabled={busy || parseEmails(inviteText).length === 0}
-                >
-                  <FormattedMessage
-                    id="teamModal.invite"
-                    defaultMessage="Invite"
-                  />
-                </Button>
-              </div>
-              {inviteResults.length > 0 && (
-                <ul className={styles.results}>
-                  {inviteResults.map((r) => (
-                    <li
-                      key={r.email}
-                      className={
-                        r.status === 'invited' && r.emailSent !== false
-                          ? styles.ok
-                          : styles.warning
-                      }
-                    >
-                      {intl.formatMessage(
-                        r.status === 'invited' && r.emailSent === false
-                          ? inviteResultMessages.invitedNoEmail
-                          : inviteResultMessages[r.status],
-                        { email: r.email }
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </form>
           )}
         </>
       )}

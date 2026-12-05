@@ -137,32 +137,32 @@ team label.
 All written by the callables in `public/functions/orgs.js` (Admin SDK); the
 rules in `firestore.rules` only allow reads.
 
-| Document                     | Fields                                                                                                                                                              | Readable by                                         |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `orgs/{orgId}`               | name, plan, seats (null = no seat limit), siteLicense (true = no seat limit), storageLimitGb (null = per seat, only on teams from before pricing), status (`active`, `inactive`), domains, memberEditScope (`all`, `own`), memberCopyToPersonal (missing = off), createdAt, createdBy, updatedAt    | members                                             |
-| `orgs/{orgId}/members/{uid}` | uid, email, displayName, role, isStaff (true for 3DStreet staff; takes no seat), joinedAt, invitedBy, via (`invitation`, `domain`, `staff`) | members                                             |
-| `orgs/{orgId}/departed/{uid}` | uid, removedBy, at: left or was removed; cleared on joining again | nobody (functions only) |
-| `orgInvitations/{id}`        | orgId, orgName, email (lowercase), role, status (`pending`, `accepted`, `declined`, `revoked`), invitedBy, inviterName, createdAt, expiresAt, lastSentAt, sendCount | the invitee (verified email) and the org's managers |
-| `userOrgs/{uid}`             | orgs: { [orgId]: role }, activeOrgId (the team switcher, null = Personal; [team-wallet.md](team-wallet.md))                                                         | the user                                            |
+| Document                      | Fields                                                                                                                                                                                                                                                                                           | Readable by                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `orgs/{orgId}`                | name, plan, seats (null = no seat limit), siteLicense (true = no seat limit), storageLimitGb (null = per seat, only on teams from before pricing), status (`active`, `inactive`), domains, memberEditScope (`all`, `own`), memberCopyToPersonal (missing = off), createdAt, createdBy, updatedAt | members                                             |
+| `orgs/{orgId}/members/{uid}`  | uid, email, displayName, role, isStaff (true for 3DStreet staff; takes no seat), joinedAt, invitedBy, via (`invitation`, `domain`, `staff`)                                                                                                                                                      | members                                             |
+| `orgs/{orgId}/departed/{uid}` | uid, removedBy, at: left or was removed; cleared on joining again                                                                                                                                                                                                                                | nobody (functions only)                             |
+| `orgInvitations/{id}`         | orgId, orgName, email (lowercase), role, status (`pending`, `accepted`, `declined`, `revoked`), invitedBy, inviterName, createdAt, expiresAt, lastSentAt, sendCount                                                                                                                              | the invitee (verified email) and the org's managers |
+| `userOrgs/{uid}`              | orgs: { [orgId]: role }, activeOrgId (the team switcher, null = Personal; [team-wallet.md](team-wallet.md))                                                                                                                                                                                      | the user                                            |
 
 Every membership change updates `userOrgs` in the same transaction.
 
 ## Callables
 
-| Callable                                      | Who                                 | Does                                                                    |
-| --------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------- |
-| `orgCreate`                                   | admin (`admin` claim)               | create an org; adds/invites `ownerEmail` (or adds the creating admin as a free staff owner when omitted) |
-| `orgUpdate`                                   | staff                               | name, plan, seats, status, domains, siteLicense, storageLimitGb         |
-| `orgRename`                                   | owner, admin                        | rename                                                                  |
-| `orgUpdateSettings`                           | owner, admin                        | memberEditScope, memberCopyToPersonal                                                         |
-| `orgInvite`                                   | owner, admin                        | invite emails with a role                                               |
-| `orgResendInvitation`, `orgRevokeInvitation`  | owner, admin                        |                                                                         |
-| `orgAcceptInvitation`, `orgDeclineInvitation` | the invitee                         |                                                                         |
-| `orgChangeRole`                               | owner, admin                        |                                                                         |
-| `orgRemoveMember`                             | owner, admin; anyone for themselves | remove or leave                                                         |
-| `orgUpdateContract`                           | staff                               | renewal date, auto-renew, billing contact, contract URL ([Contract terms](#contract-terms)) |
-| `orgListTeams`                                | staff                               | every team with its renewal contract, wallet, member count and projects |
-| `orgBulkTransfer`, `orgUndoTransfer`, `orgListTransfers` | staff                    | preview/run/undo bulk transfer of personal scenes and assets ([Bulk transfer](#bulk-transfer)) |
+| Callable                                                 | Who                                 | Does                                                                                                     |
+| -------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `orgCreate`                                              | admin (`admin` claim)               | create an org; adds/invites `ownerEmail` (or adds the creating admin as a free staff owner when omitted) |
+| `orgUpdate`                                              | staff                               | name, plan, seats, status, domains, siteLicense, storageLimitGb                                          |
+| `orgRename`                                              | owner, admin                        | rename                                                                                                   |
+| `orgUpdateSettings`                                      | owner, admin                        | memberEditScope, memberCopyToPersonal                                                                    |
+| `orgInvite`                                              | owner, admin                        | invite emails with a role                                                                                |
+| `orgResendInvitation`, `orgRevokeInvitation`             | owner, admin                        |                                                                                                          |
+| `orgAcceptInvitation`, `orgDeclineInvitation`            | the invitee                         |                                                                                                          |
+| `orgChangeRole`                                          | owner, admin                        |                                                                                                          |
+| `orgRemoveMember`                                        | owner, admin; anyone for themselves | remove or leave                                                                                          |
+| `orgUpdateContract`                                      | staff                               | renewal date, auto-renew, billing contact, contract URL ([Contract terms](#contract-terms))              |
+| `orgListTeams`                                           | staff                               | every team with its renewal contract, wallet, member count and projects                                  |
+| `orgBulkTransfer`, `orgUndoTransfer`, `orgListTransfers` | staff                               | preview/run/undo bulk transfer of personal scenes and assets ([Bulk transfer](#bulk-transfer))           |
 
 Refusals are `HttpsError`s with `details.reason` (`not-manager`,
 `owner-only`, `last-owner`, `no-seat-left`, `wrong-account`,
@@ -241,11 +241,11 @@ its text is English and not in the i18n catalogs.
 ## UI
 
 - Settings ([settings.md](settings.md)): Profile lists pending invitations
-  (View invitation → `InvitationModal`); each team has "Usage and billing ·
-  {team}" (plan, storage, AI tokens) and "Manage {team}" (`TeamSection`):
-  members and roles, what members can edit (`TeamPermissionsSection`),
-  pending invitations (resend, revoke), invite form, rename, leave.
-  Managers see the seats.
+  (View invitation → `InvitationModal`); each team has one page, named for
+  it (`TeamSection`): its name (rename), then usage and billing (plan,
+  seats, renewal, storage, AI tokens), members and roles (leave), what
+  members can edit (`TeamPermissionsSection`), the invite form and pending
+  invitations (resend, revoke). Managers see the seats.
 - The profile menu's team switcher picks the active team.
 - The plan badge shows the active team's plan and name, or "VIEWER" instead of
   the plan for its viewers, who get no plan from it.

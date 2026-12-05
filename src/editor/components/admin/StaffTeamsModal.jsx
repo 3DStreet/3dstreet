@@ -1335,6 +1335,7 @@ const backLink = {
 };
 
 function TeamList({ teams, loadedAt, onOpen, onNew }) {
+  const [hovered, setHovered] = useState(null);
   return (
     <>
       <div
@@ -1379,7 +1380,12 @@ function TeamList({ teams, loadedAt, onOpen, onNew }) {
                 <tr
                   key={t.orgId}
                   onClick={() => onOpen(t.orgId)}
-                  style={{ cursor: 'pointer' }}
+                  onMouseEnter={() => setHovered(t.orgId)}
+                  onMouseLeave={() => setHovered(null)}
+                  style={{
+                    cursor: 'pointer',
+                    background: hovered === t.orgId ? '#262626' : undefined
+                  }}
                 >
                   <td style={S.td}>{t.name}</td>
                   <td style={S.td}>{t.plan}</td>

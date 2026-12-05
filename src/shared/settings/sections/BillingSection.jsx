@@ -3,8 +3,9 @@
  *   - Personal (orgId null): the user's own plan (upgrade, or manage the
  *     Stripe subscription) and their own tokens; while their active team
  *     pays their AI generations, a line says so.
- *   - a team: its plan (whether it covers the user: a seat does, viewing
- *     doesn't), its library storage and its AI token wallet
+ *   - a team, inside its Settings page (TeamSection, which shows the name,
+ *     plan and seats): whether the plan covers the user (a seat does,
+ *     viewing doesn't), renewal, library storage and its AI token wallet
  *     (docs/team-wallet.md).
  */
 import { useEffect, useState } from 'react';
@@ -278,13 +279,7 @@ function TeamBilling({ team }) {
     <>
       <div className={styles.card}>
         <div className={styles.credentials}>
-          <span>
-            <FormattedMessage
-              id="settings.teamPlan"
-              defaultMessage="Plan: {plan} · {team}"
-              values={{ plan: team.plan, team: team.name }}
-            />
-          </span>
+          {/* The team page shows the name, plan and seats above. */}
           {isOwner && paidThroughMs && (
             <span className={styles.hint}>
               <FormattedMessage

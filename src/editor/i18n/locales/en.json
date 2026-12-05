@@ -2672,9 +2672,6 @@
   "settings.nav.label": {
     "defaultMessage": "Settings sections"
   },
-  "settings.nav.manageTeam": {
-    "defaultMessage": "Manage {team}"
-  },
   "settings.nav.profile": {
     "defaultMessage": "Profile"
   },
@@ -2699,9 +2696,6 @@
   "settings.teamPaidThrough": {
     "defaultMessage": "Paid through {date}"
   },
-  "settings.teamPlan": {
-    "defaultMessage": "Plan: {plan} · {team}"
-  },
   "settings.teamPlanHint": {
     "defaultMessage": "Your team's plan. Its owners and managers manage it with 3DStreet."
   },
@@ -2713,6 +2707,9 @@
   },
   "settings.upgradeToPro": {
     "defaultMessage": "Upgrade to Pro"
+  },
+  "settings.usageAndBilling": {
+    "defaultMessage": "Usage and billing"
   },
   "settings.viewContract": {
     "defaultMessage": "View contract"
