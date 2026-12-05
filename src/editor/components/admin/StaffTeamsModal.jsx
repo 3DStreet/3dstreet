@@ -1116,7 +1116,18 @@ function CreateTeam({ onCreated, onCancel }) {
         memberMonthlyCap: numberOrNull(form.memberCap),
         storageLimitGb: numberOrNull(form.storageGb)
       });
-      onCreated(result.orgId);
+      const email = form.ownerEmail.trim();
+      onCreated(result.orgId, {
+        name: form.name.trim(),
+        owner:
+          result.owner !== 'invited'
+            ? email
+              ? `${email} is its owner.`
+              : 'You own it as staff; invite the customer as owner from Settings when ready.'
+            : result.invitation?.emailSent === false
+              ? `An owner invitation for ${email} was created, but the email didn't send. Resend it from Settings, then Manage.`
+              : `An owner invitation was emailed to ${email}.`
+      });
     } catch (error) {
       setState({ error: error.message || String(error) });
     }
@@ -1405,6 +1416,7 @@ export default function StaffTeamsModal() {
   const [loadedAt, setLoadedAt] = useState(0);
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null); // orgId, 'new', or null = list
+  const [created, setCreated] = useState(null); // { orgId, name, owner } just made
 
   useEffect(() => {
     const onHashChange = () => setOpen(isOpenHash());
@@ -1449,7 +1461,10 @@ export default function StaffTeamsModal() {
 
   if (!open) return null;
   const team = teams?.find((t) => t.orgId === selected);
-  const toList = () => setSelected(null);
+  const toList = () => {
+    setCreated(null);
+    setSelected(null);
+  };
 
   return (
     <Modal isOpen={open} onClose={close} title="Teams (Admin)">
@@ -1498,8 +1513,9 @@ export default function StaffTeamsModal() {
             {selected === 'new' && (
               <CreateTeam
                 onCancel={toList}
-                onCreated={async (orgId) => {
+                onCreated={async (orgId, notice) => {
                   await load();
+                  setCreated({ orgId, ...notice });
                   setSelected(orgId);
                 }}
               />
@@ -1507,6 +1523,32 @@ export default function StaffTeamsModal() {
             {/* Keyed so another team's forms start from its values. */}
             {team && (
               <div key={team.orgId}>
+                {created?.orgId === team.orgId && (
+                  <div
+                    role="status"
+                    style={{
+                      ...S.card,
+                      borderColor: '#166534',
+                      background: '#0f2417',
+                      display: 'flex',
+                      gap: 12,
+                      alignItems: 'flex-start'
+                    }}
+                  >
+                    <div style={{ flex: 1 }}>
+                      <strong style={S.ok}>{created.name} created.</strong>{' '}
+                      {created.owner}
+                    </div>
+                    <button
+                      type="button"
+                      style={backLink}
+                      onClick={() => setCreated(null)}
+                      aria-label="Dismiss"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
                 <div style={{ margin: '4px 0 16px' }}>
                   <h2 style={{ fontSize: 20, fontWeight: 600, margin: 0 }}>
                     {team.name}

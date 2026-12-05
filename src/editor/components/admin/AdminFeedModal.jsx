@@ -5,7 +5,7 @@
  *   https://3dstreet.app/#admin/feed
  *
  * Staff review of what people create, now that outputs no longer all go to
- * Discord (privacy). AI outputs today; other kinds of content join later.
+ * Discord (privacy). AI outputs, plus team creation (from orgListTeams).
  *
  * Lists recent generationJobs across all users (images, videos, meshes,
  * splats), enriched with user identity, team/scene visibility badge, model,
@@ -210,11 +210,52 @@ function OutputPreview({ job }) {
   );
 }
 
+/** A team's creation, in the feed beside AI outputs. */
+function TeamCreatedCard({ team }) {
+  const price = team.contract?.annualPriceUsd;
+  const tokens = team.wallet?.monthlyTokenBudget;
+  return (
+    <div style={S.card}>
+      <div style={{ ...S.body, gap: 6 }}>
+        <div style={S.row}>
+          <VisibilityBadge visibility={{ level: 'team', label: 'New team' }} />
+          <span style={S.meta}>{team.status}</span>
+        </div>
+        <div style={{ fontWeight: 600, fontSize: 14 }}>{team.name}</div>
+        <div style={S.meta}>
+          {team.plan === 'MAX' ? 'Max' : 'Pro'} ·{' '}
+          {team.siteLicense ? 'no seat limit' : `${team.seats} seats`} ·{' '}
+          {team.memberCount} {team.memberCount === 1 ? 'member' : 'members'}
+        </div>
+        {(price != null || tokens != null) && (
+          <div style={S.meta}>
+            {price != null &&
+              `$${Number(price).toLocaleString('en-US')} a year`}
+            {price != null && tokens != null && ' · '}
+            {tokens != null &&
+              `${Number(tokens).toLocaleString('en-US')} tokens a month`}
+          </div>
+        )}
+        {team.domains?.length > 0 && (
+          <div style={S.meta}>{team.domains.join(', ')}</div>
+        )}
+        <div style={{ ...S.meta, marginTop: 'auto' }}>
+          <a href="#admin/teams" style={S.link}>
+            Open in Teams ↗
+          </a>
+          <div>{formatTime(team.createdAt)}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminFeedModal() {
   const [open, setOpen] = useState(isOpenHash);
   const [user, setUser] = useState(undefined);
   const [isAdmin, setIsAdmin] = useState(null);
   const [jobs, setJobs] = useState(null);
+  const [teams, setTeams] = useState([]);
   const [nextCursorMs, setNextCursorMs] = useState(null);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -247,6 +288,12 @@ export default function AdminFeedModal() {
     async ({ append = false, cursor = null } = {}) => {
       setLoading(true);
       try {
+        // Teams are few: refresh them with the first page, not when paging.
+        if (!append) {
+          call('orgListTeams', {})
+            .then((r) => setTeams(r.teams || []))
+            .catch(() => setTeams([]));
+        }
         const res = await call('adminListGenerationJobs', {
           limit: 36,
           beforeCreatedAtMs: append ? cursor : null,
@@ -315,6 +362,33 @@ export default function AdminFeedModal() {
       .toLowerCase();
     return haystack.includes(needle);
   });
+  const showTeams =
+    (kind === 'all' || kind === 'team') &&
+    (visibility === 'all' || visibility === 'team') &&
+    status === 'all' &&
+    source === 'all';
+  // Team creations within the stretch of time the loaded jobs cover.
+  const oldestJobMs =
+    hasMore && jobs?.length ? jobs[jobs.length - 1].createdAt || 0 : 0;
+  const teamItems = showTeams
+    ? teams
+        .filter((t) => t.createdAt && t.createdAt >= oldestJobMs)
+        .filter(
+          (t) =>
+            !needle ||
+            [t.name, t.orgId, ...(t.domains || [])]
+              .join(' ')
+              .toLowerCase()
+              .includes(needle)
+        )
+        .map((team) => ({ type: 'team', at: team.createdAt, team }))
+    : [];
+  const items = [
+    ...(kind === 'team'
+      ? []
+      : visibleJobs.map((job) => ({ type: 'job', at: job.createdAt, job }))),
+    ...teamItems
+  ].sort((a, b) => (b.at || 0) - (a.at || 0));
 
   return (
     <Modal isOpen={open} onClose={close} title="Feed (Admin)">
@@ -356,6 +430,7 @@ export default function AdminFeedModal() {
                 <option value="mesh">3D Mesh</option>
                 <option value="splat">Splat</option>
                 <option value="splat-rad">Splat RAD</option>
+                <option value="team">Teams created</option>
               </select>
 
               <select
@@ -417,6 +492,8 @@ export default function AdminFeedModal() {
                   type="checkbox"
                   checked={live}
                   onChange={(e) => setLive(e.target.checked)}
+                  // The editor hides native checkboxes (index.scss).
+                  style={{ visibility: 'visible', appearance: 'auto' }}
                 />
                 Live (15s)
               </label>
@@ -432,68 +509,72 @@ export default function AdminFeedModal() {
 
             {error && <p style={S.error}>{error}</p>}
             {!jobs && !error && <p style={S.muted}>Loading AI outputs…</p>}
-            {jobs && visibleJobs.length === 0 && (
-              <p style={S.muted}>No matching AI generation jobs.</p>
+            {jobs && items.length === 0 && (
+              <p style={S.muted}>Nothing matches these filters.</p>
             )}
 
-            {visibleJobs.length > 0 && (
+            {items.length > 0 && (
               <div style={S.feed}>
-                {visibleJobs.map((job) => (
-                  <div key={`${job.uid}/${job.jobId}`} style={S.card}>
-                    <div style={S.media}>
-                      <OutputPreview job={job} />
-                    </div>
-                    <div style={S.body}>
-                      <div style={S.row}>
-                        <VisibilityBadge visibility={job.visibility} />
-                        <StatusBadge status={job.status} />
-                        <span style={S.meta}>
-                          {job.kind}
-                          {job.source ? ` · ${job.source}` : ''}
-                        </span>
+                {items.map(({ type, team, job }) =>
+                  type === 'team' ? (
+                    <TeamCreatedCard key={`team/${team.orgId}`} team={team} />
+                  ) : (
+                    <div key={`${job.uid}/${job.jobId}`} style={S.card}>
+                      <div style={S.media}>
+                        <OutputPreview job={job} />
                       </div>
-
-                      <div style={{ fontWeight: 600, fontSize: 12 }}>
-                        {job.model || 'Unknown model'}
-                        {job.tokenCost != null && (
-                          <span style={{ ...S.meta, fontWeight: 400 }}>
-                            {' '}
-                            · {job.tokenCost} tok
-                            {job.refunded ? ' (refunded)' : ''}
+                      <div style={S.body}>
+                        <div style={S.row}>
+                          <VisibilityBadge visibility={job.visibility} />
+                          <StatusBadge status={job.status} />
+                          <span style={S.meta}>
+                            {job.kind}
+                            {job.source ? ` · ${job.source}` : ''}
                           </span>
-                        )}
-                      </div>
-
-                      {job.prompt && (
-                        <p style={S.prompt} title={job.prompt}>
-                          {job.prompt}
-                        </p>
-                      )}
-
-                      {job.error && <div style={S.error}>{job.error}</div>}
-
-                      <div style={{ ...S.meta, marginTop: 'auto' }}>
-                        <div>
-                          {job.userEmail || job.userDisplayName || job.uid}
                         </div>
-                        {job.sceneId && (
-                          <div>
-                            Scene:{' '}
-                            <a
-                              href={`/scenes/${job.sceneId}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={S.link}
-                            >
-                              {job.sceneTitle || job.sceneId}
-                            </a>
-                          </div>
+
+                        <div style={{ fontWeight: 600, fontSize: 12 }}>
+                          {job.model || 'Unknown model'}
+                          {job.tokenCost != null && (
+                            <span style={{ ...S.meta, fontWeight: 400 }}>
+                              {' '}
+                              · {job.tokenCost} tok
+                              {job.refunded ? ' (refunded)' : ''}
+                            </span>
+                          )}
+                        </div>
+
+                        {job.prompt && (
+                          <p style={S.prompt} title={job.prompt}>
+                            {job.prompt}
+                          </p>
                         )}
-                        <div>{formatTime(job.createdAt)}</div>
+
+                        {job.error && <div style={S.error}>{job.error}</div>}
+
+                        <div style={{ ...S.meta, marginTop: 'auto' }}>
+                          <div>
+                            {job.userEmail || job.userDisplayName || job.uid}
+                          </div>
+                          {job.sceneId && (
+                            <div>
+                              Scene:{' '}
+                              <a
+                                href={`/scenes/${job.sceneId}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={S.link}
+                              >
+                                {job.sceneTitle || job.sceneId}
+                              </a>
+                            </div>
+                          )}
+                          <div>{formatTime(job.createdAt)}</div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                )}
               </div>
             )}
 
