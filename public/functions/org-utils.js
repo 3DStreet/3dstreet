@@ -106,11 +106,6 @@ const countSeatsUsed = ({ members = [], invitations = [], nowMs = Date.now() }) 
 const hasFreeSeat = (org, state) =>
   org.siteLicense === true || countSeatsUsed(state) < org.seats;
 
-/**
- * Whether a site license (docs/orgs.md) takes `email`: only addresses on its
- * domains, since it has no seats to limit who joins. A seat team takes anyone.
- */
-const siteLicenseTakes = (org, email) => org.siteLicense !== true || isOnOrgDomain(org, email);
 
 /** Stored status, with an expired pending invitation reported as 'expired'. */
 const invitationState = (invitation, nowMs = Date.now()) => {
@@ -216,7 +211,6 @@ module.exports = {
   isValidOrgName,
   countSeatsUsed,
   hasFreeSeat,
-  siteLicenseTakes,
   invitationState,
   roleChangeRefusal,
   removalRefusal,

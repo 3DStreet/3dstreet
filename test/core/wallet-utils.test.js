@@ -13,7 +13,12 @@ const {
   refillWallet,
   memberAvailable,
   walletChargeRefusal,
-  isValidCap
+  isValidCap,
+  isValidGrant,
+  isValidPrice,
+  tokensForPrice,
+  defaultMemberCap,
+  defaultTeamStorageGb
 } = require('../../public/functions/wallet-utils.js');
 
 describe('wallet-utils', () => {
@@ -27,6 +32,46 @@ describe('wallet-utils', () => {
     assert.strictEqual(defaultMonthlyBudget('FREE', 3), 0);
     assert.strictEqual(siteLicenseMemberCap('PRO'), 100);
     assert.strictEqual(siteLicenseMemberCap('MAX'), 500);
+  });
+
+  describe('price-first teams', () => {
+    it('buys tokens at pack price, per month', () => {
+      assert.strictEqual(tokensForPrice(2500), 2083);
+      assert.strictEqual(tokensForPrice(9000), 7500);
+      for (const usd of [1, 7, 999, 6500]) {
+        // Never more than the price is worth at $0.10 a token.
+        assert.ok(tokensForPrice(usd) * 12 <= usd * 10, String(usd));
+      }
+    });
+
+    it('takes whole-dollar prices up to the typo guard', () => {
+      assert.strictEqual(isValidPrice(1), true);
+      assert.strictEqual(isValidPrice(100000), true);
+      for (const bad of [0, -1, 99.5, 100001, '2500', null]) {
+        assert.strictEqual(isValidPrice(bad), false, String(bad));
+      }
+    });
+
+    it('shares tokens per member: even split, else one subscription, never above the team', () => {
+      assert.strictEqual(defaultMemberCap('MAX', 15, 7500), 500);
+      assert.strictEqual(defaultMemberCap('PRO', 80, 541), 6);
+      assert.strictEqual(defaultMemberCap('PRO', null, 2083), 100);
+      assert.strictEqual(defaultMemberCap('MAX', null, 2083), 500);
+      assert.strictEqual(defaultMemberCap('PRO', null, 0), 0);
+    });
+
+    it('defaults team storage to 100 GB, or more with many seats', () => {
+      assert.strictEqual(defaultTeamStorageGb('PRO', null), 100);
+      assert.strictEqual(defaultTeamStorageGb('PRO', 15), 100);
+      assert.strictEqual(defaultTeamStorageGb('MAX', 8), 200);
+    });
+
+    it('caps a grant at 10,000 tokens', () => {
+      assert.strictEqual(isValidGrant(10000), true);
+      for (const bad of [10001, 0, 1.5]) {
+        assert.strictEqual(isValidGrant(bad), false, String(bad));
+      }
+    });
   });
 
   describe('budgetChange', () => {

@@ -22,16 +22,16 @@
 const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const { FieldValue } = require('firebase-admin/firestore');
-const { OrgError, callable, requireAuth } = require('./orgs.js');
+const { OrgError, priceTerms, callable, requireAuth } = require('./orgs.js');
 const { takesSeat, canManageOrg } = require('./org-utils.js');
 const {
   monthKey,
-  defaultMonthlyBudget,
   refillWallet,
   memberAvailable,
   walletChargeRefusal,
   isValidCap,
-  isValidBudget
+  isValidGrant,
+  MAX_TOKEN_GRANT
 } = require('./wallet-utils.js');
 
 const db = () => admin.firestore();
@@ -213,44 +213,47 @@ async function setMemberCap({ actorUid, orgId, memberMonthlyCap }) {
 }
 
 /**
- * Staff: set a custom monthly budget (kept when the plan or seats change;
- * 'default' goes back to the plan's allowance per seat, not for a site
- * license) and/or add tokens on
- * top (a purchase). null means unchanged, like undefined: the callable client
- * sends an omitted value as null. Logged in tokenLog.
+ * Staff: change a team's annual price and/or monthly budget, and/or add tokens
+ * on top (a purchase). Price-first (docs/team-wallet.md#price): a new price
+ * resets the budget to what it buys unless a lower budget comes with it; a
+ * budget alone may not exceed what the team's stored price buys. The price is
+ * kept on its contract (orgContracts, read by staff and the team's owners).
+ * null means unchanged, like undefined: the callable client sends an omitted
+ * value as null. Grants are logged in tokenLog.
  */
-async function updateWallet({ orgId, monthlyTokenBudget, addTokens, actorUid }) {
-  const setsBudget = monthlyTokenBudget != null;
-  const addsTokens = addTokens != null;
-  if (setsBudget && monthlyTokenBudget !== 'default' && !isValidBudget(monthlyTokenBudget)) {
-    throw new OrgError('invalid-argument');
+async function updateWallet({ orgId, annualPriceUsd = null, monthlyTokenBudget = null, addTokens = null, actorUid }) {
+  const setsPrice = annualPriceUsd !== null;
+  const setsBudget = setsPrice || monthlyTokenBudget !== null;
+  const addsTokens = addTokens !== null;
+  if (addsTokens && !isValidGrant(addTokens)) {
+    throw new OrgError(addTokens > MAX_TOKEN_GRANT ? 'over-grant-cap' : 'invalid-argument');
   }
-  if (addsTokens && !(Number.isInteger(addTokens) && addTokens > 0 && addTokens <= 1000000)) {
-    throw new OrgError('invalid-argument');
-  }
-  const org = await db().collection('orgs').doc(orgId).get();
+  const contractRef = db().collection('orgContracts').doc(orgId);
+  const [org, contract] = await Promise.all([db().collection('orgs').doc(orgId).get(), contractRef.get()]);
   if (!org.exists) throw new OrgError('org-not-found');
-  // A site license has no seats to derive a budget from.
-  if (monthlyTokenBudget === 'default' && org.data().siteLicense) {
-    throw new OrgError('site-license-terms');
-  }
-  const budget =
-    monthlyTokenBudget === 'default'
-      ? defaultMonthlyBudget(org.data().plan, org.data().seats)
-      : monthlyTokenBudget;
-  await walletRef(orgId).set(
+  const price = setsPrice ? annualPriceUsd : contract.data()?.annualPriceUsd;
+  const budget = setsBudget
+    ? priceTerms({
+        plan: org.data().plan,
+        seats: org.data().seats,
+        annualPriceUsd: price,
+        monthlyTokenBudget,
+        memberMonthlyCap: null // owners set it (setMemberCap); not checked here
+      }).budget
+    : null;
+  const batch = db().batch();
+  batch.set(
+    walletRef(orgId),
     {
-      ...(setsBudget && {
-        monthlyTokenBudget: budget,
-        customBudget: monthlyTokenBudget !== 'default'
-      }),
+      ...(setsBudget && { monthlyTokenBudget: budget, customBudget: true }),
       ...(addsTokens && { genToken: FieldValue.increment(addTokens) }),
       updatedAt: FieldValue.serverTimestamp()
     },
     { merge: true }
   );
+  if (setsPrice) batch.set(contractRef, { annualPriceUsd }, { merge: true });
   if (addsTokens) {
-    await db().collection('tokenLog').add({
+    batch.set(db().collection('tokenLog').doc(), {
       orgId,
       userId: actorUid || null,
       type: 'purchase',
@@ -259,8 +262,10 @@ async function updateWallet({ orgId, monthlyTokenBudget, addTokens, actorUid }) 
       createdAt: FieldValue.serverTimestamp()
     });
   }
+  await batch.commit();
   return {
     orgId,
+    ...(setsPrice && { annualPriceUsd }),
     ...(setsBudget && { monthlyTokenBudget: budget }),
     ...(addsTokens && { addTokens })
   };
@@ -290,6 +295,7 @@ const orgUpdateWallet = callable((data, context) =>
   updateWallet({
     actorUid: requireStaff(context),
     orgId: data.orgId,
+    annualPriceUsd: data.annualPriceUsd,
     monthlyTokenBudget: data.monthlyTokenBudget,
     addTokens: data.addTokens
   })

@@ -109,24 +109,27 @@ window.adminTools = {
   /**
    * Create an organization (teams, #1267; staff only). The owner is added
    * right away when they have an account, otherwise invited by email.
+   * Price-first (docs/team-wallet.md#price): `annualPriceUsd` is required and
+   * sets the monthly tokens; `seats` null (or omitted) is no seat limit.
+   * Token budget, per-member limit and storage default when omitted.
    *
    * Usage:
-   *   await adminTools.createOrg({ name: 'LA Metro', plan: 'MAX', seats: 10,
-   *     ownerEmail: 'owner@metro.net', domains: ['metro.net'] })
-   *   // A site license: no seat cap, everyone on the domains joins.
-   *   await adminTools.createOrg({ name: 'State U', plan: 'PRO',
-   *     siteLicense: true, monthlyTokenBudget: 5000, storageLimitGb: 200,
-   *     ownerEmail: 'owner@state.edu', domains: ['state.edu'] })
+   *   await adminTools.createOrg({ name: 'Example Agency', plan: 'MAX',
+   *     seats: 8, annualPriceUsd: 4800, ownerEmail: 'owner@example.gov' })
+   *   // No seat limit: everyone on the domains joins; anyone can be invited.
+   *   await adminTools.createOrg({ name: 'Example University', plan: 'PRO',
+   *     annualPriceUsd: 2500, domains: ['example.edu'] })
    */
   createOrg: async ({
     name,
     plan,
-    seats,
+    seats = null,
     ownerEmail,
     domains = [],
-    siteLicense,
-    storageLimitGb,
-    monthlyTokenBudget
+    annualPriceUsd,
+    monthlyTokenBudget,
+    memberMonthlyCap,
+    storageLimitGb
   }) => {
     const create = httpsCallable(functions, 'orgCreate');
     const result = await create({
@@ -135,9 +138,10 @@ window.adminTools = {
       seats,
       ownerEmail,
       domains,
-      siteLicense,
-      storageLimitGb,
-      monthlyTokenBudget
+      annualPriceUsd,
+      monthlyTokenBudget,
+      memberMonthlyCap,
+      storageLimitGb
     });
     console.log(result.data);
     return result.data;
@@ -150,9 +154,8 @@ window.adminTools = {
    *
    * Usage:
    *   await adminTools.updateOrg('orgId', { seats: 20, status: 'active' })
-   *   // Move to a site license (its own token budget first):
-   *   await adminTools.updateTeamWallet('orgId', { monthlyTokenBudget: 5000 })
-   *   await adminTools.updateOrg('orgId', { siteLicense: true, storageLimitGb: 200 })
+   *   // Remove the seat limit (a priced team has its budget and storage):
+   *   await adminTools.updateOrg('orgId', { siteLicense: true })
    */
   updateOrg: async (orgId, patch) => {
     const update = httpsCallable(functions, 'orgUpdate');
@@ -162,18 +165,27 @@ window.adminTools = {
   },
 
   /**
-   * A team's AI token wallet (staff only, #1267 Phase 3): the monthly budget
-   * (the wallet is topped up to it each month) and/or tokens added on top.
+   * A team's price and AI token wallet (staff only, #1267): a new annual
+   * price resets the monthly tokens to what it buys (or a lower
+   * monthlyTokenBudget given with it); tokens can be lowered, never raised
+   * past the price; addTokens adds at most 10,000 on top.
    *
    * Usage:
-   *   await adminTools.updateTeamWallet('orgId', { monthlyTokenBudget: 1000 })
-   *   // back to the plan's allowance per seat (not a site license):
-   *   await adminTools.updateTeamWallet('orgId', { monthlyTokenBudget: 'default' })
+   *   await adminTools.updateTeamWallet('orgId', { annualPriceUsd: 6000 })
+   *   await adminTools.updateTeamWallet('orgId', { monthlyTokenBudget: 0 }) // no AI
    *   await adminTools.updateTeamWallet('orgId', { addTokens: 500 })
    */
-  updateTeamWallet: async (orgId, { monthlyTokenBudget, addTokens } = {}) => {
+  updateTeamWallet: async (
+    orgId,
+    { annualPriceUsd, monthlyTokenBudget, addTokens } = {}
+  ) => {
     const update = httpsCallable(functions, 'orgUpdateWallet');
-    const result = await update({ orgId, monthlyTokenBudget, addTokens });
+    const result = await update({
+      orgId,
+      annualPriceUsd,
+      monthlyTokenBudget,
+      addTokens
+    });
     console.log(result.data);
     return result.data;
   },

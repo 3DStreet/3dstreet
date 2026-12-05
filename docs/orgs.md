@@ -55,7 +55,7 @@ still overwrite another member's scene thumbnail or screenshot under `own`.
 Seats used = non-staff members in a seat role + pending, unexpired invitations
 for a seat role (3DStreet staff accounts with the `admin` claim carry
 `isStaff: true` and never take a customer seat, and can be invited to full seat
-teams or site licenses outside their domains). Inviting, accepting and
+teams). Inviting, accepting and
 promoting a viewer are refused with `no-seat-left` when the org is full. If
 staff lower the seat count below the members, nobody is removed; new
 invitations and acceptances are refused until seats free up. Only managers see
@@ -63,19 +63,12 @@ the count (members can't read invitations).
 
 ### Site license
 
-For a customer that covers a whole email domain (a university), staff set
-`siteLicense: true`: no seat cap, and everyone on its domains joins as a
-member. Its token budget and storage limit are
-never derived from seats, so both are required: a custom wallet budget
-(`monthlyTokenBudget` on `orgCreate`, or `orgUpdateWallet` first) and
-`storageLimitGb`, else `site-license-terms`. It starts with a limit per
-member per month (`memberMonthlyCap`: Pro 100, Max 500, what one personal
-subscription gives) unless the wallet already has one; owners change it in
-Team settings. It only takes addresses on its
-domains (`siteLicenseTakes`): an invitation to any other address is
-refused (`outside-domain`), as is accepting one sent before the team became
-a site license. Staff can still invite an owner from anywhere (`byStaff` on
-the invitation). It's the team version of the `ALLOWED_PRO_TEAM_DOMAINS`
+A team with no seat limit (`seats: null` on `orgCreate`, shown to staff as
+a blank **Seat limit**) is stored as `siteLicense: true`: no seat cap, and
+everyone on its domains joins as a member. It needs a token budget and a
+storage limit that don't come from seats; a priced team always has both
+(docs/team-wallet.md#price), else `site-license-terms`. Like every team,
+owners and managers can also invite anyone, on its domains or not. It's the team version of the `ALLOWED_PRO_TEAM_DOMAINS`
 allowlist, with shared scenes, a library, a wallet, managers and removal. Back to seats (`siteLicense: false`
 with `seats`) removes nobody. `storageLimitGb` also overrides a seat team's
 storage; null goes back to per seat. Check seats with `hasFreeSeat`
@@ -146,7 +139,7 @@ rules in `firestore.rules` only allow reads.
 
 | Document                     | Fields                                                                                                                                                              | Readable by                                         |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `orgs/{orgId}`               | name, plan, seats (null = site license created without), siteLicense, storageLimitGb (null = per seat), status (`active`, `inactive`), domains, memberEditScope (`all`, `own`), memberCopyToPersonal (missing = off), createdAt, createdBy, updatedAt    | members                                             |
+| `orgs/{orgId}`               | name, plan, seats (null = no seat limit), siteLicense (true = no seat limit), storageLimitGb (null = per seat, only on teams from before pricing), status (`active`, `inactive`), domains, memberEditScope (`all`, `own`), memberCopyToPersonal (missing = off), createdAt, createdBy, updatedAt    | members                                             |
 | `orgs/{orgId}/members/{uid}` | uid, email, displayName, role, isStaff (true for 3DStreet staff; takes no seat), joinedAt, invitedBy, via (`invitation`, `domain`, `staff`) | members                                             |
 | `orgs/{orgId}/departed/{uid}` | uid, removedBy, at: left or was removed; cleared on joining again | nobody (functions only) |
 | `orgInvitations/{id}`        | orgId, orgName, email (lowercase), role, status (`pending`, `accepted`, `declined`, `revoked`), invitedBy, inviterName, createdAt, expiresAt, lastSentAt, sendCount | the invitee (verified email) and the org's managers |
@@ -178,7 +171,7 @@ Refusals are `HttpsError`s with `details.reason` (`not-manager`,
 
 Staff manage teams on the staff page ([Staff page](#staff-page)), or from the
 browser console while signed in with an admin account: `adminTools.createOrg({ name, plan, seats, ownerEmail,
-domains, siteLicense, storageLimitGb, monthlyTokenBudget })` and `adminTools.updateOrg(orgId, patch)`
+domains, annualPriceUsd, monthlyTokenBudget, memberMonthlyCap, storageLimitGb })` and `adminTools.updateOrg(orgId, patch)`
 (`src/shared/services/firebase.js`).
 
 ## Contract terms
@@ -239,8 +232,10 @@ also available on `#admin/teams`):
 
 `#admin/teams` in the editor (`src/editor/components/admin/StaffTeamsModal.jsx`,
 loaded only when opened, like `#admin/health`; `AdminPages.jsx`) lists every
-team and edits its terms, renewal/contract reference, and tokens, creates teams
-and runs bulk transfers, all through the staff callables. It's staff-only, so
+team; each team has its own page (terms with its seat limit, price and
+tokens, renewal/contract reference, bulk transfers) and **+ New team** opens
+the price-first create form (docs/team-wallet.md#price), all through the
+staff callables. It's staff-only, so
 its text is English and not in the i18n catalogs.
 
 ## UI

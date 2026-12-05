@@ -22,6 +22,21 @@ import { Button } from '@shared/components/Button';
 import useStore from '@/store';
 
 const HASH = '#admin/teams';
+
+// Price-first teams (docs/team-wallet.md#price). Mirrors the server's rules
+// in public/functions/wallet-utils.js, which decide; the form only previews.
+const LIST_PRICE_PER_SEAT_USD = { PRO: 84, MAX: 600 }; // a year
+const TOKENS_PER_USD = 10; // pack price, $0.10 a token
+const TOKEN_PRICE_USD = 1 / TOKENS_PER_USD;
+const PERSONAL_TOKENS = { PRO: 100, MAX: 500 }; // a personal subscription's month
+const STORAGE_GB_PER_SEAT = { PRO: 5, MAX: 25 };
+const DEFAULT_TEAM_STORAGE_GB = 100;
+const MAX_TOKEN_GRANT = 10000;
+/** What an annual price buys each month at pack price. */
+const tokensForPrice = (usdPrice) =>
+  Math.floor(((usdPrice || 0) * TOKENS_PER_USD) / 12);
+const usd = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
+const num = (n) => Number(n || 0).toLocaleString('en-US');
 const isOpenHash = () => (window.location.hash || '').toLowerCase() === HASH;
 const call = async (name, data) =>
   (await httpsCallable(functions, name)(data)).data;
@@ -160,8 +175,8 @@ function TermsSection({ team, reload }) {
   const [terms, setTerms] = useState({
     name: team.name,
     plan: team.plan,
-    license: team.siteLicense ? 'site license' : 'seats',
-    seats: team.seats ?? '',
+    // Blank = no seat limit (stored as a site license).
+    seatLimit: team.siteLicense ? '' : String(team.seats ?? ''),
     storageLimitGb: team.storageLimitGb ?? '',
     domains: (team.domains || []).join(', '),
     status: team.status
@@ -171,8 +186,8 @@ function TermsSection({ team, reload }) {
     const next = {
       name: terms.name,
       plan: terms.plan,
-      siteLicense: terms.license === 'site license',
-      seats: numberOrNull(terms.seats),
+      siteLicense: terms.seatLimit === '',
+      seats: numberOrNull(terms.seatLimit),
       storageLimitGb: numberOrNull(terms.storageLimitGb),
       domains: domainsOf(terms.domains),
       status: terms.status
@@ -210,19 +225,14 @@ function TermsSection({ team, reload }) {
             options={['PRO', 'MAX']}
           />
         </Field>
-        <Field label="License">
-          <Select
-            value={terms.license}
-            onChange={set('license')}
-            options={['seats', 'site license']}
+        <Field label="Seat limit (blank = no limit)">
+          <Input
+            type="number"
+            value={terms.seatLimit}
+            onChange={set('seatLimit')}
           />
         </Field>
-        {terms.license === 'seats' && (
-          <Field label="Seats">
-            <Input type="number" value={terms.seats} onChange={set('seats')} />
-          </Field>
-        )}
-        <Field label="Storage limit, GB (empty = per seat)">
+        <Field label="Team storage, GB">
           <Input
             type="number"
             value={terms.storageLimitGb}
@@ -240,12 +250,6 @@ function TermsSection({ team, reload }) {
           />
         </Field>
       </div>
-      {terms.license === 'site license' && !team.siteLicense && (
-        <p style={S.muted}>
-          A site license needs a storage limit and its own token budget (set it
-          under Tokens first).
-        </p>
-      )}
     </Section>
   );
 }
@@ -309,51 +313,265 @@ function ContractSection({ team, reload }) {
   );
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Styles for the grouped forms (New team, Tokens).
+const F = {
+  form: { ...S.card, padding: 16 },
+  head: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginBottom: 12
+  },
+  group: { borderTop: '1px solid #2a2a2a', paddingTop: 12, marginTop: 12 },
+  groupTitle: {
+    fontSize: 11,
+    fontWeight: 600,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+    color: '#9ca3af',
+    margin: '0 0 8px'
+  },
+  cols: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+    gap: '12px 16px'
+  },
+  label: { color: '#e5e7eb', fontWeight: 500 },
+  req: { color: '#fca5a5', marginLeft: 2 },
+  hint: { color: '#9ca3af', fontSize: 12, lineHeight: 1.4 },
+  input: { ...S.input, padding: '7px 8px', fontSize: 13 },
+  invalid: { borderColor: '#f87171' },
+  segs: { display: 'flex' },
+  seg: (on, first, last, disabled) => ({
+    flex: 1,
+    padding: '7px 10px',
+    fontSize: 13,
+    cursor: disabled ? 'not-allowed' : 'pointer',
+    opacity: disabled ? 0.4 : 1,
+    border: `1px solid ${on ? '#7c3aed' : '#333'}`,
+    marginLeft: first ? 0 : -1,
+    borderRadius: `${first ? 4 : 0}px ${last ? 4 : 0}px ${last ? 4 : 0}px ${
+      first ? 4 : 0
+    }px`,
+    background: on ? '#4c1d95' : '#111',
+    color: on ? '#fff' : '#d1d5db',
+    position: on ? 'relative' : undefined
+  }),
+  footer: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 16,
+    paddingTop: 12,
+    borderTop: '1px solid #2a2a2a'
+  }
+};
+
+/**
+ * A labelled control with an optional required mark, hint and error. The
+ * hint row keeps two lines' height so changing a hint never moves the form.
+ */
+function FormField({ label, required, hint, error, children }) {
+  return (
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <span style={F.label}>
+        {label}
+        {required && <span style={F.req}>*</span>}
+      </span>
+      {children}
+      <span style={{ ...F.hint, minHeight: 34, ...(error ? S.error : {}) }}>
+        {error || hint}
+      </span>
+    </label>
+  );
+}
+
+/** A toggle for a short exclusive choice: options are [value, text, disabled]. */
+function Segmented({ value, onChange, options }) {
+  return (
+    <div style={F.segs} role="radiogroup">
+      {options.map(([v, text, disabled], i) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={value === v}
+          disabled={disabled}
+          style={F.seg(
+            value === v,
+            i === 0,
+            i === options.length - 1,
+            disabled
+          )}
+          onClick={() => onChange(v)}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A text input bound to `form[key]`, red when `errors[key]` is set. */
+function FormInput({ form, errors, name, onChange, ...props }) {
+  return (
+    <input
+      style={{ ...F.input, ...(errors[name] ? F.invalid : {}) }}
+      value={form[name]}
+      onChange={(e) => onChange(name, e.target.value)}
+      aria-invalid={!!errors[name]}
+      {...props}
+    />
+  );
+}
+
 function TokensSection({ team, reload }) {
   const w = team.wallet || {};
-  const [budget, setBudget] = useState(String(w.monthlyTokenBudget ?? ''));
-  const [addTokens, setAddTokens] = useState('');
-  const save = () =>
-    call('orgUpdateWallet', {
-      orgId: team.orgId,
-      monthlyTokenBudget:
-        budget === '' || Number(budget) === w.monthlyTokenBudget
-          ? null
-          : Number(budget),
-      addTokens: addTokens === '' ? null : Number(addTokens)
-    }).then(() => setAddTokens(''));
-  const resetBudget = async () => {
-    await call('orgUpdateWallet', {
-      orgId: team.orgId,
-      monthlyTokenBudget: 'default'
-    });
-    await reload();
+  const savedPrice = team.contract?.annualPriceUsd ?? null;
+  const savedTokens = w.monthlyTokenBudget ?? 0;
+  const [form, setForm] = useState({
+    price: savedPrice == null ? '' : String(savedPrice),
+    tokens: String(savedTokens),
+    addTokens: ''
+  });
+  const [errors, setErrors] = useState({});
+  const [state, setState] = useState(null);
+  const onChange = (key, value) => {
+    setForm((f) => ({
+      ...f,
+      [key]: value,
+      // A new price resets the tokens to what it buys.
+      ...(key === 'price' && {
+        tokens: value === '' ? f.tokens : String(tokensForPrice(Number(value)))
+      })
+    }));
+    setErrors((e) => ({ ...e, [key]: undefined }));
   };
+  const price = Number(form.price);
+  const bought = form.price === '' ? null : tokensForPrice(price);
+  const tokens = Number(form.tokens);
+  const grant = Number(form.addTokens);
+  const priceChanged = form.price !== '' && price !== savedPrice;
+  const tokensChanged = tokens !== savedTokens;
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const e = {};
+    if (form.price !== '' && !(Number.isInteger(price) && price >= 1)) {
+      e.price = 'Whole dollars, what they pay a year.';
+    }
+    if (tokensChanged && bought === null) {
+      e.tokens = 'Set the annual price first.';
+    } else if (
+      !(Number.isInteger(tokens) && tokens >= 0 && tokens <= (bought ?? tokens))
+    ) {
+      e.tokens = `At most ${num(bought)}, what the price buys. Raise the price to give more.`;
+    }
+    if (
+      form.addTokens !== '' &&
+      !(Number.isInteger(grant) && grant >= 1 && grant <= MAX_TOKEN_GRANT)
+    ) {
+      e.addTokens = `Whole tokens, up to ${num(MAX_TOKEN_GRANT)}.`;
+    }
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    if (!priceChanged && !tokensChanged && form.addTokens === '') return;
+    setState({ busy: true });
+    try {
+      await call('orgUpdateWallet', {
+        orgId: team.orgId,
+        annualPriceUsd: priceChanged ? price : null,
+        monthlyTokenBudget: tokensChanged || priceChanged ? tokens : null,
+        addTokens: form.addTokens === '' ? null : grant
+      });
+      setForm((f) => ({ ...f, addTokens: '' }));
+      setState({ ok: 'Saved.' });
+      await reload();
+    } catch (error) {
+      setState({ error: error.message || String(error) });
+    }
+  };
+
   return (
-    <Section title="Tokens" onSave={save} reload={reload}>
+    <form style={S.card} onSubmit={submit} noValidate>
+      <h3 style={S.h}>Price and tokens</h3>
       <p style={S.muted}>
-        Balance {w.genToken ?? 0}. Budget {w.monthlyTokenBudget ?? 0}/month
-        {w.customBudget ? ' (custom)' : ' (follows plan and seats)'}. Limit per
-        member:{' '}
-        {w.memberMonthlyCap == null ? 'none' : `${w.memberMonthlyCap}/month`}{' '}
-        (set by the team&apos;s owners).
+        Balance {num(w.genToken)}. Limit per member:{' '}
+        {w.memberMonthlyCap == null
+          ? 'none'
+          : `${num(w.memberMonthlyCap)} a month`}{' '}
+        (the team&apos;s owners change it in Settings).
       </p>
-      <div style={S.grid}>
-        <Field label="Monthly budget">
-          <Input type="number" value={budget} onChange={setBudget} />
-        </Field>
-        <Field label="Add tokens now">
-          <Input type="number" value={addTokens} onChange={setAddTokens} />
-        </Field>
+      <div style={F.cols}>
+        <FormField
+          label="Annual price (USD)"
+          error={errors.price}
+          hint={
+            savedPrice == null
+              ? 'Not set yet. Setting it resets the tokens to what it buys.'
+              : 'Changing it resets the tokens to what it buys.'
+          }
+        >
+          <FormInput
+            form={form}
+            errors={errors}
+            name="price"
+            onChange={onChange}
+            type="number"
+            min={1}
+            step={1}
+          />
+        </FormField>
+        <FormField
+          label="Team tokens a month"
+          error={errors.tokens}
+          hint={
+            bought === null
+              ? 'Follows the price.'
+              : `${usd(price)} buys ${num(bought)} at pack price. You can lower it, or 0 for no AI.`
+          }
+        >
+          <FormInput
+            form={form}
+            errors={errors}
+            name="tokens"
+            onChange={onChange}
+            type="number"
+            min={0}
+            step={1}
+          />
+        </FormField>
+        <FormField
+          label="Add tokens now"
+          error={errors.addTokens}
+          hint={
+            grant > 0
+              ? `≈ ${usd(grant * TOKEN_PRICE_USD)} at pack price, added at once.`
+              : `Optional, up to ${num(MAX_TOKEN_GRANT)}.`
+          }
+        >
+          <FormInput
+            form={form}
+            errors={errors}
+            name="addTokens"
+            onChange={onChange}
+            type="number"
+            min={1}
+            max={MAX_TOKEN_GRANT}
+            step={1}
+          />
+        </FormField>
       </div>
-      {w.customBudget && !team.siteLicense && (
-        <p>
-          <Button type="button" variant="toolbtn" onClick={resetBudget}>
-            Budget back to plan and seats
-          </Button>
-        </p>
-      )}
-    </Section>
+      <div style={F.footer}>
+        <Button type="submit" disabled={state?.busy}>
+          Save
+        </Button>
+        {state?.ok && <span style={S.ok}>{state.ok}</span>}
+        {state?.error && <span style={S.error}>{state.error}</span>}
+      </div>
+    </form>
   );
 }
 
@@ -697,101 +915,375 @@ function BulkTransferSection({ team }) {
   );
 }
 
-function CreateTeam({ onCreated }) {
+function CreateTeam({ onCreated, onCancel }) {
   const [form, setForm] = useState({
     name: '',
-    plan: 'PRO',
-    license: 'seats',
-    seats: '5',
-    monthlyTokenBudget: '',
-    storageLimitGb: '',
     ownerEmail: '',
-    domains: ''
+    plan: 'PRO',
+    domains: '',
+    seatLimit: '',
+    annualPriceUsd: '',
+    tokens: '',
+    memberCap: '',
+    storageGb: ''
   });
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
-  const site = form.license === 'site license';
-  const save = async () => {
-    if (!form.name.trim()) throw new Error('Enter a team name.');
-    if (
-      form.ownerEmail.trim() &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.ownerEmail.trim())
-    ) {
-      throw new Error('Enter a valid owner email address, or leave blank.');
-    }
-    if (site && (!form.monthlyTokenBudget || !form.storageLimitGb)) {
-      throw new Error(
-        'A site license requires a monthly token budget and a storage limit (GB).'
-      );
-    }
-    if (!site && !(Number(form.seats) >= 1)) {
-      throw new Error('Enter at least 1 seat.');
-    }
-    const result = await call('orgCreate', {
-      name: form.name,
-      plan: form.plan,
-      ownerEmail: form.ownerEmail.trim() || null,
-      domains: domainsOf(form.domains),
-      siteLicense: site,
-      seats: site ? null : Number(form.seats),
-      monthlyTokenBudget: numberOrNull(form.monthlyTokenBudget),
-      storageLimitGb: numberOrNull(form.storageLimitGb)
-    });
-    onCreated(result.orgId);
+  const [errors, setErrors] = useState({});
+  const [state, setState] = useState(null);
+  const onChange = (key, value) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    setErrors((e) => ({ ...e, [key]: undefined }));
   };
+  const seats = form.seatLimit === '' ? null : Number(form.seatLimit);
+  const price = Number(form.annualPriceUsd) || 0;
+  const domains = domainsOf(form.domains);
+  const listPrice = seats ? seats * LIST_PRICE_PER_SEAT_USD[form.plan] : 0;
+  // What the price buys at pack price: per month, or the whole year at once.
+  // What the price buys each month at pack price.
+  const tokensBought = tokensForPrice(price);
+  const tokens = form.tokens === '' ? tokensBought : Number(form.tokens);
+  const defaultStorage = Math.max(
+    DEFAULT_TEAM_STORAGE_GB,
+    (seats || 0) * STORAGE_GB_PER_SEAT[form.plan]
+  );
+  const storage =
+    form.storageGb === '' ? defaultStorage : Number(form.storageGb);
+  // Each member's share of the team's tokens: an even split with a seat
+  // limit, else what one personal subscription to the plan gives.
+  // Never more than the team has: 0 team tokens means no AI at all.
+  const defaultMemberCap = seats
+    ? Math.floor(tokens / seats)
+    : Math.min(PERSONAL_TOKENS[form.plan], tokens);
+  const noAi = form.tokens !== '' && tokens === 0;
+  const memberCap =
+    form.memberCap === '' ? defaultMemberCap : Number(form.memberCap);
+
+  const validate = () => {
+    const e = {};
+    if (!form.name.trim()) e.name = 'Enter a team name.';
+    const email = form.ownerEmail.trim();
+    if (email && !EMAIL_RE.test(email)) e.ownerEmail = 'Enter a valid email.';
+    if (seats !== null && !(Number.isInteger(seats) && seats >= 1)) {
+      e.seatLimit = 'A whole number, or blank for no limit.';
+    }
+    if (!(Number.isInteger(Number(form.annualPriceUsd)) && price >= 1)) {
+      e.annualPriceUsd = 'Whole dollars, what they pay a year.';
+    }
+    if (
+      form.tokens !== '' &&
+      !(Number.isInteger(tokens) && tokens >= 0 && tokens <= tokensBought)
+    ) {
+      e.tokens = `At most ${num(tokensBought)}, what the price buys. Raise the price to give more.`;
+    }
+    if (
+      form.memberCap !== '' &&
+      !(Number.isInteger(memberCap) && memberCap >= 0 && memberCap <= tokens)
+    ) {
+      e.memberCap = `At most ${num(tokens)}, the team's tokens a month.`;
+    }
+    if (form.storageGb !== '' && !(Number.isInteger(storage) && storage >= 1)) {
+      e.storageGb = 'Whole GB, 1 or more.';
+    }
+    return e;
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const e = validate();
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    setState({ busy: true });
+    try {
+      // Blank fields go as null: the server fills in the same defaults.
+      const result = await call('orgCreate', {
+        name: form.name.trim(),
+        ownerEmail: form.ownerEmail.trim() || null,
+        plan: form.plan,
+        domains,
+        seats,
+        annualPriceUsd: price,
+        monthlyTokenBudget: numberOrNull(form.tokens),
+        memberMonthlyCap: numberOrNull(form.memberCap),
+        storageLimitGb: numberOrNull(form.storageGb)
+      });
+      onCreated(result.orgId);
+    } catch (error) {
+      setState({ error: error.message || String(error) });
+    }
+  };
+
+  const field = (name, props) => (
+    <FormInput
+      form={form}
+      errors={errors}
+      name={name}
+      onChange={onChange}
+      {...props}
+    />
+  );
+
   return (
-    <Section
-      title="New team"
-      saveLabel="Create team"
-      onSave={save}
-      reload={async () => {}}
-    >
-      <div style={S.grid}>
-        <Field label="Name">
-          <Input value={form.name} onChange={set('name')} />
-        </Field>
-        <Field label="Owner email (empty = you; invited if no account)">
-          <Input value={form.ownerEmail} onChange={set('ownerEmail')} />
-        </Field>
-        <Field label="Plan">
-          <Select
-            value={form.plan}
-            onChange={set('plan')}
-            options={['PRO', 'MAX']}
-          />
-        </Field>
-        <Field label="License">
-          <Select
-            value={form.license}
-            onChange={set('license')}
-            options={['seats', 'site license']}
-          />
-        </Field>
-        {!site && (
-          <Field label="Seats">
-            <Input type="number" value={form.seats} onChange={set('seats')} />
-          </Field>
-        )}
-        <Field
-          label={`Monthly token budget${site ? '' : ' (empty = per seat)'}`}
-        >
-          <Input
-            type="number"
-            value={form.monthlyTokenBudget}
-            onChange={set('monthlyTokenBudget')}
-          />
-        </Field>
-        <Field label={`Storage limit, GB${site ? '' : ' (empty = per seat)'}`}>
-          <Input
-            type="number"
-            value={form.storageLimitGb}
-            onChange={set('storageLimitGb')}
-          />
-        </Field>
-        <Field label="Domains (join automatically)">
-          <Input value={form.domains} onChange={set('domains')} />
-        </Field>
+    <form style={F.form} onSubmit={submit} noValidate>
+      <div style={F.head}>
+        <h3 style={{ ...S.h, margin: 0, fontSize: 15 }}>New team</h3>
+        <span style={F.hint}>
+          <span style={F.req}>*</span> required
+        </span>
       </div>
-    </Section>
+
+      <div style={F.cols}>
+        <FormField label="Team name" required error={errors.name}>
+          {field('name', { autoFocus: true, maxLength: 80 })}
+        </FormField>
+        <FormField
+          label="Owner email"
+          error={errors.ownerEmail}
+          hint="Added as Owner if they have an account, otherwise invited. Blank: you own it as staff (uses no seat)."
+        >
+          {field('ownerEmail', {
+            type: 'email',
+            autoComplete: 'off',
+            placeholder: 'Blank = you'
+          })}
+        </FormField>
+      </div>
+
+      <div style={F.group}>
+        <p style={F.groupTitle}>Who joins</p>
+        <div style={F.cols}>
+          <FormField
+            label="Plan"
+            hint={`Features, and each member's personal storage (${
+              STORAGE_GB_PER_SEAT[form.plan]
+            } GB). AI comes from the team's tokens.`}
+          >
+            <Segmented
+              value={form.plan}
+              onChange={(v) => onChange('plan', v)}
+              options={[
+                ['PRO', 'Pro'],
+                ['MAX', 'Max']
+              ]}
+            />
+          </FormField>
+          <FormField
+            label="Email domains"
+            hint="Optional. Verified emails on these join automatically (subdomains too). Owners and managers can always invite anyone."
+          >
+            {field('domains', { placeholder: 'example.edu' })}
+          </FormField>
+          <FormField
+            label="Seat limit"
+            error={errors.seatLimit}
+            hint={
+              seats
+                ? `Up to ${num(seats)} members; domain joins and invitations stop there.`
+                : 'Blank = no limit.'
+            }
+          >
+            {field('seatLimit', {
+              type: 'number',
+              min: 1,
+              step: 1,
+              placeholder: 'No limit'
+            })}
+          </FormField>
+        </div>
+      </div>
+
+      <div style={F.group}>
+        <p style={F.groupTitle}>Price and allowances</p>
+        <div style={F.cols}>
+          <FormField
+            label="Annual price (USD)"
+            required
+            error={errors.annualPriceUsd}
+            hint={
+              seats ? (
+                <>
+                  List price: {num(seats)} ×{' '}
+                  {usd(LIST_PRICE_PER_SEAT_USD[form.plan])} = {usd(listPrice)}.{' '}
+                  <button
+                    type="button"
+                    style={backLink}
+                    onClick={() =>
+                      onChange('annualPriceUsd', String(listPrice))
+                    }
+                  >
+                    Use it
+                  </button>
+                </>
+              ) : (
+                'What they pay a year, in USD as invoiced.'
+              )
+            }
+          >
+            {field('annualPriceUsd', {
+              type: 'number',
+              min: 1,
+              step: 1,
+              placeholder: 'e.g. 5000'
+            })}
+          </FormField>
+          <FormField
+            label="Team tokens a month"
+            error={errors.tokens}
+            hint={
+              noAi
+                ? 'No AI for this team. Everything else works as usual.'
+                : price
+                  ? `Blank = ${num(tokensBought)}, what ${usd(price)} buys at pack price. Shared by the whole team; you can lower it, or 0 for no AI.`
+                  : 'Follows the price. Shared by the whole team.'
+            }
+          >
+            {field('tokens', {
+              type: 'number',
+              min: 0,
+              step: 1,
+              placeholder: price ? num(tokensBought) : ''
+            })}
+          </FormField>
+          <FormField
+            label="Limit per member a month"
+            error={errors.memberCap}
+            hint={
+              noAi
+                ? 'No AI: the team has no tokens.'
+                : seats
+                  ? `Blank = ${num(defaultMemberCap)}, an even share for ${num(seats)} seats. Owners can change it.`
+                  : `Blank = ${num(defaultMemberCap)}, one ${form.plan === 'MAX' ? 'Max' : 'Pro'} subscription's worth. Owners can change it.`
+            }
+          >
+            {field('memberCap', {
+              type: 'number',
+              min: 0,
+              step: 1,
+              placeholder: num(defaultMemberCap)
+            })}
+          </FormField>
+          <FormField
+            label="Team storage (GB)"
+            error={errors.storageGb}
+            hint="The shared team library. Members also get their own personal storage."
+          >
+            {field('storageGb', {
+              type: 'number',
+              min: 1,
+              step: 1,
+              placeholder: String(defaultStorage)
+            })}
+          </FormField>
+        </div>
+      </div>
+
+      <div
+        style={{ ...S.card, marginTop: 16, marginBottom: 0, lineHeight: 1.6 }}
+      >
+        <strong>{price ? `${usd(price)} a year` : 'No price yet'}</strong>
+        {' · '}
+        {form.plan === 'MAX' ? 'Max' : 'Pro'}
+        {' · '}
+        {seats ? `${num(seats)} seats` : 'no seat limit'}
+        {' · '}
+        {noAi
+          ? 'no AI (0 team tokens)'
+          : `${num(tokens)} team tokens a month, up to ${num(memberCap)} per member`}
+        {' · '}
+        {num(storage)} GB team storage
+      </div>
+
+      <div style={F.footer}>
+        <Button type="submit" disabled={state?.busy}>
+          {state?.busy ? 'Creating…' : 'Create team'}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+        {state?.error && <span style={S.error}>{state.error}</span>}
+      </div>
+    </form>
+  );
+}
+
+const backLink = {
+  background: 'none',
+  border: 0,
+  padding: 0,
+  color: '#93c5fd',
+  cursor: 'pointer',
+  fontSize: 13
+};
+
+function TeamList({ teams, loadedAt, onOpen, onNew }) {
+  return (
+    <>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          marginBottom: 12
+        }}
+      >
+        <Button onClick={onNew}>+ New team</Button>
+      </div>
+      {!teams.length ? (
+        <div style={{ ...S.card, textAlign: 'center', padding: 32 }}>
+          <p style={{ margin: 0 }}>No teams yet.</p>
+          <p style={{ ...S.muted, margin: '4px 0 0' }}>
+            Create one to onboard a customer.
+          </p>
+        </div>
+      ) : (
+        <table style={S.table}>
+          <thead>
+            <tr>
+              {[
+                'Team',
+                'Plan',
+                'License',
+                'Members',
+                'Status',
+                'Paid through'
+              ].map((h) => (
+                <th key={h} style={S.th}>
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {teams.map((t) => {
+              const expired =
+                t.contract?.paidThrough && t.contract.paidThrough <= loadedAt;
+              return (
+                <tr
+                  key={t.orgId}
+                  onClick={() => onOpen(t.orgId)}
+                  style={{ cursor: 'pointer' }}
+                >
+                  <td style={S.td}>{t.name}</td>
+                  <td style={S.td}>{t.plan}</td>
+                  <td style={S.td}>
+                    {t.siteLicense ? 'Site license' : `${t.seats} seats`}
+                  </td>
+                  <td style={S.td}>{t.memberCount}</td>
+                  <td
+                    style={{
+                      ...S.td,
+                      ...(t.status !== 'active' ? S.error : {})
+                    }}
+                  >
+                    {t.status}
+                  </td>
+                  <td style={{ ...S.td, ...(expired ? S.error : {}) }}>
+                    {toDay(t.contract?.paidThrough) || '—'}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </>
   );
 }
 
@@ -802,7 +1294,7 @@ export default function StaffTeamsModal() {
   const [teams, setTeams] = useState(null);
   const [loadedAt, setLoadedAt] = useState(0);
   const [error, setError] = useState(null);
-  const [selected, setSelected] = useState(null); // orgId, or 'new'
+  const [selected, setSelected] = useState(null); // orgId, 'new', or null = list
 
   useEffect(() => {
     const onHashChange = () => setOpen(isOpenHash());
@@ -847,14 +1339,24 @@ export default function StaffTeamsModal() {
 
   if (!open) return null;
   const team = teams?.find((t) => t.orgId === selected);
+  const toList = () => setSelected(null);
 
   return (
     <Modal isOpen={open} onClose={close} title="Teams (Admin)">
       <div style={S.page}>
         <p style={{ marginTop: 0, marginBottom: 10 }}>
-          <a href="#admin" style={{ color: '#93c5fd', textDecoration: 'none' }}>
-            ← Admin
-          </a>
+          {selected ? (
+            <button type="button" style={backLink} onClick={toList}>
+              ← All teams
+            </button>
+          ) : (
+            <a
+              href="#admin"
+              style={{ color: '#93c5fd', textDecoration: 'none' }}
+            >
+              ← Admin
+            </a>
+          )}
         </p>
         {isAdmin === null && <p>Checking access…</p>}
         {isAdmin === false && (
@@ -875,71 +1377,17 @@ export default function StaffTeamsModal() {
           <>
             {error && <p style={S.error}>{error}</p>}
             {!teams && !error && <p>Loading…</p>}
-            {teams && (
-              <table style={S.table}>
-                <thead>
-                  <tr>
-                    {[
-                      'Team',
-                      'Plan',
-                      'License',
-                      'Members',
-                      'Status',
-                      'Paid through'
-                    ].map((h) => (
-                      <th key={h} style={S.th}>
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {teams.map((t) => (
-                    <tr
-                      key={t.orgId}
-                      onClick={() => setSelected(t.orgId)}
-                      style={{
-                        cursor: 'pointer',
-                        background: t.orgId === selected ? '#262a33' : undefined
-                      }}
-                    >
-                      <td style={S.td}>{t.name}</td>
-                      <td style={S.td}>{t.plan}</td>
-                      <td style={S.td}>
-                        {t.siteLicense ? 'site' : `${t.seats} seats`}
-                      </td>
-                      <td style={S.td}>{t.memberCount}</td>
-                      <td
-                        style={{
-                          ...S.td,
-                          ...(t.status !== 'active' ? S.error : {})
-                        }}
-                      >
-                        {t.status}
-                      </td>
-                      <td
-                        style={{
-                          ...S.td,
-                          ...(t.contract?.paidThrough &&
-                          t.contract.paidThrough <= loadedAt
-                            ? S.error
-                            : {})
-                        }}
-                      >
-                        {toDay(t.contract?.paidThrough) || '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            {teams && !selected && (
+              <TeamList
+                teams={teams}
+                loadedAt={loadedAt}
+                onOpen={setSelected}
+                onNew={() => setSelected('new')}
+              />
             )}
-            <p>
-              <Button variant="toolbtn" onClick={() => setSelected('new')}>
-                New team
-              </Button>
-            </p>
             {selected === 'new' && (
               <CreateTeam
+                onCancel={toList}
                 onCreated={async (orgId) => {
                   await load();
                   setSelected(orgId);
@@ -949,12 +1397,16 @@ export default function StaffTeamsModal() {
             {/* Keyed so another team's forms start from its values. */}
             {team && (
               <div key={team.orgId}>
-                <p style={S.muted}>
-                  {team.orgId} · created {toDay(team.createdAt)}
+                <h3 style={{ ...S.h, fontSize: 16, marginBottom: 2 }}>
+                  {team.name}
+                </h3>
+                <p style={{ ...S.muted, marginTop: 0 }}>
+                  {team.orgId} · created {toDay(team.createdAt)} ·{' '}
+                  {team.memberCount} members
                 </p>
                 <TermsSection team={team} reload={load} />
-                <ContractSection team={team} reload={load} />
                 <TokensSection team={team} reload={load} />
+                <ContractSection team={team} reload={load} />
                 <BulkTransferSection team={team} />
               </div>
             )}

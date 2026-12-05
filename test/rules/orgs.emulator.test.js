@@ -49,6 +49,7 @@ async function newOrg({ seats = 3, plan = 'PRO', domains = [] } = {}) {
     name: `Org ${uniq()}`,
     plan,
     seats,
+    annualPriceUsd: 1200,
     domains,
     ownerEmail: owner.email,
     actorUid: 'staff'
@@ -97,6 +98,7 @@ describe('organizations (emulator)', () => {
         name: 'Future Org',
         plan: 'MAX',
         seats: 2,
+        annualPriceUsd: 1200,
         ownerEmail: email,
         actorUid: 'staff'
       });
@@ -112,6 +114,7 @@ describe('organizations (emulator)', () => {
         name: 'Prepped Team',
         plan: 'PRO',
         seats: 1,
+        annualPriceUsd: 1200,
         ownerEmail: null,
         actorUid: adminUser.uid
       });
@@ -474,7 +477,7 @@ describe('organizations (emulator)', () => {
       expect((await member(orgId, first.uid)).via).toBe('domain');
     });
 
-    it('a site license has no seat cap and needs its own budget and storage', async () => {
+    it('no seat limit: anyone on the domains joins, anyone can be invited', async () => {
       const domain = `d${uniq()}.test`;
       const { orgId, owner } = await newOrg({ seats: 2, domains: [domain] });
       const early = await makeUser();
@@ -482,22 +485,8 @@ describe('organizations (emulator)', () => {
       const first = await makeUser({ domain });
       expect(await orgs.autoJoinDomainOrgs(first.uid)).toEqual([]); // full
 
-      const patch = { siteLicense: true, storageLimitGb: 200 };
-      await expectReason(
-        orgs.updateOrg({ orgId, patch }),
-        'site-license-terms'
-      );
-      const teamWallet = functionsRequire('./team-wallet.js');
-      await teamWallet.updateWallet({ orgId, monthlyTokenBudget: 5000 });
-      await expectReason(
-        orgs.updateOrg({ orgId, patch: { siteLicense: true } }),
-        'site-license-terms'
-      );
-      await orgs.updateOrg({ orgId, patch });
-      await expectReason(
-        teamWallet.updateWallet({ orgId, monthlyTokenBudget: 'default' }),
-        'site-license-terms'
-      );
+      // A priced team already has its budget and storage.
+      await orgs.updateOrg({ orgId, patch: { siteLicense: true } });
       await expectReason(
         orgs.updateOrg({ orgId, patch: { storageLimitGb: null } }),
         'site-license-terms'
@@ -511,13 +500,12 @@ describe('organizations (emulator)', () => {
         orgs.autoJoinDomainOrgs(second.uid)
       ]);
       expect(joined.flat()).toEqual([orgId]); // reported once
-      await expectReason(
-        orgs.acceptInvitation({
-          uid: early.uid,
-          invitationId: earlyInvite.invitationId
-        }),
-        'outside-domain'
-      );
+      // Invitations aren't limited to the domains.
+      await orgs.acceptInvitation({
+        uid: early.uid,
+        invitationId: earlyInvite.invitationId
+      });
+      expect((await member(orgId, early.uid)).role).toBe('member');
       const viewer = await makeUser({ domain });
       const result = await invite(orgId, owner.uid, viewer.email, 'viewer');
       await orgs.acceptInvitation({
@@ -532,17 +520,16 @@ describe('organizations (emulator)', () => {
       });
       expect((await member(orgId, viewer.uid)).role).toBe('member');
 
-      // Only addresses on its domains, also for invitations sent before.
       const outsider = await makeUser();
       expect((await invite(orgId, owner.uid, outsider.email)).status).toBe(
-        'outside-domain'
+        'invited'
       );
 
-      // The plan and seats never change its budget. A member limit by default.
+      // The plan and seats never change a priced budget or its member limit.
       await orgs.updateOrg({ orgId, patch: { plan: 'MAX' } });
       const wallet = (await db.doc(`orgWallets/${orgId}`).get()).data();
-      expect(wallet.monthlyTokenBudget).toBe(5000);
-      expect(wallet.memberMonthlyCap).toBe(100);
+      expect(wallet.monthlyTokenBudget).toBe(1000);
+      expect(wallet.memberMonthlyCap).toBe(500); // 1,000 over 2 seats
 
       // Back to seats: nobody is removed, the cap applies again.
       await orgs.updateOrg({ orgId, patch: { siteLicense: false, seats: 2 } });
@@ -551,30 +538,56 @@ describe('organizations (emulator)', () => {
       expect((await member(orgId, first.uid)).role).toBe('member');
     });
 
-    it('creates a site license without seats', async () => {
+    it('creates a team from its price, with no seat limit', async () => {
       const owner = await makeUser();
       const terms = {
         name: `Site ${uniq()}`,
         plan: 'PRO',
-        siteLicense: true,
+        seats: null,
         ownerEmail: owner.email,
         actorUid: 'staff'
       };
-      await expectReason(orgs.createOrg(terms), 'site-license-terms');
+      await expectReason(orgs.createOrg(terms), 'invalid-price');
+      await expectReason(
+        orgs.createOrg({
+          ...terms,
+          annualPriceUsd: 2500,
+          monthlyTokenBudget: 2084
+        }),
+        'over-price'
+      );
       const { orgId } = await orgs.createOrg({
         ...terms,
-        seats: null,
-        monthlyTokenBudget: 5000,
-        storageLimitGb: 200
+        annualPriceUsd: 2500
       });
+      // No seat limit is stored as a site license; storage defaults to 100 GB.
       expect((await db.doc(`orgs/${orgId}`).get()).data()).toMatchObject({
         siteLicense: true,
         seats: null,
-        storageLimitGb: 200
+        storageLimitGb: 100
       });
       expect((await member(orgId, owner.uid)).role).toBe('owner');
       const wallet = (await db.doc(`orgWallets/${orgId}`).get()).data();
-      expect(wallet.memberMonthlyCap).toBe(100);
+      // What $2,500 buys a month; one Pro subscription's worth per member.
+      expect(wallet).toMatchObject({
+        monthlyTokenBudget: 2083,
+        customBudget: true,
+        memberMonthlyCap: 100
+      });
+      expect(
+        (await db.doc(`orgContracts/${orgId}`).get()).data().annualPriceUsd
+      ).toBe(2500);
+
+      // 0 tokens: no AI, and so no member share.
+      const { orgId: noAi } = await orgs.createOrg({
+        ...terms,
+        annualPriceUsd: 2500,
+        monthlyTokenBudget: 0
+      });
+      expect((await db.doc(`orgWallets/${noAi}`).get()).data()).toMatchObject({
+        monthlyTokenBudget: 0,
+        memberMonthlyCap: 0
+      });
       // Switching to seats needs a seat count.
       await expectReason(
         orgs.updateOrg({ orgId, patch: { siteLicense: false } }),
@@ -708,8 +721,8 @@ describe('organizations (emulator)', () => {
       const { orgId: siteOrgId } = await orgs.createOrg({
         name: 'State U',
         plan: 'PRO',
-        siteLicense: true,
-        monthlyTokenBudget: 1000,
+        seats: null,
+        annualPriceUsd: 1200,
         storageLimitGb: 50,
         domains: [domain],
         ownerEmail: owner.email,

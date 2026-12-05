@@ -46,7 +46,6 @@ const {
   isValidOrgName,
   countSeatsUsed,
   hasFreeSeat,
-  siteLicenseTakes,
   invitationState,
   roleChangeRefusal,
   removalRefusal,
@@ -54,7 +53,16 @@ const {
   planFromMemberships,
   invitationExpiry
 } = require('./org-utils.js');
-const { budgetChange, defaultMonthlyBudget, isValidBudget, siteLicenseMemberCap } = require('./wallet-utils.js');
+const {
+  budgetChange,
+  isValidCap,
+  siteLicenseMemberCap,
+  isValidPrice,
+  tokensForPrice,
+  defaultMemberCap,
+  defaultTeamStorageGb,
+  MAX_ANNUAL_PRICE_USD
+} = require('./wallet-utils.js');
 
 const db = () => admin.firestore();
 const orgRef = (orgId) => db().collection('orgs').doc(orgId);
@@ -80,8 +88,10 @@ const REASON_TO_HTTPS = {
   'invalid-email': ['invalid-argument', 'Invalid email address.'],
   'invalid-setting': ['invalid-argument', 'Invalid team setting.'],
   'unknown-field': ['invalid-argument', 'Unknown team field. Allowed: name, plan, seats, status, domains, siteLicense, storageLimitGb.'],
-  'site-license-terms': ['failed-precondition', 'A site license needs its own monthly token budget and storage limit (storageLimitGb).'],
-  'outside-domain': ['permission-denied', "This team's site license only takes email addresses on its domains."],
+  'invalid-price': ['invalid-argument', `Enter the annual price in whole US dollars, up to $${MAX_ANNUAL_PRICE_USD.toLocaleString('en-US')}.`],
+  'over-price': ['invalid-argument', 'More tokens than the annual price buys at pack price. Raise the price to give more.'],
+  'over-grant-cap': ['invalid-argument', 'At most 10,000 tokens per grant (MAX_TOKEN_GRANT).'],
+  'site-license-terms': ['failed-precondition', 'A team with no seat limit needs a price and a storage limit (storageLimitGb).'],
   'staff-only': ['permission-denied', 'Staff only.'],
   'invalid-contract': ['invalid-argument', 'Invalid contract terms.'],
   'invalid-storage': ['invalid-argument', 'Invalid storage limit.'],
@@ -233,6 +243,22 @@ const validateOrgFields = ({ name, plan, seats, domains, status, siteLicense, st
   }
 };
 
+/**
+ * A team's tokens from its annual price (wallet-utils.js): the monthly budget
+ * (what the price buys unless lowered) and the per-member limit (a default
+ * share unless given). Refuses a budget the price doesn't buy.
+ */
+const priceTerms = ({ plan, seats, annualPriceUsd, monthlyTokenBudget, memberMonthlyCap }) => {
+  if (!isValidPrice(annualPriceUsd)) throw new OrgError('invalid-price');
+  const bought = tokensForPrice(annualPriceUsd);
+  const budget = monthlyTokenBudget ?? bought;
+  if (!(Number.isInteger(budget) && budget >= 0)) throw new OrgError('invalid-argument');
+  if (budget > bought) throw new OrgError('over-price');
+  const cap = memberMonthlyCap === undefined ? defaultMemberCap(plan, seats, budget) : memberMonthlyCap;
+  if (!isValidCap(cap) || (cap !== null && cap > budget)) throw new OrgError('invalid-argument');
+  return { budget, cap };
+};
+
 const normalizeDomains = (domains = []) => [
   ...new Set(domains.map((d) => d.trim().toLowerCase().replace(/^@/, '')).filter(Boolean))
 ];
@@ -242,47 +268,57 @@ const normalizeDomains = (domains = []) => [
  * already has an account, otherwise invited by email. When `ownerEmail` is
  * left blank, `actorUid` (the creating admin, a free staff seat) is added as
  * the initial owner so the team always has an owner while being set up.
- * A site license has no seats: its token budget and storage limit are given
- * explicitly. Omitted values may arrive as null (the callable client sends
- * them so).
+ *
+ * Price-first (docs/team-wallet.md#price): `annualPriceUsd` is required and
+ * sets the token budget; `seats` null is no seat limit (stored as a site
+ * license). The budget, per-member limit and storage default from the price
+ * and seats when null or omitted (the callable client sends omitted values as
+ * null; a null per-member limit there means "default", not "no limit").
  */
 async function createOrg({
   name,
   plan,
-  seats,
+  seats = null,
   domains = [],
-  siteLicense,
-  storageLimitGb,
-  monthlyTokenBudget,
+  annualPriceUsd,
+  monthlyTokenBudget = null,
+  memberMonthlyCap = null,
+  storageLimitGb = null,
   ownerEmail,
   actorUid
 }) {
-  const isSite = siteLicense ?? false;
+  const isSite = seats === null;
+  const storage = storageLimitGb ?? defaultTeamStorageGb(plan, seats);
   validateOrgFields({
     name,
     plan,
     seats: isSite ? undefined : seats,
     domains,
     siteLicense: isSite,
-    storageLimitGb
+    storageLimitGb: storage
   });
-  const customBudget = monthlyTokenBudget != null;
-  if (customBudget && !isValidBudget(monthlyTokenBudget)) throw new OrgError('invalid-argument');
-  if (isSite && (!customBudget || !storageLimitGb)) throw new OrgError('site-license-terms');
+  const { budget, cap } = priceTerms({
+    plan,
+    seats,
+    annualPriceUsd,
+    monthlyTokenBudget,
+    memberMonthlyCap: memberMonthlyCap ?? undefined
+  });
   const email = normalizeEmail(ownerEmail);
   if (email ? !isPlausibleEmail(email) : !actorUid) throw new OrgError('invalid-email');
 
   const ref = db().collection('orgs').doc();
   // The team's AI token wallet (#1267 Phase 3, team-wallet.js); staff can
-  // change the budget with orgUpdateWallet.
+  // change the price and budget with orgUpdateWallet. Set by the price, so
+  // custom: seat and plan changes never move it (budgetChange).
   await db()
     .collection('orgWallets')
     .doc(ref.id)
     .set({
       genToken: 0,
-      monthlyTokenBudget: customBudget ? monthlyTokenBudget : defaultMonthlyBudget(plan, seats),
-      customBudget,
-      memberMonthlyCap: isSite ? siteLicenseMemberCap(plan) : null,
+      monthlyTokenBudget: budget,
+      customBudget: true,
+      memberMonthlyCap: cap,
       lastRefill: null,
       updatedAt: FieldValue.serverTimestamp()
     });
@@ -291,13 +327,14 @@ async function createOrg({
     plan,
     seats: isSite ? null : seats,
     siteLicense: isSite,
-    storageLimitGb: storageLimitGb ?? null,
+    storageLimitGb: storage,
     status: 'active',
     domains: normalizeDomains(domains),
     createdAt: FieldValue.serverTimestamp(),
     createdBy: actorUid || null,
     updatedAt: FieldValue.serverTimestamp()
   });
+  await db().collection('orgContracts').doc(ref.id).set({ annualPriceUsd }, { merge: true });
 
   if (!email) {
     await addMember({ orgId: ref.id, uid: actorUid, role: 'owner', via: 'staff', invitedBy: actorUid });
@@ -469,7 +506,7 @@ async function sendInvitationEmail(id, invitation) {
 /**
  * Invite people to an org. One result per requested email:
  * { email, status: 'invited' | 'already-member' | 'already-invited' |
- *   'invalid-email' | 'outside-domain' | 'no-seat-left', invitationId?, emailSent? }.
+ *   'invalid-email' | 'no-seat-left', invitationId?, emailSent? }.
  * Seats are reserved in one transaction for the whole batch.
  */
 async function createInvitations({ orgId, actorUid, inviterName, invites, skipActorCheck = false }) {
@@ -507,10 +544,6 @@ async function createInvitations({ orgId, actorUid, inviterName, invites, skipAc
         out.push({ email, status: 'already-member' });
       } else if (pendingEmails.has(email)) {
         out.push({ email, status: 'already-invited' });
-      } else if (!skipActorCheck && !isStaff && !siteLicenseTakes(org, email)) {
-        // Staff (skipActorCheck) may invite an owner from anywhere, and a
-        // 3DStreet staff account may be invited to any team.
-        out.push({ email, status: 'outside-domain' });
       } else if (!org.siteLicense && !isStaff && takesSeat(role) && seatsUsed >= org.seats) {
         out.push({ email, status: 'no-seat-left' });
       } else {
@@ -619,10 +652,6 @@ async function acceptInvitation({ uid, invitationId }) {
     checkInvitee(inv, who);
     const org = requireOrg(await tx.get(orgRef(inv.orgId)));
     if (org.status !== 'active') throw new OrgError('org-inactive');
-    // Also an invitation sent before the team became a site license.
-    if (!inv.byStaff && !who.isStaff && !siteLicenseTakes(org, who.email)) {
-      throw new OrgError('outside-domain');
-    }
     const existing = await tx.get(memberRef(inv.orgId, uid));
     const current = await readUserOrgsData(tx, uid);
     if (!existing.exists) {
@@ -981,6 +1010,7 @@ const orgRemoveMember = callable((data, context) =>
 );
 
 module.exports = {
+  priceTerms,
   OrgError,
   callable,
   requireAuth,

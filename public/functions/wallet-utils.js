@@ -84,6 +84,34 @@ const walletChargeRefusal = ({ wallet = {}, usedThisMonth = 0, cost }) => {
 const isValidCap = (cap) => cap === null || (Number.isInteger(cap) && cap >= 0 && cap <= 1000000);
 const isValidBudget = (budget) => Number.isInteger(budget) && budget >= 0 && budget <= 10000000;
 
+/*
+ * Price-first team setup (docs/team-wallet.md#price). Staff enter what a team
+ * pays a year; its tokens follow from that at pack price and can be lowered,
+ * never raised past what the price buys. Mirrored for the staff form in
+ * src/editor/components/admin/StaffTeamsModal.jsx.
+ */
+const TOKENS_PER_USD = 10; // pack price, $0.10 a token (token-packs.js)
+// Rejects an obviously mistyped price, such as an extra zero.
+const MAX_ANNUAL_PRICE_USD = 100000;
+const MAX_TOKEN_GRANT = 10000; // one "add tokens now"
+const DEFAULT_TEAM_STORAGE_GB = 100;
+const STORAGE_GB_PER_SEAT = { PRO: 5, MAX: 25 };
+
+const isValidPrice = (usd) => Number.isInteger(usd) && usd >= 1 && usd <= MAX_ANNUAL_PRICE_USD;
+/** What an annual price buys each month at pack price. */
+const tokensForPrice = (usd) => Math.floor((usd * TOKENS_PER_USD) / 12);
+/**
+ * A member's monthly share when staff leave it blank: an even split of the
+ * team's tokens with a seat limit, else one personal subscription's worth,
+ * never more than the team has.
+ */
+const defaultMemberCap = (plan, seats, budget) =>
+  seats ? Math.floor(budget / seats) : Math.min(siteLicenseMemberCap(plan), budget);
+/** The team library's storage when staff leave it blank. */
+const defaultTeamStorageGb = (plan, seats) =>
+  Math.max(DEFAULT_TEAM_STORAGE_GB, (STORAGE_GB_PER_SEAT[plan] || STORAGE_GB_PER_SEAT.PRO) * (seats || 0));
+const isValidGrant = (tokens) => Number.isInteger(tokens) && tokens > 0 && tokens <= MAX_TOKEN_GRANT;
+
 module.exports = {
   BUDGET_PER_SEAT,
   monthKey,
@@ -94,5 +122,13 @@ module.exports = {
   memberAvailable,
   walletChargeRefusal,
   isValidCap,
-  isValidBudget
+  isValidBudget,
+  TOKENS_PER_USD,
+  MAX_ANNUAL_PRICE_USD,
+  MAX_TOKEN_GRANT,
+  isValidPrice,
+  tokensForPrice,
+  defaultMemberCap,
+  defaultTeamStorageGb,
+  isValidGrant
 };

@@ -17,6 +17,9 @@ const functionsRequire = createRequire(
 );
 const admin = functionsRequire('firebase-admin');
 
+const expectReason = (promise, reason) =>
+  expect(promise).rejects.toMatchObject({ reason });
+
 let db;
 let wallet;
 let tokens;
@@ -222,6 +225,7 @@ describe('team wallets (emulator)', () => {
         name: 'Billing team',
         plan: 'MAX',
         seats: 4,
+        annualPriceUsd: 2400,
         ownerEmail: owner.email,
         actorUid: 'staff'
       });
@@ -292,6 +296,7 @@ describe('team wallets (emulator)', () => {
           name: 'Team',
           plan: 'PRO',
           seats: 5,
+          annualPriceUsd: 1200,
           ownerEmail: owner.email,
           actorUid: 'staff'
         });
@@ -339,6 +344,7 @@ describe('team wallets (emulator)', () => {
         name: 'Team',
         plan: 'PRO',
         seats: 5,
+        annualPriceUsd: 1200,
         ownerEmail: owner.email,
         actorUid: 'staff'
       });
@@ -357,7 +363,7 @@ describe('team wallets (emulator)', () => {
   });
 
   describe('budget and seats', () => {
-    it('follows the plan and seats, unless staff set a custom budget', async () => {
+    it('a wallet without a price follows the plan and seats; a price sets it', async () => {
       const { orgId, uid } = await setup({ budget: 500 }); // PRO, 5 seats
       const update = (patch) => orgs.updateOrg({ orgId, patch });
 
@@ -385,11 +391,17 @@ describe('team wallets (emulator)', () => {
         genToken: 2990
       });
 
-      await wallet.updateWallet({
-        orgId,
-        monthlyTokenBudget: 3500,
-        actorUid: 'staff'
-      });
+      // A price sets the budget to what it buys, and seats no longer move it.
+      expect(
+        await wallet.updateWallet({
+          orgId,
+          annualPriceUsd: 4200,
+          actorUid: 'staff'
+        })
+      ).toMatchObject({ annualPriceUsd: 4200, monthlyTokenBudget: 3500 });
+      expect(
+        (await db.doc(`orgContracts/${orgId}`).get()).data().annualPriceUsd
+      ).toBe(4200);
       await update({ seats: 10 });
       expect((await walletOf(orgId)).monthlyTokenBudget).toBe(3500);
 
@@ -406,20 +418,56 @@ describe('team wallets (emulator)', () => {
         genToken: 3040
       });
 
-      // Back to the plan's allowance per seat, and following it again.
+      // The budget can be lowered, never raised past what the price buys.
+      await expectReason(
+        wallet.updateWallet({
+          orgId,
+          monthlyTokenBudget: 3501,
+          actorUid: 'staff'
+        }),
+        'over-price'
+      );
       await wallet.updateWallet({
         orgId,
-        monthlyTokenBudget: 'default',
+        monthlyTokenBudget: 0,
         actorUid: 'staff'
       });
-      expect((await walletOf(orgId)).monthlyTokenBudget).toBe(5000);
-      await update({ seats: 11 });
-      expect((await walletOf(orgId)).monthlyTokenBudget).toBe(5500);
+      expect((await walletOf(orgId)).monthlyTokenBudget).toBe(0);
+    });
+
+    it('checks prices and caps grants', async () => {
+      const { orgId } = await setup();
+      const refuse = (args, reason) =>
+        expectReason(
+          wallet.updateWallet({ orgId, actorUid: 'staff', ...args }),
+          reason
+        );
+      // A budget needs a price to check it against.
+      await refuse({ monthlyTokenBudget: 100 }, 'invalid-price');
+      await refuse({ annualPriceUsd: 0 }, 'invalid-price');
+      await refuse({ annualPriceUsd: 99.5 }, 'invalid-price');
+      await refuse({ annualPriceUsd: 100001 }, 'invalid-price');
+      await refuse(
+        { annualPriceUsd: 1200, monthlyTokenBudget: 1001 },
+        'over-price'
+      );
+      await refuse({ addTokens: 10001 }, 'over-grant-cap');
+      await refuse({ addTokens: 0 }, 'invalid-argument');
+      await wallet.updateWallet({
+        orgId,
+        annualPriceUsd: 6000,
+        addTokens: 10000,
+        actorUid: 'staff'
+      });
+      expect(await walletOf(orgId)).toMatchObject({
+        monthlyTokenBudget: 5000,
+        genToken: 10000
+      });
     });
   });
 
   describe('settings', () => {
-    it('managers set the member cap; staff set the budget and add tokens', async () => {
+    it('managers set the member cap; staff set the price and add tokens', async () => {
       const { orgId, uid } = await setup();
       await expect(
         wallet.setMemberCap({ actorUid: uid, orgId, memberMonthlyCap: 10 })
@@ -428,7 +476,7 @@ describe('team wallets (emulator)', () => {
       await wallet.setMemberCap({ actorUid: uid, orgId, memberMonthlyCap: 10 });
       await wallet.updateWallet({
         orgId,
-        monthlyTokenBudget: 500,
+        annualPriceUsd: 600,
         addTokens: 50,
         actorUid: 'staff'
       });

@@ -23,7 +23,6 @@ const {
   memberEditScopeOf,
   domainSuffixes,
   isOnOrgDomain,
-  siteLicenseTakes,
   canEditTeamItem,
   INVITATION_TTL_DAYS
 } = require('../../public/functions/org-utils.js');
@@ -354,11 +353,6 @@ describe('org-utils', () => {
       assert.ok(isOnOrgDomain(org, 'a@univ.edu'));
       assert.ok(!isOnOrgDomain(org, 'a@notuniv.edu'));
       assert.ok(!isOnOrgDomain(org, 'a@univ.edu.evil.test'));
-      assert.ok(siteLicenseTakes({ domains: [] }, 'a@x.test'));
-      assert.ok(!siteLicenseTakes({ siteLicense: true, ...org }, 'a@x.test'));
-      assert.ok(
-        siteLicenseTakes({ siteLicense: true, ...org }, 'a@cs.univ.edu')
-      );
     });
   });
 

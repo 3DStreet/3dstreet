@@ -21,21 +21,27 @@ All actions are also exposed on `window.adminTools` in the browser console (`src
 
 ## Creating a team
 
-Open `#admin/teams` → **New team**:
+Open `#admin/teams` (a list of teams; click one to open its page) → **+ New team**:
 
-1. **Name & Plan:** Team name (up to 80 chars) and plan (`PRO` or `MAX`).
-2. **Owner email:**
+Only the name and the **annual price** are required; everything else has a default that follows from the price.
+
+1. **Team name** and **Owner email:**
    - Enter the customer's owner email: if they already have an account they are added immediately as Owner; otherwise an Owner invitation email is sent.
-   - **Leave blank** to set yourself (the creating 3DStreet Admin) as the initial Owner. Because 3DStreet Admin accounts carry `isStaff: true`, you take **0 customer seats**. This is the easiest workflow when preparing projects and bulk-transferring scenes before handing the team over to the customer.
-3. **License type:**
-   - **Seats:** Set the seat count. Leave **Monthly token budget** and **Storage limit** blank to derive them automatically from plan × seats (`PRO`: 100 tokens & 5 GB/seat; `MAX`: 500 tokens & 25 GB/seat).
-   - **Site license:** No seat cap; everyone with a verified email on the team's `domains` joins as a Member. Both **Monthly token budget** and **Storage limit (GB)** are **required** (never derived from seats). The per-member monthly AI token cap starts at one personal allowance (`PRO`: 100, `MAX`: 500); team Owners and Managers can adjust it in Settings.
-4. **Domains (optional):** Comma/space-separated email domains for automatic domain join (e.g. `example.edu`). Subdomains (`dept.example.edu`) match automatically.
+   - **Leave blank** to set yourself (the creating 3DStreet Admin) as the initial Owner. Because 3DStreet Admin accounts carry `isStaff: true`, you take **0 customer seats**. This is the easiest workflow when preparing projects and bulk-transferring scenes before handing the team over to the customer; invite the customer as Owner afterwards.
+2. **Who joins:**
+   - **Plan** (`PRO` or `MAX`): the features members get and each member's **personal** storage (Pro 5 GB, Max 25 GB). Their AI comes from the team's tokens, not the plan.
+   - **Email domains** (optional): verified emails on these join automatically (subdomains match). Owners and Managers can always invite anyone as well.
+   - **Seat limit** (optional): blank means no limit. With a number, domain joins and invitations stop when the team is full.
+3. **Price and allowances:**
+   - **Annual price (USD)**, required: what they pay a year, in USD as invoiced (convert other currencies at the invoice rate). With a seat limit, the hint shows the list price (Pro $84, Max $600 per seat a year) with **Use it** to fill it in.
+   - **Team tokens a month:** blank = what the price buys at pack price ($0.10 a token: $2,500 a year → 2,083 a month), shared by the whole team. You can lower it (0 = no AI), never raise it past what the price buys; to give more, raise the price.
+   - **Limit per member a month:** blank = an even share with a seat limit (tokens ÷ seats), else one subscription's worth (Pro 100, Max 500). Owners and Managers can change it in Settings.
+   - **Team storage (GB):** the shared team library only (members' personal libraries don't count). Blank = 100 GB, or more with many seats.
+4. The summary line shows the price, plan, seats, tokens and storage before you click **Create team**.
 
-### Converting a seat team to a site license (or back)
+### Removing or adding a seat limit
 
-- **Seats → Site license:** First save a custom **Monthly budget** under **Tokens** (or pass `monthlyTokenBudget` to `adminTools.updateTeamWallet`), then under **Terms** switch **License** to `site license` and enter a **Storage limit (GB)**. If the team has no per-member cap yet, it automatically receives the default cap for its plan.
-- **Site license → Seats:** Switch **License** to `seats` and enter a seat count. Existing members are never removed; new invites/acceptances wait until seats are free.
+Under **Terms** on the team's page, clear **Seat limit** for no limit, or enter one. Existing members are never removed; when a team is over its limit, new invitations and joins wait until seats are free.
 
 ---
 
@@ -55,10 +61,11 @@ Each team's minimal renewal record lives in `orgContracts/{orgId}` (readable by 
 
 ## Managing tokens and wallet
 
-Under **Tokens** on `#admin/teams`:
+Under **Price and tokens** on the team's page:
 
-- **Monthly budget:** Automatically tracks `plan × seats` unless set to a custom value (`customBudget: true`). Increases take effect immediately (adding the difference to the current balance); decreases take effect at the next monthly refill. On seat teams, click **Budget back to plan and seats** to return to the formula.
-- **Add tokens now:** Adds one-off tokens immediately to the wallet balance (logged in `tokenLog` with `source: 'staff-org-grant'`). Like personal top-ups, they share the same balance as the monthly refill.
+- **Annual price:** changing it resets the team's tokens to what the new price buys. Seat and plan changes never change the tokens.
+- **Team tokens a month:** can be lowered (0 = no AI), never raised past what the price buys (the server refuses, from the page or the console).
+- **Add tokens now:** Adds at most 10,000 one-off tokens at a time immediately to the wallet balance, e.g. a top-up a team asked for (logged in `tokenLog` with `source: 'staff-org-grant'`). Like personal top-ups, they share the same balance as the monthly refill.
 - **Per-member cap:** Controlled by the team's Owners and Managers in Settings → Usage and billing.
 
 ---
@@ -107,16 +114,14 @@ Use this checklist to move an existing customer off the legacy `ALLOWED_PRO_TEAM
 
 ### 1. Audit active users on the domain
 
-- Count how many accounts currently use the domain (including subdomains such as `dept.example.edu`) so you know whether a seat team or site license fits.
-- **Warning:** On a seat-capped team, anyone who signs in after seats are full will **not** join and will **lose Pro** once the domain is removed from `ALLOWED_PRO_TEAM_DOMAINS`. If the contract covers a whole domain (e.g. a university department or school), use a **site license**.
+- Count how many accounts currently use the domain (including subdomains such as `dept.example.edu`) so you know whether a seat limit fits.
+- **Warning:** On a seat-capped team, anyone who signs in after seats are full will **not** join and will **lose Pro** once the domain is removed from `ALLOWED_PRO_TEAM_DOMAINS`. If the contract covers a whole domain (e.g. a university department or school), leave **Seat limit** blank.
 
 ### 2. Create the team in `#admin/teams`
 
-- **If site license:**
-  - Set **License** to `site license`, choose `PRO` or `MAX`, and provide both **Monthly token budget** and **Storage limit (GB)**.
-  - Confirm the default per-member monthly cap (`PRO`: 100, `MAX`: 500) matches the agreement; Owners/Managers can adjust it later in Settings.
-- **If seat team:**
-  - Set **Seats** ≥ current active users plus headroom.
+- Enter the **Annual price** from the contract; tokens and storage follow from it.
+- **Whole domain:** leave **Seat limit** blank, and confirm the default per-member monthly limit (`PRO`: 100, `MAX`: 500) matches the agreement; Owners/Managers can adjust it later in Settings.
+- **Seat-capped:** set **Seat limit** ≥ current active users plus headroom.
 - Set **Domains** to the verified customer domain(s) (e.g. `example.edu`; subdomains match automatically). Everyone joining by domain joins as a **Member**.
 - Leave **Owner email** blank if you want to finish setup first, or enter the primary customer contact's email to add/invite them as Owner immediately.
 - Fill in **Renewal & contract** (`paidThrough`, `autoRenew`, `billingContact`, and optional `contractUrl`).

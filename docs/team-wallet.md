@@ -30,17 +30,42 @@ wallet, so what the team spends stays within the budget it pays for.
   up to `monthlyTokenBudget` (never lowered). Like a personal refill, tokens
   added on top are part of the same balance: they aren't kept apart, so a
   top-up adds only what's missing to reach the budget.
-  It's the plan's allowance per seat (Pro 100, Max 500) and follows the plan
-  and seats (`budgetChange`, in `updateOrg`): an increase is added right
-  away, a decrease waits for the next month. Staff set a custom budget
-  (`customBudget`, which plan and seat changes leave alone; `'default'` resets it,
-  refused for a site license, which always has a custom budget),
-  or add tokens, with `orgUpdateWallet`
-  (`adminTools.updateTeamWallet(orgId, { monthlyTokenBudget, addTokens })`).
-- **Limit per member:** owners and admins set `memberMonthlyCap`
-  (`orgSetMemberCap`, team settings → AI tokens; a site license starts at
-  the plan's personal allowance, docs/orgs.md), which also lists each
-  member's usage this month.
+  It's set by the team's price (below) and so `customBudget`: plan and seat
+  changes leave it alone. (A wallet without a price, from before pricing,
+  still follows the plan's allowance per seat through `budgetChange` in
+  `updateOrg`: an increase is added right away, a decrease waits for the
+  next month.)
+- **Limit per member:** `memberMonthlyCap` is set when the team is created
+  (below); owners and admins change it (`orgSetMemberCap`, team settings →
+  AI tokens), which also lists each member's usage this month.
+
+## Price
+
+Staff set a team up from what it pays a year (`annualPriceUsd`, kept on
+`orgContracts/{orgId}`, read by staff and the team's owners), and the rest
+follows from it (`wallet-utils.js`; the staff form previews the same math):
+
+- **Tokens:** the monthly budget is what the price buys at pack price
+  (`tokensForPrice`: price × 10 ÷ 12, so $2,500 a year → 2,083 a month).
+  Staff can lower it (0 = no AI), never raise it past what the price buys
+  (`over-price`); to give more, raise the price. A new price resets the
+  budget to what it buys unless a lower one comes with it. The price is
+  only checked against a typo guard (`MAX_ANNUAL_PRICE_USD`, $100,000).
+- **Per member:** blank defaults to an even share with a seat limit
+  (budget ÷ seats), else one personal subscription's month (Pro 100, Max
+  500), never more than the team has (`defaultMemberCap`).
+- **Storage:** the team library defaults to 100 GB, or the plan's storage
+  per seat when that's more (`defaultTeamStorageGb`).
+- **Grants:** "add tokens now" adds at most `MAX_TOKEN_GRANT` (10,000) at a
+  time (`over-grant-cap`).
+
+`orgCreate` takes `annualPriceUsd` (required), `seats` (null = no seat
+limit) and optional `monthlyTokenBudget`, `memberMonthlyCap` and
+`storageLimitGb`; `orgUpdateWallet` takes `annualPriceUsd`,
+`monthlyTokenBudget` and `addTokens`
+(`adminTools.updateTeamWallet(orgId, { annualPriceUsd, monthlyTokenBudget, addTokens })`).
+Members never see the price: what they see is still the wallet.
+
 - Members read their team's wallet and usage (the app shows what they can
   still spend); only functions write them.
 
