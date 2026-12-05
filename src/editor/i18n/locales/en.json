@@ -3224,6 +3224,12 @@
   "sunDial.west": {
     "defaultMessage": "W"
   },
+  "teamModal.contactSubject": {
+    "defaultMessage": "{team}: team request"
+  },
+  "teamModal.contactTeam": {
+    "defaultMessage": "Need more seats or tokens, or a change to your plan or renewal? Email {email}."
+  },
   "teamModal.invitationExpired": {
     "defaultMessage": "Expired"
   },
@@ -3263,9 +3269,6 @@
   "teamModal.nameLabel": {
     "defaultMessage": "Team name"
   },
-  "teamModal.planAndRole": {
-    "defaultMessage": "{plan} plan · Your role: {role}"
-  },
   "teamModal.remove": {
     "defaultMessage": "Remove"
   },
@@ -3289,6 +3292,9 @@
   },
   "teamModal.you": {
     "defaultMessage": "(you)"
+  },
+  "teamModal.yourRole": {
+    "defaultMessage": "Your role: {role}"
   },
   "teamPermissions.copyToPersonal": {
     "defaultMessage": "Members can copy the scenes they created to Personal"
@@ -3361,12 +3367,6 @@
   },
   "teamUsage.tokensLeft": {
     "defaultMessage": "{balance} of {budget} left"
-  },
-  "teamWallet.budgetContact": {
-    "defaultMessage": "To change the monthly budget or add tokens, contact {email}."
-  },
-  "teamWallet.budgetEmailSubject": {
-    "defaultMessage": "AI tokens for {team}: budget change or top-up"
   },
   "teamWallet.capInfo": {
     "defaultMessage": "Each member can use up to {cap} tokens per month."

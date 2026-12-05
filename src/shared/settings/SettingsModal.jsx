@@ -30,6 +30,7 @@ import { ConfirmModal } from '@shared/components/ConfirmModal';
 import { useAuthContext } from '@shared/contexts';
 import { getActiveLocale } from '@shared/utils/format';
 import classNames from 'classnames';
+import { parseSettingsHash, settingsHash } from '../../tested/settings-hash.js';
 import { SettingsHostContext } from './SettingsHost';
 import { settingsMessages } from './settingsMessages';
 import { AccountSection } from './sections/AccountSection';
@@ -79,6 +80,44 @@ function SettingsPanel({
       : section?.id === 'billing'
         ? { id: 'billing', orgId: null }
         : { id: 'profile', orgId: null };
+
+  // The URL follows the section (#/modal/settings/..., settings-hash.js),
+  // so a reload reopens it and Back and Forward move between sections (Back
+  // past the first closes Settings). Only while the hash is free or already
+  // Settings': a Streetmix link or the generator's tab is left alone.
+  useEffect(() => {
+    if (!isOpen) return;
+    const { hash, pathname, search } = window.location;
+    const shown = hash ? parseSettingsHash(hash) : null;
+    if (hash && !shown) return;
+    const next = settingsHash(current);
+    if (hash === next) return;
+    // A link that names this same section (an old or billing link) is
+    // rewritten in place; a different section is a new history entry.
+    const same =
+      shown &&
+      settingsHash(
+        shown.id === 'billing' && shown.orgId
+          ? { id: 'team', orgId: shown.orgId }
+          : shown
+      ) === next;
+    history[same ? 'replaceState' : 'pushState'](
+      null,
+      '',
+      pathname + search + next
+    );
+  }, [isOpen, current.id, current.orgId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onPopState = () => {
+      const shown = parseSettingsHash(window.location.hash);
+      if (shown) onSectionChange(shown);
+      else onClose();
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [isOpen, onSectionChange, onClose]);
 
   useEffect(() => {
     if (isOpen) {

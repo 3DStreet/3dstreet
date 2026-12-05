@@ -63,6 +63,12 @@ a phone), the selected one on the right.
 | Usage and billing · Personal (`billing`)    | the user's own plan (upgrade, or the Stripe portal) and tokens; a line when the active team pays their AI                                                                                                                                 |
 | Teams, one per team: {team} (`team`, orgId) | `TeamSection`: name (rename); usage and billing (plan, seats, renewal, storage, AI wallet: `BillingSection`); members and roles; what members can edit; invite people and pending invitations. A team's `billing` section opens this page |
 
+The URL follows the section (`#/modal/settings/profile`, `/billing`,
+`/team/<orgId>`; `src/tested/settings-hash.js`), so a reload reopens it and
+Back and Forward move between sections, Back past the first closing
+Settings. It only does so while the hash is free or already Settings', so a
+Streetmix link or the generator's tab hash is left alone.
+
 The plan badge beside the profile button opens the active workspace's
 Usage and billing.
 

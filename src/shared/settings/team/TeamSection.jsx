@@ -46,7 +46,6 @@ import { MemberCapForm, useTeamWallet } from './TeamWalletSection.jsx';
 import { useTeamLibraryBytes } from './TeamLibraryUsage.jsx';
 import { UsageTile } from './TeamUsage.jsx';
 
-const PLAN_NAMES = { PRO: 'Pro', MAX: 'Max' };
 const TEAM_EMAIL = 'team@3dstreet.com';
 const isHttpsUrl = (value) => {
   if (typeof value !== 'string') return false;
@@ -373,16 +372,18 @@ function TeamSection({ orgId }) {
                   values={{ team: org.name }}
                 />
               ) : (
-                <FormattedMessage
-                  id="teamModal.planAndRole"
-                  defaultMessage="{plan} plan · Your role: {role}"
-                  values={{
-                    plan: PLAN_NAMES[org.plan] || org.plan,
-                    role: myRole
-                      ? intl.formatMessage(roleMessages[myRole])
-                      : '—'
-                  }}
-                />
+                <>
+                  <span className={styles.planBadge}>{org.plan}</span>
+                  {myRole && (
+                    <FormattedMessage
+                      id="teamModal.yourRole"
+                      defaultMessage="Your role: {role}"
+                      values={{
+                        role: intl.formatMessage(roleMessages[myRole])
+                      }}
+                    />
+                  )}
+                </>
               )}
             </p>
           </header>
@@ -457,7 +458,7 @@ function TeamSection({ orgId }) {
               )
             ))}
 
-          {(paidThroughMs || contractUrl || (wallet && canManage)) && (
+          {(paidThroughMs || contractUrl || canManage) && (
             <p className={styles.footnote}>
               {[
                 paidThroughMs && (
@@ -484,11 +485,11 @@ function TeamSection({ orgId }) {
                     />
                   </a>
                 ),
-                wallet && canManage && (
+                canManage && (
                   <FormattedMessage
-                    key="budget"
-                    id="teamWallet.budgetContact"
-                    defaultMessage="To change the monthly budget or add tokens, contact {email}."
+                    key="contact"
+                    id="teamModal.contactTeam"
+                    defaultMessage="Need more seats or tokens, or a change to your plan or renewal? Email {email}."
                     values={{
                       email: (
                         <a
@@ -496,13 +497,14 @@ function TeamSection({ orgId }) {
                           href={`mailto:${TEAM_EMAIL}?subject=${encodeURIComponent(
                             intl.formatMessage(
                               {
-                                id: 'teamWallet.budgetEmailSubject',
-                                defaultMessage:
-                                  'AI tokens for {team}: budget change or top-up'
+                                id: 'teamModal.contactSubject',
+                                defaultMessage: '{team}: team request'
                               },
                               { team: org.name }
                             )
                           )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
                         >
                           {TEAM_EMAIL}
                         </a>

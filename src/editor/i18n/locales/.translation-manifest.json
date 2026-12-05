@@ -1188,7 +1188,6 @@
     "shareModal.updatingAccess": "Updating…",
     "settings.usageAndBilling": "Usage and billing",
     "teamModal.invited": "Invited",
-    "teamModal.planAndRole": "{plan} plan · Your role: {role}",
     "teamUsage.members": "{count,plural,one{# member} other{# members}}",
     "teamUsage.noSeatLimit": "No seat limit",
     "teamUsage.ofUsed": "{used} of {total}",
@@ -1198,8 +1197,9 @@
     "teamUsage.tokens": "AI tokens",
     "teamUsage.tokensLeft": "{balance} of {budget} left",
     "teamWallet.capSentence": "Each member can use up to {input} tokens a month",
-    "teamWallet.budgetContact": "To change the monthly budget or add tokens, contact {email}.",
-    "teamWallet.budgetEmailSubject": "AI tokens for {team}: budget change or top-up"
+    "teamModal.yourRole": "Your role: {role}",
+    "teamModal.contactTeam": "Need more seats or tokens, or a change to your plan or renewal? Email {email}.",
+    "teamModal.contactSubject": "{team}: team request"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2390,7 +2390,6 @@
     "shareModal.updatingAccess": "Updating…",
     "settings.usageAndBilling": "Usage and billing",
     "teamModal.invited": "Invited",
-    "teamModal.planAndRole": "{plan} plan · Your role: {role}",
     "teamUsage.members": "{count,plural,one{# member} other{# members}}",
     "teamUsage.noSeatLimit": "No seat limit",
     "teamUsage.ofUsed": "{used} of {total}",
@@ -2400,8 +2399,9 @@
     "teamUsage.tokens": "AI tokens",
     "teamUsage.tokensLeft": "{balance} of {budget} left",
     "teamWallet.capSentence": "Each member can use up to {input} tokens a month",
-    "teamWallet.budgetContact": "To change the monthly budget or add tokens, contact {email}.",
-    "teamWallet.budgetEmailSubject": "AI tokens for {team}: budget change or top-up"
+    "teamModal.yourRole": "Your role: {role}",
+    "teamModal.contactTeam": "Need more seats or tokens, or a change to your plan or renewal? Email {email}.",
+    "teamModal.contactSubject": "{team}: team request"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3592,7 +3592,6 @@
     "shareModal.updatingAccess": "Updating…",
     "settings.usageAndBilling": "Usage and billing",
     "teamModal.invited": "Invited",
-    "teamModal.planAndRole": "{plan} plan · Your role: {role}",
     "teamUsage.members": "{count,plural,one{# member} other{# members}}",
     "teamUsage.noSeatLimit": "No seat limit",
     "teamUsage.ofUsed": "{used} of {total}",
@@ -3602,7 +3601,8 @@
     "teamUsage.tokens": "AI tokens",
     "teamUsage.tokensLeft": "{balance} of {budget} left",
     "teamWallet.capSentence": "Each member can use up to {input} tokens a month",
-    "teamWallet.budgetContact": "To change the monthly budget or add tokens, contact {email}.",
-    "teamWallet.budgetEmailSubject": "AI tokens for {team}: budget change or top-up"
+    "teamModal.yourRole": "Your role: {role}",
+    "teamModal.contactTeam": "Need more seats or tokens, or a change to your plan or renewal? Email {email}.",
+    "teamModal.contactSubject": "{team}: team request"
   }
 }
