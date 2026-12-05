@@ -55,26 +55,34 @@ const S = {
   card: {
     border: '1px solid #2a2a2a',
     borderRadius: 8,
-    padding: 12,
+    padding: 16,
     marginBottom: 12,
     background: '#1b1b1b'
   },
-  h: { fontSize: 14, fontWeight: 600, margin: '0 0 8px' },
+  h: { fontSize: 15, fontWeight: 600, margin: '0 0 12px' },
   grid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))',
-    gap: 8,
-    marginBottom: 8
+    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+    gap: '12px 16px',
+    marginBottom: 12
   },
-  label: { display: 'flex', flexDirection: 'column', gap: 2, color: '#9ca3af' },
+  label: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 4,
+    color: '#e5e7eb',
+    fontWeight: 500
+  },
   input: {
     background: '#111',
     color: '#e5e7eb',
     border: '1px solid #333',
     borderRadius: 4,
-    padding: '4px 6px'
+    padding: '7px 8px',
+    fontSize: 13,
+    fontWeight: 400
   },
-  muted: { color: '#9ca3af' },
+  muted: { color: '#9ca3af', fontSize: 12, lineHeight: 1.4 },
   error: { color: '#fca5a5' },
   ok: { color: '#86efac' }
 };
@@ -107,42 +115,64 @@ const domainsOf = (text) =>
 // An empty field is "not set": null.
 const numberOrNull = (text) => (text === '' ? null : Number(text));
 
-function Field({ label, children }) {
+/** A labelled control, with an optional required mark and a hint below. */
+function Field({ label, required, hint, children }) {
   return (
     <label style={S.label}>
-      {label}
+      <span>
+        {label}
+        {required && <span style={{ color: '#fca5a5', marginLeft: 2 }}>*</span>}
+      </span>
       {children}
+      {hint && <span style={{ ...S.muted, fontWeight: 400 }}>{hint}</span>}
     </label>
   );
 }
 
-function Input({ value, onChange, type = 'text' }) {
-  const checkbox = type === 'checkbox';
+function Input({ value, onChange, type = 'text', ...props }) {
   return (
     <input
       style={S.input}
       type={type}
-      {...(checkbox ? { checked: !!value } : { value: value ?? '' })}
-      onChange={(e) => onChange(checkbox ? e.target.checked : e.target.value)}
+      value={value ?? ''}
+      onChange={(e) => onChange(e.target.value)}
+      {...props}
     />
   );
 }
 
-function Select({ value, onChange, options }) {
+/** A checkbox with its label beside it, sitting on the row's input line. */
+function Checkbox({ label, value, onChange, hint }) {
   return (
-    <select
-      style={S.input}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {options.map((o) => (
-        <option key={o} value={o}>
-          {o}
-        </option>
-      ))}
-    </select>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <span style={{ ...S.label, visibility: 'hidden' }} aria-hidden>
+        &nbsp;
+      </span>
+      <label
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          minHeight: 33,
+          cursor: 'pointer'
+        }}
+      >
+        <input
+          type="checkbox"
+          checked={!!value}
+          onChange={(e) => onChange(e.target.checked)}
+          style={{ width: 16, height: 16, accentColor: '#7c3aed', margin: 0 }}
+        />
+        {label}
+      </label>
+      {hint && <span style={S.muted}>{hint}</span>}
+    </div>
   );
 }
+
+// The New team form and Terms say the same thing about plans.
+const PLAN_HINT =
+  'Sets the list price per seat and upload limits: Pro takes files up to 1 GB and 5 GB personal storage per member; Max up to 5 GB and 25 GB. Same features; AI uses the team\u2019s tokens.';
 
 /** A card with a form: runs `onSave`, then reports and reloads. */
 function Section({ title, onSave, saveLabel = 'Save', reload, children }) {
@@ -159,17 +189,28 @@ function Section({ title, onSave, saveLabel = 'Save', reload, children }) {
     }
   };
   return (
-    <form style={S.card} onSubmit={submit}>
+    <form style={S.card} onSubmit={submit} noValidate>
       <h3 style={S.h}>{title}</h3>
       {children}
-      <Button type="submit" disabled={state?.busy}>
-        {saveLabel}
-      </Button>{' '}
-      {state?.ok && <span style={S.ok}>{state.ok}</span>}
-      {state?.error && <span style={S.error}>{state.error}</span>}
+      <div style={footer}>
+        <Button type="submit" disabled={state?.busy}>
+          {saveLabel}
+        </Button>
+        {state?.ok && <span style={S.ok}>{state.ok}</span>}
+        {state?.error && <span style={S.error}>{state.error}</span>}
+      </div>
     </form>
   );
 }
+
+const footer = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+  marginTop: 4,
+  paddingTop: 12,
+  borderTop: '1px solid #2a2a2a'
+};
 
 function TermsSection({ team, reload }) {
   const [terms, setTerms] = useState({
@@ -216,37 +257,68 @@ function TermsSection({ team, reload }) {
     <Section title="Terms" onSave={save} reload={reload}>
       <div style={S.grid}>
         <Field label="Name">
-          <Input value={terms.name} onChange={set('name')} />
+          <Input value={terms.name} onChange={set('name')} maxLength={80} />
         </Field>
-        <Field label="Plan">
-          <Select
-            value={terms.plan}
-            onChange={set('plan')}
-            options={['PRO', 'MAX']}
-          />
-        </Field>
-        <Field label="Seat limit (blank = no limit)">
-          <Input
-            type="number"
-            value={terms.seatLimit}
-            onChange={set('seatLimit')}
-          />
-        </Field>
-        <Field label="Team storage, GB">
-          <Input
-            type="number"
-            value={terms.storageLimitGb}
-            onChange={set('storageLimitGb')}
-          />
-        </Field>
-        <Field label="Domains (join automatically)">
-          <Input value={terms.domains} onChange={set('domains')} />
-        </Field>
-        <Field label="Status">
-          <Select
+        <Field
+          label="Status"
+          hint="Inactive: members can still open the team's scenes, but nothing saves and AI pauses."
+        >
+          <Segmented
             value={terms.status}
             onChange={set('status')}
-            options={['active', 'inactive']}
+            options={[
+              ['active', 'Active'],
+              ['inactive', 'Inactive']
+            ]}
+          />
+        </Field>
+      </div>
+      <div style={S.grid}>
+        <Field label="Plan" hint={PLAN_HINT}>
+          <Segmented
+            value={terms.plan}
+            onChange={set('plan')}
+            options={[
+              ['PRO', 'Pro'],
+              ['MAX', 'Max']
+            ]}
+          />
+        </Field>
+        <Field
+          label="Email domains"
+          hint="Verified emails on these join automatically (subdomains too)."
+        >
+          <Input
+            value={terms.domains}
+            onChange={set('domains')}
+            placeholder="example.edu, example.org"
+          />
+        </Field>
+      </div>
+      <div style={S.grid}>
+        <Field
+          label="Seat limit"
+          hint="Blank = no limit. Lowering it never removes anyone."
+        >
+          <Input
+            type="number"
+            min={1}
+            step={1}
+            value={terms.seatLimit}
+            onChange={set('seatLimit')}
+            placeholder="No limit"
+          />
+        </Field>
+        <Field
+          label="Team storage (GB)"
+          hint="The shared team library. Members also get personal storage."
+        >
+          <Input
+            type="number"
+            min={1}
+            step={1}
+            value={terms.storageLimitGb}
+            onChange={set('storageLimitGb')}
           />
         </Field>
       </div>
@@ -278,35 +350,43 @@ function ContractSection({ team, reload }) {
     });
   return (
     <Section title="Renewal & contract" onSave={save} reload={reload}>
-      <p style={S.muted}>
-        Renewal reminders go out 90, 30, and 7 days before Paid through; setting
-        a future date automatically reactivates an inactive team.
-      </p>
       <div style={S.grid}>
-        <Field label="Paid through">
+        <Field
+          label="Paid through"
+          hint="Reminders go out 90, 30 and 7 days before. A future date reactivates an inactive team."
+        >
           <Input
             type="date"
             value={form.paidThrough}
             onChange={set('paidThrough')}
           />
         </Field>
-        <Field label="Auto-renew">
-          <Input
-            type="checkbox"
-            value={form.autoRenew}
-            onChange={set('autoRenew')}
-          />
-        </Field>
+        <Checkbox
+          label="Auto-renew"
+          value={form.autoRenew}
+          onChange={set('autoRenew')}
+        />
+      </div>
+      <div style={S.grid}>
         <Field label="Billing contact name">
           <Input value={form.contactName} onChange={set('contactName')} />
         </Field>
-        <Field label="Billing contact email">
-          <Input value={form.contactEmail} onChange={set('contactEmail')} />
+        <Field label="Billing contact email" hint="Gets renewal reminders.">
+          <Input
+            type="email"
+            value={form.contactEmail}
+            onChange={set('contactEmail')}
+          />
         </Field>
       </div>
-      <div style={{ marginBottom: 8 }}>
-        <Field label="Contract URL (https://..., shown to team owners)">
-          <Input value={form.contractUrl} onChange={set('contractUrl')} />
+      <div style={{ marginBottom: 12 }}>
+        <Field label="Contract URL" hint="Shown to the team's owners.">
+          <Input
+            type="url"
+            value={form.contractUrl}
+            onChange={set('contractUrl')}
+            placeholder="https://"
+          />
         </Field>
       </div>
     </Section>
@@ -706,21 +786,27 @@ function BulkTransferSection({ team }) {
   const projects = team.projects || [];
 
   return (
-    <form style={S.card} onSubmit={runPreview}>
-      <h3 style={S.h}>Bulk transfer into team</h3>
-      <p style={S.muted}>
+    <form style={S.card} onSubmit={runPreview} noValidate>
+      <h3 style={{ ...S.h, marginBottom: 4 }}>Bulk transfer into team</h3>
+      <p style={{ ...S.muted, margin: '0 0 12px' }}>
         Load a user&apos;s personal scenes, check the ones to move into{' '}
         {team.name}, and copy their referenced personal assets. Moving never
         changes scene visibility (public stays public; private becomes
         team-only).
       </p>
       <div style={S.grid}>
-        <Field label="Source email">
-          <Input value={form.sourceEmail} onChange={set('sourceEmail')} />
+        <Field label="Source email" hint="Or enter their UID instead.">
+          <Input
+            type="email"
+            value={form.sourceEmail}
+            onChange={set('sourceEmail')}
+          />
         </Field>
-        <Field label="Or source UID">
+        <Field label="Source UID">
           <Input value={form.sourceUid} onChange={set('sourceUid')} />
         </Field>
+      </div>
+      <div style={S.grid}>
         <Field label="Target project">
           <select
             style={S.input}
@@ -735,23 +821,28 @@ function BulkTransferSection({ team }) {
             ))}
           </select>
         </Field>
-        <Field label="Copy referenced personal assets">
-          <Input
-            type="checkbox"
-            value={form.includeAssets}
-            onChange={set('includeAssets')}
-          />
-        </Field>
+        <Checkbox
+          label="Copy referenced personal assets"
+          value={form.includeAssets}
+          onChange={set('includeAssets')}
+        />
       </div>
-      <Field label="Optional: limit to specific scene URLs or IDs">
-        <Input value={form.sceneIds} onChange={set('sceneIds')} />
-      </Field>
-      <div style={{ marginTop: 8 }}>
-        <Field label="Written approval reference (required to run)">
+      <div style={{ display: 'grid', gap: 12, marginBottom: 12 }}>
+        <Field
+          label="Limit to scenes"
+          hint="Optional: scene URLs or IDs, separated by spaces or commas."
+        >
+          <Input value={form.sceneIds} onChange={set('sceneIds')} />
+        </Field>
+        <Field
+          label="Written approval reference"
+          required
+          hint="Needed to run the transfer, e.g. the email date or a ticket link."
+        >
           <Input value={form.approvalRef} onChange={set('approvalRef')} />
         </Field>
       </div>
-      <p style={{ marginTop: 8 }}>
+      <div style={footer}>
         <Button type="submit" variant="toolbtn" disabled={state?.busy}>
           Load &amp; preview scenes
         </Button>{' '}
@@ -771,7 +862,7 @@ function BulkTransferSection({ team }) {
         )}{' '}
         {state?.ok && <span style={S.ok}>{state.ok}</span>}
         {state?.error && <span style={S.error}>{state.error}</span>}
-      </p>
+      </div>
 
       {preview && (
         <div style={{ marginTop: 8 }}>
@@ -1053,7 +1144,7 @@ function CreateTeam({ onCreated, onCancel }) {
           <FormField
             label="Plan"
             // The same text for both, so toggling never moves the form.
-            hint="Sets the list price per seat and upload limits: Pro takes files up to 1 GB and 5 GB personal storage per member; Max up to 5 GB and 25 GB. Same features; AI uses the team's tokens."
+            hint={PLAN_HINT}
           >
             <Segmented
               value={form.plan}
@@ -1396,13 +1487,21 @@ export default function StaffTeamsModal() {
             {/* Keyed so another team's forms start from its values. */}
             {team && (
               <div key={team.orgId}>
-                <h3 style={{ ...S.h, fontSize: 16, marginBottom: 2 }}>
-                  {team.name}
-                </h3>
-                <p style={{ ...S.muted, marginTop: 0 }}>
-                  {team.orgId} · created {toDay(team.createdAt)} ·{' '}
-                  {team.memberCount} members
-                </p>
+                <div style={{ margin: '4px 0 16px' }}>
+                  <h2 style={{ fontSize: 20, fontWeight: 600, margin: 0 }}>
+                    {team.name}
+                  </h2>
+                  <p style={{ ...S.muted, margin: '4px 0 0' }}>
+                    {team.plan === 'MAX' ? 'Max' : 'Pro'} ·{' '}
+                    {team.siteLicense ? 'no seat limit' : `${team.seats} seats`}{' '}
+                    · {team.memberCount}{' '}
+                    {team.memberCount === 1 ? 'member' : 'members'} ·{' '}
+                    {team.status} · created {toDay(team.createdAt)} ·{' '}
+                    <span style={{ fontFamily: 'monospace' }}>
+                      {team.orgId}
+                    </span>
+                  </p>
+                </div>
                 <TermsSection team={team} reload={load} />
                 <TokensSection team={team} reload={load} />
                 <ContractSection team={team} reload={load} />
