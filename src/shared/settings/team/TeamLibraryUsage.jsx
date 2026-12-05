@@ -1,16 +1,13 @@
 /**
- * The team asset library's storage in team settings (#1267 Phase 4,
- * docs/team-assets.md): what the library uses of its limit (the one
- * staff set, or the plan's personal storage per seat).
+ * The team asset library's storage (#1267 Phase 4, docs/team-assets.md):
+ * the bytes it uses, live, for the Storage tile of the team's Settings page.
+ * Its limit is teamLibraryLimit(org) (@shared/assets).
  */
 import { useEffect, useState } from 'react';
-import { FormattedMessage } from 'react-intl';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@shared/services/firebase';
-import { formatBytes, teamLibraryLimit } from '@shared/assets';
 
-export function TeamLibraryUsage({ org }) {
-  const { orgId } = org;
+export function useTeamLibraryBytes(orgId) {
   const [bytesUsed, setBytesUsed] = useState(null);
   useEffect(
     () =>
@@ -21,17 +18,5 @@ export function TeamLibraryUsage({ org }) {
       ),
     [orgId]
   );
-  if (bytesUsed === null) return null;
-  return (
-    <span>
-      <FormattedMessage
-        id="teamModal.libraryUsage"
-        defaultMessage="Asset library: {used} of {limit}"
-        values={{
-          used: formatBytes(bytesUsed),
-          limit: formatBytes(teamLibraryLimit(org))
-        }}
-      />
-    </span>
-  );
+  return bytesUsed;
 }

@@ -1,14 +1,10 @@
 /**
- * Settings > Usage and billing (docs/settings.md), for Personal or a team:
- *   - Personal (orgId null): the user's own plan (upgrade, or manage the
- *     Stripe subscription) and their own tokens; while their active team
- *     pays their AI generations, a line says so.
- *   - a team, inside its Settings page (TeamSection, which shows the name,
- *     plan and seats): whether the plan covers the user (a seat does,
- *     viewing doesn't), renewal, library storage and its AI token wallet
- *     (docs/team-wallet.md).
+ * Settings > Usage and billing · Personal (docs/settings.md): the user's
+ * own plan (upgrade, or manage the Stripe subscription) and their own
+ * tokens; while their active team pays their AI generations, a line says
+ * so. A team's usage and billing is on its page (TeamSection).
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@shared/services/firebase';
@@ -17,16 +13,10 @@ import { TeamContactLink } from '@shared/components/TeamContactLink';
 import { Button } from '@shared/components/Button';
 import { TokenDisplayInner } from '@shared/auth/components';
 import { formatDate } from '@shared/utils/format';
-import { getOrg, getOrgContract, listMembers } from '@shared/api/orgs';
 import { isDomainPro, personalPlanOf } from '@shared/utils/workspace';
-import { TeamWalletSection } from '../team/TeamWalletSection';
-import { TeamLibraryUsage } from '../team/TeamLibraryUsage';
 import { useSettingsHost } from '../SettingsHost';
 import { settingsMessages } from '../settingsMessages';
 import styles from '../SettingsModal.module.scss';
-
-const SEAT_ROLES = ['owner', 'admin', 'member'];
-const MANAGER_ROLES = ['owner', 'admin'];
 
 function personalPlanLabel(intl, currentUser, plan) {
   if (plan === 'MAX') {
@@ -225,127 +215,7 @@ function PersonalBilling() {
   );
 }
 
-const isHttpsUrl = (value) => {
-  if (typeof value !== 'string') return false;
-  try {
-    return new URL(value).protocol === 'https:';
-  } catch {
-    return false;
-  }
-};
-
-function TeamBilling({ team }) {
-  const covers = SEAT_ROLES.includes(team.role);
-  const canManage = MANAGER_ROLES.includes(team.role);
-  const isOwner = team.role === 'owner';
-  // The org (for the storage limit), for owners the renewal/contract doc
-  // (paid-through date, contract link), and for managers the members for
-  // wallet usage.
-  const [org, setOrg] = useState(null);
-  const [contract, setContract] = useState(null);
-  const [members, setMembers] = useState([]);
-  useEffect(() => {
-    let cancelled = false;
-    getOrg(team.orgId)
-      .then((loaded) => !cancelled && setOrg(loaded))
-      .catch((error) => console.error('Error loading the team:', error));
-    if (isOwner) {
-      getOrgContract(team.orgId)
-        .then((loaded) => !cancelled && setContract(loaded))
-        .catch((error) => console.error('Error loading contract:', error));
-    } else {
-      setContract(null);
-    }
-    if (canManage) {
-      listMembers(team.orgId)
-        .then((list) => !cancelled && setMembers(list))
-        .catch((error) => console.error('Error loading members:', error));
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [team.orgId, canManage, isOwner]);
-
-  const paidThroughMs =
-    typeof contract?.paidThrough?.toMillis === 'function'
-      ? contract.paidThrough.toMillis()
-      : typeof contract?.paidThrough === 'number'
-        ? contract.paidThrough
-        : null;
-  const contractUrl =
-    isOwner && isHttpsUrl(contract?.contractUrl) ? contract.contractUrl : null;
-
-  return (
-    <>
-      <div className={styles.card}>
-        <div className={styles.credentials}>
-          {/* The team page shows the name, plan and seats above. */}
-          {isOwner && paidThroughMs && (
-            <span className={styles.hint}>
-              <FormattedMessage
-                id="settings.teamPaidThrough"
-                defaultMessage="Paid through {date}"
-                values={{
-                  date: formatDate(paidThroughMs, { timeZone: 'UTC' })
-                }}
-              />
-            </span>
-          )}
-          <span className={styles.hint}>
-            {team.status !== 'active' ? (
-              <FormattedMessage
-                id="settings.teamInactive"
-                defaultMessage="This team is inactive: its scenes can be viewed, not changed. Contact 3DStreet to reactivate it."
-              />
-            ) : covers ? (
-              <FormattedMessage
-                id="settings.teamPlanHint"
-                defaultMessage="Your team's plan. Its owners and managers manage it with 3DStreet."
-              />
-            ) : (
-              <FormattedMessage
-                id="settings.viewerOwnPlan"
-                defaultMessage="As a viewer of {team}, you work with your own plan."
-                values={{ team: team.name }}
-              />
-            )}
-          </span>
-        </div>
-        {contractUrl && (
-          <a
-            className={styles.cardLink}
-            href={contractUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <FormattedMessage
-              id="settings.viewContract"
-              defaultMessage="View contract"
-            />
-          </a>
-        )}
-      </div>
-      {org && (
-        <p className={styles.muted}>
-          <TeamLibraryUsage org={org} />
-        </p>
-      )}
-      {covers && team.status === 'active' && (
-        <TeamWalletSection
-          orgId={team.orgId}
-          members={members}
-          canManage={canManage}
-        />
-      )}
-    </>
-  );
-}
-
-/** Usage and billing for Personal (orgId null) or one of the user's teams. */
-export function BillingSection({ orgId = null }) {
-  const { currentUser } = useAuthContext();
-  const team = orgId
-    ? (currentUser?.orgs || []).find((org) => org.orgId === orgId)
-    : null;
-  return team ? <TeamBilling team={team} /> : <PersonalBilling />;
+/** Usage and billing · Personal. A team's is on its page (TeamSection). */
+export function BillingSection() {
+  return <PersonalBilling />;
 }

@@ -2696,9 +2696,6 @@
   "settings.teamPaidThrough": {
     "defaultMessage": "Paid through {date}"
   },
-  "settings.teamPlanHint": {
-    "defaultMessage": "Your team's plan. Its owners and managers manage it with 3DStreet."
-  },
   "settings.title": {
     "defaultMessage": "Settings"
   },
@@ -3227,17 +3224,11 @@
   "sunDial.west": {
     "defaultMessage": "W"
   },
-  "teamModal.inactive": {
-    "defaultMessage": "Inactive"
-  },
   "teamModal.invitationExpired": {
     "defaultMessage": "Expired"
   },
   "teamModal.invitationExpires": {
     "defaultMessage": "Expires {date}"
-  },
-  "teamModal.invitationsTitle": {
-    "defaultMessage": "Pending invitations ({count})"
   },
   "teamModal.invite": {
     "defaultMessage": "Invite"
@@ -3251,6 +3242,9 @@
   "teamModal.inviteTitle": {
     "defaultMessage": "Invite people"
   },
+  "teamModal.invited": {
+    "defaultMessage": "Invited"
+  },
   "teamModal.leave": {
     "defaultMessage": "Leave team"
   },
@@ -3260,9 +3254,6 @@
   "teamModal.leaveTitle": {
     "defaultMessage": "Leave this team?"
   },
-  "teamModal.libraryUsage": {
-    "defaultMessage": "Asset library: {used} of {limit}"
-  },
   "teamModal.loading": {
     "defaultMessage": "Loading…"
   },
@@ -3271,6 +3262,9 @@
   },
   "teamModal.nameLabel": {
     "defaultMessage": "Team name"
+  },
+  "teamModal.planAndRole": {
+    "defaultMessage": "{plan} plan · Your role: {role}"
   },
   "teamModal.remove": {
     "defaultMessage": "Remove"
@@ -3292,12 +3286,6 @@
   },
   "teamModal.save": {
     "defaultMessage": "Save"
-  },
-  "teamModal.seats": {
-    "defaultMessage": "{used} of {total} seats used"
-  },
-  "teamModal.siteLicense": {
-    "defaultMessage": "Site license"
   },
   "teamModal.you": {
     "defaultMessage": "(you)"
@@ -3350,8 +3338,29 @@
   "teamScenes.projectNamePlaceholder": {
     "defaultMessage": "Project name"
   },
-  "teamWallet.balance": {
-    "defaultMessage": "{balance} tokens left this month, from a budget of {budget} per month."
+  "teamUsage.members": {
+    "defaultMessage": "{count,plural,one{# member} other{# members}}"
+  },
+  "teamUsage.noSeatLimit": {
+    "defaultMessage": "No seat limit"
+  },
+  "teamUsage.ofUsed": {
+    "defaultMessage": "{used} of {total}"
+  },
+  "teamUsage.seats": {
+    "defaultMessage": "Seats"
+  },
+  "teamUsage.storage": {
+    "defaultMessage": "Library storage"
+  },
+  "teamUsage.thisMonth": {
+    "defaultMessage": "This month"
+  },
+  "teamUsage.tokens": {
+    "defaultMessage": "AI tokens"
+  },
+  "teamUsage.tokensLeft": {
+    "defaultMessage": "{balance} of {budget} left"
   },
   "teamWallet.budgetHint": {
     "defaultMessage": "To change the monthly budget or add tokens, contact 3DStreet."
@@ -3359,14 +3368,11 @@
   "teamWallet.capInfo": {
     "defaultMessage": "Each member can use up to {cap} tokens per month."
   },
-  "teamWallet.capLabel": {
-    "defaultMessage": "Limit per member per month"
+  "teamWallet.capSentence": {
+    "defaultMessage": "Each member can use up to {input} tokens a month"
   },
   "teamWallet.noCap": {
     "defaultMessage": "No limit"
-  },
-  "teamWallet.title": {
-    "defaultMessage": "AI tokens"
   },
   "teamWallet.usedTokens": {
     "defaultMessage": "{tokens} tokens this month"

@@ -152,9 +152,7 @@ function SettingsPanel({
                 )}
               </>
             )}
-            {current.id === 'billing' && (
-              <BillingSection key={current.orgId} orgId={current.orgId} />
-            )}
+            {current.id === 'billing' && <BillingSection />}
             {current.id === 'team' && (
               <TeamSection key={current.orgId} orgId={current.orgId} />
             )}

@@ -26,9 +26,12 @@
 }
 
 .sectionTitle {
-  margin: 12px 0 0;
-  font-size: 15px;
+  margin: 0;
+  color: #a3a3a3;
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
 }
 
 .list {
@@ -156,15 +159,23 @@
   font-size: 14px;
 }
 
-.capLabel {
+.capForm {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.capLabel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   font-size: 14px;
 }
 
 .capInput {
-  width: 110px;
+  width: 80px;
   padding: 6px 8px;
   border: 1px solid #4b4b4b;
   border-radius: 6px;
@@ -198,14 +209,259 @@
   cursor: pointer;
 }
 
+// The team's page (TeamSection): one big name, a subtitle, usage tiles,
+// then blocks with small uppercase labels and a divider.
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .nameRow {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 12px;
+  min-width: 0;
 }
 
 .teamName {
   margin: 0;
-  font-size: 18px;
+  overflow: hidden;
+  font-size: 22px;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subtitle {
+  margin: 0;
+  color: #b4b4b4;
+  font-size: 13px;
+}
+
+// A quiet action: Rename, Remove, Resend, Revoke.
+.textButton {
+  flex-shrink: 0;
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: #b4b4b4;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: white;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.dangerLink {
+  @extend .textButton;
+  padding: 0;
+  color: #fca5a5;
+
+  &:hover:not(:disabled) {
+    color: #fecaca;
+  }
+}
+
+.banner {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  border-radius: 8px;
+  background: rgba(251, 191, 36, 0.08);
+  color: #fde68a;
+  font-size: 13px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.tileLabel {
+  color: #a3a3a3;
+  font-size: 12px;
+}
+
+.tileValue {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tileDetail {
+  color: #a3a3a3;
+  font-size: 12px;
+}
+
+.bar {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #3a3a3a;
+}
+
+.barFill,
+.barFullish {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: #8b5cf6;
+}
+
+.barFullish {
+  background: #fbbf24;
+}
+
+.line {
+  margin: 0;
+  font-size: 14px;
+}
+
+.footnote {
+  margin: 0;
+  color: #a3a3a3;
+  font-size: 12px;
+}
+
+.link {
+  color: #d4d4d4;
+  text-decoration: underline;
+
+  &:hover {
+    color: white;
+  }
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid #3a3a3a;
+}
+
+.blockHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tag {
+  padding: 1px 8px;
+  border: 1px solid #4b4b4b;
+  border-radius: 10px;
+  color: #d4d4d4;
+  font-size: 11px;
+}
+
+// What members can edit: two radio options, each with its explanation.
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+
+  input {
+    visibility: visible !important;
+    appearance: auto;
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    accent-color: #8b5cf6;
+    cursor: pointer;
+  }
+
+  > span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+// The editor's global rules (`#aframeInspector p`, `.modal h3`, inputs)
+// outrank classes, so the page restates its sizes under that id too.
+.wrapper,
+:global(#aframeInspector) .wrapper {
+  p.subtitle {
+    margin: 0;
+    font-size: 13px;
+  }
+
+  p.line,
+  p.banner {
+    font-size: 14px;
+  }
+
+  p.banner {
+    font-size: 13px;
+  }
+
+  h3.sectionTitle {
+    margin: 0;
+    color: #a3a3a3;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  p.footnote {
+    margin: 0;
+    color: #a3a3a3;
+    font-size: 12px;
+  }
+
+  textarea.input,
+  input.input {
+    padding: 6px 8px;
+    border: 1px solid #4b4b4b;
+    border-radius: 6px;
+    background-color: #1f1f1f;
+    color: white;
+    font-size: 13px;
+  }
+
+  input.capInput {
+    padding: 4px 8px;
+    border: 1px solid #4b4b4b;
+    border-radius: 6px;
+    background-color: #1f1f1f;
+    color: white;
+    font-size: 13px;
+  }
 }

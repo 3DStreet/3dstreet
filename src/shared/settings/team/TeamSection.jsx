@@ -1,19 +1,24 @@
 /**
  * Settings > {team} (docs/orgs.md, docs/settings.md), the team's one page:
- * its name, plan and seats with its usage and billing (BillingSection:
- * renewal, storage, AI tokens), then members and roles, what members can
- * edit, and inviting people with the pending invitations. Everyone in the
- * team sees it; owners and admins also manage members and invite people.
+ *   - its name (Rename), plan and the user's role; a banner when inactive;
+ *   - usage tiles: seats (managers), library storage, AI tokens (seats);
+ *     the per-member token limit; paid through and the contract (owners);
+ *   - members with roles (and this month's tokens, for managers), pending
+ *     invitations in the same list, Invite people;
+ *   - what members can edit; Leave team.
+ * Everyone in the team sees it; owners and admins also manage it.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
+import { FormattedMessage, defineMessages, useIntl } from 'react-intl';
 import posthog from 'posthog-js';
 import { formatDate } from '@shared/utils/format';
+import { formatBytes, teamLibraryLimit } from '@shared/assets';
 import { useAuthContext } from '@shared/contexts';
 import { Button } from '@shared/components/Button';
 import {
   changeMemberRole,
   getOrg,
+  getOrgContract,
   inviteMembers,
   invitationExpiresAtMs,
   invitationState,
@@ -37,7 +42,42 @@ import { useSettingsHost } from '../SettingsHost';
 import { settingsMessages } from '../settingsMessages';
 import styles from './TeamSection.module.scss';
 import { TeamPermissionsSection } from './TeamPermissionsSection.jsx';
-import { BillingSection } from '../sections/BillingSection';
+import { MemberCapForm, useTeamWallet } from './TeamWalletSection.jsx';
+import { useTeamLibraryBytes } from './TeamLibraryUsage.jsx';
+import { UsageTile } from './TeamUsage.jsx';
+
+const PLAN_NAMES = { PRO: 'Pro', MAX: 'Max' };
+const isHttpsUrl = (value) => {
+  if (typeof value !== 'string') return false;
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+const toMs = (value) =>
+  typeof value?.toMillis === 'function'
+    ? value.toMillis()
+    : typeof value === 'number'
+      ? value
+      : null;
+
+const usageMessages = defineMessages({
+  seats: { id: 'teamUsage.seats', defaultMessage: 'Seats' },
+  storage: { id: 'teamUsage.storage', defaultMessage: 'Library storage' },
+  tokens: { id: 'teamUsage.tokens', defaultMessage: 'AI tokens' },
+  ofUsed: { id: 'teamUsage.ofUsed', defaultMessage: '{used} of {total}' },
+  members: {
+    id: 'teamUsage.members',
+    defaultMessage: '{count, plural, one {# member} other {# members}}'
+  },
+  noSeatLimit: { id: 'teamUsage.noSeatLimit', defaultMessage: 'No seat limit' },
+  tokensLeft: {
+    id: 'teamUsage.tokensLeft',
+    defaultMessage: '{balance} of {budget} left'
+  },
+  thisMonth: { id: 'teamUsage.thisMonth', defaultMessage: 'This month' }
+});
 
 const ROLES = ['owner', 'admin', 'member', 'viewer'];
 const SEAT_ROLES = ['owner', 'admin', 'member'];
@@ -86,12 +126,21 @@ function TeamSection({ orgId }) {
   const [inviteRole, setInviteRole] = useState('member');
   const [inviteResults, setInviteResults] = useState([]);
   const [newName, setNewName] = useState(null);
+  const [showInvite, setShowInvite] = useState(false);
+  const [contract, setContract] = useState(null);
 
   const myRole = useMemo(
     () => members.find((m) => m.uid === currentUser?.uid)?.role || null,
     [members, currentUser?.uid]
   );
   const canManage = isManager(myRole);
+  const hasSeat = SEAT_ROLES.includes(myRole);
+  const bytesUsed = useTeamLibraryBytes(orgId);
+  // The wallet is read by those with a seat, while the team is active.
+  const { data: walletData, reload: reloadWallet } = useTeamWallet(
+    orgId,
+    hasSeat && org?.status === 'active'
+  );
   const ownerCount = members.filter((m) => m.role === 'owner').length;
   const seatsUsed =
     members.filter((m) => m.isStaff !== true && SEAT_ROLES.includes(m.role))
@@ -114,7 +163,12 @@ function TeamSection({ orgId }) {
       setOrg(nextOrg);
       setMembers(nextMembers);
       const role = nextMembers.find((m) => m.uid === currentUser?.uid)?.role;
-      setInvitations(isManager(role) ? await listOrgInvitations(orgId) : []);
+      const [nextInvitations, nextContract] = await Promise.all([
+        isManager(role) ? listOrgInvitations(orgId) : [],
+        role === 'owner' ? getOrgContract(orgId).catch(() => null) : null
+      ]);
+      setInvitations(nextInvitations);
+      setContract(nextContract);
     } catch (error) {
       console.error('Error loading team:', error);
       notify(orgErrorMessage(intl, null), 'error');
@@ -129,6 +183,7 @@ function TeamSection({ orgId }) {
     setInviteResults([]);
     setInviteText('');
     setNewName(null);
+    setShowInvite(false);
     load();
   }, [load]);
 
@@ -242,6 +297,13 @@ function TeamSection({ orgId }) {
     (org?.siteLicense && siteLicenseRoleMessages[role]) ||
     roleDescriptionMessages[role];
 
+  const me = members.find((m) => m.uid === currentUser?.uid) || null;
+  const wallet = walletData?.wallet || null;
+  const paidThroughMs = toMs(contract?.paidThrough);
+  const contractUrl = isHttpsUrl(contract?.contractUrl)
+    ? contract.contractUrl
+    : null;
+
   // Admins don't hand out or change the owner role (org-utils.js).
   const assignableRoles = myRole === 'owner' ? ROLES : ROLES.slice(1);
 
@@ -253,252 +315,365 @@ function TeamSection({ orgId }) {
         </p>
       ) : !org ? null : (
         <>
-          {newName === null ? (
-            <div className={styles.nameRow}>
-              <h2 className={styles.teamName}>{org.name}</h2>
-              {canManage && (
+          {org.status !== 'active' && (
+            <p className={styles.banner} role="status">
+              <FormattedMessage
+                id="settings.teamInactive"
+                defaultMessage="This team is inactive: its scenes can be viewed, not changed. Contact 3DStreet to reactivate it."
+              />
+            </p>
+          )}
+
+          <header className={styles.header}>
+            {newName === null ? (
+              <div className={styles.nameRow}>
+                <h2 className={styles.teamName}>{org.name}</h2>
+                {canManage && (
+                  <button
+                    type="button"
+                    className={styles.textButton}
+                    onClick={() => setNewName(org.name)}
+                    disabled={busy}
+                  >
+                    <FormattedMessage {...settingsMessages.rename} />
+                  </button>
+                )}
+              </div>
+            ) : (
+              <form className={styles.inlineForm} onSubmit={handleRename}>
+                <input
+                  className={styles.input}
+                  value={newName}
+                  maxLength={80}
+                  autoFocus
+                  aria-label={intl.formatMessage({
+                    id: 'teamModal.nameLabel',
+                    defaultMessage: 'Team name'
+                  })}
+                  onChange={(e) => setNewName(e.target.value)}
+                />
+                <Button type="submit" disabled={busy || !newName.trim()}>
+                  <FormattedMessage id="teamModal.save" defaultMessage="Save" />
+                </Button>
                 <Button
                   variant="toolbtn"
-                  onClick={() => setNewName(org.name)}
+                  onClick={() => setNewName(null)}
                   disabled={busy}
                 >
-                  <FormattedMessage {...settingsMessages.rename} />
+                  <FormattedMessage {...settingsMessages.cancel} />
+                </Button>
+              </form>
+            )}
+            <p className={styles.subtitle}>
+              {myRole === 'viewer' ? (
+                <FormattedMessage
+                  id="settings.viewerOwnPlan"
+                  defaultMessage="As a viewer of {team}, you work with your own plan."
+                  values={{ team: org.name }}
+                />
+              ) : (
+                <FormattedMessage
+                  id="teamModal.planAndRole"
+                  defaultMessage="{plan} plan · Your role: {role}"
+                  values={{
+                    plan: PLAN_NAMES[org.plan] || org.plan,
+                    role: myRole
+                      ? intl.formatMessage(roleMessages[myRole])
+                      : '—'
+                  }}
+                />
+              )}
+            </p>
+          </header>
+
+          <div className={styles.tiles}>
+            {/* Pending invitations hold seats and only managers can read
+                them, so only managers get a seat count that adds up. */}
+            {canManage &&
+              (org.siteLicense ? (
+                <UsageTile
+                  label={intl.formatMessage(usageMessages.seats)}
+                  value={intl.formatMessage(usageMessages.members, {
+                    count: members.length
+                  })}
+                  detail={intl.formatMessage(usageMessages.noSeatLimit)}
+                />
+              ) : (
+                <UsageTile
+                  label={intl.formatMessage(usageMessages.seats)}
+                  value={intl.formatMessage(usageMessages.ofUsed, {
+                    used: seatsUsed,
+                    total: org.seats
+                  })}
+                  used={seatsUsed}
+                  total={org.seats}
+                />
+              ))}
+            {bytesUsed !== null && (
+              <UsageTile
+                label={intl.formatMessage(usageMessages.storage)}
+                value={intl.formatMessage(usageMessages.ofUsed, {
+                  used: formatBytes(bytesUsed),
+                  total: formatBytes(teamLibraryLimit(org))
+                })}
+                used={bytesUsed}
+                total={teamLibraryLimit(org)}
+              />
+            )}
+            {wallet && (
+              <UsageTile
+                label={intl.formatMessage(usageMessages.tokens)}
+                value={intl.formatMessage(usageMessages.tokensLeft, {
+                  balance: intl.formatNumber(wallet.genToken || 0),
+                  budget: intl.formatNumber(wallet.monthlyTokenBudget || 0)
+                })}
+                detail={intl.formatMessage(usageMessages.thisMonth)}
+                used={
+                  (wallet.monthlyTokenBudget || 0) -
+                  Math.min(wallet.genToken || 0, wallet.monthlyTokenBudget || 0)
+                }
+                total={wallet.monthlyTokenBudget || 0}
+              />
+            )}
+          </div>
+
+          {wallet &&
+            (canManage ? (
+              <MemberCapForm
+                orgId={orgId}
+                wallet={wallet}
+                onSaved={reloadWallet}
+              />
+            ) : (
+              wallet.memberMonthlyCap != null && (
+                <p className={styles.line}>
+                  <FormattedMessage
+                    id="teamWallet.capInfo"
+                    defaultMessage="Each member can use up to {cap} tokens per month."
+                    values={{ cap: wallet.memberMonthlyCap }}
+                  />
+                </p>
+              )
+            ))}
+
+          {(paidThroughMs || contractUrl || (wallet && canManage)) && (
+            <p className={styles.footnote}>
+              {[
+                paidThroughMs && (
+                  <FormattedMessage
+                    key="paid"
+                    id="settings.teamPaidThrough"
+                    defaultMessage="Paid through {date}"
+                    values={{
+                      date: formatDate(paidThroughMs, { timeZone: 'UTC' })
+                    }}
+                  />
+                ),
+                contractUrl && (
+                  <a
+                    key="contract"
+                    className={styles.link}
+                    href={contractUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <FormattedMessage
+                      id="settings.viewContract"
+                      defaultMessage="View contract"
+                    />
+                  </a>
+                ),
+                wallet && canManage && (
+                  <FormattedMessage
+                    key="budget"
+                    id="teamWallet.budgetHint"
+                    defaultMessage="To change the monthly budget or add tokens, contact 3DStreet."
+                  />
+                )
+              ]
+                .filter(Boolean)
+                .flatMap((part, i) => (i ? [' · ', part] : [part]))}
+            </p>
+          )}
+
+          <section className={styles.block}>
+            <div className={styles.blockHead}>
+              <h3 className={styles.sectionTitle}>
+                <FormattedMessage
+                  id="teamModal.membersTitle"
+                  defaultMessage="Members ({count})"
+                  values={{ count: members.length }}
+                />
+              </h3>
+              {canManage && !showInvite && (
+                <Button variant="toolbtn" onClick={() => setShowInvite(true)}>
+                  +{' '}
+                  <FormattedMessage
+                    id="teamModal.inviteTitle"
+                    defaultMessage="Invite people"
+                  />
                 </Button>
               )}
             </div>
-          ) : (
-            <form className={styles.inlineForm} onSubmit={handleRename}>
-              <input
-                className={styles.input}
-                value={newName}
-                maxLength={80}
-                autoFocus
-                aria-label={intl.formatMessage({
-                  id: 'teamModal.nameLabel',
-                  defaultMessage: 'Team name'
-                })}
-                onChange={(e) => setNewName(e.target.value)}
-              />
-              <Button type="submit" disabled={busy || !newName.trim()}>
-                <FormattedMessage id="teamModal.save" defaultMessage="Save" />
-              </Button>
-              <Button
-                variant="toolbtn"
-                onClick={() => setNewName(null)}
-                disabled={busy}
-              >
-                <FormattedMessage {...settingsMessages.cancel} />
-              </Button>
-            </form>
-          )}
 
-          <h3 className={styles.sectionTitle}>
-            <FormattedMessage {...settingsMessages.usageAndBilling} />
-          </h3>
-          <div className={styles.summary}>
-            <span className={styles.planBadge}>{org.plan}</span>
-            {/* Pending invitations hold seats and only managers can read
-                  them, so only managers get a seat count that adds up. */}
-            {canManage && (
-              <span>
-                {org.siteLicense ? (
-                  <FormattedMessage
-                    id="teamModal.siteLicense"
-                    defaultMessage="Site license"
-                  />
-                ) : (
-                  <FormattedMessage
-                    id="teamModal.seats"
-                    defaultMessage="{used} of {total} seats used"
-                    values={{ used: seatsUsed, total: org.seats }}
-                  />
-                )}
-              </span>
-            )}
-            {org.status !== 'active' && (
-              <span className={styles.warning}>
-                <FormattedMessage
-                  id="teamModal.inactive"
-                  defaultMessage="Inactive"
+            {canManage && showInvite && (
+              <form className={styles.inviteForm} onSubmit={handleInvite}>
+                <textarea
+                  className={styles.input}
+                  rows={2}
+                  value={inviteText}
+                  autoFocus
+                  placeholder="ana@example.org, ben@example.org"
+                  aria-label={intl.formatMessage({
+                    id: 'teamModal.inviteEmailsLabel',
+                    defaultMessage: 'Email addresses'
+                  })}
+                  onChange={(e) => setInviteText(e.target.value)}
                 />
-              </span>
+                <div className={styles.inviteControls}>
+                  <RoleSelect
+                    value={inviteRole}
+                    roles={assignableRoles}
+                    disabled={busy}
+                    label={intl.formatMessage({
+                      id: 'teamModal.inviteRoleLabel',
+                      defaultMessage: 'Role for the people invited'
+                    })}
+                    onChange={setInviteRole}
+                  />
+                  <span className={styles.muted}>
+                    {intl.formatMessage(describeRole(inviteRole))}
+                  </span>
+                  <Button
+                    variant="toolbtn"
+                    onClick={() => {
+                      setShowInvite(false);
+                      setInviteResults([]);
+                    }}
+                    disabled={busy}
+                  >
+                    <FormattedMessage {...settingsMessages.cancel} />
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={busy || parseEmails(inviteText).length === 0}
+                  >
+                    <FormattedMessage
+                      id="teamModal.invite"
+                      defaultMessage="Invite"
+                    />
+                  </Button>
+                </div>
+                {inviteResults.length > 0 && (
+                  <ul className={styles.results}>
+                    {inviteResults.map((r) => (
+                      <li
+                        key={r.email}
+                        className={
+                          r.status === 'invited' && r.emailSent !== false
+                            ? styles.ok
+                            : styles.warning
+                        }
+                      >
+                        {intl.formatMessage(
+                          r.status === 'invited' && r.emailSent === false
+                            ? inviteResultMessages.invitedNoEmail
+                            : inviteResultMessages[r.status],
+                          { email: r.email }
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </form>
             )}
-          </div>
-          <BillingSection orgId={orgId} />
 
-          <h3 className={styles.sectionTitle}>
-            <FormattedMessage
-              id="teamModal.membersTitle"
-              defaultMessage="Members ({count})"
-              values={{ count: members.length }}
-            />
-          </h3>
-          <ul className={styles.list}>
-            {members
-              .slice()
-              .sort(
-                (a, b) =>
-                  ROLES.indexOf(a.role) - ROLES.indexOf(b.role) ||
-                  (a.displayName || a.email).localeCompare(
-                    b.displayName || b.email
-                  )
-              )
-              .map((member) => {
-                const isSelf = member.uid === currentUser?.uid;
-                const canEditRole =
-                  canManage &&
-                  !isSelf &&
-                  (myRole === 'owner' || member.role !== 'owner');
-                const isLastOwner = member.role === 'owner' && ownerCount <= 1;
-                return (
-                  <li key={member.uid} className={styles.row}>
-                    <div className={styles.who}>
-                      <span className={styles.name}>
-                        {member.displayName || member.email}
-                        {isSelf && (
-                          <span className={styles.you}>
-                            <FormattedMessage
-                              id="teamModal.you"
-                              defaultMessage="(you)"
-                            />
-                          </span>
+            <ul className={styles.list}>
+              {members
+                .slice()
+                .sort(
+                  (a, b) =>
+                    ROLES.indexOf(a.role) - ROLES.indexOf(b.role) ||
+                    (a.displayName || a.email).localeCompare(
+                      b.displayName || b.email
+                    )
+                )
+                .map((member) => {
+                  const isSelf = member.uid === currentUser?.uid;
+                  const canEditRole =
+                    canManage &&
+                    !isSelf &&
+                    (myRole === 'owner' || member.role !== 'owner');
+                  const used = canManage
+                    ? walletData?.usage?.members?.[member.uid] || 0
+                    : 0;
+                  return (
+                    <li key={member.uid} className={styles.row}>
+                      <div className={styles.who}>
+                        <span className={styles.name}>
+                          {member.displayName || member.email}
+                          {isSelf && (
+                            <span className={styles.you}>
+                              <FormattedMessage
+                                id="teamModal.you"
+                                defaultMessage="(you)"
+                              />
+                            </span>
+                          )}
+                        </span>
+                        {member.displayName && (
+                          <span className={styles.muted}>{member.email}</span>
                         )}
-                      </span>
-                      {member.displayName && (
-                        <span className={styles.muted}>{member.email}</span>
-                      )}
-                    </div>
-                    {canEditRole ? (
-                      <RoleSelect
-                        value={member.role}
-                        roles={assignableRoles}
-                        disabled={busy}
-                        label={intl.formatMessage(
-                          {
-                            id: 'teamModal.roleOf',
-                            defaultMessage: 'Role of {name}'
-                          },
-                          { name: member.displayName || member.email }
-                        )}
-                        onChange={(role) => handleRoleChange(member, role)}
-                      />
-                    ) : (
-                      <span
-                        className={styles.role}
-                        title={intl.formatMessage(describeRole(member.role))}
-                      >
-                        {intl.formatMessage(roleMessages[member.role])}
-                      </span>
-                    )}
-                    {(isSelf || canEditRole) && !isLastOwner && (
-                      <Button
-                        variant="toolbtn"
-                        disabled={busy}
-                        onClick={() => handleRemove(member)}
-                      >
-                        {isSelf ? (
+                      </div>
+                      {used > 0 && (
+                        <span className={styles.muted}>
                           <FormattedMessage
-                            id="teamModal.leave"
-                            defaultMessage="Leave team"
+                            id="teamWallet.usedTokens"
+                            defaultMessage="{tokens} tokens this month"
+                            values={{ tokens: used }}
                           />
-                        ) : (
+                        </span>
+                      )}
+                      {canEditRole ? (
+                        <RoleSelect
+                          value={member.role}
+                          roles={assignableRoles}
+                          disabled={busy}
+                          label={intl.formatMessage(
+                            {
+                              id: 'teamModal.roleOf',
+                              defaultMessage: 'Role of {name}'
+                            },
+                            { name: member.displayName || member.email }
+                          )}
+                          onChange={(role) => handleRoleChange(member, role)}
+                        />
+                      ) : (
+                        <span
+                          className={styles.role}
+                          title={intl.formatMessage(describeRole(member.role))}
+                        >
+                          {intl.formatMessage(roleMessages[member.role])}
+                        </span>
+                      )}
+                      {canEditRole && (
+                        <button
+                          type="button"
+                          className={styles.textButton}
+                          disabled={busy}
+                          onClick={() => handleRemove(member)}
+                        >
                           <FormattedMessage
                             id="teamModal.remove"
                             defaultMessage="Remove"
                           />
-                        )}
-                      </Button>
-                    )}
-                  </li>
-                );
-              })}
-          </ul>
-
-          <TeamPermissionsSection
-            org={org}
-            canManage={canManage}
-            onChanged={async () => {
-              await load();
-              await refreshMembershipStatus(setCurrentUser);
-            }}
-          />
-          {canManage && (
-            <form className={styles.inviteForm} onSubmit={handleInvite}>
-              <h3 className={styles.sectionTitle}>
-                <FormattedMessage
-                  id="teamModal.inviteTitle"
-                  defaultMessage="Invite people"
-                />
-              </h3>
-              <textarea
-                className={styles.input}
-                rows={2}
-                value={inviteText}
-                placeholder="ana@example.org, ben@example.org"
-                aria-label={intl.formatMessage({
-                  id: 'teamModal.inviteEmailsLabel',
-                  defaultMessage: 'Email addresses'
-                })}
-                onChange={(e) => setInviteText(e.target.value)}
-              />
-              <div className={styles.inviteControls}>
-                <RoleSelect
-                  value={inviteRole}
-                  roles={assignableRoles}
-                  disabled={busy}
-                  label={intl.formatMessage({
-                    id: 'teamModal.inviteRoleLabel',
-                    defaultMessage: 'Role for the people invited'
-                  })}
-                  onChange={setInviteRole}
-                />
-                <span className={styles.muted}>
-                  {intl.formatMessage(describeRole(inviteRole))}
-                </span>
-                <Button
-                  type="submit"
-                  disabled={busy || parseEmails(inviteText).length === 0}
-                >
-                  <FormattedMessage
-                    id="teamModal.invite"
-                    defaultMessage="Invite"
-                  />
-                </Button>
-              </div>
-              {inviteResults.length > 0 && (
-                <ul className={styles.results}>
-                  {inviteResults.map((r) => (
-                    <li
-                      key={r.email}
-                      className={
-                        r.status === 'invited' && r.emailSent !== false
-                          ? styles.ok
-                          : styles.warning
-                      }
-                    >
-                      {intl.formatMessage(
-                        r.status === 'invited' && r.emailSent === false
-                          ? inviteResultMessages.invitedNoEmail
-                          : inviteResultMessages[r.status],
-                        { email: r.email }
+                        </button>
                       )}
                     </li>
-                  ))}
-                </ul>
-              )}
-            </form>
-          )}
-          {canManage && invitations.length > 0 && (
-            <>
-              <h3 className={styles.sectionTitle}>
-                <FormattedMessage
-                  id="teamModal.invitationsTitle"
-                  defaultMessage="Pending invitations ({count})"
-                  values={{ count: invitations.length }}
-                />
-              </h3>
-              <ul className={styles.list}>
-                {invitations.map((inv) => {
+                  );
+                })}
+              {canManage &&
+                invitations.map((inv) => {
                   const expired = invitationState(inv) === 'expired';
                   const canHandle = myRole === 'owner' || inv.role !== 'owner';
                   return (
@@ -524,13 +699,20 @@ function TeamSection({ orgId }) {
                           )}
                         </span>
                       </div>
+                      <span className={styles.tag}>
+                        <FormattedMessage
+                          id="teamModal.invited"
+                          defaultMessage="Invited"
+                        />
+                      </span>
                       <span className={styles.role}>
                         {intl.formatMessage(roleMessages[inv.role])}
                       </span>
                       {canHandle && (
                         <>
-                          <Button
-                            variant="toolbtn"
+                          <button
+                            type="button"
+                            className={styles.textButton}
                             disabled={busy}
                             onClick={async () => {
                               const result = await run(
@@ -554,9 +736,10 @@ function TeamSection({ orgId }) {
                               id="teamModal.resend"
                               defaultMessage="Resend"
                             />
-                          </Button>
-                          <Button
-                            variant="toolbtn"
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.textButton}
                             disabled={busy}
                             onClick={() =>
                               run(
@@ -569,14 +752,40 @@ function TeamSection({ orgId }) {
                               id="teamModal.revoke"
                               defaultMessage="Revoke"
                             />
-                          </Button>
+                          </button>
                         </>
                       )}
                     </li>
                   );
                 })}
-              </ul>
-            </>
+            </ul>
+          </section>
+
+          <section className={styles.block}>
+            <TeamPermissionsSection
+              org={org}
+              canManage={canManage}
+              onChanged={async () => {
+                await load();
+                await refreshMembershipStatus(setCurrentUser);
+              }}
+            />
+          </section>
+
+          {me && !(me.role === 'owner' && ownerCount <= 1) && (
+            <section className={styles.block}>
+              <button
+                type="button"
+                className={styles.dangerLink}
+                disabled={busy}
+                onClick={() => handleRemove(me)}
+              >
+                <FormattedMessage
+                  id="teamModal.leave"
+                  defaultMessage="Leave team"
+                />
+              </button>
+            </section>
           )}
         </>
       )}
