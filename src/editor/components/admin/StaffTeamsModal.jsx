@@ -1053,7 +1053,7 @@ function CreateTeam({ onCreated, onCancel }) {
           <FormField
             label="Plan"
             // The same text for both, so toggling never moves the form.
-            hint="Upload limits only: Pro takes files up to 1 GB and 5 GB personal storage per member; Max up to 5 GB and 25 GB. Same features; AI uses the team's tokens."
+            hint="Sets the list price per seat and upload limits: Pro takes files up to 1 GB and 5 GB personal storage per member; Max up to 5 GB and 25 GB. Same features; AI uses the team's tokens."
           >
             <Segmented
               value={form.plan}
