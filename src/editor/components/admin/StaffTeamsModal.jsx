@@ -1052,9 +1052,8 @@ function CreateTeam({ onCreated, onCancel }) {
         <div style={F.cols}>
           <FormField
             label="Plan"
-            hint={`Features, and each member's personal storage (${
-              STORAGE_GB_PER_SEAT[form.plan]
-            } GB). AI comes from the team's tokens.`}
+            // The same text for both, so toggling never moves the form.
+            hint="Upload limits only: Pro takes files up to 1 GB and 5 GB personal storage per member; Max up to 5 GB and 25 GB. Same features; AI uses the team's tokens."
           >
             <Segmented
               value={form.plan}
