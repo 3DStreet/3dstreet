@@ -149,20 +149,21 @@ Every membership change updates `userOrgs` in the same transaction.
 
 ## Callables
 
-| Callable                                                 | Who                                 | Does                                                                                                     |
-| -------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `orgCreate`                                              | admin (`admin` claim)               | create an org; adds/invites `ownerEmail` (or adds the creating admin as a free staff owner when omitted) |
-| `orgUpdate`                                              | staff                               | name, plan, seats, status, domains, siteLicense, storageLimitGb                                          |
-| `orgRename`                                              | owner, admin                        | rename                                                                                                   |
-| `orgUpdateSettings`                                      | owner, admin                        | memberEditScope, memberCopyToPersonal                                                                    |
-| `orgInvite`                                              | owner, admin                        | invite emails with a role                                                                                |
-| `orgResendInvitation`, `orgRevokeInvitation`             | owner, admin                        |                                                                                                          |
-| `orgAcceptInvitation`, `orgDeclineInvitation`            | the invitee                         |                                                                                                          |
-| `orgChangeRole`                                          | owner, admin                        |                                                                                                          |
-| `orgRemoveMember`                                        | owner, admin; anyone for themselves | remove or leave                                                                                          |
-| `orgUpdateContract`                                      | staff                               | renewal date, auto-renew, billing contact, contract URL ([Contract terms](#contract-terms))              |
-| `orgListTeams`                                           | staff                               | every team with its renewal contract, wallet, member count and projects                                  |
-| `orgBulkTransfer`, `orgUndoTransfer`, `orgListTransfers` | staff                               | preview/run/undo bulk transfer of personal scenes and assets ([Bulk transfer](#bulk-transfer))           |
+| Callable                                                 | Who                                 | Does                                                                                                            |
+| -------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `orgCreate`                                              | admin (`admin` claim)               | create an org; adds/invites `ownerEmail` (or adds the creating admin as a free staff owner when omitted)        |
+| `orgUpdate`                                              | staff                               | name, plan, seats, status, domains, siteLicense, storageLimitGb                                                 |
+| `orgDelete`                                              | staff                               | an empty team only (no members but staff, no scenes, no library assets); also its invitations, wallet, contract |
+| `orgRename`                                              | owner, admin                        | rename                                                                                                          |
+| `orgUpdateSettings`                                      | owner, admin                        | memberEditScope, memberCopyToPersonal                                                                           |
+| `orgInvite`                                              | owner, admin                        | invite emails with a role                                                                                       |
+| `orgResendInvitation`, `orgRevokeInvitation`             | owner, admin                        |                                                                                                                 |
+| `orgAcceptInvitation`, `orgDeclineInvitation`            | the invitee                         |                                                                                                                 |
+| `orgChangeRole`                                          | owner, admin                        |                                                                                                                 |
+| `orgRemoveMember`                                        | owner, admin; anyone for themselves | remove or leave                                                                                                 |
+| `orgUpdateContract`                                      | staff                               | renewal date, auto-renew, billing contact, contract URL ([Contract terms](#contract-terms))                     |
+| `orgListTeams`                                           | staff                               | every team with its renewal contract, wallet, member count and projects                                         |
+| `orgBulkTransfer`, `orgUndoTransfer`, `orgListTransfers` | staff                               | preview/run/undo bulk transfer of personal scenes and assets ([Bulk transfer](#bulk-transfer))                  |
 
 Refusals are `HttpsError`s with `details.reason` (`not-manager`,
 `owner-only`, `last-owner`, `no-seat-left`, `wrong-account`,

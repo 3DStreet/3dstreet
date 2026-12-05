@@ -109,6 +109,9 @@ const REASON_TO_HTTPS = {
   'wrong-account': ['permission-denied', 'This invitation was sent to another email address.'],
   'email-not-verified': ['permission-denied', 'Your email address is not verified.'],
   'member-not-found': ['not-found', 'Member not found.'],
+  'team-has-members': ['failed-precondition', 'Remove the members first: only a team with no one but 3DStreet staff can be deleted.'],
+  'team-has-scenes': ['failed-precondition', 'This team has scenes: only an empty team can be deleted.'],
+  'team-has-assets': ['failed-precondition', 'This team has library assets (deleted ones count until they are purged): only an empty team can be deleted.'],
   // Team scenes and projects (team-scenes.js)
   'not-editor': ['permission-denied', 'Only owners, managers and members can do this.'],
   'own-only': ['permission-denied', 'In this team, members can only change what they created.'],
@@ -824,6 +827,40 @@ async function updateOrgSettings({ actorUid, orgId, memberEditScope, memberCopyT
  * removed from. Replaces the ALLOWED_PRO_TEAM_DOMAINS secret for the
  * customers moved into orgs. Returns the orgIds joined.
  */
+/**
+ * Deletes an empty team (staff, #admin/teams): one with no members but
+ * 3DStreet staff, no scenes and no library assets, e.g. a test team or one
+ * created twice. Removes the team and its subcollections, its invitations,
+ * wallet and contract, and the staff members' userOrgs entries (an active
+ * team goes back to Personal). Anything with content stays: inactivate it.
+ */
+async function deleteOrg({ orgId }) {
+  if (typeof orgId !== 'string' || !orgId) throw new OrgError('org-not-found');
+  const ref = orgRef(orgId);
+  requireOrg(await ref.get());
+  const members = (await ref.collection('members').get()).docs.map((d) => d.data());
+  if (members.some((m) => m.isStaff !== true)) throw new OrgError('team-has-members');
+  const [scenes, assets] = await Promise.all([
+    db().collection('scenes').where('orgId', '==', orgId).limit(1).get(),
+    ref.collection('assets').limit(1).get()
+  ]);
+  if (!scenes.empty) throw new OrgError('team-has-scenes');
+  if (!assets.empty) throw new OrgError('team-has-assets');
+
+  const invitations = await db().collection('orgInvitations').where('orgId', '==', orgId).get();
+  await db().runTransaction(async (tx) => {
+    const current = await Promise.all(members.map((m) => readUserOrgsData(tx, m.uid)));
+    members.forEach((m, i) =>
+      tx.set(userOrgsRef(m.uid), userOrgsPatch(orgId, null, current[i]), { merge: true })
+    );
+    for (const inv of invitations.docs) tx.delete(inv.ref);
+    tx.delete(db().collection('orgContracts').doc(orgId));
+  });
+  await db().recursiveDelete(db().collection('orgWallets').doc(orgId));
+  await db().recursiveDelete(ref);
+  return { orgId };
+}
+
 async function autoJoinDomainOrgs(uid) {
   const who = await describeUser(uid);
   const suffixes = domainSuffixes(emailDomain(who.email));
@@ -950,6 +987,11 @@ const orgUpdate = callable((data, context) => {
   return updateOrg({ orgId: data.orgId, patch: data.patch });
 });
 
+const orgDelete = callable((data, context) => {
+  requireStaff(context);
+  return deleteOrg({ orgId: data.orgId });
+});
+
 const orgRename = callable((data, context) =>
   renameOrg({ actorUid: requireAuth(context), orgId: data.orgId, name: data.name })
 );
@@ -1026,11 +1068,13 @@ module.exports = {
   removeMember,
   renameOrg,
   updateOrgSettings,
+  deleteOrg,
   autoJoinDomainOrgs,
   readUserOrgs,
   readOrgPlan,
   orgCreate,
   orgUpdate,
+  orgDelete,
   orgRename,
   orgUpdateSettings,
   orgInvite,

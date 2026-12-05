@@ -668,6 +668,66 @@ function TokensSection({ team, reload }) {
   );
 }
 
+/**
+ * Deletes an empty team (no one but staff, no scenes, no library assets);
+ * the server checks. Typing the name confirms. A team with content is
+ * inactivated instead.
+ */
+function DeleteTeamSection({ team, onDeleted }) {
+  const [typed, setTyped] = useState('');
+  const [state, setState] = useState(null);
+  const confirmed = typed.trim() === team.name.trim();
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!confirmed) return;
+    setState({ busy: true });
+    try {
+      await call('orgDelete', { orgId: team.orgId });
+      await onDeleted();
+    } catch (error) {
+      setState({ error: error.message || String(error) });
+    }
+  };
+  return (
+    <form
+      style={{ ...S.card, borderColor: '#7f1d1d' }}
+      onSubmit={submit}
+      noValidate
+    >
+      <h3 style={{ ...S.h, marginBottom: 4 }}>Delete team</h3>
+      <p style={{ ...S.muted, margin: '0 0 12px' }}>
+        Only an empty team can be deleted: no members but 3DStreet staff, no
+        scenes and no library assets (a test team, or one created twice). It
+        also removes its invitations, tokens and contract. A team with content
+        can be set to Inactive under Terms instead.
+      </p>
+      <div style={{ ...S.grid, marginBottom: 0 }}>
+        <Field label={`Type "${team.name}" to confirm`}>
+          <Input value={typed} onChange={setTyped} autoComplete="off" />
+        </Field>
+      </div>
+      <div style={footer}>
+        <button
+          type="submit"
+          disabled={!confirmed || state?.busy}
+          style={{
+            padding: '7px 14px',
+            border: 'none',
+            borderRadius: 6,
+            background: confirmed ? '#b91c1c' : '#3f3f46',
+            color: confirmed ? 'white' : '#a1a1aa',
+            fontWeight: 600,
+            cursor: confirmed ? 'pointer' : 'default'
+          }}
+        >
+          {state?.busy ? 'Deleting…' : 'Delete team'}
+        </button>
+        {state?.error && <span style={S.error}>{state.error}</span>}
+      </div>
+    </form>
+  );
+}
+
 function BulkTransferSection({ team }) {
   const [form, setForm] = useState({
     sourceEmail: '',
@@ -1574,6 +1634,13 @@ export default function StaffTeamsModal() {
                 <TokensSection team={team} reload={load} />
                 <ContractSection team={team} reload={load} />
                 <BulkTransferSection team={team} />
+                <DeleteTeamSection
+                  team={team}
+                  onDeleted={async () => {
+                    toList();
+                    await load();
+                  }}
+                />
               </div>
             )}
           </>

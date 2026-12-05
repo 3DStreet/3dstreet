@@ -26,6 +26,7 @@ const { setSceneVisibility, setSceneRemix, createRestrictedSceneCallable, canRea
 const {
   orgCreate,
   orgUpdate,
+  orgDelete,
   orgRename,
   orgUpdateSettings,
   orgInvite,
@@ -138,6 +139,7 @@ exports.createRestrictedScene = createRestrictedSceneCallable;
 // staff-only (admin claim); the rest check the caller's org role.
 exports.orgCreate = orgCreate;
 exports.orgUpdate = orgUpdate;
+exports.orgDelete = orgDelete;
 exports.orgRename = orgRename;
 exports.orgUpdateSettings = orgUpdateSettings;
 exports.orgInvite = orgInvite;

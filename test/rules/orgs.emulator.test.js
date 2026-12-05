@@ -760,4 +760,70 @@ describe('organizations (emulator)', () => {
       });
     });
   });
+
+  describe('deleteOrg', () => {
+    async function staffTeam() {
+      const staff = await makeUser({ domain: '3dstreet.test' });
+      await admin.auth().setCustomUserClaims(staff.uid, { admin: true });
+      const { orgId } = await orgs.createOrg({
+        name: `Org ${uniq()}`,
+        plan: 'PRO',
+        seats: 2,
+        annualPriceUsd: 1200,
+        domains: [],
+        actorUid: staff.uid
+      });
+      return { orgId, staff };
+    }
+
+    it('deletes an empty team with its invitations, wallet, contract and staff links', async () => {
+      const { orgId, staff } = await staffTeam();
+      expect((await member(orgId, staff.uid)).isStaff).toBe(true);
+      const customer = await makeUser();
+      const inv = await invite(orgId, staff.uid, customer.email, 'owner');
+      expect(inv.status).toBe('invited');
+
+      await orgs.deleteOrg({ orgId });
+
+      expect((await db.doc(`orgs/${orgId}`).get()).exists).toBe(false);
+      expect(
+        (await db.doc(`orgs/${orgId}/members/${staff.uid}`).get()).exists
+      ).toBe(false);
+      expect((await db.doc(`orgWallets/${orgId}`).get()).exists).toBe(false);
+      expect((await db.doc(`orgContracts/${orgId}`).get()).exists).toBe(false);
+      expect(
+        (await db.doc(`orgInvitations/${inv.invitationId}`).get()).exists
+      ).toBe(false);
+      expect(await userOrgs(staff.uid)).not.toHaveProperty(orgId);
+      const links = (await db.doc(`userOrgs/${staff.uid}`).get()).data();
+      expect(links.activeOrgId).toBeUndefined();
+    });
+
+    it('refuses a team with customers, scenes or library assets', async () => {
+      const withCustomer = await newOrg();
+      await expectReason(
+        orgs.deleteOrg({ orgId: withCustomer.orgId }),
+        'team-has-members'
+      );
+
+      const withScene = await staffTeam();
+      await db.collection('scenes').add({ orgId: withScene.orgId, title: 'x' });
+      await expectReason(
+        orgs.deleteOrg({ orgId: withScene.orgId }),
+        'team-has-scenes'
+      );
+
+      const withAsset = await staffTeam();
+      await db
+        .collection(`orgs/${withAsset.orgId}/assets`)
+        .add({ deleted: true });
+      await expectReason(
+        orgs.deleteOrg({ orgId: withAsset.orgId }),
+        'team-has-assets'
+      );
+      expect((await db.doc(`orgs/${withAsset.orgId}`).get()).exists).toBe(true);
+
+      await expectReason(orgs.deleteOrg({ orgId: 'nope' }), 'org-not-found');
+    });
+  });
 });

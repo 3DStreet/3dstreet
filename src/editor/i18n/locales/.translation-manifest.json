@@ -1198,8 +1198,8 @@
     "teamUsage.tokensLeft": "{balance} of {budget} left",
     "teamWallet.capSentence": "Each member can use up to {input} tokens a month",
     "teamModal.yourRole": "Your role: {role}",
-    "teamModal.contactTeam": "Need more seats or tokens, or a change to your plan or renewal? Email {email}.",
-    "teamModal.contactSubject": "{team}: team request"
+    "teamModal.contactSubject": "{team}: team request",
+    "teamModal.contactRequest": "Need more seats, tokens, or changes to your plan? Email {email}."
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2400,8 +2400,8 @@
     "teamUsage.tokensLeft": "{balance} of {budget} left",
     "teamWallet.capSentence": "Each member can use up to {input} tokens a month",
     "teamModal.yourRole": "Your role: {role}",
-    "teamModal.contactTeam": "Need more seats or tokens, or a change to your plan or renewal? Email {email}.",
-    "teamModal.contactSubject": "{team}: team request"
+    "teamModal.contactSubject": "{team}: team request",
+    "teamModal.contactRequest": "Need more seats, tokens, or changes to your plan? Email {email}."
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3602,7 +3602,7 @@
     "teamUsage.tokensLeft": "{balance} of {budget} left",
     "teamWallet.capSentence": "Each member can use up to {input} tokens a month",
     "teamModal.yourRole": "Your role: {role}",
-    "teamModal.contactTeam": "Need more seats or tokens, or a change to your plan or renewal? Email {email}.",
-    "teamModal.contactSubject": "{team}: team request"
+    "teamModal.contactSubject": "{team}: team request",
+    "teamModal.contactRequest": "Need more seats, tokens, or changes to your plan? Email {email}."
   }
 }

@@ -488,8 +488,8 @@ function TeamSection({ orgId }) {
                 canManage && (
                   <FormattedMessage
                     key="contact"
-                    id="teamModal.contactTeam"
-                    defaultMessage="Need more seats or tokens, or a change to your plan or renewal? Email {email}."
+                    id="teamModal.contactRequest"
+                    defaultMessage="Need more seats, tokens, or changes to your plan? Email {email}."
                     values={{
                       email: (
                         <a
@@ -505,6 +505,16 @@ function TeamSection({ orgId }) {
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
+                          // A mailto link ignores target in some browsers:
+                          // open it in a new window so Settings stays.
+                          onClick={(e) => {
+                            e.preventDefault();
+                            window.open(
+                              e.currentTarget.href,
+                              '_blank',
+                              'noopener'
+                            );
+                          }}
                         >
                           {TEAM_EMAIL}
                         </a>

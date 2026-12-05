@@ -80,6 +80,12 @@ Set **Status** to `inactive` under **Terms** (or let `checkTeamRenewals` inactiv
 
 ---
 
+## Deleting a team
+
+At the bottom of a team's page, **Delete team** removes a team that is empty: no members but 3DStreet staff, no scenes, and no library assets (deleted assets count until the nightly purge removes them). Use it for test teams or a team created twice. Type the team's name to confirm. It also deletes the team's invitations, token wallet and contract record, and takes the team out of the staff members' team lists. The server (`orgDelete`) refuses anything else; a team with content is set to **Inactive** instead.
+
+---
+
 ## Bulk transfer (onboarding existing scenes & assets)
 
 Use **Bulk transfer into team** on `#admin/teams` to migrate personal scenes (and their referenced personal uploaded assets) into an active team. You can run transfers from multiple source accounts into the same team (e.g. a client's personal account, then your own prep scenes).
@@ -125,12 +131,12 @@ Use this checklist to move an existing customer off the legacy `ALLOWED_PRO_TEAM
 - Set **Domains** to the verified customer domain(s) (e.g. `example.edu`; subdomains match automatically). Everyone joining by domain joins as a **Member**.
 - Leave **Owner email** blank if you want to finish setup first, or enter the primary customer contact's email to add/invite them as Owner immediately.
 - Fill in **Renewal & contract** (`paidThrough`, `autoRenew`, `billingContact`, and optional `contractUrl`).
-- If the customer wants members restricted to editing only their own scenes (e.g. a class), have an Owner/Manager set **What members can edit** → *Only scenes they created* in Settings → Manage team (and optionally enable **Copy to Personal** for students).
+- If the customer wants members restricted to editing only their own scenes (e.g. a class), have an Owner/Manager set **What members can edit** → _Only scenes they created_ in Settings → Manage team (and optionally enable **Copy to Personal** for students).
 
 ### 3. Verify before removing from `ALLOWED_PRO_TEAM_DOMAINS`
 
 - While the domain is still in `ALLOWED_PRO_TEAM_DOMAINS`, existing users keep legacy domain Pro even before signing in again.
-- Confirm that signing in with a verified email on the domain triggers `autoJoinDomainOrgs` (`checkUserProStatus`), adds the user as a `member` of the new team, shows the one-time *"Joined {team}"* notice, and switches their active workspace to the team.
+- Confirm that signing in with a verified email on the domain triggers `autoJoinDomainOrgs` (`checkUserProStatus`), adds the user as a `member` of the new team, shows the one-time _"Joined {team}"_ notice, and switches their active workspace to the team.
 - Confirm any customer Owners/Managers have accepted their invitations and can see Settings → Manage team and Usage and billing.
 
 ### 4. Remove the domain from `ALLOWED_PRO_TEAM_DOMAINS`
@@ -143,5 +149,5 @@ Use this checklist to move an existing customer off the legacy `ALLOWED_PRO_TEAM
   - `orgPlan` returns `PRO` or `MAX` and `orgs` lists the new team as `active`.
   - Plan badge shows `PRO · {Team}` or `MAX · {Team}`.
   - AI generation charges the team wallet (`orgWallets/{orgId}`) rather than personal tokens.
-  - Personal billing no longer shows *"Plan: Pro (from {domain})"*.
+  - Personal billing no longer shows _"Plan: Pro (from {domain})"_.
 - If any user unexpectedly loses Pro (for example, unverified email or full seat cap), either have them verify their email / raise the seat cap, or temporarily re-add the domain to `ALLOWED_PRO_TEAM_DOMAINS` while resolving.
