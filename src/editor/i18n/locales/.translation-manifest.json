@@ -1093,7 +1093,6 @@
     "teamScenes.noProject": "No project",
     "teamScenes.projectFilter": "Project",
     "teamScenes.projectNamePlaceholder": "Project name",
-    "teamWallet.budgetHint": "To change the monthly budget or add tokens, contact 3DStreet.",
     "teamWallet.capInfo": "Each member can use up to {cap} tokens per month.",
     "teamWallet.noCap": "No limit",
     "teamWallet.usedTokens": "{tokens} tokens this month",
@@ -1198,7 +1197,9 @@
     "teamUsage.thisMonth": "This month",
     "teamUsage.tokens": "AI tokens",
     "teamUsage.tokensLeft": "{balance} of {budget} left",
-    "teamWallet.capSentence": "Each member can use up to {input} tokens a month"
+    "teamWallet.capSentence": "Each member can use up to {input} tokens a month",
+    "teamWallet.budgetContact": "To change the monthly budget or add tokens, contact {email}.",
+    "teamWallet.budgetEmailSubject": "AI tokens for {team}: budget change or top-up"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2294,7 +2295,6 @@
     "teamScenes.noProject": "No project",
     "teamScenes.projectFilter": "Project",
     "teamScenes.projectNamePlaceholder": "Project name",
-    "teamWallet.budgetHint": "To change the monthly budget or add tokens, contact 3DStreet.",
     "teamWallet.capInfo": "Each member can use up to {cap} tokens per month.",
     "teamWallet.noCap": "No limit",
     "teamWallet.usedTokens": "{tokens} tokens this month",
@@ -2399,7 +2399,9 @@
     "teamUsage.thisMonth": "This month",
     "teamUsage.tokens": "AI tokens",
     "teamUsage.tokensLeft": "{balance} of {budget} left",
-    "teamWallet.capSentence": "Each member can use up to {input} tokens a month"
+    "teamWallet.capSentence": "Each member can use up to {input} tokens a month",
+    "teamWallet.budgetContact": "To change the monthly budget or add tokens, contact {email}.",
+    "teamWallet.budgetEmailSubject": "AI tokens for {team}: budget change or top-up"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3495,7 +3497,6 @@
     "teamScenes.noProject": "No project",
     "teamScenes.projectFilter": "Project",
     "teamScenes.projectNamePlaceholder": "Project name",
-    "teamWallet.budgetHint": "To change the monthly budget or add tokens, contact 3DStreet.",
     "teamWallet.capInfo": "Each member can use up to {cap} tokens per month.",
     "teamWallet.noCap": "No limit",
     "teamWallet.usedTokens": "{tokens} tokens this month",
@@ -3600,6 +3601,8 @@
     "teamUsage.thisMonth": "This month",
     "teamUsage.tokens": "AI tokens",
     "teamUsage.tokensLeft": "{balance} of {budget} left",
-    "teamWallet.capSentence": "Each member can use up to {input} tokens a month"
+    "teamWallet.capSentence": "Each member can use up to {input} tokens a month",
+    "teamWallet.budgetContact": "To change the monthly budget or add tokens, contact {email}.",
+    "teamWallet.budgetEmailSubject": "AI tokens for {team}: budget change or top-up"
   }
 }

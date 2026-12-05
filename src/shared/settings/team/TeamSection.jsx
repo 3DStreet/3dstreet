@@ -47,6 +47,7 @@ import { useTeamLibraryBytes } from './TeamLibraryUsage.jsx';
 import { UsageTile } from './TeamUsage.jsx';
 
 const PLAN_NAMES = { PRO: 'Pro', MAX: 'Max' };
+const TEAM_EMAIL = 'team@3dstreet.com';
 const isHttpsUrl = (value) => {
   if (typeof value !== 'string') return false;
   try {
@@ -486,8 +487,27 @@ function TeamSection({ orgId }) {
                 wallet && canManage && (
                   <FormattedMessage
                     key="budget"
-                    id="teamWallet.budgetHint"
-                    defaultMessage="To change the monthly budget or add tokens, contact 3DStreet."
+                    id="teamWallet.budgetContact"
+                    defaultMessage="To change the monthly budget or add tokens, contact {email}."
+                    values={{
+                      email: (
+                        <a
+                          className={styles.link}
+                          href={`mailto:${TEAM_EMAIL}?subject=${encodeURIComponent(
+                            intl.formatMessage(
+                              {
+                                id: 'teamWallet.budgetEmailSubject',
+                                defaultMessage:
+                                  'AI tokens for {team}: budget change or top-up'
+                              },
+                              { team: org.name }
+                            )
+                          )}`}
+                        >
+                          {TEAM_EMAIL}
+                        </a>
+                      )
+                    }}
                   />
                 )
               ]

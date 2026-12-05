@@ -3362,8 +3362,11 @@
   "teamUsage.tokensLeft": {
     "defaultMessage": "{balance} of {budget} left"
   },
-  "teamWallet.budgetHint": {
-    "defaultMessage": "To change the monthly budget or add tokens, contact 3DStreet."
+  "teamWallet.budgetContact": {
+    "defaultMessage": "To change the monthly budget or add tokens, contact {email}."
+  },
+  "teamWallet.budgetEmailSubject": {
+    "defaultMessage": "AI tokens for {team}: budget change or top-up"
   },
   "teamWallet.capInfo": {
     "defaultMessage": "Each member can use up to {cap} tokens per month."
