@@ -13,6 +13,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import posthog from 'posthog-js';
 import useStore from '@/store';
+import { canEditTeamScene } from '@/editor/lib/sceneAccess';
 import { useAuthContext } from '@/editor/contexts';
 import { useHasPlayable, useHasBuildArea } from '@/editor/hooks';
 import { openSceneInNewEditor } from '@/editor/lib/sceneHandoff';
@@ -242,7 +243,17 @@ function Toolbar() {
     };
   }, [currentUser]);
 
-  const isAuthor = !authorId || (currentUser && currentUser.uid === authorId);
+  // A team scene's editors count as its authors here (#1267): they edit it in
+  // place, one at a time (EditLockBanner), rather than on a copy.
+  const sceneOrgId = useStore((state) => state.sceneOrgId);
+  const sceneAllowRemix = useStore((state) => state.sceneAllowRemix);
+  const isTeamEditor =
+    !!sceneOrgId && canEditTeamScene(currentUser, sceneOrgId, authorId);
+  const isAuthor =
+    !authorId || (currentUser && currentUser.uid === authorId) || isTeamEditor;
+  // Pro authors and team managers can turn off remixing (a deterrent: hides
+  // editor entry for non-authors; authors and team editors always keep Edit).
+  const canEnterEditor = isAuthor || sceneAllowRemix;
   // While Firebase is still restoring the session on a cloud scene we
   // can't tell a signed-out visitor from the scene's own author — hold
   // the Edit action (plain label, disabled) instead of bouncing an
@@ -261,7 +272,7 @@ function Toolbar() {
   // account (the existing save-as-fork flow). Shared by the Edit
   // button and the viewer's Escape key so the gate can't diverge.
   const handleEnterEditor = useCallback(() => {
-    if (authPending) return;
+    if (authPending || !canEnterEditor) return;
     if (needsAuthToEdit) {
       setModal('signin');
       return;
@@ -274,8 +285,12 @@ function Toolbar() {
     // is that same fork completing — the user is about to own the copy,
     // so the "unsaved copy" warning would be wrong there too.
     const freshAuthorId = STREET.utils.getAuthorId() || null;
+    const freshOrgId = useStore.getState().sceneOrgId;
     const freshIsAuthor =
-      !freshAuthorId || (currentUser && currentUser.uid === freshAuthorId);
+      !freshAuthorId ||
+      (currentUser && currentUser.uid === freshAuthorId) ||
+      (!!freshOrgId &&
+        canEditTeamScene(currentUser, freshOrgId, freshAuthorId));
     if (!freshIsAuthor && !useStore.getState().isSavingScene) {
       STREET.notify.warningMessage(
         intl.formatMessage({
@@ -287,6 +302,7 @@ function Toolbar() {
     }
   }, [
     authPending,
+    canEnterEditor,
     needsAuthToEdit,
     currentUser,
     setModal,
@@ -509,7 +525,7 @@ function Toolbar() {
             visitor's objects included, into a fresh editor tab as an
             unsaved draft via the JSON-in-hash loader. Save there signs
             them in and saves it as their own scene. */}
-            {hasBuildArea && (
+            {hasBuildArea && canEnterEditor && (
               <ToolTip
                 content={intl.formatMessage({
                   id: 'viewer.openInEditorTitle',
@@ -556,11 +572,14 @@ function Toolbar() {
                 </Button>
               </ToolTip>
             )}
-            {!isEmbed && <div className={primaryStyles.divider} />}
+            {!isEmbed && canEnterEditor && (
+              <div className={primaryStyles.divider} />
+            )}
             {/* No "View only" label: the absence of edit controls plus an
             Edit / Sign in to Edit action already says this isn't edit
-            mode; copy semantics surface via the unsaved-copy toast. */}
-            {!isEmbed && (
+            mode; copy semantics surface via the unsaved-copy toast. When
+            remixing is turned off, non-authors don't see Edit at all. */}
+            {!isEmbed && canEnterEditor && (
               <ToolTip
                 content={
                   needsAuthToEdit
@@ -605,9 +624,16 @@ function Toolbar() {
             isLoading={isAuthLoading}
             onClick={() => {
               if (isAuthLoading) return;
-              setModal(currentUser ? 'profile' : 'signin');
+              posthog.capture('profile_button_clicked', {
+                is_logged_in: !!currentUser
+              });
             }}
             tooltipSide="bottom"
+            showHoverCard
+            onSignIn={() => setModal('signin')}
+            onOpenSettings={(section) =>
+              useStore.getState().openSettings(section)
+            }
           />
         )}
       </div>
