@@ -613,7 +613,12 @@ function ShareModal() {
                       <AwesomeIcon icon={faArrowUpFromBracket} size={14} />
                     }
                   >
-                    <FormattedMessage {...commonMessages.share} />
+                    {/* Opens the system share sheet (Messages, Mail,
+                        AirDrop...): "Share" would repeat the dialog's name. */}
+                    <FormattedMessage
+                      id="shareModal.sendTo"
+                      defaultMessage="Send to…"
+                    />
                   </Button>
                 )}
               </div>

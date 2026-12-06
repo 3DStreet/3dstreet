@@ -3029,6 +3029,9 @@
   "shareModal.saveToShare": {
     "defaultMessage": "Please save your scene to share it"
   },
+  "shareModal.sendTo": {
+    "defaultMessage": "Send to…"
+  },
   "shareModal.settings": {
     "defaultMessage": "Sharing settings"
   },

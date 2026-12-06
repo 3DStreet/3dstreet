@@ -1009,6 +1009,7 @@
   "shareModal.proSuffix": "{label} (Pro)",
   "shareModal.remixError": "Não foi possível atualizar a configuração de remix.",
   "shareModal.saveToShare": "Salve sua cena para compartilhá-la",
+  "shareModal.sendTo": "Enviar para…",
   "shareModal.settings": "Configurações de compartilhamento",
   "shareModal.settingsTitle": "Configurações",
   "shareModal.signInToShare": "Faça login para compartilhar sua cena",

@@ -1203,7 +1203,8 @@
     "settings.paidByTeam": "Paid by {team} · this month",
     "appMenu.help.language": "Language",
     "teamModal.welcome": "Welcome to {team}! You joined as {role}.",
-    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI."
+    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI.",
+    "shareModal.sendTo": "Send to…"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2409,7 +2410,8 @@
     "settings.paidByTeam": "Paid by {team} · this month",
     "appMenu.help.language": "Language",
     "teamModal.welcome": "Welcome to {team}! You joined as {role}.",
-    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI."
+    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI.",
+    "shareModal.sendTo": "Send to…"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3615,6 +3617,7 @@
     "settings.paidByTeam": "Paid by {team} · this month",
     "appMenu.help.language": "Language",
     "teamModal.welcome": "Welcome to {team}! You joined as {role}.",
-    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI."
+    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI.",
+    "shareModal.sendTo": "Send to…"
   }
 }
