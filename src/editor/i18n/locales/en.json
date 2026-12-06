@@ -3365,9 +3365,6 @@
   "teamUsage.thisMonth": {
     "defaultMessage": "This month"
   },
-  "teamUsage.thisMonthNoLimit": {
-    "defaultMessage": "This month · no personal limit"
-  },
   "teamUsage.tokens": {
     "defaultMessage": "AI tokens"
   },

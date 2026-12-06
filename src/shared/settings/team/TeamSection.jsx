@@ -78,11 +78,7 @@ const usageMessages = defineMessages({
   },
   thisMonth: { id: 'teamUsage.thisMonth', defaultMessage: 'This month' },
   yourTokens: { id: 'teamUsage.yourTokens', defaultMessage: 'Your AI tokens' },
-  tokensUsed: { id: 'teamUsage.tokensUsed', defaultMessage: '{count} used' },
-  thisMonthNoLimit: {
-    id: 'teamUsage.thisMonthNoLimit',
-    defaultMessage: 'This month · no personal limit'
-  }
+  tokensUsed: { id: 'teamUsage.tokensUsed', defaultMessage: '{count} used' }
 });
 
 const ROLES = ['owner', 'admin', 'member', 'viewer'];
@@ -450,11 +446,7 @@ function TeamSection({ orgId }) {
                         count: intl.formatNumber(myUsed)
                       })
                 }
-                detail={intl.formatMessage(
-                  myCap !== null
-                    ? usageMessages.thisMonth
-                    : usageMessages.thisMonthNoLimit
-                )}
+                detail={intl.formatMessage(usageMessages.thisMonth)}
                 used={myCap !== null ? myUsed : undefined}
                 total={myCap !== null ? myCap : undefined}
               />

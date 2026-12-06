@@ -1121,7 +1121,6 @@
   "teamUsage.seats": "Places",
   "teamUsage.storage": "Stockage de la bibliothèque",
   "teamUsage.thisMonth": "Ce mois-ci",
-  "teamUsage.thisMonthNoLimit": "Ce mois-ci · sans limite personnelle",
   "teamUsage.tokens": "Jetons IA",
   "teamUsage.tokensLeft": "{balance} sur {budget} restants",
   "teamUsage.tokensUsed": "{count} utilisés",

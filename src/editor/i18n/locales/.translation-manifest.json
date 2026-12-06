@@ -1201,8 +1201,7 @@
     "settings.username": "Username",
     "settings.withPro": "With Pro",
     "teamUsage.yourTokens": "Your AI tokens",
-    "teamUsage.tokensUsed": "{count} used",
-    "teamUsage.thisMonthNoLimit": "This month · no personal limit"
+    "teamUsage.tokensUsed": "{count} used"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2406,8 +2405,7 @@
     "settings.username": "Username",
     "settings.withPro": "With Pro",
     "teamUsage.yourTokens": "Your AI tokens",
-    "teamUsage.tokensUsed": "{count} used",
-    "teamUsage.thisMonthNoLimit": "This month · no personal limit"
+    "teamUsage.tokensUsed": "{count} used"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3611,7 +3609,6 @@
     "settings.username": "Username",
     "settings.withPro": "With Pro",
     "teamUsage.yourTokens": "Your AI tokens",
-    "teamUsage.tokensUsed": "{count} used",
-    "teamUsage.thisMonthNoLimit": "This month · no personal limit"
+    "teamUsage.tokensUsed": "{count} used"
   }
 }
