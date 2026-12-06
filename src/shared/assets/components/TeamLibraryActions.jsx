@@ -15,6 +15,7 @@ import PropTypes from 'prop-types';
 import posthog from 'posthog-js';
 import { useAuthContext } from '@shared/contexts';
 import { useSharedMessages } from '@shared/i18n/sharedMessages';
+import { dialog } from '@shared/dialog';
 import { teamIdOfOwner } from '../assetOwner.js';
 import { canEditTeamItem } from '@shared/utils/teamPermissions.js';
 import {
@@ -126,7 +127,12 @@ const TeamLibraryActions = ({
                 className={styles.button}
                 disabled={!!status?.running}
                 onClick={async () => {
-                  if (!window.confirm(t('teamLibraryRemoveConfirm'))) return;
+                  const confirmed = await dialog.confirm({
+                    message: t('teamLibraryRemoveConfirm'),
+                    confirmLabel: t('teamLibraryRemove'),
+                    danger: true
+                  });
+                  if (!confirmed) return;
                   const ok = await run(() =>
                     removeTeamAsset(teamOrgId, assetId)
                   );
