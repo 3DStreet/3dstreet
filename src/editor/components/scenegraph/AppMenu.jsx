@@ -13,7 +13,8 @@ import {
 import {
   faCheck,
   faChevronRight,
-  faCircle
+  faCircle,
+  faLanguage
 } from '@fortawesome/free-solid-svg-icons';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
 import { useState, useEffect } from 'react';
@@ -795,10 +796,19 @@ const AppMenu = ({ currentUser }) => {
                 they stay in step. */}
             <Menubar.Sub>
               <Menubar.SubTrigger className="MenubarItem">
-                <FormattedMessage
-                  id="appMenu.help.language"
-                  defaultMessage="Language"
-                />
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    gap: 8,
+                    alignItems: 'center'
+                  }}
+                >
+                  <AwesomeIcon icon={faLanguage} size={14} />
+                  <FormattedMessage
+                    id="appMenu.help.language"
+                    defaultMessage="Language"
+                  />
+                </span>
                 <div className="RightSlot">
                   <AwesomeIcon icon={faChevronRight} size={12} />
                 </div>

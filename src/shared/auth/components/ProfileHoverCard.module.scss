@@ -218,7 +218,15 @@
   }
 }
 
+.languageIcon {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
 .languageTriggerLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 14px;
   font-weight: 500;
   color: #1a1a1a;

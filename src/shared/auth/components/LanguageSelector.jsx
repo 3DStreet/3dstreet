@@ -17,6 +17,21 @@ import { useSharedLocale, useSharedMessages } from '../../i18n/sharedMessages';
 import { changeLocale, changeLocaleReloads } from '../../i18n/changeLocale';
 import { confirmLocaleReload } from '../../i18n/confirmLocaleReload';
 import styles from './ProfileHoverCard.module.scss';
+import { faLanguage } from '@fortawesome/free-solid-svg-icons';
+
+// The translate glyph (文A in a speech bubble), as in Help > Language.
+const LanguageIcon = () => (
+  <svg
+    width="16"
+    height="16"
+    viewBox={`0 0 ${faLanguage.icon[0]} ${faLanguage.icon[1]}`}
+    fill="currentColor"
+    aria-hidden="true"
+    className={styles.languageIcon}
+  >
+    <path d={faLanguage.icon[4]} />
+  </svg>
+);
 
 const CheckIcon = () => (
   <svg
@@ -93,7 +108,10 @@ const LanguageSelector = () => {
         aria-expanded={expanded}
         onClick={() => setExpanded((v) => !v)}
       >
-        <span className={styles.languageTriggerLabel}>{t('language')}</span>
+        <span className={styles.languageTriggerLabel}>
+          <LanguageIcon />
+          {t('language')}
+        </span>
         <span className={styles.languageTriggerValue}>
           {activeLabel}
           <ChevronIcon open={expanded} />
