@@ -1483,6 +1483,7 @@ export default function StaffTeamsModal() {
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null); // orgId, 'new', or null = list
   const [created, setCreated] = useState(null); // { orgId, name, owner } just made
+  const [deleted, setDeleted] = useState(null); // name of the team just deleted
 
   useEffect(() => {
     const onHashChange = () => setOpen(isOpenHash());
@@ -1529,6 +1530,7 @@ export default function StaffTeamsModal() {
   const team = teams?.find((t) => t.orgId === selected);
   const toList = () => {
     setCreated(null);
+    setDeleted(null);
     setSelected(null);
   };
 
@@ -1569,12 +1571,45 @@ export default function StaffTeamsModal() {
             {error && <p style={S.error}>{error}</p>}
             {!teams && !error && <p>Loading…</p>}
             {teams && !selected && (
-              <TeamList
-                teams={teams}
-                loadedAt={loadedAt}
-                onOpen={setSelected}
-                onNew={() => setSelected('new')}
-              />
+              <>
+                {deleted && (
+                  <div
+                    role="status"
+                    style={{
+                      ...S.card,
+                      borderColor: '#166534',
+                      background: '#0f2417',
+                      display: 'flex',
+                      gap: 12,
+                      alignItems: 'center'
+                    }}
+                  >
+                    <div style={{ flex: 1 }}>
+                      <strong style={S.ok}>{deleted} deleted.</strong>
+                    </div>
+                    <button
+                      type="button"
+                      style={backLink}
+                      onClick={() => setDeleted(null)}
+                      aria-label="Dismiss"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
+                <TeamList
+                  teams={teams}
+                  loadedAt={loadedAt}
+                  onOpen={(orgId) => {
+                    setDeleted(null);
+                    setSelected(orgId);
+                  }}
+                  onNew={() => {
+                    setDeleted(null);
+                    setSelected('new');
+                  }}
+                />
+              </>
             )}
             {selected === 'new' && (
               <CreateTeam
@@ -1636,9 +1671,15 @@ export default function StaffTeamsModal() {
                 <BulkTransferSection team={team} />
                 <DeleteTeamSection
                   team={team}
-                  onDeleted={async () => {
+                  onDeleted={() => {
+                    const { orgId, name } = team;
+                    // Gone from the list at once; the reload confirms it.
+                    setTeams((list) =>
+                      (list || []).filter((t) => t.orgId !== orgId)
+                    );
                     toList();
-                    await load();
+                    setDeleted(name);
+                    load();
                   }}
                 />
               </div>
