@@ -77,6 +77,7 @@ describe('team-assets-utils', () => {
         name: 'Bench',
         size: 10,
         bounds: { min: [0, 0, 0], max: [1, 1, 1] },
+        generationMetadata: { prompt: 'a bench', model: 'flux' },
         userId: 'u1',
         storagePath: 'users/u1/x',
         deleted: true,
@@ -86,7 +87,8 @@ describe('team-assets-utils', () => {
         type: 'mesh',
         name: 'Bench',
         size: 10,
-        bounds: { min: [0, 0, 0], max: [1, 1, 1] }
+        bounds: { min: [0, 0, 0], max: [1, 1, 1] },
+        generationMetadata: { prompt: 'a bench', model: 'flux' }
       }
     );
   });

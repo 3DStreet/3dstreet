@@ -73,7 +73,11 @@ const CONTENT_FIELDS = [
   'attribution',
   'width',
   'height',
-  'duration'
+  'duration',
+  // How an AI output was made (prompt, model, source scene, ...): the
+  // details modal shows it, so a team copy keeps it.
+  'generationMetadata',
+  'tags'
 ];
 
 function contentFieldsOf(asset) {

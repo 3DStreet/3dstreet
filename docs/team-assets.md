@@ -34,7 +34,8 @@ leaving never takes an asset away from the team's scenes.
   optimized variant or streaming RAD, thumbnail) into
   `orgs/{orgId}/assets/{assetId}/{copyId}/`, each with its own download
   token, and writes the team asset doc with the content fields (type, name,
-  size, bounds, attribution...). Nothing is uploaded, optimized or converted
+  size, bounds, attribution, generationMetadata: an AI output keeps its
+  prompt, model and source scene). Nothing is uploaded, optimized or converted
   again, and the member's own asset stays. A splat still being converted is
   refused until the conversion is done.
 - **Renaming and attribution**: seats edit `name` and `attribution` (and add
