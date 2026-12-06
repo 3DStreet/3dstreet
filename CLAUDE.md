@@ -217,6 +217,11 @@ to shared components, editor entry points and Firebase functions.
 
 **Usage:** Import barrel exports, has Storybook stories for development
 
+**Dialogs (#2192):** never use native `prompt`/`confirm`/`alert` (they throw
+in in-app browsers and sandboxed iframes; ESLint enforces it). Use
+`await dialog.prompt/confirm/alert({...})` from `@shared/dialog` — works from
+plain JS, mounts its own host, resolves `null`/`false` on cancel.
+
 ## Development
 
 **Setup:** `npm install`, create `config/.env.development`

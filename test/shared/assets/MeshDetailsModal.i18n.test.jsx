@@ -7,6 +7,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
+import { dialog } from '@shared/dialog';
 
 const OWNER = 'user-abc';
 
@@ -82,10 +83,10 @@ describe('MeshDetailsModal localization', () => {
   });
 
   it('localizes the delete confirmation', async () => {
-    // Lives in a window.confirm template literal rather than JSX, so it does
-    // not show up in a sweep for text nodes and props.
+    // Passed to the in-app confirm dialog rather than rendered as JSX, so it
+    // does not show up in a sweep for text nodes and props.
     localStorage.setItem('locale', 'fr');
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmSpy = vi.spyOn(dialog, 'confirm').mockResolvedValue(false);
     renderModal();
     const deleteButton = await screen.findByRole('button', {
       name: 'Supprimer'
@@ -93,7 +94,12 @@ describe('MeshDetailsModal localization', () => {
     await act(async () => {
       deleteButton.click();
     });
-    expect(confirmSpy).toHaveBeenCalledWith('Supprimer « Chair » ?');
+    expect(confirmSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'Supprimer « Chair » ?',
+        confirmLabel: 'Supprimer'
+      })
+    );
     confirmSpy.mockRestore();
   });
 

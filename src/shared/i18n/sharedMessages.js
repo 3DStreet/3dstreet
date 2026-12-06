@@ -2295,6 +2295,189 @@ const SHARED_MESSAGES = {
     'pt-BR':
       'Copiar uma cena não listada ou privada requer o Pro. Nada foi salvo.',
     fr: "Copier une scène non listée ou privée nécessite Pro. Rien n'a été enregistré."
+  },
+  // In-app dialog (prompt/confirm/alert replacement, #2192)
+  dialogOk: {
+    en: 'OK',
+    es: 'Aceptar',
+    'pt-BR': 'OK',
+    fr: 'OK'
+  },
+  dialogConfirm: {
+    en: 'Confirm',
+    es: 'Confirmar',
+    'pt-BR': 'Confirmar',
+    fr: 'Confirmer'
+  },
+  dialogDelete: {
+    en: 'Delete',
+    es: 'Eliminar',
+    'pt-BR': 'Excluir',
+    fr: 'Supprimer'
+  },
+  dialogRemove: {
+    en: 'Remove',
+    es: 'Quitar',
+    'pt-BR': 'Remover',
+    fr: 'Retirer'
+  },
+  dialogAdd: {
+    en: 'Add',
+    es: 'Añadir',
+    'pt-BR': 'Adicionar',
+    fr: 'Ajouter'
+  },
+  dialogImport: {
+    en: 'Import',
+    es: 'Importar',
+    'pt-BR': 'Importar',
+    fr: 'Importer'
+  },
+  dialogSave: {
+    en: 'Save',
+    es: 'Guardar',
+    'pt-BR': 'Salvar',
+    fr: 'Enregistrer'
+  },
+  dialogRequired: {
+    en: 'Enter a value.',
+    es: 'Introduce un valor.',
+    'pt-BR': 'Insira um valor.',
+    fr: 'Saisissez une valeur.'
+  },
+  dialogInvalid: {
+    en: 'That value is not valid.',
+    es: 'Ese valor no es válido.',
+    'pt-BR': 'Esse valor não é válido.',
+    fr: "Cette valeur n'est pas valide."
+  },
+  dialogInvalidUrl: {
+    en: 'Enter a link that starts with http:// or https://',
+    es: 'Introduce un enlace que empiece por http:// o https://',
+    'pt-BR': 'Insira um link que comece com http:// ou https://',
+    fr: 'Saisissez un lien commençant par http:// ou https://'
+  },
+  importStreetmixTitle: {
+    en: 'Import from Streetmix',
+    es: 'Importar desde Streetmix',
+    'pt-BR': 'Importar do Streetmix',
+    fr: 'Importer depuis Streetmix'
+  },
+  importStreetmixLabel: {
+    en: 'Streetmix URL',
+    es: 'URL de Streetmix',
+    'pt-BR': 'URL do Streetmix',
+    fr: 'URL Streetmix'
+  },
+  importStreetmixInvalid: {
+    en: 'Enter a streetmix.net link',
+    es: 'Introduce un enlace de streetmix.net',
+    'pt-BR': 'Insira um link do streetmix.net',
+    fr: 'Saisissez un lien streetmix.net'
+  },
+  importStreetplanTitle: {
+    en: 'Import from StreetPlan',
+    es: 'Importar desde StreetPlan',
+    'pt-BR': 'Importar do StreetPlan',
+    fr: 'Importer depuis StreetPlan'
+  },
+  importStreetplanLabel: {
+    en: 'StreetPlan URL',
+    es: 'URL de StreetPlan',
+    'pt-BR': 'URL do StreetPlan',
+    fr: 'URL StreetPlan'
+  },
+  importStreetplanInvalid: {
+    en: 'Enter a streetplan.net link',
+    es: 'Introduce un enlace de streetplan.net',
+    'pt-BR': 'Insira um link do streetplan.net',
+    fr: 'Saisissez un lien streetplan.net'
+  },
+  panoramaTitle: {
+    en: 'Add 360° panorama',
+    es: 'Añadir panorama 360°',
+    'pt-BR': 'Adicionar panorama 360°',
+    fr: 'Ajouter un panorama 360°'
+  },
+  panoramaLabel: {
+    en: 'URL of a 360° panorama image',
+    es: 'URL de una imagen panorámica 360°',
+    'pt-BR': 'URL de uma imagem panorâmica 360°',
+    fr: "URL d'une image panoramique 360°"
+  },
+  svgExtrudeTitle: {
+    en: 'Create extruded SVG',
+    es: 'Crear SVG extruido',
+    'pt-BR': 'Criar SVG extrudado',
+    fr: 'Créer un SVG extrudé'
+  },
+  svgExtrudeLabel: {
+    en: 'SVG markup (paste a full <svg> element)',
+    es: 'Código SVG (pega un elemento <svg> completo)',
+    'pt-BR': 'Código SVG (cole um elemento <svg> completo)',
+    fr: 'Code SVG (collez un élément <svg> complet)'
+  },
+  svgExtrudeInvalid: {
+    en: 'Paste markup that contains an <svg> element.',
+    es: 'Pega un código que contenga un elemento <svg>.',
+    'pt-BR': 'Cole um código que contenha um elemento <svg>.',
+    fr: 'Collez un code contenant un élément <svg>.'
+  },
+  saveSceneAsTitle: {
+    en: 'Save scene as',
+    es: 'Guardar escena como',
+    'pt-BR': 'Salvar cena como',
+    fr: 'Enregistrer la scène sous'
+  },
+  saveSceneAsLabel: {
+    en: 'Scene title',
+    es: 'Título de la escena',
+    'pt-BR': 'Título da cena',
+    fr: 'Titre de la scène'
+  },
+  removeEntityTitle: {
+    en: 'Remove "{name}"?',
+    es: '¿Quitar "{name}"?',
+    'pt-BR': 'Remover "{name}"?',
+    fr: 'Retirer « {name} » ?'
+  },
+  removeEntityMessage: {
+    en: 'You can undo this with Ctrl+Z.',
+    es: 'Puedes deshacerlo con Ctrl+Z.',
+    'pt-BR': 'Você pode desfazer com Ctrl+Z.',
+    fr: 'Vous pouvez annuler avec Ctrl+Z.'
+  },
+  removeComponentTitle: {
+    en: 'Remove component "{name}"?',
+    es: '¿Quitar el componente "{name}"?',
+    'pt-BR': 'Remover o componente "{name}"?',
+    fr: 'Retirer le composant « {name} » ?'
+  },
+  removeComponentWarning: {
+    en: 'This may cause problems or corrupt your scene. Remove components with caution.',
+    es: 'Esto puede causar problemas o dañar tu escena. Quita componentes con precaución.',
+    'pt-BR':
+      'Isso pode causar problemas ou corromper sua cena. Remova componentes com cuidado.',
+    fr: 'Cela peut causer des problèmes ou corrompre votre scène. Retirez des composants avec prudence.'
+  },
+  deleteSceneConfirm: {
+    en: 'Delete "{name}"? This cannot be undone.',
+    es: '¿Eliminar "{name}"? No se puede deshacer.',
+    'pt-BR': 'Excluir "{name}"? Isso não pode ser desfeito.',
+    fr: 'Supprimer « {name} » ? Cette action est irréversible.'
+  },
+  deleteItemConfirm: {
+    en: 'Delete this item? This cannot be undone.',
+    es: '¿Eliminar este elemento? No se puede deshacer.',
+    'pt-BR': 'Excluir este item? Isso não pode ser desfeito.',
+    fr: 'Supprimer cet élément ? Cette action est irréversible.'
+  },
+  undoDisabledWhilePlaying: {
+    en: 'Undo/Redo is disabled while the scene is playing.',
+    es: 'Deshacer/Rehacer está desactivado mientras se reproduce la escena.',
+    'pt-BR':
+      'Desfazer/Refazer fica desativado enquanto a cena está em reprodução.',
+    fr: 'Annuler/Rétablir est désactivé pendant la lecture de la scène.'
   }
 };
 
