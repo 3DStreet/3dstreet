@@ -50,9 +50,31 @@ describe('billingOrgOf', () => {
     expect(billingOrgOf(user('owner'))).toBe('o1');
     expect(billingOrgOf(user('viewer'))).toBe(null);
     expect(billingOrgOf(user('member', 'inactive'))).toBe(null);
-    expect(billingOrgOf(user('member', 'active', null))).toBe(null);
-    expect(billingOrgOf(user('member', 'active', 'gone'))).toBe(null);
+    // A team pays wherever its seat holders work, Personal included.
+    expect(billingOrgOf(user('member', 'active', null))).toBe('o1');
+    expect(billingOrgOf(user('member', 'active', 'gone'))).toBe('o1');
+    expect(billingOrgOf(user('member', 'inactive', null))).toBe(null);
     expect(billingOrgOf(null)).toBe(null);
+  });
+
+  it('with several teams: the active one, else the first active seat by id', async () => {
+    const { billingOrgOf } = await import('@shared/utils/teamWallet.js');
+    const orgs = [
+      { orgId: 'b', role: 'member', status: 'active' },
+      { orgId: 'a', role: 'viewer', status: 'active' },
+      { orgId: 'c', role: 'owner', status: 'active' },
+      { orgId: 'aa', role: 'member', status: 'inactive' }
+    ];
+    expect(billingOrgOf({ activeOrgId: 'c', orgs })).toBe('c');
+    expect(billingOrgOf({ activeOrgId: null, orgs })).toBe('b');
+    expect(billingOrgOf({ activeOrgId: 'a', orgs })).toBe('b');
+    expect(billingOrgOf({ activeOrgId: 'aa', orgs })).toBe(null);
+    // Staff on a customer's team: it pays only while it's their active team.
+    const staff = [
+      { orgId: 'a', role: 'owner', status: 'active', isStaff: true }
+    ];
+    expect(billingOrgOf({ activeOrgId: null, orgs: staff })).toBe(null);
+    expect(billingOrgOf({ activeOrgId: 'a', orgs: staff })).toBe('a');
   });
 
   it('is refused, not personal, for a seat in an inactive active team', async () => {

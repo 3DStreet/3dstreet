@@ -39,12 +39,12 @@ comes from all their plans; only the label follows the workspace.
 a default, never a permission: an open team scene always follows its own
 team. It sets:
 
-| What                             | Where                                                                                                        |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Who pays AI generations          | the active team when the user holds a seat in it, else their own tokens ([team-wallet.md](team-wallet.md))   |
-| Where a brand-new scene is saved | the active team, in no project, team-only, when they can edit there (`activeTeamTarget` in `sceneAccess.js`) |
-| The Assets panel's first library | the open team scene's team, else the active team's (`AssetsPanelBody`)                                       |
-| The scenes modal's first tab     | the active team's                                                                                            |
+| What                             | Where                                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Who pays AI generations          | a team where the user holds a seat, the active one first; their own tokens only without one ([team-wallet.md](team-wallet.md)) |
+| Where a brand-new scene is saved | the active team, in no project, team-only, when they can edit there (`activeTeamTarget` in `sceneAccess.js`)                   |
+| The Assets panel's first library | the open team scene's team, else the active team's (`AssetsPanelBody`)                                                         |
+| The scenes modal's first tab     | the active team's                                                                                                              |
 
 Joining a first team makes it active; after that only the user switches.
 Leaving the active team goes back to Personal (`userOrgsPatch`,

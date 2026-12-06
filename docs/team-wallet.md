@@ -5,15 +5,20 @@ wallet, so what the team spends stays within the budget it pays for.
 
 ## Who pays
 
-- The user's **active team** pays: `userOrgs/{uid}.activeOrgId`, picked in
-  the team switcher of the profile menu (any team they belong to, or
-  Personal = null) with `orgSetActive`. The out-of-tokens modal's "Use my
-  own tokens instead" switches to Personal.
-- It's re-checked at every charge (`resolveBillingOrg`): the active team
-  pays while the user holds a seat in it (owner, admin, member). Personal or
-  a viewer's team: their own tokens pay. An inactive team pays nothing, and
-  the charge is refused (`org-inactive`) instead of falling back: their own
-  tokens pay only once they switch to Personal.
+- A team pays wherever its seat holders (owner, admin, member) work, in
+  its scenes and their personal ones: their own tokens pay only without a
+  seat in an active team. Which team, with more than one: the **active
+  team** (`userOrgs/{uid}.activeOrgId`, the team switcher, `orgSetActive`)
+  when they hold a seat in it; with Personal (null) or a viewer's team
+  active, the first of their active seat teams by id, never one they're in
+  as 3DStreet staff (`isStaff`): a customer's team pays staff's AI only
+  while it's their active team.
+- It's re-checked at every charge (`resolveBillingOrg`, mirrored by
+  `billingOrgOf`). An inactive **active** team pays nothing, and the charge
+  is refused (`org-inactive`) instead of falling back: their own tokens pay
+  only once they switch to Personal (the out-of-tokens modal's "Switch to
+  Personal", shown only then), and then only if no other active team of
+  theirs pays.
 - Joining a first team makes it active, unless the user already picked a
   workspace; after that only they switch. Leaving the active team goes back
   to Personal (`userOrgsPatch` in `orgs.js`): the `activeOrgId` key is

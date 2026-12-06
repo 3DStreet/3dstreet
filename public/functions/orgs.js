@@ -933,14 +933,19 @@ async function autoJoinDomainOrgs(uid) {
 }
 
 /**
- * The user's orgs: [{ orgId, role, name, plan, status, memberEditScope }].
- * Reads userOrgs, then each org doc.
+ * The user's orgs: [{ orgId, role, name, plan, status, memberEditScope,
+ * memberCopyToPersonal, isStaff }]. Reads userOrgs, then each org doc and
+ * the user's member entry (isStaff: there as 3DStreet staff, so the team
+ * pays their AI only while it's their active team, team-wallet.js).
  */
 async function readUserOrgs(uid) {
   const snapshot = await userOrgsRef(uid).get();
   const roles = (snapshot.exists && snapshot.data().orgs) || {};
   const entries = Object.entries(roles);
-  const docs = await Promise.all(entries.map(([orgId]) => orgRef(orgId).get()));
+  const [docs, members] = await Promise.all([
+    Promise.all(entries.map(([orgId]) => orgRef(orgId).get())),
+    Promise.all(entries.map(([orgId]) => memberRef(orgId, uid).get()))
+  ]);
   return entries
     .map(([orgId, role], i) =>
       docs[i].exists
@@ -951,7 +956,8 @@ async function readUserOrgs(uid) {
             plan: docs[i].data().plan,
             status: docs[i].data().status,
             memberEditScope: memberEditScopeOf(docs[i].data()),
-            memberCopyToPersonal: docs[i].data().memberCopyToPersonal === true
+            memberCopyToPersonal: docs[i].data().memberCopyToPersonal === true,
+            isStaff: members[i].exists && members[i].data().isStaff === true
           }
         : null
     )

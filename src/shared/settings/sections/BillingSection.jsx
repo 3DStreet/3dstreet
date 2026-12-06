@@ -36,6 +36,13 @@ function PersonalBilling() {
   const ownTokens = tokenProfile?.billing
     ? (tokenProfile.personalGenToken ?? 0)
     : tokenProfile?.genToken;
+  // A team pays wherever its seat holders work (docs/team-wallet.md): then
+  // the tile shows what they can still spend from it, not their own tokens.
+  const teamPays =
+    tokenProfile?.billing && !tokenProfile.billing.inactive
+      ? tokenProfile.billing
+      : null;
+  const teamCap = teamPays?.memberMonthlyCap ?? null;
 
   const manageSubscription = async () => {
     setIsOpeningPortal(true);
@@ -152,49 +159,74 @@ function PersonalBilling() {
 
       {tokenProfile && (
         <div className={teamStyles.tiles}>
-          <UsageTile
-            label={intl.formatMessage({
-              id: 'settings.aiTokensTitle',
-              defaultMessage: 'AI tokens'
-            })}
-            value={
-              allowance
-                ? intl.formatMessage(
-                    {
-                      id: 'settings.tokensOfLeft',
-                      defaultMessage: '{count} of {total} left'
-                    },
-                    {
-                      count: intl.formatNumber(ownTokens || 0),
-                      total: intl.formatNumber(allowance)
-                    }
-                  )
-                : intl.formatMessage(
-                    {
-                      id: 'settings.tokensLeft',
-                      defaultMessage: '{count} left'
-                    },
-                    { count: intl.formatNumber(ownTokens || 0) }
-                  )
-            }
-            detail={
-              allowance
-                ? intl.formatMessage(
-                    {
-                      id: 'settings.refillsOn',
-                      defaultMessage: 'Refills {date}'
-                    },
-                    { date: refillDate }
-                  )
-                : null
-            }
-            used={
-              allowance
-                ? allowance - Math.min(ownTokens || 0, allowance)
-                : undefined
-            }
-            total={allowance || undefined}
-          />
+          {teamPays ? (
+            <UsageTile
+              label={intl.formatMessage({
+                id: 'settings.aiTokensTitle',
+                defaultMessage: 'AI tokens'
+              })}
+              value={intl.formatMessage(
+                {
+                  id: 'settings.tokensLeft',
+                  defaultMessage: '{count} left'
+                },
+                { count: intl.formatNumber(tokenProfile.genToken || 0) }
+              )}
+              detail={intl.formatMessage(
+                {
+                  id: 'settings.paidByTeam',
+                  defaultMessage: 'Paid by {team} · this month'
+                },
+                { team: teamPays.teamName || '' }
+              )}
+              used={teamCap !== null ? teamPays.usedThisMonth : undefined}
+              total={teamCap !== null ? teamCap : undefined}
+            />
+          ) : (
+            <UsageTile
+              label={intl.formatMessage({
+                id: 'settings.aiTokensTitle',
+                defaultMessage: 'AI tokens'
+              })}
+              value={
+                allowance
+                  ? intl.formatMessage(
+                      {
+                        id: 'settings.tokensOfLeft',
+                        defaultMessage: '{count} of {total} left'
+                      },
+                      {
+                        count: intl.formatNumber(ownTokens || 0),
+                        total: intl.formatNumber(allowance)
+                      }
+                    )
+                  : intl.formatMessage(
+                      {
+                        id: 'settings.tokensLeft',
+                        defaultMessage: '{count} left'
+                      },
+                      { count: intl.formatNumber(ownTokens || 0) }
+                    )
+              }
+              detail={
+                allowance
+                  ? intl.formatMessage(
+                      {
+                        id: 'settings.refillsOn',
+                        defaultMessage: 'Refills {date}'
+                      },
+                      { date: refillDate }
+                    )
+                  : null
+              }
+              used={
+                allowance
+                  ? allowance - Math.min(ownTokens || 0, allowance)
+                  : undefined
+              }
+              total={allowance || undefined}
+            />
+          )}
           <UsageTile
             label={intl.formatMessage({
               id: 'settings.geoTokensTitle',
@@ -231,15 +263,6 @@ function PersonalBilling() {
           <FormattedMessage
             id="settings.activeTeamInactive"
             defaultMessage="{team} is inactive. Switch to Personal in the profile menu to use these tokens."
-            values={{ team: tokenProfile.billing.teamName || '' }}
-          />
-        </p>
-      )}
-      {tokenProfile?.billing && !tokenProfile.billing.inactive && (
-        <p className={teamStyles.footnote}>
-          <FormattedMessage
-            id="settings.activeTeamPays"
-            defaultMessage="While {team} is your active team, it pays your AI generations."
             values={{ team: tokenProfile.billing.teamName || '' }}
           />
         </p>

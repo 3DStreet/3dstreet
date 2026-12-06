@@ -43,28 +43,43 @@ const ORG_INACTIVE_MESSAGE =
   'Your team is inactive, so it can not pay for AI generations. Switch to Personal in the profile menu to use your own tokens.';
 
 /**
- * The team paying `uid`'s generations: their active team when they hold a
- * seat in it, else null. Refuses when that team is inactive: their own
- * tokens pay only once they switch to Personal, never silently. Reads through `tx` when given
- * (inside a charge), else directly.
+ * The team paying `uid`'s generations: a team pays wherever its seat
+ * holders work, so their own tokens pay only without one. Their active team
+ * when they hold a seat in it; with Personal (or a viewer's team) active,
+ * the first of their other active teams where they hold a seat (by id), so
+ * it's the same one every time, never one they're in as 3DStreet staff
+ * (isStaff): a customer's team pays staff's AI only while it's active. Refuses when the active team is inactive:
+ * their own tokens pay only once they switch to Personal, never silently.
+ * Reads through `tx` when given (inside a charge), else directly.
  */
 async function resolveBillingOrg(uid, tx = null) {
   const get = (ref) => (tx ? tx.get(ref) : ref.get());
   const userOrgs = await get(userOrgsRef(uid));
-  const orgId = userOrgs.exists ? userOrgs.data().activeOrgId : null;
-  if (!orgId) return null;
-  const [org, member] = await Promise.all([
-    get(db().collection('orgs').doc(orgId)),
-    get(db().collection('orgs').doc(orgId).collection('members').doc(uid))
-  ]);
-  if (!org.exists || !member.exists || !takesSeat(member.data().role)) return null;
-  if (org.data().status !== 'active') {
-    throw new functions.https.HttpsError('failed-precondition', ORG_INACTIVE_MESSAGE, {
-      reason: 'org-inactive',
-      orgId
-    });
+  const data = userOrgs.exists ? userOrgs.data() : {};
+  const roles = data.orgs || {};
+  const activeOrgId = data.activeOrgId || null;
+  const seatOrgIds = Object.keys(roles)
+    .filter((orgId) => takesSeat(roles[orgId]))
+    .sort();
+  const candidates = seatOrgIds.includes(activeOrgId)
+    ? [activeOrgId]
+    : seatOrgIds;
+  for (const orgId of candidates) {
+    const [org, member] = await Promise.all([
+      get(db().collection('orgs').doc(orgId)),
+      get(db().collection('orgs').doc(orgId).collection('members').doc(uid))
+    ]);
+    if (!org.exists || !member.exists || !takesSeat(member.data().role)) continue;
+    if (orgId !== activeOrgId && member.data().isStaff === true) continue;
+    if (org.data().status === 'active') return orgId;
+    if (orgId === activeOrgId) {
+      throw new functions.https.HttpsError('failed-precondition', ORG_INACTIVE_MESSAGE, {
+        reason: 'org-inactive',
+        orgId
+      });
+    }
   }
-  return orgId;
+  return null;
 }
 
 /**
@@ -175,8 +190,8 @@ function refundToWallet(tx, { orgId, uid, cost, chargedMonth }) {
 
 /**
  * Switch the user's active team (the team switcher): a team they belong to,
- * in any role, or null for Personal. It sets the defaults for new work and
- * pays for their generations when they hold a seat in it.
+ * in any role, or null for Personal. It sets the defaults for new work and,
+ * with a seat in more than one team, which one pays (resolveBillingOrg).
  */
 async function setActiveOrg({ uid, orgId }) {
   if (orgId !== null && (typeof orgId !== 'string' || !orgId)) throw new OrgError('invalid-argument');

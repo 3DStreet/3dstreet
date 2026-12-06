@@ -873,7 +873,6 @@
     "segmentSidebar.variant": "Variant",
     "segmentSidebar.width": "Width",
     "settings.activeTeamInactive": "{team} is inactive. Switch to Personal in the profile menu to use these tokens.",
-    "settings.activeTeamPays": "While {team} is your active team, it pays your AI generations.",
     "settings.billingPortalError": "Could not open the subscription page. Try again.",
     "settings.cancel": "Cancel",
     "settings.nav.label": "Settings sections",
@@ -1202,7 +1201,8 @@
     "teamUsage.yourTokens": "Your AI tokens",
     "teamUsage.tokensUsed": "{count} used",
     "teamPermissions.membersSeeEmails": "Members can see each other's names and email addresses",
-    "teamPermissions.membersSeeEmailsHint": "Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people."
+    "teamPermissions.membersSeeEmailsHint": "Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people.",
+    "settings.paidByTeam": "Paid by {team} · this month"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2078,7 +2078,6 @@
     "segmentSidebar.variant": "Variant",
     "segmentSidebar.width": "Width",
     "settings.activeTeamInactive": "{team} is inactive. Switch to Personal in the profile menu to use these tokens.",
-    "settings.activeTeamPays": "While {team} is your active team, it pays your AI generations.",
     "settings.billingPortalError": "Could not open the subscription page. Try again.",
     "settings.cancel": "Cancel",
     "settings.nav.label": "Settings sections",
@@ -2407,7 +2406,8 @@
     "teamUsage.yourTokens": "Your AI tokens",
     "teamUsage.tokensUsed": "{count} used",
     "teamPermissions.membersSeeEmails": "Members can see each other's names and email addresses",
-    "teamPermissions.membersSeeEmailsHint": "Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people."
+    "teamPermissions.membersSeeEmailsHint": "Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people.",
+    "settings.paidByTeam": "Paid by {team} · this month"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3283,7 +3283,6 @@
     "segmentSidebar.variant": "Variant",
     "segmentSidebar.width": "Width",
     "settings.activeTeamInactive": "{team} is inactive. Switch to Personal in the profile menu to use these tokens.",
-    "settings.activeTeamPays": "While {team} is your active team, it pays your AI generations.",
     "settings.billingPortalError": "Could not open the subscription page. Try again.",
     "settings.cancel": "Cancel",
     "settings.nav.label": "Settings sections",
@@ -3612,6 +3611,7 @@
     "teamUsage.yourTokens": "Your AI tokens",
     "teamUsage.tokensUsed": "{count} used",
     "teamPermissions.membersSeeEmails": "Members can see each other's names and email addresses",
-    "teamPermissions.membersSeeEmailsHint": "Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people."
+    "teamPermissions.membersSeeEmailsHint": "Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people.",
+    "settings.paidByTeam": "Paid by {team} · this month"
   }
 }

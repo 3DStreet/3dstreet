@@ -198,10 +198,10 @@ describe('team wallets (emulator)', () => {
   });
 
   describe('who pays', () => {
-    it('the active team pays for a seat holder; Personal or a viewer pays alone', async () => {
+    it("a seat holder's team pays, active or not; a viewer pays alone", async () => {
       const { orgId, uid } = await setup();
       await wallet.setActiveOrg({ uid, orgId: null });
-      expect((await charge(uid, 1)).result.chargedOrgId).toBe(null);
+      expect((await charge(uid, 1)).result.chargedOrgId).toBe(orgId);
       await wallet.setActiveOrg({ uid, orgId });
       expect((await charge(uid, 1)).result.chargedOrgId).toBe(orgId);
       expect(await wallet.readActiveOrgId(uid)).toBe(orgId);
@@ -259,6 +259,24 @@ describe('team wallets (emulator)', () => {
       });
       expect(await active()).toBeUndefined();
       expect(await wallet.readActiveOrgId(member.uid)).toBe(null);
+    });
+
+    it('a team pays wherever its seat holders work, Personal included', async () => {
+      const { uid, orgId } = await setup();
+      await wallet.setActiveOrg({ uid, orgId: null });
+      expect(await wallet.resolveBillingOrg(uid)).toBe(orgId);
+      await charge(uid, 1);
+      expect(await personal(uid)).toBe(7);
+      expect((await usageOf(orgId)).members[uid]).toBe(1);
+    });
+
+    it("a team you're on as staff pays only while it's your active team", async () => {
+      const { uid, orgId } = await setup();
+      await db.doc(`orgs/${orgId}/members/${uid}`).update({ isStaff: true });
+      await wallet.setActiveOrg({ uid, orgId: null });
+      expect(await wallet.resolveBillingOrg(uid)).toBe(null);
+      await wallet.setActiveOrg({ uid, orgId });
+      expect(await wallet.resolveBillingOrg(uid)).toBe(orgId);
     });
 
     it('refuses, and never charges personal tokens, while the active team is inactive', async () => {

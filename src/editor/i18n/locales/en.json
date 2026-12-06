@@ -2618,9 +2618,6 @@
   "settings.activeTeamInactive": {
     "defaultMessage": "{team} is inactive. Switch to Personal in the profile menu to use these tokens."
   },
-  "settings.activeTeamPays": {
-    "defaultMessage": "While {team} is your active team, it pays your AI generations."
-  },
   "settings.aiTokensTitle": {
     "defaultMessage": "AI tokens"
   },
@@ -2647,6 +2644,9 @@
   },
   "settings.nav.teams": {
     "defaultMessage": "Teams"
+  },
+  "settings.paidByTeam": {
+    "defaultMessage": "Paid by {team} · this month"
   },
   "settings.planFree": {
     "defaultMessage": "Free"

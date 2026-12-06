@@ -2169,11 +2169,10 @@ const SHARED_MESSAGES = {
     fr: 'Les jetons IA de {team} sont épuisés pour ce mois-ci.'
   },
   teamTokensAskManagers: {
-    en: "Ask the team's owners or managers for more, or use your own tokens instead.",
-    es: 'Pide más a los propietarios o gestores del equipo, o usa tus propios tokens.',
-    'pt-BR':
-      'Peça mais aos proprietários ou gerentes da equipe, ou use seus próprios tokens.',
-    fr: "Demandez-en davantage aux propriétaires ou aux gestionnaires de l'équipe, ou utilisez vos propres jetons."
+    en: "Ask the team's owners or managers for more.",
+    es: 'Pide más a los propietarios o gestores del equipo.',
+    'pt-BR': 'Peça mais aos proprietários ou gerentes da equipe.',
+    fr: "Demandez-en davantage aux propriétaires ou aux gestionnaires de l'équipe."
   },
   teamTokensUseMine: {
     en: 'Switch to Personal (my own tokens)',
@@ -2241,11 +2240,11 @@ const SHARED_MESSAGES = {
     fr: 'Contacter 3DStreet'
   },
   teamTokensHint: {
-    en: "Your active team pays your AI generations. For more tokens, ask your team's owners or managers, or switch to Personal in the profile menu to use your own.",
-    es: 'Tu equipo activo paga tus generaciones con IA. Para obtener más tokens, pide a los propietarios o gestores de tu equipo, o cambia a Personal en el menú del perfil para usar los tuyos.',
+    en: "Your team pays your AI generations, in its scenes and your own. For more tokens, ask your team's owners or managers.",
+    es: 'Tu equipo paga tus generaciones con IA, en sus escenas y en las tuyas. Para obtener más tokens, pide a los propietarios o gestores de tu equipo.',
     'pt-BR':
-      'Sua equipe ativa paga suas gerações com IA. Para obter mais tokens, peça aos proprietários ou gerentes da equipe, ou mude para Pessoal no menu do perfil para usar os seus.',
-    fr: 'Votre équipe active paie vos générations IA. Pour plus de jetons, demandez aux propriétaires ou aux gestionnaires de votre équipe, ou passez en Personnel dans le menu du profil pour utiliser les vôtres.'
+      'Sua equipe paga suas gerações com IA, nas cenas dela e nas suas. Para obter mais tokens, peça aos proprietários ou gerentes da equipe.',
+    fr: 'Votre équipe paie vos générations IA, dans ses scènes comme dans les vôtres. Pour plus de jetons, demandez aux propriétaires ou aux gestionnaires de votre équipe.'
   },
 
   // Team scenes (#1267 Phase 2), shown by saveScene (editor/lib/SceneUtils.js).

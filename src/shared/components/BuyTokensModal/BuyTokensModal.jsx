@@ -225,13 +225,17 @@ const BuyTokensModal = ({
               <p className={styles.signInCopy}>{t('teamTokensAskManagers')}</p>
             )
           )}
-          <button
-            type="button"
-            className={styles.ctaButton}
-            onClick={useOwnTokens}
-          >
-            {t('teamTokensUseMine')}
-          </button>
+          {/* Only an inactive team leaves a way out: switching to Personal.
+              Otherwise a team pays wherever its members work. */}
+          {billing.inactive && (
+            <button
+              type="button"
+              className={styles.ctaButton}
+              onClick={useOwnTokens}
+            >
+              {t('teamTokensUseMine')}
+            </button>
+          )}
         </div>
       ) : !currentUser ? (
         <div className={styles.signInPrompt}>

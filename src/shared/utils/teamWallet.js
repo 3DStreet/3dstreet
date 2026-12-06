@@ -10,17 +10,21 @@
 const SEAT_ROLES = ['owner', 'admin', 'member'];
 
 /**
- * The team paying the user's AI generations, or null for their own tokens:
- * their active team (currentUser.activeOrgId) when it's active and they
- * hold a seat in it. Mirrors resolveBillingOrg in team-wallet.js, which
- * checks the same at every charge.
+ * The team paying the user's AI generations, or null for their own tokens.
+ * A team pays wherever its seat holders work: their active team
+ * (currentUser.activeOrgId) when they hold a seat in it, else the first of
+ * their active teams where they do (by id), never one they're in as 3DStreet
+ * staff (isStaff: a customer's team). Null while the active team is
+ * inactive (inactiveBillingOrgOf: refused). Mirrors resolveBillingOrg in
+ * team-wallet.js, which checks the same at every charge.
  */
 export const billingOrgOf = (currentUser) => {
-  const orgId = currentUser?.activeOrgId;
-  const org = orgId && (currentUser.orgs || []).find((o) => o.orgId === orgId);
-  return org && org.status === 'active' && SEAT_ROLES.includes(org.role)
-    ? orgId
-    : null;
+  const seats = (currentUser?.orgs || [])
+    .filter((o) => SEAT_ROLES.includes(o.role))
+    .sort((a, b) => (a.orgId < b.orgId ? -1 : a.orgId > b.orgId ? 1 : 0));
+  const active = seats.find((o) => o.orgId === currentUser.activeOrgId);
+  if (active) return active.status === 'active' ? active.orgId : null;
+  return seats.find((o) => o.status === 'active' && !o.isStaff)?.orgId || null;
 };
 
 /**
