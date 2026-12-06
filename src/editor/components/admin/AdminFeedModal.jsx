@@ -501,6 +501,7 @@ export default function AdminFeedModal() {
               <Button
                 variant="toolbtn"
                 disabled={loading}
+                aria-busy={loading}
                 onClick={() => fetchFeed({ append: false })}
               >
                 {loading ? 'Loading…' : 'Refresh'}
@@ -583,6 +584,7 @@ export default function AdminFeedModal() {
                 <Button
                   variant="toolbtn"
                   disabled={loading}
+                  aria-busy={loading}
                   onClick={() =>
                     fetchFeed({ append: true, cursor: nextCursorMs })
                   }

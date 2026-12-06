@@ -24,6 +24,12 @@ import { useAuthContext } from '@shared/contexts';
 import { refreshMembershipStatus } from '@shared/api/orgs';
 
 const HASH = '#admin/teams';
+const ROLE_LABELS = {
+  owner: 'Owner',
+  admin: 'Manager',
+  member: 'Member',
+  viewer: 'Viewer'
+};
 
 // Price-first teams (docs/team-wallet.md#price). Mirrors the server's rules
 // in public/functions/wallet-utils.js, which decide; the form only previews.
@@ -204,7 +210,7 @@ function Section({ title, onSave, saveLabel = 'Save', reload, children }) {
     }
   };
   return (
-    <form style={S.card} onSubmit={submit} noValidate>
+    <form style={S.card} onSubmit={submit} noValidate aria-busy={!!state?.busy}>
       <h3 style={S.h}>{title}</h3>
       {children}
       <div style={footer}>
@@ -590,7 +596,7 @@ function TokensSection({ team, reload }) {
   };
 
   return (
-    <form style={S.card} onSubmit={submit} noValidate>
+    <form style={S.card} onSubmit={submit} noValidate aria-busy={!!state?.busy}>
       <h3 style={S.h}>Price and tokens</h3>
       <p style={S.muted}>
         Balance {num(w.genToken)}. Limit per member:{' '}
@@ -692,6 +698,7 @@ function DeleteTeamSection({ team, onDeleted }) {
   };
   return (
     <form
+      aria-busy={!!state?.busy}
       style={{ ...S.card, borderColor: '#7f1d1d' }}
       onSubmit={submit}
       noValidate
@@ -862,7 +869,12 @@ function BulkTransferSection({ team }) {
   const projects = team.projects || [];
 
   return (
-    <form style={S.card} onSubmit={runPreview} noValidate>
+    <form
+      style={S.card}
+      onSubmit={runPreview}
+      noValidate
+      aria-busy={!!state?.busy}
+    >
       <h3 style={{ ...S.h, marginBottom: 4 }}>Bulk transfer into team</h3>
       <p style={{ ...S.muted, margin: '0 0 12px' }}>
         Load a user&apos;s personal scenes, check the ones to move into{' '}
@@ -1206,7 +1218,7 @@ function CreateTeam({ onCreated, onCancel }) {
   );
 
   return (
-    <form style={F.form} onSubmit={submit} noValidate>
+    <form style={F.form} onSubmit={submit} noValidate aria-busy={!!state?.busy}>
       <div style={F.head}>
         <h3 style={{ ...S.h, margin: 0, fontSize: 15 }}>New team</h3>
         <span style={F.hint}>
@@ -1486,7 +1498,7 @@ export default function StaffTeamsModal() {
   const [selected, setSelected] = useState(null); // orgId, 'new', or null = list
   const [created, setCreated] = useState(null); // { orgId, name, owner } just made
   const [deleted, setDeleted] = useState(null); // name of the team just deleted
-  const { setCurrentUser } = useAuthContext();
+  const { currentUser, setCurrentUser } = useAuthContext();
   // Creating or deleting a team can change the staff member's own teams
   // (blank owner email = they own it): refresh them, so the profile menu's
   // switcher and Settings list it without a reload.
@@ -1538,6 +1550,15 @@ export default function StaffTeamsModal() {
 
   if (!open) return null;
   const team = teams?.find((t) => t.orgId === selected);
+  // Open a team's Settings page (Settings lists only the user's own teams).
+  const openTeamSettings = async (orgId) => {
+    await refreshMine();
+    close();
+    useStore.getState().openSettings({ id: 'team', orgId });
+  };
+  const myRole =
+    (currentUser?.orgs || []).find((o) => o.orgId === team?.orgId)?.role ||
+    null;
   const toList = () => {
     setCreated(null);
     setDeleted(null);
@@ -1653,14 +1674,7 @@ export default function StaffTeamsModal() {
                       <button
                         type="button"
                         style={{ ...backLink, textDecoration: 'underline' }}
-                        onClick={async () => {
-                          // Settings lists only the user's own teams.
-                          await refreshMine();
-                          close();
-                          useStore
-                            .getState()
-                            .openSettings({ id: 'team', orgId: created.orgId });
-                        }}
+                        onClick={() => openTeamSettings(created.orgId)}
                       >
                         Open its Settings page
                       </button>
@@ -1689,6 +1703,20 @@ export default function StaffTeamsModal() {
                       {team.orgId}
                     </span>
                   </p>
+                  {/* Staff who are in the team (as owner, say) get to its
+                      Settings page from here. */}
+                  {myRole && (
+                    <p style={{ ...S.muted, margin: '4px 0 0' }}>
+                      Your role: {ROLE_LABELS[myRole] || myRole} ·{' '}
+                      <button
+                        type="button"
+                        style={{ ...backLink, textDecoration: 'underline' }}
+                        onClick={() => openTeamSettings(team.orgId)}
+                      >
+                        Open its Settings page
+                      </button>
+                    </p>
+                  )}
                 </div>
                 <TermsSection team={team} reload={load} />
                 <TokensSection team={team} reload={load} />
