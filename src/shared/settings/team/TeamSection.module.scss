@@ -506,3 +506,15 @@
   min-width: 0;
   color: #d4d4d4;
 }
+
+// While a change saves (controls are disabled meanwhile), the arrow with a
+// spinner instead of the "not allowed" cursor of a disabled control.
+.busy,
+.busy * {
+  cursor: progress !important;
+}
+
+// A wrapper that leaves layout to its children (TeamPermissionsSection).
+.contents {
+  display: contents;
+}

@@ -74,7 +74,10 @@ export function MemberCapForm({ orgId, wallet, onSaved }) {
   };
 
   return (
-    <form className={styles.capForm} onSubmit={handleSave}>
+    <form
+      className={busy ? `${styles.capForm} ${styles.busy}` : styles.capForm}
+      onSubmit={handleSave}
+    >
       <label className={styles.capLabel}>
         <FormattedMessage
           id="teamWallet.capSentence"

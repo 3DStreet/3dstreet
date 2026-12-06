@@ -48,7 +48,9 @@ export function TeamPermissionsSection({ org, canManage, onChanged }) {
   };
 
   return (
-    <>
+    <div
+      className={busy ? `${styles.contents} ${styles.busy}` : styles.contents}
+    >
       <h3 className={styles.sectionTitle}>
         <FormattedMessage
           id="teamPermissions.title"
@@ -105,6 +107,6 @@ export function TeamPermissionsSection({ org, canManage, onChanged }) {
           </span>
         </span>
       </label>
-    </>
+    </div>
   );
 }

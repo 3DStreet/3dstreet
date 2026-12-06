@@ -308,7 +308,7 @@ function TeamSection({ orgId }) {
   const assignableRoles = myRole === 'owner' ? ROLES : ROLES.slice(1);
 
   return (
-    <div className={styles.wrapper}>
+    <div className={busy ? `${styles.wrapper} ${styles.busy}` : styles.wrapper}>
       {isLoading && !org ? (
         <p className={styles.muted}>
           <FormattedMessage id="teamModal.loading" defaultMessage="Loading…" />

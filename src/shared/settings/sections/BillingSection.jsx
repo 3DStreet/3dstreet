@@ -83,7 +83,13 @@ function PersonalBilling() {
   const pillPlan = ownPlan || (seatTeam ? 'PRO' : 'FREE');
 
   return (
-    <section className={teamStyles.block}>
+    <section
+      className={
+        isOpeningPortal
+          ? `${teamStyles.block} ${teamStyles.busy}`
+          : teamStyles.block
+      }
+    >
       <h3 className={teamStyles.sectionTitle}>
         <FormattedMessage id="settings.planTitle" defaultMessage="Plan" />
       </h3>
