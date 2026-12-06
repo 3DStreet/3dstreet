@@ -885,7 +885,6 @@
     "settings.title": "Settings",
     "settings.upgradeToPro": "Upgrade to Pro",
     "settings.viewContract": "View contract",
-    "settings.viewerOwnPlan": "As a viewer of {team}, you work with your own plan.",
     "shapeDraw.addPoints": "Click to add points",
     "shapeDraw.backspacePoint": "Backspace removes the last point",
     "shapeDraw.closeFirstPoint": "Click the first point to close the shape",
@@ -1204,8 +1203,7 @@
     "settings.paidByTeam": "Paid by {team} · this month",
     "appMenu.help.language": "Language",
     "teamModal.welcome": "Welcome to {team}! You joined as {role}.",
-    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI.",
-    "teamModal.welcomeViewer": "You can open the team's scenes; your own plan stays as it is."
+    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI."
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2093,7 +2091,6 @@
     "settings.title": "Settings",
     "settings.upgradeToPro": "Upgrade to Pro",
     "settings.viewContract": "View contract",
-    "settings.viewerOwnPlan": "As a viewer of {team}, you work with your own plan.",
     "shapeDraw.addPoints": "Click to add points",
     "shapeDraw.backspacePoint": "Backspace removes the last point",
     "shapeDraw.closeFirstPoint": "Click the first point to close the shape",
@@ -2412,8 +2409,7 @@
     "settings.paidByTeam": "Paid by {team} · this month",
     "appMenu.help.language": "Language",
     "teamModal.welcome": "Welcome to {team}! You joined as {role}.",
-    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI.",
-    "teamModal.welcomeViewer": "You can open the team's scenes; your own plan stays as it is."
+    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI."
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3301,7 +3297,6 @@
     "settings.title": "Settings",
     "settings.upgradeToPro": "Upgrade to Pro",
     "settings.viewContract": "View contract",
-    "settings.viewerOwnPlan": "As a viewer of {team}, you work with your own plan.",
     "shapeDraw.addPoints": "Click to add points",
     "shapeDraw.backspacePoint": "Backspace removes the last point",
     "shapeDraw.closeFirstPoint": "Click the first point to close the shape",
@@ -3620,7 +3615,6 @@
     "settings.paidByTeam": "Paid by {team} · this month",
     "appMenu.help.language": "Language",
     "teamModal.welcome": "Welcome to {team}! You joined as {role}.",
-    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI.",
-    "teamModal.welcomeViewer": "You can open the team's scenes; your own plan stays as it is."
+    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI."
   }
 }

@@ -2708,9 +2708,6 @@
   "settings.viewContract": {
     "defaultMessage": "View contract"
   },
-  "settings.viewerOwnPlan": {
-    "defaultMessage": "As a viewer of {team}, you work with your own plan."
-  },
   "settings.withPro": {
     "defaultMessage": "With Pro"
   },
@@ -3295,9 +3292,6 @@
   },
   "teamModal.welcomeSeat": {
     "defaultMessage": "Its {plan} plan now applies wherever you work, and the team pays for your AI."
-  },
-  "teamModal.welcomeViewer": {
-    "defaultMessage": "You can open the team's scenes; your own plan stays as it is."
   },
   "teamModal.you": {
     "defaultMessage": "(you)"

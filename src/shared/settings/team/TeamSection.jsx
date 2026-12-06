@@ -376,19 +376,13 @@ function TeamSection({ orgId, joined = false }) {
                   role: intl.formatMessage(roleMessages[myRole])
                 }}
               />{' '}
-              {org.status === 'active' &&
-                (myRole === 'viewer' ? (
-                  <FormattedMessage
-                    id="teamModal.welcomeViewer"
-                    defaultMessage="You can open the team's scenes; your own plan stays as it is."
-                  />
-                ) : (
-                  <FormattedMessage
-                    id="teamModal.welcomeSeat"
-                    defaultMessage="Its {plan} plan now applies wherever you work, and the team pays for your AI."
-                    values={{ plan: org.plan }}
-                  />
-                ))}
+              {org.status === 'active' && myRole !== 'viewer' && (
+                <FormattedMessage
+                  id="teamModal.welcomeSeat"
+                  defaultMessage="Its {plan} plan now applies wherever you work, and the team pays for your AI."
+                  values={{ plan: org.plan }}
+                />
+              )}
             </p>
           )}
 
@@ -433,25 +427,18 @@ function TeamSection({ orgId, joined = false }) {
               </form>
             )}
             <p className={styles.subtitle}>
-              {myRole === 'viewer' ? (
+              {/* A viewer gets no plan from the team: just their role. */}
+              {myRole !== 'viewer' && (
+                <span className={styles.planBadge}>{org.plan}</span>
+              )}
+              {myRole && (
                 <FormattedMessage
-                  id="settings.viewerOwnPlan"
-                  defaultMessage="As a viewer of {team}, you work with your own plan."
-                  values={{ team: org.name }}
+                  id="teamModal.yourRole"
+                  defaultMessage="Your role: {role}"
+                  values={{
+                    role: intl.formatMessage(roleMessages[myRole])
+                  }}
                 />
-              ) : (
-                <>
-                  <span className={styles.planBadge}>{org.plan}</span>
-                  {myRole && (
-                    <FormattedMessage
-                      id="teamModal.yourRole"
-                      defaultMessage="Your role: {role}"
-                      values={{
-                        role: intl.formatMessage(roleMessages[myRole])
-                      }}
-                    />
-                  )}
-                </>
               )}
             </p>
           </header>
