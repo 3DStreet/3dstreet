@@ -261,7 +261,10 @@ const ProfileHoverCard = ({
                   <div className={styles.workspaceLabel}>
                     {t('menuWorkspace')}
                   </div>
-                  <div className={styles.workspaceList} role="radiogroup">
+                  <div
+                    className={`${styles.workspaceList} ${switchingTo !== undefined ? styles.busy : ''}`}
+                    role="radiogroup"
+                  >
                     {[null, ...teams].map((org) => {
                       const orgId = org ? org.orgId : null;
                       const selected =

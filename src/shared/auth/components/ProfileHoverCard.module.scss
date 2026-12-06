@@ -533,3 +533,10 @@
     background: #2a2a2a;
   }
 }
+
+// While switching teams (the options are disabled meanwhile), the arrow
+// with a spinner instead of the "not allowed" cursor.
+.busy,
+.busy * {
+  cursor: progress !important;
+}
