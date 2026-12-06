@@ -3365,14 +3365,20 @@
   "teamUsage.thisMonth": {
     "defaultMessage": "This month"
   },
+  "teamUsage.thisMonthNoLimit": {
+    "defaultMessage": "This month · no personal limit"
+  },
   "teamUsage.tokens": {
     "defaultMessage": "AI tokens"
   },
   "teamUsage.tokensLeft": {
     "defaultMessage": "{balance} of {budget} left"
   },
-  "teamWallet.capInfo": {
-    "defaultMessage": "Each member can use up to {cap} tokens per month."
+  "teamUsage.tokensUsed": {
+    "defaultMessage": "{count} used"
+  },
+  "teamUsage.yourTokens": {
+    "defaultMessage": "Your AI tokens"
   },
   "teamWallet.capSentence": {
     "defaultMessage": "Each member can use up to {input} tokens a month"

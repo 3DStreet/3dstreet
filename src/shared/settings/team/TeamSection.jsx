@@ -76,7 +76,13 @@ const usageMessages = defineMessages({
     id: 'teamUsage.tokensLeft',
     defaultMessage: '{balance} of {budget} left'
   },
-  thisMonth: { id: 'teamUsage.thisMonth', defaultMessage: 'This month' }
+  thisMonth: { id: 'teamUsage.thisMonth', defaultMessage: 'This month' },
+  yourTokens: { id: 'teamUsage.yourTokens', defaultMessage: 'Your AI tokens' },
+  tokensUsed: { id: 'teamUsage.tokensUsed', defaultMessage: '{count} used' },
+  thisMonthNoLimit: {
+    id: 'teamUsage.thisMonthNoLimit',
+    defaultMessage: 'This month · no personal limit'
+  }
 });
 
 const ROLES = ['owner', 'admin', 'member', 'viewer'];
@@ -299,6 +305,14 @@ function TeamSection({ orgId }) {
 
   const me = members.find((m) => m.uid === currentUser?.uid) || null;
   const wallet = walletData?.wallet || null;
+  // A member's own allowance this month: their limit less what they used,
+  // never more than the team has left (as when charging, team-wallet.js).
+  const myCap = wallet?.memberMonthlyCap ?? null;
+  const myUsed = walletData?.usage?.members?.[currentUser?.uid] || 0;
+  const myLeft =
+    myCap !== null
+      ? Math.max(0, Math.min(myCap - myUsed, wallet?.genToken || 0))
+      : 0;
   const paidThroughMs = toMs(contract?.paidThrough);
   const contractUrl = isHttpsUrl(contract?.contractUrl)
     ? contract.contractUrl
@@ -422,7 +436,30 @@ function TeamSection({ orgId }) {
                 total={teamLibraryLimit(org)}
               />
             )}
-            {wallet && (
+            {/* A member sees only their own allowance, not the team's. */}
+            {wallet && !canManage && (
+              <UsageTile
+                label={intl.formatMessage(usageMessages.yourTokens)}
+                value={
+                  myCap !== null
+                    ? intl.formatMessage(usageMessages.tokensLeft, {
+                        balance: intl.formatNumber(myLeft),
+                        budget: intl.formatNumber(myCap)
+                      })
+                    : intl.formatMessage(usageMessages.tokensUsed, {
+                        count: intl.formatNumber(myUsed)
+                      })
+                }
+                detail={intl.formatMessage(
+                  myCap !== null
+                    ? usageMessages.thisMonth
+                    : usageMessages.thisMonthNoLimit
+                )}
+                used={myCap !== null ? myUsed : undefined}
+                total={myCap !== null ? myCap : undefined}
+              />
+            )}
+            {wallet && canManage && (
               <UsageTile
                 label={intl.formatMessage(usageMessages.tokens)}
                 value={intl.formatMessage(usageMessages.tokensLeft, {
@@ -439,24 +476,13 @@ function TeamSection({ orgId }) {
             )}
           </div>
 
-          {wallet &&
-            (canManage ? (
-              <MemberCapForm
-                orgId={orgId}
-                wallet={wallet}
-                onSaved={reloadWallet}
-              />
-            ) : (
-              wallet.memberMonthlyCap != null && (
-                <p className={styles.line}>
-                  <FormattedMessage
-                    id="teamWallet.capInfo"
-                    defaultMessage="Each member can use up to {cap} tokens per month."
-                    values={{ cap: wallet.memberMonthlyCap }}
-                  />
-                </p>
-              )
-            ))}
+          {wallet && canManage && (
+            <MemberCapForm
+              orgId={orgId}
+              wallet={wallet}
+              onSaved={reloadWallet}
+            />
+          )}
 
           {(paidThroughMs || contractUrl || canManage) && (
             <p className={styles.footnote}>
@@ -793,16 +819,20 @@ function TeamSection({ orgId }) {
             </ul>
           </section>
 
-          <section className={styles.block}>
-            <TeamPermissionsSection
-              org={org}
-              canManage={canManage}
-              onChanged={async () => {
-                await load();
-                await refreshMembershipStatus(setCurrentUser);
-              }}
-            />
-          </section>
+          {/* Only those who can change it: a member learns the rule when
+              it applies, and disabled controls read as a setting. */}
+          {canManage && (
+            <section className={styles.block}>
+              <TeamPermissionsSection
+                org={org}
+                canManage={canManage}
+                onChanged={async () => {
+                  await load();
+                  await refreshMembershipStatus(setCurrentUser);
+                }}
+              />
+            </section>
+          )}
 
           {me && !(me.role === 'owner' && ownerCount <= 1) && (
             <section className={styles.block}>

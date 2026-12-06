@@ -1078,7 +1078,6 @@
     "teamScenes.noProject": "No project",
     "teamScenes.projectFilter": "Project",
     "teamScenes.projectNamePlaceholder": "Project name",
-    "teamWallet.capInfo": "Each member can use up to {cap} tokens per month.",
     "teamWallet.noCap": "No limit",
     "teamWallet.usedTokens": "{tokens} tokens this month",
     "toolbar.edit": "Edit",
@@ -1200,7 +1199,10 @@
     "settings.tokensOfLeft": "{count} of {total} left",
     "settings.unlimited": "Unlimited",
     "settings.username": "Username",
-    "settings.withPro": "With Pro"
+    "settings.withPro": "With Pro",
+    "teamUsage.yourTokens": "Your AI tokens",
+    "teamUsage.tokensUsed": "{count} used",
+    "teamUsage.thisMonthNoLimit": "This month · no personal limit"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2281,7 +2283,6 @@
     "teamScenes.noProject": "No project",
     "teamScenes.projectFilter": "Project",
     "teamScenes.projectNamePlaceholder": "Project name",
-    "teamWallet.capInfo": "Each member can use up to {cap} tokens per month.",
     "teamWallet.noCap": "No limit",
     "teamWallet.usedTokens": "{tokens} tokens this month",
     "toolbar.edit": "Edit",
@@ -2403,7 +2404,10 @@
     "settings.tokensOfLeft": "{count} of {total} left",
     "settings.unlimited": "Unlimited",
     "settings.username": "Username",
-    "settings.withPro": "With Pro"
+    "settings.withPro": "With Pro",
+    "teamUsage.yourTokens": "Your AI tokens",
+    "teamUsage.tokensUsed": "{count} used",
+    "teamUsage.thisMonthNoLimit": "This month · no personal limit"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3484,7 +3488,6 @@
     "teamScenes.noProject": "No project",
     "teamScenes.projectFilter": "Project",
     "teamScenes.projectNamePlaceholder": "Project name",
-    "teamWallet.capInfo": "Each member can use up to {cap} tokens per month.",
     "teamWallet.noCap": "No limit",
     "teamWallet.usedTokens": "{tokens} tokens this month",
     "toolbar.edit": "Edit",
@@ -3606,6 +3609,9 @@
     "settings.tokensOfLeft": "{count} of {total} left",
     "settings.unlimited": "Unlimited",
     "settings.username": "Username",
-    "settings.withPro": "With Pro"
+    "settings.withPro": "With Pro",
+    "teamUsage.yourTokens": "Your AI tokens",
+    "teamUsage.tokensUsed": "{count} used",
+    "teamUsage.thisMonthNoLimit": "This month · no personal limit"
   }
 }
