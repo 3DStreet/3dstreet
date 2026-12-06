@@ -634,6 +634,18 @@ function TeamSection({ orgId, joined = false }) {
                         defaultMessage: 'Email addresses'
                       })}
                       onChange={(e) => setInviteText(e.target.value)}
+                      // Enter sends; Shift+Enter starts a new line for more
+                      // addresses (commas and spaces separate them too).
+                      onKeyDown={(e) => {
+                        if (
+                          e.key === 'Enter' &&
+                          !e.shiftKey &&
+                          !e.nativeEvent.isComposing
+                        ) {
+                          e.preventDefault();
+                          e.currentTarget.form?.requestSubmit();
+                        }
+                      }}
                     />
                     <div className={styles.inviteControls}>
                       <RoleSelect

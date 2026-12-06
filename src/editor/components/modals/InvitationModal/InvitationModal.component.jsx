@@ -101,7 +101,10 @@ function InvitationModal() {
         await refreshMembershipStatus(setCurrentUser);
         posthog.capture('org_invitation_accepted', { org_id: result.orgId });
         clearInviteHash();
-        // Straight to the team's page, which welcomes them (joined).
+        // Straight to the team's page, which welcomes them (joined). This
+        // dialog closes first: Settings would otherwise return to it, and
+        // the invitation is used up.
+        setModal(null);
         useStore
           .getState()
           .openSettings({ id: 'team', orgId: result.orgId, joined: true });
