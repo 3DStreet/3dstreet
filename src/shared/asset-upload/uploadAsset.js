@@ -8,6 +8,7 @@
  * scene-graph side effects (placeholder entity, undo command, status store).
  */
 
+import { publicNameOf } from '@shared/utils/username';
 import { httpsCallable } from 'firebase/functions';
 import { auth, functions } from '@shared/services/firebase.js';
 import {
@@ -234,8 +235,8 @@ export async function uploadAsset(
         optimizationMetadata,
         attribution: storedAttribution,
         orgId,
-        addedByName:
-          auth.currentUser.displayName || auth.currentUser.email || null
+        // Team members read it: the @username, never the email.
+        addedByName: orgId ? await publicNameOf(auth.currentUser.uid) : null
       }
     );
     pendingAssetId = assetId;

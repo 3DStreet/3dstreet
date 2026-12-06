@@ -27,6 +27,7 @@
  * and nothing is uploaded.
  */
 
+import { publicNameOf } from '@shared/utils/username';
 import posthog from 'posthog-js';
 import { httpsCallable } from 'firebase/functions';
 import { auth, functions } from '@shared/services/firebase.js';
@@ -714,8 +715,8 @@ export async function uploadAndPlaceAsset(
         optimizationMetadata,
         attribution: storedAttribution,
         orgId,
-        addedByName:
-          auth.currentUser.displayName || auth.currentUser.email || null
+        // Team members read it: the @username, never the email.
+        addedByName: orgId ? await publicNameOf(auth.currentUser.uid) : null
       }
     );
     pendingAssetId = assetId;

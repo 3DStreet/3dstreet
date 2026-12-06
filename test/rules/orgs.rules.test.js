@@ -106,6 +106,63 @@ describe('firestore.rules — organizations', () => {
     );
   });
 
+  it('viewers see only their own member entry; only seat holders read the wallet', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'orgs/org1/members/viewer-uid'), {
+        uid: 'viewer-uid',
+        role: 'viewer'
+      });
+      await setDoc(doc(db, 'orgWallets/org1'), { genToken: 100 });
+      await setDoc(doc(db, 'orgWallets/org1/usage/2026-11'), { total: 0 });
+    });
+    const viewer = as('viewer-uid');
+    await assertSucceeds(getDoc(doc(viewer, 'orgs/org1')));
+    await assertSucceeds(getDoc(doc(viewer, 'orgs/org1/members/viewer-uid')));
+    await assertFails(getDoc(doc(viewer, `orgs/org1/members/${OWNER}`)));
+    await assertFails(getDocs(collection(viewer, 'orgs/org1/members')));
+    await assertFails(getDoc(doc(viewer, 'orgWallets/org1')));
+    await assertFails(getDoc(doc(viewer, 'orgWallets/org1/usage/2026-11')));
+    await assertSucceeds(getDoc(doc(as(MEMBER), 'orgWallets/org1')));
+    await assertSucceeds(getDocs(collection(as(MEMBER), 'orgs/org1/members')));
+  });
+
+  it("members' emails: managers and the person; members only when the team shows them", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'orgs/org1/members/viewer-uid'), {
+        uid: 'viewer-uid',
+        role: 'viewer'
+      });
+      for (const uid of [OWNER, MEMBER, 'viewer-uid']) {
+        await setDoc(doc(db, 'orgs/org1/contacts', uid), {
+          uid,
+          email: `${uid}@example.test`,
+          displayName: null
+        });
+      }
+    });
+    const contacts = (db) => getDocs(collection(db, 'orgs/org1/contacts'));
+    await assertSucceeds(contacts(as(OWNER)));
+    await assertFails(contacts(as(MEMBER)));
+    await assertSucceeds(
+      getDoc(doc(as(MEMBER), `orgs/org1/contacts/${MEMBER}`))
+    );
+    await assertFails(getDoc(doc(as(MEMBER), `orgs/org1/contacts/${OWNER}`)));
+    await assertFails(contacts(as('viewer-uid')));
+    await assertFails(contacts(as(OUTSIDER)));
+
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore(), 'orgs/org1'), { membersSeeEmails: true })
+    );
+    await assertSucceeds(contacts(as(MEMBER)));
+    await assertFails(contacts(as('viewer-uid')));
+    await assertFails(contacts(as(OUTSIDER)));
+    await assertFails(
+      setDoc(doc(as(OWNER), `orgs/org1/contacts/${OWNER}`), { email: 'x' })
+    );
+  });
+
   it('staff and team owners read renewal/contract docs; managers, members and outsiders cannot; nobody writes them', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'orgs/org1/members/manager-uid'), {

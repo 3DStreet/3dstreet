@@ -245,7 +245,14 @@ async function runTeamRenewals(
       const m = memberDoc.data();
       // 3DStreet staff receive the richer staff summary instead.
       if (m.isStaff === true) continue;
-      if (m.email) seenEmails.add(normalizeEmail(m.email));
+      const contact = await db
+        .collection('orgs')
+        .doc(orgId)
+        .collection('contacts')
+        .doc(memberDoc.id)
+        .get();
+      const email = contact.exists ? contact.data().email : m.email;
+      if (email) seenEmails.add(normalizeEmail(email));
       const result = await sendLifecycleEmail({
         db,
         uid: m.uid || memberDoc.id,

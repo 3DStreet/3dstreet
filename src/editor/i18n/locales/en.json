@@ -1754,9 +1754,6 @@
   "invitationModal.loading": {
     "defaultMessage": "Loading the invitation…"
   },
-  "invitationModal.openTeam": {
-    "defaultMessage": "See the team"
-  },
   "invitationModal.role": {
     "defaultMessage": "Your role: {role}. {description}"
   },
@@ -3304,6 +3301,12 @@
   },
   "teamPermissions.copyToPersonalHint": {
     "defaultMessage": "The team keeps the original. A copy is public when the member has no Pro plan."
+  },
+  "teamPermissions.membersSeeEmails": {
+    "defaultMessage": "Members can see each other's names and email addresses"
+  },
+  "teamPermissions.membersSeeEmailsHint": {
+    "defaultMessage": "Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people."
   },
   "teamPermissions.scopeAll": {
     "defaultMessage": "All team scenes and library assets"

@@ -761,6 +761,64 @@ describe('organizations (emulator)', () => {
     });
   });
 
+  describe('member contacts', () => {
+    it('keeps email and name in contacts, not in the member record', async () => {
+      const { orgId, owner } = await newOrg();
+      const m = await member(orgId, owner.uid);
+      expect(m.role).toBe('owner');
+      expect(m).not.toHaveProperty('email');
+      expect(m).not.toHaveProperty('displayName');
+      const contact = (
+        await db.doc(`orgs/${orgId}/contacts/${owner.uid}`).get()
+      ).data();
+      expect(contact).toMatchObject({ uid: owner.uid, email: owner.email });
+
+      // An accepted invitation writes both; removal deletes both.
+      const customer = await makeUser();
+      const inv = await invite(orgId, owner.uid, customer.email);
+      await orgs.acceptInvitation({
+        uid: customer.uid,
+        invitationId: inv.invitationId
+      });
+      expect(await member(orgId, customer.uid)).not.toHaveProperty('email');
+      expect(
+        (await db.doc(`orgs/${orgId}/contacts/${customer.uid}`).get()).data()
+          .email
+      ).toBe(customer.email);
+      // Inviting a member again is refused as already a member.
+      const again = await invite(orgId, owner.uid, customer.email);
+      expect(again.status).toBe('already-member');
+      await orgs.removeMember({
+        actorUid: owner.uid,
+        orgId,
+        targetUid: customer.uid
+      });
+      expect(
+        (await db.doc(`orgs/${orgId}/contacts/${customer.uid}`).get()).exists
+      ).toBe(false);
+    });
+
+    it('lets managers turn on members seeing emails', async () => {
+      const { orgId, owner } = await newOrg();
+      await orgs.updateOrgSettings({
+        actorUid: owner.uid,
+        orgId,
+        membersSeeEmails: true
+      });
+      expect(
+        (await db.doc(`orgs/${orgId}`).get()).data().membersSeeEmails
+      ).toBe(true);
+      await expectReason(
+        orgs.updateOrgSettings({
+          actorUid: owner.uid,
+          orgId,
+          membersSeeEmails: 'yes'
+        }),
+        'invalid-setting'
+      );
+    });
+  });
+
   describe('deleteOrg', () => {
     async function staffTeam() {
       const staff = await makeUser({ domain: '3dstreet.test' });

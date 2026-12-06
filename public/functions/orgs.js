@@ -8,8 +8,13 @@
  *                                  storageLimitGb (null = per seat),
  *                                  memberEditScope (all|own),
  *                                  createdAt, createdBy, updatedAt }
- *   orgs/{orgId}/members/{uid}   { uid, email, displayName, role, joinedAt,
- *                                  invitedBy, via: invitation|domain|staff }
+ *   orgs/{orgId}/members/{uid}   { uid, role, joinedAt, invitedBy,
+ *                                  via: invitation|domain|staff, isStaff? }
+ *                                  read by owners, admins and members
+ *   orgs/{orgId}/contacts/{uid}  { uid, email, displayName }: kept apart
+ *                                  so the rules can show them only to
+ *                                  owners and admins, and to members when
+ *                                  the org's membersSeeEmails is on
  *   orgInvitations/{id}          { orgId, orgName, email, role, status,
  *                                  invitedBy, inviterName, createdAt,
  *                                  expiresAt, lastSentAt, sendCount, ... }
@@ -67,6 +72,22 @@ const {
 const db = () => admin.firestore();
 const orgRef = (orgId) => db().collection('orgs').doc(orgId);
 const memberRef = (orgId, uid) => orgRef(orgId).collection('members').doc(uid);
+const contactRef = (orgId, uid) => orgRef(orgId).collection('contacts').doc(uid);
+
+/**
+ * How a user is named where others in a team (or anyone) can read it, like
+ * a team asset's "Added by": their public @username, never their email or
+ * account name. Null when they have none yet.
+ */
+const publicNameOf = async (uid) => {
+  try {
+    const profile = await db().collection('socialProfile').doc(uid).get();
+    const username = profile.exists ? profile.data().username : null;
+    return username ? `@${username}` : null;
+  } catch {
+    return null;
+  }
+};
 const departedRef = (orgId, uid) => orgRef(orgId).collection('departed').doc(uid);
 const invitationRef = (id) => db().collection('orgInvitations').doc(id);
 const userOrgsRef = (uid) => db().collection('userOrgs').doc(uid);
@@ -452,14 +473,13 @@ async function addMember({ orgId, uid, role, via, invitedBy = null }) {
     }
     tx.set(memberRef(orgId, uid), {
       uid,
-      email: who.email,
-      displayName: who.displayName,
       role,
       ...(who.isStaff && { isStaff: true }),
       joinedAt: FieldValue.serverTimestamp(),
       invitedBy,
       via
     });
+    tx.set(contactRef(orgId, uid), { uid, email: who.email, displayName: who.displayName });
     tx.set(userOrgsRef(uid), userOrgsPatch(orgId, role, current), { merge: true });
     tx.delete(departedRef(orgId, uid));
     return true;
@@ -529,7 +549,8 @@ async function createInvitations({ orgId, actorUid, inviterName, invites, skipAc
     let actorRole = 'owner';
     if (!skipActorCheck) actorRole = requireActorRole(await tx.get(memberRef(orgId, actorUid)));
     const state = await readSeatState(tx, orgId);
-    const memberEmails = new Set(state.members.map((m) => m.email));
+    const contacts = await tx.get(orgRef(orgId).collection('contacts'));
+    const memberEmails = new Set(contacts.docs.map((d) => d.data().email));
     const pendingEmails = new Set(
       state.invitations.filter((inv) => invitationState(inv) === 'pending').map((inv) => inv.email)
     );
@@ -670,13 +691,16 @@ async function acceptInvitation({ uid, invitationId }) {
       }
       tx.set(memberRef(inv.orgId, uid), {
         uid,
-        email: who.email,
-        displayName: who.displayName,
         role: inv.role,
         ...(who.isStaff && { isStaff: true }),
         joinedAt: FieldValue.serverTimestamp(),
         invitedBy: inv.invitedBy || null,
         via: 'invitation'
+      });
+      tx.set(contactRef(inv.orgId, uid), {
+        uid,
+        email: who.email,
+        displayName: who.displayName
       });
       tx.set(userOrgsRef(uid), userOrgsPatch(inv.orgId, inv.role, current), {
         merge: true
@@ -764,6 +788,7 @@ async function removeMember({ actorUid, orgId, targetUid }) {
     });
     if (refusal) throw new OrgError(refusal);
     tx.delete(memberRef(orgId, targetUid));
+    tx.delete(contactRef(orgId, targetUid));
     // Domain auto-join skips them until they accept an invitation.
     tx.set(departedRef(orgId, targetUid), {
       uid: targetUid,
@@ -790,11 +815,18 @@ async function renameOrg({ actorUid, orgId, name }) {
 }
 
 /**
- * Owners and admins set what members may edit (`memberEditScope`) and
- * whether they may copy scenes to Personal. The domains stay staff-set
+ * Owners and admins set what members may edit (`memberEditScope`),
+ * whether they may copy scenes to Personal, and whether members see each
+ * other's email addresses (`membersSeeEmails`). The domains stay staff-set
  * (orgUpdate): staff verify them.
  */
-async function updateOrgSettings({ actorUid, orgId, memberEditScope, memberCopyToPersonal }) {
+async function updateOrgSettings({
+  actorUid,
+  orgId,
+  memberEditScope,
+  memberCopyToPersonal,
+  membersSeeEmails
+}) {
   const fields = {};
   if (memberEditScope !== undefined) {
     if (!MEMBER_EDIT_SCOPES.includes(memberEditScope)) throw new OrgError('invalid-setting');
@@ -803,6 +835,11 @@ async function updateOrgSettings({ actorUid, orgId, memberEditScope, memberCopyT
   if (memberCopyToPersonal !== undefined) {
     if (typeof memberCopyToPersonal !== 'boolean') throw new OrgError('invalid-setting');
     fields.memberCopyToPersonal = memberCopyToPersonal;
+  }
+  // Off (missing) by default: members see each other's @usernames only.
+  if (membersSeeEmails !== undefined) {
+    if (typeof membersSeeEmails !== 'boolean') throw new OrgError('invalid-setting');
+    fields.membersSeeEmails = membersSeeEmails;
   }
   if (typeof orgId !== 'string' || !orgId || !Object.keys(fields).length) {
     throw new OrgError('invalid-argument');
@@ -820,13 +857,6 @@ async function updateOrgSettings({ actorUid, orgId, memberEditScope, memberCopyT
 // Domain auto-join and entitlement
 // ---------------------------------------------------------------------------
 
-/**
- * Join the active orgs that claim the user's verified email domain or a
- * parent of it (cs.univ.edu joins a team on univ.edu), as a member while
- * seats last (always, with a site license), except one they left or were
- * removed from. Replaces the ALLOWED_PRO_TEAM_DOMAINS secret for the
- * customers moved into orgs. Returns the orgIds joined.
- */
 /**
  * Deletes an empty team (staff, #admin/teams): one with no members but
  * 3DStreet staff, no scenes and no library assets, e.g. a test team or one
@@ -861,6 +891,13 @@ async function deleteOrg({ orgId }) {
   return { orgId };
 }
 
+/**
+ * Join the active orgs that claim the user's verified email domain or a
+ * parent of it (cs.univ.edu joins a team on univ.edu), as a member while
+ * seats last (always, with a site license), except one they left or were
+ * removed from. Replaces the ALLOWED_PRO_TEAM_DOMAINS secret for the
+ * customers moved into orgs. Returns the orgIds joined.
+ */
 async function autoJoinDomainOrgs(uid) {
   const who = await describeUser(uid);
   const suffixes = domainSuffixes(emailDomain(who.email));
@@ -1001,7 +1038,8 @@ const orgUpdateSettings = callable((data, context) =>
     actorUid: requireAuth(context),
     orgId: data.orgId,
     memberEditScope: data.memberEditScope,
-    memberCopyToPersonal: data.memberCopyToPersonal
+    memberCopyToPersonal: data.memberCopyToPersonal,
+    membersSeeEmails: data.membersSeeEmails
   })
 );
 
@@ -1056,6 +1094,7 @@ module.exports = {
   OrgError,
   callable,
   requireAuth,
+  publicNameOf,
   createOrg,
   updateOrg,
   addMember,

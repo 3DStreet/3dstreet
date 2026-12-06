@@ -14,7 +14,7 @@ const crypto = require('crypto');
 const admin = require('firebase-admin');
 const { FieldValue } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
-const { OrgError, callable, requireAuth } = require('./orgs.js');
+const { OrgError, callable, requireAuth, publicNameOf } = require('./orgs.js');
 const { copyFiles } = require('./team-assets.js');
 const {
   teamStorageLimit,
@@ -45,15 +45,6 @@ const toMs = (value) =>
   value && typeof value.toMillis === 'function' ? value.toMillis() : value ?? null;
 
 const servedUrlOf = (asset) => asset?.optimizedSourceUrl || asset?.storageUrl || null;
-
-const describeActor = async (uid) => {
-  try {
-    const user = await getAuth().getUser(uid);
-    return user.displayName || user.email || null;
-  } catch {
-    return null;
-  }
-};
 
 /**
  * Preview (`dryRun: true`) or execute (`dryRun: false`) a staff bulk transfer
@@ -306,7 +297,7 @@ async function bulkTransfer({
   }
 
   const transferId = transferRef('x').parent.doc().id;
-  const actorName = await describeActor(actorUid);
+  const actorName = await publicNameOf(actorUid);
   const ownerKey = `org:${request.targetOrgId}`;
   const rewriteMapping = new Map();
   const copiedAssets = [];

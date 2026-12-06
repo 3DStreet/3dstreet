@@ -51,10 +51,9 @@ function InvitationModal() {
   const isOpen = modal === 'invitation';
 
   // 'loading' | 'ready' | 'wrong-account' | 'missing' | 'closed' |
-  // 'expired' | 'busy' | 'accepted' | 'declined'
+  // 'expired' | 'busy' | 'declined'
   const [state, setState] = useState('loading');
   const [invitation, setInvitation] = useState(null);
-  const [joined, setJoined] = useState(null);
 
   const load = useCallback(async () => {
     if (!invitationId) {
@@ -100,10 +99,21 @@ function InvitationModal() {
     try {
       if (accept) {
         const result = await acceptInvitation(invitationId);
-        setJoined(result);
         await refreshMembershipStatus(setCurrentUser);
         posthog.capture('org_invitation_accepted', { org_id: result.orgId });
-        setState('accepted');
+        clearInviteHash();
+        // Straight to the team's page, with the news as a notice.
+        STREET.notify.successMessage(
+          intl.formatMessage(
+            {
+              id: 'invitationModal.joined',
+              defaultMessage: 'You joined {team}.'
+            },
+            { team: result.orgName }
+          )
+        );
+        openTeamModal(result.orgId);
+        return;
       } else {
         await declineInvitation(invitationId);
         posthog.capture('org_invitation_declined', {
@@ -201,32 +211,6 @@ function InvitationModal() {
             <FormattedMessage
               id="invitationModal.accept"
               defaultMessage="Join the team"
-            />
-          </Button>
-        </div>
-      </>
-    );
-  } else if (state === 'accepted') {
-    body = (
-      <>
-        <p>
-          <FormattedMessage
-            id="invitationModal.joined"
-            defaultMessage="You joined {team}."
-            values={{ team: <strong>{joined?.orgName}</strong> }}
-          />
-        </p>
-        <div className={styles.actions}>
-          <Button variant="toolbtn" onClick={close}>
-            <FormattedMessage
-              id="invitationModal.close"
-              defaultMessage="Close"
-            />
-          </Button>
-          <Button onClick={() => openTeamModal(joined.orgId)}>
-            <FormattedMessage
-              id="invitationModal.openTeam"
-              defaultMessage="See the team"
             />
           </Button>
         </div>

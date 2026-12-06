@@ -585,7 +585,6 @@
     "invitationModal.invitedBy": "{inviter} invited you to join {team} on 3DStreet.",
     "invitationModal.joined": "You joined {team}.",
     "invitationModal.loading": "Loading the invitation…",
-    "invitationModal.openTeam": "See the team",
     "invitationModal.role": "Your role: {role}. {description}",
     "invitationModal.signIn": "Sign in",
     "invitationModal.signInFirst": "Sign in with the email address that received the invitation to see it.",
@@ -1201,7 +1200,9 @@
     "settings.username": "Username",
     "settings.withPro": "With Pro",
     "teamUsage.yourTokens": "Your AI tokens",
-    "teamUsage.tokensUsed": "{count} used"
+    "teamUsage.tokensUsed": "{count} used",
+    "teamPermissions.membersSeeEmails": "Members can see each other's names and email addresses",
+    "teamPermissions.membersSeeEmailsHint": "Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people."
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -1789,7 +1790,6 @@
     "invitationModal.invitedBy": "{inviter} invited you to join {team} on 3DStreet.",
     "invitationModal.joined": "You joined {team}.",
     "invitationModal.loading": "Loading the invitation…",
-    "invitationModal.openTeam": "See the team",
     "invitationModal.role": "Your role: {role}. {description}",
     "invitationModal.signIn": "Sign in",
     "invitationModal.signInFirst": "Sign in with the email address that received the invitation to see it.",
@@ -2405,7 +2405,9 @@
     "settings.username": "Username",
     "settings.withPro": "With Pro",
     "teamUsage.yourTokens": "Your AI tokens",
-    "teamUsage.tokensUsed": "{count} used"
+    "teamUsage.tokensUsed": "{count} used",
+    "teamPermissions.membersSeeEmails": "Members can see each other's names and email addresses",
+    "teamPermissions.membersSeeEmailsHint": "Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people."
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -2993,7 +2995,6 @@
     "invitationModal.invitedBy": "{inviter} invited you to join {team} on 3DStreet.",
     "invitationModal.joined": "You joined {team}.",
     "invitationModal.loading": "Loading the invitation…",
-    "invitationModal.openTeam": "See the team",
     "invitationModal.role": "Your role: {role}. {description}",
     "invitationModal.signIn": "Sign in",
     "invitationModal.signInFirst": "Sign in with the email address that received the invitation to see it.",
@@ -3609,6 +3610,8 @@
     "settings.username": "Username",
     "settings.withPro": "With Pro",
     "teamUsage.yourTokens": "Your AI tokens",
-    "teamUsage.tokensUsed": "{count} used"
+    "teamUsage.tokensUsed": "{count} used",
+    "teamPermissions.membersSeeEmails": "Members can see each other's names and email addresses",
+    "teamPermissions.membersSeeEmailsHint": "Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people."
   }
 }

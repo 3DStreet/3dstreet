@@ -21,6 +21,12 @@ service cloud.firestore {
       return isOrgMember(orgId) && orgMember(orgId).data.role in ['owner', 'admin'];
     }
 
+    // Owners, admins and members: those holding a seat (viewers don't).
+    function isOrgSeatHolder(orgId) {
+      return isOrgMember(orgId)
+        && orgMember(orgId).data.role in ['owner', 'admin', 'member'];
+    }
+
     function isActiveOrgManager(orgId) {
       return isOrgManager(orgId)
         && get(/databases/$(database)/documents/orgs/$(orgId)).data.status == 'active';
@@ -256,15 +262,16 @@ service cloud.firestore {
     }
 
     // Team AI token wallets (#1267 Phase 3, docs/team-wallet.md): the
-    // team's members read the balance, the budget, the member cap and the
-    // month's usage (the app shows what each member can still spend). Only
-    // the functions write them (charges, refunds, team-wallet.js callables).
+    // team's seat holders read the balance, the budget, the member cap and
+    // the month's usage (the app shows what each member can still spend);
+    // viewers don't use it. Only the functions write them (charges,
+    // refunds, team-wallet.js callables).
     match /orgWallets/{orgId} {
-      allow read: if isOrgMember(orgId);
+      allow read: if isOrgSeatHolder(orgId);
       allow write: if false;
 
       match /usage/{month} {
-        allow read: if isOrgMember(orgId);
+        allow read: if isOrgSeatHolder(orgId);
         allow write: if false;
       }
     }
@@ -276,8 +283,22 @@ service cloud.firestore {
       allow read: if isOrgMember(orgId);
       allow write: if false;
 
+      // Who is in the team: its seat holders, and each person their own
+      // entry (a viewer sees only theirs).
       match /members/{memberUid} {
-        allow read: if isOrgMember(orgId);
+        allow read: if isOrgSeatHolder(orgId)
+          || (request.auth != null && request.auth.uid == memberUid);
+        allow write: if false;
+      }
+
+      // Their email and account name, kept apart from members so these
+      // rules can guard them: owners and admins, each person their own,
+      // and members when the team shows emails (membersSeeEmails).
+      match /contacts/{memberUid} {
+        allow read: if isOrgManager(orgId)
+          || (request.auth != null && request.auth.uid == memberUid)
+          || (isOrgSeatHolder(orgId)
+            && get(/databases/$(database)/documents/orgs/$(orgId)).data.get('membersSeeEmails', false) == true);
         allow write: if false;
       }
     }

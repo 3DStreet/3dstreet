@@ -27,9 +27,8 @@ async function setup({ role = 'member', plan = 'PRO', seats = 2 } = {}) {
   await db
     .doc(`orgs/${orgId}`)
     .set({ name: 'Team', plan, seats, status: 'active' });
-  await db
-    .doc(`orgs/${orgId}/members/${uid}`)
-    .set({ uid, role, displayName: 'Ana' });
+  await db.doc(`orgs/${orgId}/members/${uid}`).set({ uid, role });
+  await db.doc(`socialProfile/${uid}`).set({ userId: uid, username: 'ana' });
   return { orgId, uid };
 }
 
@@ -112,7 +111,8 @@ describe('team asset library (emulator)', () => {
       size: 1000,
       bounds: { min: [0, 0, 0], max: [1, 1, 1] },
       addedBy: uid,
-      addedByName: 'Ana',
+      // The public @username, never the email (docs/orgs.md).
+      addedByName: '@ana',
       addedFrom: { assetId: sourceId, ownerUid: uid },
       deleted: false
     });

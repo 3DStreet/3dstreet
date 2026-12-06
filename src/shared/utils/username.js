@@ -135,3 +135,21 @@ export const updateUsername = async (userId, newUsername) => {
 
   return newUsername.toLowerCase();
 };
+
+const publicNames = new Map();
+
+/**
+ * How a user is named where others can read it (a team scene's edit lock,
+ * a team asset's "Added by"): their public @username, never their email or
+ * account name. Null when they have none yet. Cached per page.
+ */
+export const publicNameOf = async (userId) => {
+  if (!userId) return null;
+  if (!publicNames.has(userId)) {
+    const lookup = getUserProfile(userId)
+      .then((profile) => (profile?.username ? `@${profile.username}` : null))
+      .catch(() => null);
+    publicNames.set(userId, lookup);
+  }
+  return publicNames.get(userId);
+};

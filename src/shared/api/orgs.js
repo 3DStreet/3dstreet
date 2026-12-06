@@ -33,8 +33,18 @@ export const getOrgContract = async (orgId) => {
   return snapshot.exists() ? { orgId, ...snapshot.data() } : null;
 };
 
+/** The members of an org (role, joinedAt, ...): its seat holders only. */
 export const listMembers = async (orgId) =>
   (await getDocs(collection(db, 'orgs', orgId, 'members'))).docs.map((d) =>
+    d.data()
+  );
+
+/**
+ * Members' emails and account names ({ uid, email, displayName }): owners
+ * and admins, or members when the team shows emails (membersSeeEmails).
+ */
+export const listMemberContacts = async (orgId) =>
+  (await getDocs(collection(db, 'orgs', orgId, 'contacts'))).docs.map((d) =>
     d.data()
   );
 

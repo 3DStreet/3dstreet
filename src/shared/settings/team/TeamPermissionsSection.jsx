@@ -1,7 +1,8 @@
 /**
  * What members can edit, in the team settings (docs/orgs.md): all team
- * scenes and library assets, or only those they created or added, and
- * whether they copy scenes to Personal. Owners and admins change it;
+ * scenes and library assets, or only those they created or added, whether
+ * they copy scenes to Personal, and whether they see each other's names
+ * and email addresses (membersSeeEmails; otherwise @usernames). Owners and admins change it;
  * everyone else reads the current rule.
  */
 import { useState } from 'react';
@@ -103,6 +104,26 @@ export function TeamPermissionsSection({ org, canManage, onChanged }) {
             <FormattedMessage
               id="teamPermissions.copyToPersonalHint"
               defaultMessage="The team keeps the original. A copy is public when the member has no Pro plan."
+            />
+          </span>
+        </span>
+      </label>
+      <label className={styles.choice}>
+        <input
+          type="checkbox"
+          checked={org.membersSeeEmails === true}
+          disabled={busy || !canManage}
+          onChange={(e) => save({ membersSeeEmails: e.target.checked })}
+        />
+        <span>
+          <FormattedMessage
+            id="teamPermissions.membersSeeEmails"
+            defaultMessage="Members can see each other's names and email addresses"
+          />
+          <span className={styles.muted}>
+            <FormattedMessage
+              id="teamPermissions.membersSeeEmailsHint"
+              defaultMessage="Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people."
             />
           </span>
         </span>

@@ -26,7 +26,7 @@ const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const crypto = require('crypto');
 const { FieldValue } = require('firebase-admin/firestore');
-const { OrgError, callable, requireAuth } = require('./orgs.js');
+const { OrgError, callable, requireAuth, publicNameOf } = require('./orgs.js');
 const {
   teamStorageLimit,
   FILE_FIELDS,
@@ -130,7 +130,7 @@ async function copyFiles({ source, uid, orgId, assetId }) {
 
 /** Add one of the caller's assets to a team's library. */
 async function addAssetToTeam({ uid, orgId, assetId: sourceAssetId }) {
-  const { org, member } = await requireTeamRole({ uid, orgId, action: 'add' });
+  const { org } = await requireTeamRole({ uid, orgId, action: 'add' });
   const source = await readSourceAsset(uid, sourceAssetId);
   await checkStorage({ org, orgId, addedBytes: Number(source.size) || 0 });
   const assetId = crypto.randomUUID();
@@ -141,7 +141,7 @@ async function addAssetToTeam({ uid, orgId, assetId: sourceAssetId }) {
     assetId,
     orgId,
     addedBy: uid,
-    addedByName: member.displayName || member.email || null,
+    addedByName: await publicNameOf(uid),
     addedFrom: { assetId: sourceAssetId, ownerUid: uid },
     deleted: false,
     createdAt: FieldValue.serverTimestamp(),

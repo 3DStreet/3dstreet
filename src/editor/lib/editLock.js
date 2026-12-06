@@ -1,7 +1,7 @@
 /**
  * One editor at a time on team scenes (#1267 Phase 2, docs/team-scenes.md).
  *
- * The scene doc's editLock is { uid, name, expiresAt }. This tab takes it
+ * The scene doc's editLock is { uid, name (@username), expiresAt }. This tab takes it
  * when a team editor opens the scene in the editor, renews it every 30
  * seconds (it lasts 2 minutes, so a closed tab frees it within 2 minutes),
  * and releases it when leaving the scene or the editor. Firestore rules
@@ -25,6 +25,7 @@ import { db } from '@shared/services/firebase';
 import useStore from '@/store';
 import { createElementsForScenesFromJSON } from '@/editor/lib/SceneUtils';
 import { formatSharedMessage } from '@shared/i18n/sharedMessages';
+import { publicNameOf } from '@shared/utils/username';
 
 const LOCK_TTL_MS = 2 * 60 * 1000;
 const RENEW_MS = 30 * 1000;
@@ -50,6 +51,8 @@ const isLive = (lock) =>
  */
 async function claim(sceneId, user, { force = false } = {}) {
   const ref = doc(db, 'scenes', sceneId);
+  // Anyone who can open the scene reads the lock: the @username only.
+  const name = await publicNameOf(user.uid);
   return runTransaction(db, async (tx) => {
     const snapshot = await tx.get(ref);
     if (!snapshot.exists()) return NONE;
@@ -64,7 +67,7 @@ async function claim(sceneId, user, { force = false } = {}) {
     tx.update(ref, {
       editLock: {
         uid: user.uid,
-        name: user.displayName || user.email || null,
+        name,
         expiresAt: Timestamp.fromMillis(Date.now() + LOCK_TTL_MS)
       }
     });

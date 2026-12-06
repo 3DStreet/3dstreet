@@ -43,7 +43,8 @@ get a banner, no lock, and saving makes their own copy in the team
 
 ## The edit lock (one editor at a time)
 
-`scenes/{id}.editLock = { uid, name, expiresAt }`, managed by
+`scenes/{id}.editLock = { uid, name, expiresAt }` (name is the holder's
+@username: anyone who can open the scene reads it), managed by
 `src/editor/lib/editLock.js` and started by `EditLockBanner`:
 
 - A team editor opening the scene in the editor takes the lock in a
