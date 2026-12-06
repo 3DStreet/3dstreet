@@ -50,6 +50,15 @@ const canEditTeamItem = ({ role, org, creatorUid, uid }) =>
   (role === 'member' &&
     (memberEditScopeOf(org) === 'all' || (!!uid && creatorUid === uid)));
 
+/**
+ * Who may open a team scene beyond the team (public or unlisted): owners
+ * and admins; members only when the team allows it (`membersCanPublish`,
+ * off by default).
+ */
+const mayPublishTeamScene = (role, org) =>
+  canManageOrg(role) ||
+  (role === 'member' && !!org && org.membersCanPublish === true);
+
 const normalizeEmail = (email) =>
   typeof email === 'string' ? email.trim().toLowerCase() : '';
 
@@ -202,6 +211,7 @@ module.exports = {
   takesSeat,
   memberEditScopeOf,
   canEditTeamItem,
+  mayPublishTeamScene,
   normalizeEmail,
   isPlausibleEmail,
   emailDomain,

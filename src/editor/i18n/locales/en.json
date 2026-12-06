@@ -3041,8 +3041,11 @@
   "shareModal.signInToShare": {
     "defaultMessage": "Please sign in to share your scene"
   },
-  "shareModal.teamSharingManagersOnly": {
-    "defaultMessage": "Only the team's owners and managers can change who can open it."
+  "shareModal.teamPublishManagersOnly": {
+    "defaultMessage": "Only the team's owners and managers can share its scenes outside the team."
+  },
+  "shareModal.teamSharingEditorsOnly": {
+    "defaultMessage": "Only people who can edit this scene can change who can open it."
   },
   "shareModal.thumbnail": {
     "defaultMessage": "Thumbnail"
@@ -3085,6 +3088,9 @@
   },
   "shareTeam.confirmMessage": {
     "defaultMessage": "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. If it's private, it becomes team-only."
+  },
+  "shareTeam.confirmMessageTeamOnly": {
+    "defaultMessage": "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team."
   },
   "shareTeam.confirmTitle": {
     "defaultMessage": "Move this scene to {team}?"
@@ -3307,6 +3313,12 @@
   },
   "teamPermissions.copyToPersonalHint": {
     "defaultMessage": "The team keeps the original. A copy is public when the member has no Pro plan."
+  },
+  "teamPermissions.membersCanPublish": {
+    "defaultMessage": "Members can make scenes public"
+  },
+  "teamPermissions.membersCanPublishHint": {
+    "defaultMessage": "When off, only owners and managers can share a team scene outside the team."
   },
   "teamPermissions.membersSeeEmails": {
     "defaultMessage": "Members can see each other's names and email addresses"

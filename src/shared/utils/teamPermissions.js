@@ -20,3 +20,14 @@ export const canEditTeamItem = (org, creatorUid, uid) =>
   (MANAGER_ROLES.includes(org.role) ||
     (org.role === 'member' &&
       (memberEditScopeOf(org) === 'all' || (!!uid && creatorUid === uid))));
+
+/**
+ * May this user open a team scene beyond the team (public or unlisted)?
+ * Owners and admins; members only when the team allows it
+ * (`membersCanPublish`, off by default). Mirrors mayPublishTeamScene in
+ * org-utils.js.
+ */
+export const mayPublishTeamScene = (org) =>
+  !!org &&
+  (MANAGER_ROLES.includes(org.role) ||
+    (org.role === 'member' && org.membersCanPublish === true));

@@ -37,7 +37,8 @@ restricted, so one whose Pro ended keeps what they have and can lower it.
   toggles `scenes/{id}.allowRemix` (missing / `true` = remix allowed; `false` =
   hides editor entry for non-authors in Viewer Mode as a deterrent). Turning
   remixing off on a personal scene requires Pro; turning it back on needs no
-  Pro. On a team scene, active Owners and Managers control it. Firestore rules
+  Pro. On a team scene, whoever may edit it in an active team controls it
+  (docs/team-scenes.md). Firestore rules
   prevent clients from setting `allowRemix: false` directly.
 - **`createRestrictedScene` callable**: creates an empty scene that is
   unlisted or private from the start (Pro), for copying one without it ever

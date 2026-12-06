@@ -111,6 +111,26 @@ export function TeamPermissionsSection({ org, canManage, onChanged }) {
       <label className={styles.choice}>
         <input
           type="checkbox"
+          checked={org.membersCanPublish === true}
+          disabled={busy || !canManage}
+          onChange={(e) => save({ membersCanPublish: e.target.checked })}
+        />
+        <span>
+          <FormattedMessage
+            id="teamPermissions.membersCanPublish"
+            defaultMessage="Members can make scenes public"
+          />
+          <span className={styles.muted}>
+            <FormattedMessage
+              id="teamPermissions.membersCanPublishHint"
+              defaultMessage="When off, only owners and managers can share a team scene outside the team."
+            />
+          </span>
+        </span>
+      </label>
+      <label className={styles.choice}>
+        <input
+          type="checkbox"
           checked={org.membersSeeEmails === true}
           disabled={busy || !canManage}
           onChange={(e) => save({ membersSeeEmails: e.target.checked })}

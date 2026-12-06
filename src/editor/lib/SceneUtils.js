@@ -15,6 +15,7 @@ import {
   sceneSaveMode,
   teamRoleOf
 } from '@/editor/lib/sceneAccess';
+import { mayPublishTeamScene } from '@shared/utils/teamPermissions';
 import { getCurrentCameraState } from '@/editor/lib/cameraUtils.js';
 import { scenePath, clearedSceneUrl } from '@/tested/scene-url-utils.js';
 import { doc, getDoc } from 'firebase/firestore';
@@ -420,8 +421,15 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
         : null;
     if (team) {
       // A team scene: team-only when new, the source's sharing when a copy
-      // (the team's plan covers private). The creator holds the edit lock.
-      const visibility = sceneId ? store.sceneVisibility : 'private';
+      // (the team's plan covers private), unless the user may not publish
+      // the team's scenes. The creator holds the edit lock.
+      const visibility =
+        sceneId &&
+        mayPublishTeamScene(
+          (currentUser.orgs || []).find((o) => o.orgId === team.orgId)
+        )
+          ? store.sceneVisibility
+          : 'private';
       sceneId = await createScene(
         currentUser.uid,
         filteredData.data,

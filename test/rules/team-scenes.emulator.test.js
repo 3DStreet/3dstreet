@@ -182,6 +182,47 @@ describe('team scenes (emulator)', () => {
       );
     });
 
+    it('makes a public scene team-only when a member moves it into a team that keeps publishing to its managers', async () => {
+      const t = await setupOrg();
+      const fromMember = await scene({
+        author: t.member,
+        orgId: null,
+        visibility: 'public'
+      });
+      const result = await teamScenes.moveScene({
+        actorUid: t.member,
+        sceneId: fromMember,
+        orgId: t.orgId
+      });
+      expect(result.visibility).toBe('private');
+      expect((await sceneDoc(fromMember)).visibility).toBe('private');
+
+      const fromOwner = await scene({
+        author: t.owner,
+        orgId: null,
+        visibility: 'public'
+      });
+      await teamScenes.moveScene({
+        actorUid: t.owner,
+        sceneId: fromOwner,
+        orgId: t.orgId
+      });
+      expect((await sceneDoc(fromOwner)).visibility).toBe('public');
+
+      await db.doc(`orgs/${t.orgId}`).update({ membersCanPublish: true });
+      const allowed = await scene({
+        author: t.member,
+        orgId: null,
+        visibility: 'unlisted'
+      });
+      await teamScenes.moveScene({
+        actorUid: t.member,
+        sceneId: allowed,
+        orgId: t.orgId
+      });
+      expect((await sceneDoc(allowed)).visibility).toBe('unlisted');
+    });
+
     it("refuses someone else's personal scene, viewers and unknown projects", async () => {
       const t = await setupOrg();
       const id = await scene({

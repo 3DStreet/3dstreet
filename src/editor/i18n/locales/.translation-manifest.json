@@ -981,7 +981,7 @@
     "shareModal.remixError": "Could not update the remix setting.",
     "shareModal.saveToShare": "Please save your scene to share it",
     "shareModal.signInToShare": "Please sign in to share your scene",
-    "shareModal.teamSharingManagersOnly": "Only the team's owners and managers can change who can open it.",
+    "shareModal.teamSharingEditorsOnly": "Only people who can edit this scene can change who can open it.",
     "shareModal.title": "Share Scene",
     "shareModal.untitledScene": "Untitled Scene",
     "shareModal.visibilityError": "Could not change who can open this scene.",
@@ -1204,7 +1204,11 @@
     "appMenu.help.language": "Language",
     "teamModal.welcome": "Welcome to {team}! You joined as {role}.",
     "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI.",
-    "shareModal.sendTo": "Send to…"
+    "shareModal.sendTo": "Send to…",
+    "shareModal.teamPublishManagersOnly": "Only the team's owners and managers can share its scenes outside the team.",
+    "teamPermissions.membersCanPublish": "Members can make scenes public",
+    "teamPermissions.membersCanPublishHint": "When off, only owners and managers can share a team scene outside the team.",
+    "shareTeam.confirmMessageTeamOnly": "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team."
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2188,7 +2192,7 @@
     "shareModal.remixError": "Could not update the remix setting.",
     "shareModal.saveToShare": "Please save your scene to share it",
     "shareModal.signInToShare": "Please sign in to share your scene",
-    "shareModal.teamSharingManagersOnly": "Only the team's owners and managers can change who can open it.",
+    "shareModal.teamSharingEditorsOnly": "Only people who can edit this scene can change who can open it.",
     "shareModal.title": "Share Scene",
     "shareModal.untitledScene": "Untitled Scene",
     "shareModal.visibilityError": "Could not change who can open this scene.",
@@ -2411,7 +2415,11 @@
     "appMenu.help.language": "Language",
     "teamModal.welcome": "Welcome to {team}! You joined as {role}.",
     "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI.",
-    "shareModal.sendTo": "Send to…"
+    "shareModal.sendTo": "Send to…",
+    "shareModal.teamPublishManagersOnly": "Only the team's owners and managers can share its scenes outside the team.",
+    "teamPermissions.membersCanPublish": "Members can make scenes public",
+    "teamPermissions.membersCanPublishHint": "When off, only owners and managers can share a team scene outside the team.",
+    "shareTeam.confirmMessageTeamOnly": "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team."
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3395,7 +3403,7 @@
     "shareModal.remixError": "Could not update the remix setting.",
     "shareModal.saveToShare": "Please save your scene to share it",
     "shareModal.signInToShare": "Please sign in to share your scene",
-    "shareModal.teamSharingManagersOnly": "Only the team's owners and managers can change who can open it.",
+    "shareModal.teamSharingEditorsOnly": "Only people who can edit this scene can change who can open it.",
     "shareModal.title": "Share Scene",
     "shareModal.untitledScene": "Untitled Scene",
     "shareModal.visibilityError": "Could not change who can open this scene.",
@@ -3618,6 +3626,10 @@
     "appMenu.help.language": "Language",
     "teamModal.welcome": "Welcome to {team}! You joined as {role}.",
     "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI.",
-    "shareModal.sendTo": "Send to…"
+    "shareModal.sendTo": "Send to…",
+    "shareModal.teamPublishManagersOnly": "Only the team's owners and managers can share its scenes outside the team.",
+    "teamPermissions.membersCanPublish": "Members can make scenes public",
+    "teamPermissions.membersCanPublishHint": "When off, only owners and managers can share a team scene outside the team.",
+    "shareTeam.confirmMessageTeamOnly": "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team."
   }
 }

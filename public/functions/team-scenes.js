@@ -18,7 +18,8 @@ const {
   isValidOrgName,
   canManageOrg,
   takesSeat,
-  canEditTeamItem
+  canEditTeamItem,
+  mayPublishTeamScene
 } = require('./org-utils.js');
 
 const { isUserProInternal } = require('./token-management.js');
@@ -82,7 +83,8 @@ async function renameProject({ actorUid, orgId, projectId, name }) {
  * Move a scene into a team project, or between projects of its team
  * (projectId null = no project).
  *   personal → team: by its author, an editor of the target org. A private
- *     scene stays private, which now means team-only.
+ *     scene stays private, which now means team-only; so does any scene a
+ *     member moves into a team that doesn't let members publish.
  *   team → team: by an editor of its org, within that org.
  * Leaving a team (team → personal or another team) isn't supported.
  */
@@ -110,14 +112,24 @@ async function moveScene({ actorUid, sceneId, orgId, projectId = null }) {
       const project = await tx.get(projectRef(orgId, projectId));
       if (!project.exists) throw new OrgError('project-not-found');
     }
+    // A member can't bring a public or unlisted scene into a team that
+    // keeps publishing to its managers: it becomes team-only.
+    const visibility =
+      !scene.orgId && !mayPublishTeamScene(role, org) ? 'private' : undefined;
     // A move is not a content change: updateTimestamp (the lists' sort
     // key) is left alone, and any edit lock is dropped.
     tx.update(sceneRef, {
       orgId,
       projectId: projectId || null,
-      editLock: null
+      editLock: null,
+      ...(visibility && { visibility })
     });
-    return { sceneId, orgId, projectId: projectId || null };
+    return {
+      sceneId,
+      orgId,
+      projectId: projectId || null,
+      visibility: visibility || scene.visibility || 'public'
+    };
   });
 }
 

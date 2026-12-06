@@ -12,7 +12,10 @@
  * live in a secret the rules can't read. setSceneVisibility and
  * createRestrictedScene are the only writers of 'unlisted' and 'private' on
  * personal scenes, and setSceneVisibility is the only one of any change on a
- * team scene (owners and admins only; the org's plan pays for private).
+ * team scene (whoever may edit it: owners, admins, and members unless the
+ * team limits them to their own scenes; only owners and admins make one
+ * public or unlisted unless the team lets members publish,
+ * `membersCanPublish`; the org's plan pays for private).
  * getScene (index.js) serves private scenes to who may read them.
  */
 
@@ -23,6 +26,7 @@ const { getAuth } = require('firebase-admin/auth');
 const { FieldValue } = require('firebase-admin/firestore');
 const { assertAppCheck } = require('./app-check.js');
 const { isUserProInternal } = require('./token-management.js');
+const { canEditTeamItem, mayPublishTeamScene } = require('./org-utils.js');
 
 const SCENE_VISIBILITIES = ['public', 'unlisted', 'private'];
 
@@ -56,9 +60,23 @@ async function readOrgRole(orgId, uid) {
   return member.exists ? member.data().role : null;
 }
 
-async function readOrgIsActive(orgId) {
+async function readOrg(orgId) {
   const org = await admin.firestore().collection('orgs').doc(orgId).get();
-  return org.exists && org.data().status === 'active';
+  return org.exists ? org.data() : null;
+}
+
+const ACTIVE_ORG = { status: 'active' };
+
+/**
+ * Who changes a team scene's sharing: whoever may edit it (owners and
+ * admins; members too, unless the team limits them to the scenes they
+ * created). Nobody while the team is inactive.
+ */
+function teamSharingRefusal(scene, uid, role, org) {
+  if (!canEditTeamItem({ role, org, creatorUid: scene.author, uid })) {
+    return 'not-manager';
+  }
+  return org && org.status === 'active' ? null : 'org-inactive';
 }
 
 /** canReadScene with the org membership looked up when it matters. */
@@ -73,16 +91,21 @@ async function readSceneAccess(scene, uid) {
  * else a reason. `isPro` and `orgRole` are functions so their lookups only
  * run when needed (restricting a personal scene; a team scene).
  */
-async function visibilityChangeRefusal({ scene, uid, visibility, isPro, orgRole = async () => null, orgIsActive = async () => true }) {
+async function visibilityChangeRefusal({ scene, uid, visibility, isPro, orgRole = async () => null, org = async () => ACTIVE_ORG }) {
   if (!SCENE_VISIBILITIES.includes(visibility)) return 'invalid-visibility';
   if (!scene) return 'not-found';
   if (scene.orgId) {
-    // Team scene: sharing is the managers' call; the org's plan covers
+    // Team scene: whoever may edit it decides; the org's plan covers
     // private (team-only), so no Pro check.
     const role = await orgRole();
-    if (role !== 'owner' && role !== 'admin') return 'not-manager';
-    // An inactive team is read-only.
-    return (await orgIsActive()) ? null : 'org-inactive';
+    const orgData = await org();
+    const refusal = teamSharingRefusal(scene, uid, role, orgData);
+    if (refusal) return refusal;
+    // Opening it beyond the team: members only when the team allows it.
+    if (visibility !== 'private' && !mayPublishTeamScene(role, orgData)) {
+      return 'members-cannot-publish';
+    }
+    return null;
   }
   if (scene.author !== uid) return 'not-author';
   // Lowering a private scene to unlisted needs no Pro: it may have lapsed.
@@ -97,8 +120,8 @@ async function visibilityChangeRefusal({ scene, uid, visibility, isPro, orgRole 
 /**
  * Whether `uid` may set `scene.allowRemix` to `allowRemix`. Turning remixing
  * off (`false`) on a personal scene requires Pro; turning it back on (`true`)
- * needs no Pro (in case Pro lapsed). On a team scene, owners and managers of
- * an active team control remixing (the team's plan covers it).
+ * needs no Pro (in case Pro lapsed). On a team scene, whoever may edit it
+ * in an active team controls remixing (the team's plan covers it).
  */
 async function remixChangeRefusal({
   scene,
@@ -106,14 +129,12 @@ async function remixChangeRefusal({
   allowRemix,
   isPro,
   orgRole = async () => null,
-  orgIsActive = async () => true
+  org = async () => ACTIVE_ORG
 }) {
   if (typeof allowRemix !== 'boolean') return 'invalid-remix';
   if (!scene) return 'not-found';
   if (scene.orgId) {
-    const role = await orgRole();
-    if (role !== 'owner' && role !== 'admin') return 'not-manager';
-    return (await orgIsActive()) ? null : 'org-inactive';
+    return teamSharingRefusal(scene, uid, await orgRole(), await org());
   }
   if (scene.author !== uid) return 'not-author';
   if (allowRemix === false && sceneAllowsRemix(scene) && !(await isPro())) {
@@ -191,7 +212,8 @@ const REASON_TO_HTTPS = {
   'invalid-remix': ['invalid-argument', 'allowRemix must be a boolean.'],
   'not-found': ['not-found', 'Scene not found.'],
   'not-author': ['permission-denied', 'Only the scene author can change its sharing settings.'],
-  'not-manager': ['permission-denied', "Only the team's owners and managers can change its sharing."],
+  'not-manager': ['permission-denied', 'Only those who can edit this team scene can change its sharing.'],
+  'members-cannot-publish': ['permission-denied', "Only the team's owners and managers can share its scenes outside the team."],
   'org-inactive': ['failed-precondition', 'This team is inactive.'],
   'pro-required': ['permission-denied', 'This sharing control is a Pro feature.']
 };
@@ -221,7 +243,7 @@ const setSceneVisibility = functions
       visibility,
       isPro: () => isUserProInternal(uid),
       orgRole: () => readOrgRole(snapshot.data().orgId, uid),
-      orgIsActive: () => readOrgIsActive(snapshot.data().orgId)
+      org: () => readOrg(snapshot.data().orgId)
     });
     if (reason) {
       const [code, message] = REASON_TO_HTTPS[reason];
@@ -258,7 +280,7 @@ const setSceneRemix = functions
       allowRemix,
       isPro: () => isUserProInternal(uid),
       orgRole: () => readOrgRole(snapshot.data().orgId, uid),
-      orgIsActive: () => readOrgIsActive(snapshot.data().orgId)
+      org: () => readOrg(snapshot.data().orgId)
     });
     if (reason) {
       const [code, message] = REASON_TO_HTTPS[reason];

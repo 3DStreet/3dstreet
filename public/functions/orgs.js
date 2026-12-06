@@ -817,7 +817,8 @@ async function renameOrg({ actorUid, orgId, name }) {
 /**
  * Owners and admins set what members may edit (`memberEditScope`),
  * whether they may copy scenes to Personal, and whether members see each
- * other's email addresses (`membersSeeEmails`). The domains stay staff-set
+ * other's email addresses (`membersSeeEmails`), and whether members may make
+ * team scenes public or unlisted (`membersCanPublish`). The domains stay staff-set
  * (orgUpdate): staff verify them.
  */
 async function updateOrgSettings({
@@ -825,7 +826,8 @@ async function updateOrgSettings({
   orgId,
   memberEditScope,
   memberCopyToPersonal,
-  membersSeeEmails
+  membersSeeEmails,
+  membersCanPublish
 }) {
   const fields = {};
   if (memberEditScope !== undefined) {
@@ -840,6 +842,11 @@ async function updateOrgSettings({
   if (membersSeeEmails !== undefined) {
     if (typeof membersSeeEmails !== 'boolean') throw new OrgError('invalid-setting');
     fields.membersSeeEmails = membersSeeEmails;
+  }
+  // Off (missing) by default: only owners and admins publish team scenes.
+  if (membersCanPublish !== undefined) {
+    if (typeof membersCanPublish !== 'boolean') throw new OrgError('invalid-setting');
+    fields.membersCanPublish = membersCanPublish;
   }
   if (typeof orgId !== 'string' || !orgId || !Object.keys(fields).length) {
     throw new OrgError('invalid-argument');
@@ -957,6 +964,7 @@ async function readUserOrgs(uid) {
             status: docs[i].data().status,
             memberEditScope: memberEditScopeOf(docs[i].data()),
             memberCopyToPersonal: docs[i].data().memberCopyToPersonal === true,
+            membersCanPublish: docs[i].data().membersCanPublish === true,
             isStaff: members[i].exists && members[i].data().isStaff === true
           }
         : null
@@ -1045,7 +1053,8 @@ const orgUpdateSettings = callable((data, context) =>
     orgId: data.orgId,
     memberEditScope: data.memberEditScope,
     memberCopyToPersonal: data.memberCopyToPersonal,
-    membersSeeEmails: data.membersSeeEmails
+    membersSeeEmails: data.membersSeeEmails,
+    membersCanPublish: data.membersCanPublish
   })
 );
 

@@ -182,6 +182,34 @@ describe('rules — team scenes', () => {
       );
     });
 
+    it('creates a public or unlisted team scene only as a manager, or a member when the team lets members publish', async () => {
+      for (const visibility of ['public', 'unlisted']) {
+        await assertFails(
+          setDoc(
+            sceneRef(as(MEMBER), `m-${visibility}`),
+            teamScene({ visibility })
+          )
+        );
+        await assertSucceeds(
+          setDoc(
+            sceneRef(as(ADMIN), `a-${visibility}`),
+            teamScene({ author: ADMIN, visibility })
+          )
+        );
+      }
+      await testEnv.withSecurityRulesDisabled((ctx) =>
+        updateDoc(doc(ctx.firestore(), 'orgs/org1'), {
+          membersCanPublish: true
+        })
+      );
+      await assertSucceeds(
+        setDoc(
+          sceneRef(as(MEMBER), 'm-open'),
+          teamScene({ visibility: 'public' })
+        )
+      );
+    });
+
     it('refuses viewers, outsiders, suspended orgs, unknown projects and others’ locks', async () => {
       await assertFails(
         setDoc(sceneRef(as(VIEWER), 'n3'), teamScene({ author: VIEWER }))

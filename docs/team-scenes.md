@@ -21,7 +21,11 @@ get a banner, no lock, and saving makes their own copy in the team
 
 - On a team scene, `visibility: 'private'` means **team-only**: the team's
   members open it. The team's plan pays for it (no Pro check), and new team
-  scenes are team-only by default.
+  scenes are team-only by default. Whoever may edit a team scene changes
+  who can open it (Public, Unlisted, team-only) and remixing: owners,
+  Managers, and members (only their own scenes when `memberEditScope` is
+  `own`). Members open one beyond the team (Public, Unlisted) only when the
+  team lets them (`membersCanPublish`, off by default; docs/orgs.md).
 - The author of a team scene is only who created it: leaving the team ends
   their access like anyone else's.
 - A personal scene moves into a team (by its author, an editor of that team,
@@ -84,8 +88,8 @@ thumbnails, the title and the unsaved-changes warning all use it.
 - Rules: `public/firestore.rules` (scenes, `orgs/{orgId}/projects`) and
   `public/storage.rules` (a team scene's files: members read, editors write).
 - Callables (`public/functions/team-scenes.js`): `orgCreateProject`,
-  `orgRenameProject`, `orgMoveScene`. `setSceneVisibility` handles team
-  scenes for owners and admins; `getScene` serves team-only scenes to members
+  `orgRenameProject`, `orgMoveScene`. `setSceneVisibility` and
+  `setSceneRemix` handle team scenes for their editors; `getScene` serves team-only scenes to members
   (and answers `{ reason: 'private', team: true }` to others).
 - Projects: `orgs/{orgId}/projects/{projectId}` = { name, createdBy,
   createdAt, updatedAt }.

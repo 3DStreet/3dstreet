@@ -817,6 +817,26 @@ describe('organizations (emulator)', () => {
         'invalid-setting'
       );
     });
+
+    it('lets managers let members publish team scenes', async () => {
+      const { orgId, owner } = await newOrg();
+      await orgs.updateOrgSettings({
+        actorUid: owner.uid,
+        orgId,
+        membersCanPublish: true
+      });
+      expect(
+        (await db.doc(`orgs/${orgId}`).get()).data().membersCanPublish
+      ).toBe(true);
+      await expectReason(
+        orgs.updateOrgSettings({
+          actorUid: owner.uid,
+          orgId,
+          membersCanPublish: 'yes'
+        }),
+        'invalid-setting'
+      );
+    });
   });
 
   describe('deleteOrg', () => {

@@ -23,7 +23,8 @@ import {
   faUsers
 } from '@fortawesome/free-solid-svg-icons';
 import { AwesomeIcon } from '../../elements/AwesomeIcon';
-import { isTeamManagerRole } from '@/editor/lib/sceneAccess';
+import { canEditTeamScene } from '@/editor/lib/sceneAccess';
+import { mayPublishTeamScene } from '@shared/utils/teamPermissions';
 import { ShareTeamSection } from './ShareTeamSection.jsx';
 import { getUserProfile } from '@shared/utils/username';
 import { commonMessages } from '@/editor/i18n/commonMessages';
@@ -62,10 +63,15 @@ const accessMessages = defineMessages({
   },
   proSuffix: { id: 'shareModal.proSuffix', defaultMessage: '{label} (Pro)' },
   updating: { id: 'shareModal.updatingAccess', defaultMessage: 'Updating…' },
-  teamSharingManagersOnly: {
-    id: 'shareModal.teamSharingManagersOnly',
+  teamPublishManagersOnly: {
+    id: 'shareModal.teamPublishManagersOnly',
     defaultMessage:
-      "Only the team's owners and managers can change who can open it."
+      "Only the team's owners and managers can share its scenes outside the team."
+  },
+  teamSharingEditorsOnly: {
+    id: 'shareModal.teamSharingEditorsOnly',
+    defaultMessage:
+      'Only people who can edit this scene can change who can open it.'
   }
 });
 
@@ -91,8 +97,16 @@ const ACCESS_OPTIONS = [
 ];
 
 // `teamName`: a team scene, whose private is team-only and paid by the team.
-// Without `onChange` the access is shown read-only.
-function GeneralAccess({ value, isPro, isSaving, onChange, teamName }) {
+// Without `onChange` the access is shown read-only. `teamOnly`: the user may
+// not open it beyond the team (Public and Unlisted shown unavailable).
+function GeneralAccess({
+  value,
+  isPro,
+  isSaving,
+  onChange,
+  teamName,
+  teamOnly = false
+}) {
   const intl = useIntl();
   const optionFor = (base) =>
     teamName && base.value === 'private'
@@ -146,7 +160,15 @@ function GeneralAccess({ value, isPro, isSaving, onChange, teamName }) {
               onChange={(e) => onChange(e.target.value)}
             >
               {options.map((option) => (
-                <option key={option.value} value={option.value}>
+                <option
+                  key={option.value}
+                  value={option.value}
+                  disabled={
+                    teamOnly &&
+                    option.value !== 'private' &&
+                    option.value !== current.value
+                  }
+                >
                   {labelOf(option)}
                 </option>
               ))}
@@ -322,13 +344,16 @@ function ShareModal() {
   const visibility = sceneData?.visibility || storeVisibility || 'public';
   const allowRemix = sceneData?.allowRemix !== false;
   const isAuthor = !!currentUser && sceneData?.author === currentUser.uid;
-  // A team scene (#1267 Phase 2): its owners and admins manage sharing.
+  // A team scene (#1267 Phase 2): whoever may edit it manages sharing
+  // (members only their own when the team says so).
   const sceneTeam = sceneData?.orgId
     ? (currentUser?.orgs || []).find((org) => org.orgId === sceneData.orgId)
     : null;
   const canManageSharing = sceneData?.orgId
-    ? isTeamManagerRole(sceneTeam?.role) && sceneTeam.status === 'active'
+    ? canEditTeamScene(currentUser, sceneData.orgId, sceneData.author) &&
+      sceneTeam?.status === 'active'
     : isAuthor;
+  const teamOnly = !!sceneData?.orgId && !mayPublishTeamScene(sceneTeam);
 
   const openPrivateScenePaywall = (requested) => {
     posthog.capture('private_scene_paywall', {
@@ -573,8 +598,13 @@ function ShareModal() {
               sceneId={sceneId}
               sceneData={sceneData}
               currentUser={currentUser}
-              onMoved={(orgId, projectId) =>
-                setSceneData((data) => ({ ...data, orgId, projectId }))
+              onMoved={(orgId, projectId, visibility) =>
+                setSceneData((data) => ({
+                  ...data,
+                  orgId,
+                  projectId,
+                  ...(visibility && { visibility })
+                }))
               }
             />
           </div>
@@ -586,10 +616,16 @@ function ShareModal() {
               isSaving={isSavingVisibility}
               onChange={canManageSharing ? handleVisibilityChange : null}
               teamName={sceneTeam?.name}
+              teamOnly={teamOnly}
             />
             {sceneTeam?.status === 'active' && !canManageSharing && (
               <p className={styles.note}>
-                <FormattedMessage {...accessMessages.teamSharingManagersOnly} />
+                <FormattedMessage {...accessMessages.teamSharingEditorsOnly} />
+              </p>
+            )}
+            {canManageSharing && teamOnly && (
+              <p className={styles.note}>
+                <FormattedMessage {...accessMessages.teamPublishManagersOnly} />
               </p>
             )}
 

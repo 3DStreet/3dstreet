@@ -261,7 +261,7 @@ describe('scene visibility', () => {
       );
     });
 
-    it('on a team scene, lets owners and admins change sharing, without a Pro check', async () => {
+    it('on a team scene, lets whoever may edit it change sharing, without a Pro check', async () => {
       const teamScene = {
         author: AUTHOR,
         orgId: 'org1',
@@ -279,18 +279,49 @@ describe('scene visibility', () => {
           null
         );
       }
-      for (const role of ['member', 'viewer', null]) {
-        assert.strictEqual(
-          await visibilityChangeRefusal({
-            scene: teamScene,
-            uid: AUTHOR,
-            visibility: 'private',
-            isPro: notCalled,
-            orgRole: async () => role
-          }),
-          'not-manager'
-        );
+      // Members change sharing like they edit: any scene, or only their own
+      // when the team limits them to their own.
+      const change = (role, uid, org) =>
+        visibilityChangeRefusal({
+          scene: teamScene,
+          uid,
+          visibility: 'private',
+          isPro: notCalled,
+          orgRole: async () => role,
+          ...(org && { org: async () => org })
+        });
+      const ownOnly = { status: 'active', memberEditScope: 'own' };
+      assert.strictEqual(await change('member', 'other-member'), null);
+      assert.strictEqual(await change('member', AUTHOR, ownOnly), null);
+      assert.strictEqual(
+        await change('member', 'other-member', ownOnly),
+        'not-manager'
+      );
+      for (const role of ['viewer', null]) {
+        assert.strictEqual(await change(role, AUTHOR), 'not-manager');
       }
+    });
+
+    it('lets members open a team scene beyond the team only when the team allows it', async () => {
+      const scene = { author: AUTHOR, orgId: 'org1', visibility: 'private' };
+      const publish = (role, org) =>
+        visibilityChangeRefusal({
+          scene,
+          uid: AUTHOR,
+          visibility: 'unlisted',
+          isPro: notCalled,
+          orgRole: async () => role,
+          org: async () => org
+        });
+      assert.strictEqual(
+        await publish('member', { status: 'active' }),
+        'members-cannot-publish'
+      );
+      assert.strictEqual(
+        await publish('member', { status: 'active', membersCanPublish: true }),
+        null
+      );
+      assert.strictEqual(await publish('admin', { status: 'active' }), null);
     });
 
     it('on an inactive team, refuses every change', async () => {
@@ -302,7 +333,7 @@ describe('scene visibility', () => {
             visibility,
             isPro: notCalled,
             orgRole: async () => 'owner',
-            orgIsActive: async () => false
+            org: async () => ({ status: 'inactive' })
           }),
           'org-inactive'
         );
@@ -412,7 +443,7 @@ describe('scene visibility', () => {
       );
     });
 
-    it('lets active team owners and managers toggle remixing without a Pro check', async () => {
+    it('lets whoever may edit an active team’s scene toggle remixing without a Pro check', async () => {
       const teamScene = { author: AUTHOR, orgId: 'org1', visibility: 'public' };
       for (const role of ['owner', 'admin']) {
         assert.strictEqual(
@@ -426,7 +457,18 @@ describe('scene visibility', () => {
           null
         );
       }
-      for (const role of ['member', 'viewer', null]) {
+      assert.strictEqual(
+        await remixChangeRefusal({
+          scene: teamScene,
+          uid: 'other-member',
+          allowRemix: false,
+          isPro: notCalled,
+          orgRole: async () => 'member',
+          org: async () => ({ status: 'active', memberEditScope: 'own' })
+        }),
+        'not-manager'
+      );
+      for (const role of ['viewer', null]) {
         assert.strictEqual(
           await remixChangeRefusal({
             scene: teamScene,
@@ -445,7 +487,7 @@ describe('scene visibility', () => {
           allowRemix: false,
           isPro: notCalled,
           orgRole: async () => 'owner',
-          orgIsActive: async () => false
+          org: async () => ({ status: 'inactive' })
         }),
         'org-inactive'
       );

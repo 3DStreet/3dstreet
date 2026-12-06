@@ -19,6 +19,7 @@ import {
   refreshMembershipStatus
 } from '../../../api/orgs';
 import { orgErrorMessage } from '@shared/settings/team/orgMessages';
+import { mayPublishTeamScene } from '@shared/utils/teamPermissions';
 import {
   canEditTeamScene,
   isTeamEditorRole,
@@ -28,6 +29,20 @@ import { useAuthContext } from '../../../contexts';
 import styles from './ShareModal.module.scss';
 
 const NO_PROJECT = '';
+
+/** Resolves once no cloud save is running (store.isSavingScene). */
+const waitForSaveToFinish = () =>
+  new Promise((resolve) => {
+    if (!useStore.getState().isSavingScene) return resolve();
+    const unsubscribe = useStore.subscribe(
+      (state) => state.isSavingScene,
+      (saving) => {
+        if (saving) return;
+        unsubscribe();
+        resolve();
+      }
+    );
+  });
 
 export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
   const intl = useIntl();
@@ -74,7 +89,11 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
   const move = async (toOrgId, toProjectId) => {
     setBusy(true);
     try {
-      await moveScene(sceneId, toOrgId, toProjectId || null);
+      // Opening Share saves the scene first: let that save (and its
+      // thumbnail) finish while the scene is still personal, or its last
+      // writes are refused once the team owns it.
+      await waitForSaveToFinish();
+      const moved = await moveScene(sceneId, toOrgId, toProjectId || null);
       posthog.capture(
         sceneData.orgId ? 'scene_project_changed' : 'scene_moved_to_team',
         {
@@ -82,11 +101,20 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
           org_id: toOrgId
         }
       );
+      // A move changes no content: the editor already shows what the team
+      // now has, so taking the edit lock mustn't reload it (editLock.js
+      // compares revisions; a personal scene has none, i.e. 0).
+      if (!sceneData.orgId) useStore.getState().setSceneRevision(0);
       useStore.getState().setSceneTeam({
         orgId: toOrgId,
         projectId: toProjectId || null
       });
-      onMoved(toOrgId, toProjectId || null);
+      // A member moving into a team that keeps publishing to its managers:
+      // the scene became team-only.
+      if (moved?.visibility) {
+        useStore.getState().setSceneVisibility(moved.visibility);
+      }
+      onMoved(toOrgId, toProjectId || null, moved?.visibility);
       if (!sceneData.orgId) {
         const team = teams.find((t) => t.orgId === toOrgId);
         STREET.notify.successMessage(
@@ -295,11 +323,19 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
               },
               { team: team?.name }
             ),
-            message: intl.formatMessage({
-              id: 'shareTeam.confirmMessage',
-              defaultMessage:
-                "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. If it's private, it becomes team-only."
-            }),
+            // A member moving into a team that keeps publishing to its
+            // managers: the scene becomes team-only whatever its sharing.
+            message: mayPublishTeamScene(team)
+              ? intl.formatMessage({
+                  id: 'shareTeam.confirmMessage',
+                  defaultMessage:
+                    "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. If it's private, it becomes team-only."
+                })
+              : intl.formatMessage({
+                  id: 'shareTeam.confirmMessageTeamOnly',
+                  defaultMessage:
+                    "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team."
+                }),
             confirmLabel: intl.formatMessage({
               id: 'shareTeam.move',
               defaultMessage: 'Move'
