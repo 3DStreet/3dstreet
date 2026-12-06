@@ -335,6 +335,9 @@
   "appMenu.help.aiSceneAssistant": {
     "defaultMessage": "AI Scene Assistant"
   },
+  "appMenu.help.language": {
+    "defaultMessage": "Language"
+  },
   "appMenu.help.mouseTouchControls": {
     "defaultMessage": "Mouse and Touch Controls"
   },
@@ -1747,9 +1750,6 @@
   },
   "invitationModal.invitedBy": {
     "defaultMessage": "{inviter} invited you to join {team} on 3DStreet."
-  },
-  "invitationModal.joined": {
-    "defaultMessage": "You joined {team}."
   },
   "invitationModal.loading": {
     "defaultMessage": "Loading the invitation…"
@@ -3289,6 +3289,15 @@
   },
   "teamModal.save": {
     "defaultMessage": "Save"
+  },
+  "teamModal.welcome": {
+    "defaultMessage": "Welcome to {team}! You joined as {role}."
+  },
+  "teamModal.welcomeSeat": {
+    "defaultMessage": "Its {plan} plan now applies wherever you work, and the team pays for your AI."
+  },
+  "teamModal.welcomeViewer": {
+    "defaultMessage": "You can open the team's scenes; your own plan stays as it is."
   },
   "teamModal.you": {
     "defaultMessage": "(you)"

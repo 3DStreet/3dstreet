@@ -23,6 +23,7 @@ import { useSharedMessages } from '../../i18n/sharedMessages';
 import { refreshMembershipStatus, setActiveOrg } from '../../api/orgs';
 import { personalPlanOf } from '../../utils/workspace';
 import LanguageSelector from './LanguageSelector';
+import { getPhotoURLFromProviders } from './ProfileButton';
 import posthog from 'posthog-js';
 import { settingsHash } from '../../../tested/settings-hash.js';
 import styles from './ProfileHoverCard.module.scss';
@@ -208,7 +209,10 @@ const ProfileHoverCard = ({
   const userEmail = currentUser?.email || '';
   const userDisplayName =
     currentUser?.displayName || userEmail.split('@')[0] || '';
-  const userPhotoURL = currentUser?.photoURL || null;
+  // As on the profile button: another sign-in method's photo when the
+  // account's own is empty (an Apple sign-in clears it).
+  const userPhotoURL =
+    currentUser?.photoURL || getPhotoURLFromProviders(currentUser) || null;
   // Entitlement comes from checkUserProStatus (subscription, team or a
   // one-time pass, #1922) via the auth context — tokenProfile has no plan.
   const teams = currentUser?.orgs || [];

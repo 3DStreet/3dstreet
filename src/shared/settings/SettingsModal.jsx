@@ -197,7 +197,12 @@ function SettingsPanel({
             {current.id === 'account' && <AccountSection />}
             {current.id === 'profile' && <PublicProfileSection />}
             {current.id === 'team' && (
-              <TeamSection key={current.orgId} orgId={current.orgId} />
+              <TeamSection
+                key={current.orgId}
+                orgId={current.orgId}
+                // Just accepted an invitation (InvitationModal): a welcome.
+                joined={section?.joined === true}
+              />
             )}
           </section>
         </div>

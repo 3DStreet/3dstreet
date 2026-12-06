@@ -583,7 +583,6 @@
     "invitationModal.declined": "You declined the invitation.",
     "invitationModal.invited": "You're invited to join {team} on 3DStreet.",
     "invitationModal.invitedBy": "{inviter} invited you to join {team} on 3DStreet.",
-    "invitationModal.joined": "You joined {team}.",
     "invitationModal.loading": "Loading the invitation…",
     "invitationModal.role": "Your role: {role}. {description}",
     "invitationModal.signIn": "Sign in",
@@ -1202,7 +1201,11 @@
     "teamUsage.tokensUsed": "{count} used",
     "teamPermissions.membersSeeEmails": "Members can see each other's names and email addresses",
     "teamPermissions.membersSeeEmailsHint": "Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people.",
-    "settings.paidByTeam": "Paid by {team} · this month"
+    "settings.paidByTeam": "Paid by {team} · this month",
+    "appMenu.help.language": "Language",
+    "teamModal.welcome": "Welcome to {team}! You joined as {role}.",
+    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI.",
+    "teamModal.welcomeViewer": "You can open the team's scenes; your own plan stays as it is."
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -1788,7 +1791,6 @@
     "invitationModal.declined": "You declined the invitation.",
     "invitationModal.invited": "You're invited to join {team} on 3DStreet.",
     "invitationModal.invitedBy": "{inviter} invited you to join {team} on 3DStreet.",
-    "invitationModal.joined": "You joined {team}.",
     "invitationModal.loading": "Loading the invitation…",
     "invitationModal.role": "Your role: {role}. {description}",
     "invitationModal.signIn": "Sign in",
@@ -2407,7 +2409,11 @@
     "teamUsage.tokensUsed": "{count} used",
     "teamPermissions.membersSeeEmails": "Members can see each other's names and email addresses",
     "teamPermissions.membersSeeEmailsHint": "Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people.",
-    "settings.paidByTeam": "Paid by {team} · this month"
+    "settings.paidByTeam": "Paid by {team} · this month",
+    "appMenu.help.language": "Language",
+    "teamModal.welcome": "Welcome to {team}! You joined as {role}.",
+    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI.",
+    "teamModal.welcomeViewer": "You can open the team's scenes; your own plan stays as it is."
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -2993,7 +2999,6 @@
     "invitationModal.declined": "You declined the invitation.",
     "invitationModal.invited": "You're invited to join {team} on 3DStreet.",
     "invitationModal.invitedBy": "{inviter} invited you to join {team} on 3DStreet.",
-    "invitationModal.joined": "You joined {team}.",
     "invitationModal.loading": "Loading the invitation…",
     "invitationModal.role": "Your role: {role}. {description}",
     "invitationModal.signIn": "Sign in",
@@ -3612,6 +3617,10 @@
     "teamUsage.tokensUsed": "{count} used",
     "teamPermissions.membersSeeEmails": "Members can see each other's names and email addresses",
     "teamPermissions.membersSeeEmailsHint": "Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people.",
-    "settings.paidByTeam": "Paid by {team} · this month"
+    "settings.paidByTeam": "Paid by {team} · this month",
+    "appMenu.help.language": "Language",
+    "teamModal.welcome": "Welcome to {team}! You joined as {role}.",
+    "teamModal.welcomeSeat": "Its {plan} plan now applies wherever you work, and the team pays for your AI.",
+    "teamModal.welcomeViewer": "You can open the team's scenes; your own plan stays as it is."
   }
 }

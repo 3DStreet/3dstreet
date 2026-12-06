@@ -116,7 +116,7 @@ function RoleSelect({ value, roles, disabled, onChange, label }) {
   );
 }
 
-function TeamSection({ orgId }) {
+function TeamSection({ orgId, joined = false }) {
   const intl = useIntl();
   const { notify, confirm, close } = useSettingsHost();
   const { currentUser, setCurrentUser } = useAuthContext();
@@ -363,6 +363,32 @@ function TeamSection({ orgId }) {
                 id="settings.teamInactive"
                 defaultMessage="This team is inactive: its scenes can be viewed, not changed. Contact 3DStreet to reactivate it."
               />
+            </p>
+          )}
+
+          {joined && myRole && (
+            <p className={styles.welcome} role="status">
+              <FormattedMessage
+                id="teamModal.welcome"
+                defaultMessage="Welcome to {team}! You joined as {role}."
+                values={{
+                  team: <strong>{org.name}</strong>,
+                  role: intl.formatMessage(roleMessages[myRole])
+                }}
+              />{' '}
+              {org.status === 'active' &&
+                (myRole === 'viewer' ? (
+                  <FormattedMessage
+                    id="teamModal.welcomeViewer"
+                    defaultMessage="You can open the team's scenes; your own plan stays as it is."
+                  />
+                ) : (
+                  <FormattedMessage
+                    id="teamModal.welcomeSeat"
+                    defaultMessage="Its {plan} plan now applies wherever you work, and the team pays for your AI."
+                    values={{ plan: org.plan }}
+                  />
+                ))}
             </p>
           )}
 

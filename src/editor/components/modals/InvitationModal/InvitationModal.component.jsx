@@ -45,7 +45,6 @@ function InvitationModal() {
   const intl = useIntl();
   const modal = useStore((state) => state.modal);
   const setModal = useStore((state) => state.setModal);
-  const openTeamModal = useStore((state) => state.openTeamModal);
   const { currentUser, isLoading, setCurrentUser } = useAuthContext();
   const invitationId = useStore((state) => state.invitationId);
   const isOpen = modal === 'invitation';
@@ -102,17 +101,10 @@ function InvitationModal() {
         await refreshMembershipStatus(setCurrentUser);
         posthog.capture('org_invitation_accepted', { org_id: result.orgId });
         clearInviteHash();
-        // Straight to the team's page, with the news as a notice.
-        STREET.notify.successMessage(
-          intl.formatMessage(
-            {
-              id: 'invitationModal.joined',
-              defaultMessage: 'You joined {team}.'
-            },
-            { team: result.orgName }
-          )
-        );
-        openTeamModal(result.orgId);
+        // Straight to the team's page, which welcomes them (joined).
+        useStore
+          .getState()
+          .openSettings({ id: 'team', orgId: result.orgId, joined: true });
         return;
       } else {
         await declineInvitation(invitationId);
@@ -274,7 +266,9 @@ function InvitationModal() {
         </div>
       }
     >
-      <div className={styles.wrapper}>{body}</div>
+      <div className={styles.wrapper} aria-busy={state === 'busy'}>
+        {body}
+      </div>
     </Modal>
   );
 }

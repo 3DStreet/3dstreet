@@ -281,6 +281,16 @@
   font-size: 13px;
 }
 
+.welcome {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(74, 222, 128, 0.4);
+  border-radius: 8px;
+  background: rgba(74, 222, 128, 0.08);
+  color: #bbf7d0;
+  font-size: 13px;
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -426,6 +436,7 @@
   }
 
   p.line,
+  p.welcome,
   p.banner {
     font-size: 14px;
   }
