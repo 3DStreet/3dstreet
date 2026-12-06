@@ -218,3 +218,10 @@
 .teamSelect {
   @include select.select;
 }
+
+// While a change saves (its controls are disabled meanwhile), the arrow with
+// a spinner instead of the "not allowed" cursor of a disabled control.
+.busy,
+.busy * {
+  cursor: progress !important;
+}

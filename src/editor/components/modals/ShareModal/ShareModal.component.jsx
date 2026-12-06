@@ -120,7 +120,9 @@ function GeneralAccess({ value, isPro, isSaving, onChange, teamName }) {
       : label;
   };
   return (
-    <div className={styles.access}>
+    <div
+      className={isSaving ? `${styles.access} ${styles.busy}` : styles.access}
+    >
       <div className={styles.sectionHeading}>
         <FormattedMessage {...accessMessages.heading} />
       </div>
@@ -497,7 +499,13 @@ function ShareModal() {
         ) : showSettings ? (
           <div className={styles.content}>
             {canManageSharing && (
-              <div className={styles.settingRow}>
+              <div
+                className={
+                  isSavingRemix
+                    ? `${styles.settingRow} ${styles.busy}`
+                    : styles.settingRow
+                }
+              >
                 <div className={styles.settingText}>
                   <div className={styles.settingLabel}>
                     <FormattedMessage

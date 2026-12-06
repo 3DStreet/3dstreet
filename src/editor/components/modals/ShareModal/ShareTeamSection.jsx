@@ -212,7 +212,11 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
 
   if (sceneTeam) {
     return (
-      <div className={styles.teamSection}>
+      <div
+        className={
+          busy ? `${styles.teamSection} ${styles.busy}` : styles.teamSection
+        }
+      >
         <span className={styles.teamLabel}>
           <FormattedMessage
             id="shareTeam.inTeam"
@@ -241,7 +245,11 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
   }
 
   return (
-    <div className={styles.teamSection}>
+    <div
+      className={
+        busy ? `${styles.teamSection} ${styles.busy}` : styles.teamSection
+      }
+    >
       <span className={styles.teamLabel}>
         <FormattedMessage
           id="shareTeam.moveToTeam"
