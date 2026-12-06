@@ -1,6 +1,7 @@
 /**
- * Settings > Public profile: the @username shown on community and team
- * scenes. A user without one gets one generated the first time.
+ * Settings > Profile: what others see. The @username shown on community
+ * and team scenes (a user without one gets one generated the first time);
+ * a picture and more come later.
  */
 import { useEffect, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
@@ -12,6 +13,7 @@ import {
   generateAndSaveUsername
 } from '@shared/utils/username';
 import styles from '../SettingsModal.module.scss';
+import teamStyles from '../team/TeamSection.module.scss';
 
 export function PublicProfileSection() {
   const { currentUser } = useAuthContext();
@@ -40,13 +42,16 @@ export function PublicProfileSection() {
   }, [currentUser?.uid]);
 
   return (
-    <>
-      <h3 className={styles.sectionTitle}>
-        <FormattedMessage
-          id="profileModal.publicProfile"
-          defaultMessage="Public Profile"
-        />
+    <div className={teamStyles.wrapper}>
+      <h3 className={teamStyles.sectionTitle}>
+        <FormattedMessage id="settings.username" defaultMessage="Username" />
       </h3>
+      <p className={teamStyles.footnote}>
+        <FormattedMessage
+          id="settings.profileHint"
+          defaultMessage="Shown to others on community and team scenes."
+        />
+      </p>
       {isLoading ? (
         <div className={styles.loading}>
           <Loader className={styles.spinner} />
@@ -62,6 +67,6 @@ export function PublicProfileSection() {
           onUpdate={setUsername}
         />
       ) : null}
-    </>
+    </div>
   );
 }

@@ -1,5 +1,7 @@
 /**
- * My profile > account: who is signed in, with which provider, and log out.
+ * Settings > Account (docs/settings.md): what's private to the user. How
+ * they sign in (and Log out), then their own plan and tokens
+ * (BillingSection). Their public @username is under Profile.
  */
 import { FormattedMessage } from 'react-intl';
 import { signOut } from 'firebase/auth';
@@ -12,7 +14,8 @@ import {
   getAuthProviderName
 } from '@shared/auth/components';
 import { useSettingsHost } from '../SettingsHost';
-import styles from '../SettingsModal.module.scss';
+import { BillingSection } from './BillingSection';
+import styles from '../team/TeamSection.module.scss';
 
 export function AccountSection() {
   const { currentUser, setCurrentUser } = useAuthContext();
@@ -26,32 +29,33 @@ export function AccountSection() {
   };
 
   return (
-    <>
+    <div className={styles.wrapper}>
       <h3 className={styles.sectionTitle}>
         <FormattedMessage
-          id="profileModal.accountInformation"
-          defaultMessage="Account Information"
+          id="settings.signInTitle"
+          defaultMessage="Signed in as"
         />
       </h3>
-      <div className={styles.card}>
-        <div className={styles.profile}>
-          {renderProfileIcon(currentUser)}
-          <div className={styles.credentials}>
-            <span className={styles.name}>{currentUser?.displayName}</span>
-            <span className={styles.muted}>{currentUser?.email}</span>
-            <span className={styles.hint}>
-              <FormattedMessage
-                id="profileModal.signedInWith"
-                defaultMessage="Signed in with {provider}"
-                values={{ provider: getAuthProviderName(currentUser) }}
-              />
-            </span>
-          </div>
+      <div className={styles.accountRow}>
+        {renderProfileIcon(currentUser)}
+        <div className={styles.who}>
+          <span className={styles.name}>
+            {currentUser?.displayName || currentUser?.email}
+          </span>
+          <span className={styles.muted}>
+            {currentUser?.displayName ? `${currentUser.email} · ` : ''}
+            <FormattedMessage
+              id="profileModal.signedInWith"
+              defaultMessage="Signed in with {provider}"
+              values={{ provider: getAuthProviderName(currentUser) }}
+            />
+          </span>
         </div>
-        <Button variant="outlined" onClick={logOut}>
+        <Button variant="toolbtn" onClick={logOut}>
           <FormattedMessage id="profileModal.logOut" defaultMessage="Log Out" />
         </Button>
       </div>
-    </>
+      <BillingSection />
+    </div>
   );
 }

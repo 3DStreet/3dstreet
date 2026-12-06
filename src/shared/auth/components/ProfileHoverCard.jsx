@@ -24,6 +24,7 @@ import { refreshMembershipStatus, setActiveOrg } from '../../api/orgs';
 import { personalPlanOf } from '../../utils/workspace';
 import LanguageSelector from './LanguageSelector';
 import posthog from 'posthog-js';
+import { settingsHash } from '../../../tested/settings-hash.js';
 import styles from './ProfileHoverCard.module.scss';
 
 // External link icon SVG
@@ -189,12 +190,8 @@ const ProfileHoverCard = ({
     if (onOpenSettings) {
       onOpenSettings(section);
     } else {
-      const path =
-        section.id === 'team'
-          ? `team/${encodeURIComponent(section.orgId)}`
-          : section.id;
       window.open(
-        `${window.location.origin}/#/modal/settings/${path}`,
+        `${window.location.origin}/${settingsHash(section)}`,
         '_blank'
       );
     }
@@ -320,7 +317,7 @@ const ProfileHoverCard = ({
                 <button
                   type="button"
                   className={styles.menuLink}
-                  onClick={openSettings({ id: 'profile' })}
+                  onClick={openSettings({ id: 'account' })}
                 >
                   {t('menuSettings')}
                   {!onOpenSettings && <ExternalLinkIcon />}

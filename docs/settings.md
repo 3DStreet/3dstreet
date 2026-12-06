@@ -57,20 +57,23 @@ and the paying team as `billingOrgOf(currentUser)`
 `src/shared/settings/SettingsModal.jsx`: the sections on the left (tabs on
 a phone), the selected one on the right.
 
-| Section (id)                                | Holds                                                                                                                                                                                                                                     |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Profile (`profile`)                         | who is signed in, the provider, Log Out; the @username (`UsernameEditor`); pending team invitations; the version                                                                                                                          |
-| Usage and billing · Personal (`billing`)    | the user's own plan (upgrade, or the Stripe portal) and tokens; a line when the active team pays their AI                                                                                                                                 |
-| Teams, one per team: {team} (`team`, orgId) | `TeamSection`: name (rename); usage and billing (plan, seats, renewal, storage, AI wallet: `BillingSection`); members and roles; what members can edit; invite people and pending invitations. A team's `billing` section opens this page |
+| Section (id)                  | Holds                                                                                                                                                                             |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account (`account`)           | private: who is signed in, the provider, Log Out (`AccountSection`); their own plan (upgrade, or the Stripe portal), AI and geo token tiles, who pays their AI (`BillingSection`) |
+| Profile (`profile`)           | public: the @username (`UsernameEditor`); a picture and more later                                                                                                                |
+| Teams: {team} (`team`, orgId) | `TeamSection`: name (rename), plan and role, usage tiles (seats, storage, AI tokens), the per-member limit, members and invitations, what members can edit, Leave team            |
+| Teams: {team} (invited)       | a pending invitation (`usePendingInvitations`): opens it (`onOpenInvitation`)                                                                                                     |
 
-The URL follows the section (`#/modal/settings/profile`, `/billing`,
+The version is at the foot of the section list. Settings opens on Account.
+
+The URL follows the section (`#/modal/settings/account`, `/profile`,
 `/team/<orgId>`; `src/tested/settings-hash.js`), so a reload reopens it and
 Back and Forward move between sections, Back past the first closing
 Settings. It only does so while the hash is free or already Settings', so a
 Streetmix link or the generator's tab hash is left alone.
 
-The plan badge beside the profile button opens the active workspace's
-Usage and billing.
+The plan badge beside the profile button opens the active workspace: Account
+under Personal, the team's page under a team.
 
 It's shared: it never touches an app's store. The app passes what's
 app-specific (`SettingsHost.js`): `notify`, `onUpgrade`, `onOpenInvitation`,
@@ -86,11 +89,13 @@ the editor catalogs on first open.
 
 ## Deep links
 
-`#/modal/settings/profile`, `#/modal/settings/billing[/<orgId>]` and
+`#/modal/settings/account`, `#/modal/settings/profile` and
 `#/modal/settings/team/<orgId>` open a section, in either app
-(`src/tested/settings-hash.js`); the old `#/modal/profile` and unknown
-sections open Profile. The Stripe portal returns to Usage and billing ·
-Personal.
+(`src/tested/settings-hash.js`). Older links still work:
+`#/modal/settings/billing` (the Stripe portal's return) opens Account,
+`#/modal/settings/billing/<orgId>` the team's page, and the old
+`#/modal/profile` and unknown sections open Account. Team renewal emails link
+to the team's page.
 
 ## Tests
 

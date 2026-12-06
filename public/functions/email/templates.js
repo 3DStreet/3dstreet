@@ -1452,7 +1452,11 @@ const renewalFacts = (data = {}) => {
     daysLeft: Number.isFinite(data.daysLeft) && data.daysLeft > 0 ? Math.round(data.daysLeft) : null,
     paidThroughMs: Number.isFinite(data.paidThroughMs) ? data.paidThroughMs : null,
     autoRenew: data.autoRenew === true,
-    appBase: text(data.appBase) || APP_BASE
+    appBase: text(data.appBase) || APP_BASE,
+    // The team's page in Settings; without the team, Account.
+    settingsHash: text(data.orgId)
+      ? `#/modal/settings/team/${encodeURIComponent(text(data.orgId))}`
+      : '#/modal/settings/account'
   };
 };
 
@@ -1577,7 +1581,7 @@ const orgRenewalWarning = defineTemplate(
   },
   {
     ctaUrl: (content, data) =>
-      `${renewalFacts(data).appBase}/?${utm('org_renewal', content)}#/modal/settings/billing`
+      `${renewalFacts(data).appBase}/?${utm('org_renewal', content)}${renewalFacts(data).settingsHash}`
   }
 );
 
@@ -1683,7 +1687,7 @@ const orgInactive = defineTemplate(
   },
   {
     ctaUrl: (content, data) =>
-      `${renewalFacts(data).appBase}/?${utm('org_inactive', content)}#/modal/settings/billing`
+      `${renewalFacts(data).appBase}/?${utm('org_inactive', content)}${renewalFacts(data).settingsHash}`
   }
 );
 

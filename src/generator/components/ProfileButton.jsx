@@ -31,7 +31,7 @@ const ProfileButton = () => {
   const { currentUser, isLoading } = useAuthContext();
   const { modal, setModal, returnToPreviousModal } = useImageGenStore();
   const [settingsSection, setSettingsSection] = useState(
-    initialSettings || { id: 'profile' }
+    initialSettings || { id: 'account' }
   );
   const [isSettingsOpen, setIsSettingsOpen] = useState(!!initialSettings);
 
@@ -77,14 +77,12 @@ const ProfileButton = () => {
   return (
     <>
       {/* The active workspace's plan and name, like the editor's badge;
-          it opens that workspace's Usage and billing. */}
+          it opens Account, or the active team's page. */}
       <WorkspaceBadge
-        onClick={() =>
-          openSettings({
-            id: 'billing',
-            orgId: workspaceOf(currentUser).team?.orgId || null
-          })
-        }
+        onClick={() => {
+          const orgId = workspaceOf(currentUser).team?.orgId;
+          openSettings(orgId ? { id: 'team', orgId } : { id: 'account' });
+        }}
       />
       <SharedProfileButton
         currentUser={currentUser}

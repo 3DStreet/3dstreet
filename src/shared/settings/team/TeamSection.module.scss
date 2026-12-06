@@ -484,3 +484,25 @@
     font-size: 13px;
   }
 }
+
+// Settings > Account (AccountSection, BillingSection) shares these styles.
+.accountRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.planRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.planWhat {
+  flex: 1;
+  min-width: 0;
+  color: #d4d4d4;
+}

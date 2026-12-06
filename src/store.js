@@ -207,9 +207,9 @@ const useStore = create(
         // The Settings panel's section ({ id, orgId? }, src/shared/settings):
         // from a #/modal/settings/... link at startup, or opened in the app.
         settingsSection: parseSettingsHash(window.location.hash) || {
-          id: 'profile'
+          id: 'account'
         },
-        openSettings: (section = { id: 'profile' }) =>
+        openSettings: (section = { id: 'account' }) =>
           set((state) => ({
             settingsSection: section,
             modal: 'settings',

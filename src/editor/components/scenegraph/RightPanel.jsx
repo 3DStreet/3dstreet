@@ -172,8 +172,8 @@ export default function RightPanel({ entity }) {
                   !authUser
                     ? setModal('signin')
                     : activeTeam
-                      ? openSettings({ id: 'billing', orgId: activeTeam.orgId })
-                      : openSettings({ id: 'billing' })
+                      ? openSettings({ id: 'team', orgId: activeTeam.orgId })
+                      : openSettings({ id: 'account' })
                 }
               >
                 {planLabel}

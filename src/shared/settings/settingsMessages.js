@@ -7,17 +7,10 @@ import { defineMessages } from 'react-intl';
 export const settingsMessages = defineMessages({
   title: { id: 'settings.title', defaultMessage: 'Settings' },
   sections: { id: 'settings.nav.label', defaultMessage: 'Settings sections' },
+  account: { id: 'settings.nav.account', defaultMessage: 'Account' },
   profile: { id: 'settings.nav.profile', defaultMessage: 'Profile' },
-  billingOf: {
-    id: 'settings.nav.billingOf',
-    defaultMessage: 'Usage and billing · {name}'
-  },
+  invited: { id: 'settings.nav.invited', defaultMessage: 'Invited' },
   teams: { id: 'settings.nav.teams', defaultMessage: 'Teams' },
-  usageAndBilling: {
-    id: 'settings.usageAndBilling',
-    defaultMessage: 'Usage and billing'
-  },
-  personal: { id: 'settings.personal', defaultMessage: 'Personal' },
   rename: { id: 'settings.rename', defaultMessage: 'Rename' },
   cancel: { id: 'settings.cancel', defaultMessage: 'Cancel' },
   upgradeToPro: {

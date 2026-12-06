@@ -1,10 +1,12 @@
 /**
  * Deep links into Settings (src/shared/settings, docs/settings.md):
- *   #/modal/settings/profile            Profile
- *   #/modal/settings/billing            Usage and billing · Personal
- *   #/modal/settings/billing/<orgId>    Usage and billing · a team
- *   #/modal/settings/team/<orgId>       Manage a team
- *   #/modal/profile                     the old profile link: Profile
+ *   #/modal/settings/account            Account (sign-in, plan, tokens)
+ *   #/modal/settings/profile            Profile (public: @username, ...)
+ *   #/modal/settings/team/<orgId>       a team's page
+ * Older links still open the right place:
+ *   #/modal/settings/billing            Account (the Stripe portal returns here)
+ *   #/modal/settings/billing/<orgId>    the team's page
+ *   #/modal/profile, anything unknown   Account
  * Used by the editor and the generator, by emails and by the Stripe portal's
  * return URL.
  */
@@ -14,7 +16,7 @@ const PREFIX = '#/modal/settings';
 /** The Settings section a hash opens ({ id, orgId? }), or null. */
 export function parseSettingsHash(hash = '') {
   if (hash === '#/modal/profile' || hash.startsWith('#/modal/profile?')) {
-    return { id: 'profile' };
+    return { id: 'account' };
   }
   if (hash !== PREFIX && !hash.startsWith(`${PREFIX}/`)) return null;
   const [id, orgId] = hash
@@ -22,18 +24,18 @@ export function parseSettingsHash(hash = '') {
     .split(/[?&]/)[0]
     .split('/')
     .map(decodeURIComponent);
-  if (id === 'team' && orgId) return { id: 'team', orgId };
-  if (id === 'billing') return orgId ? { id, orgId } : { id };
-  // Anything else (including the former account and teams sections) opens
-  // Profile.
-  return { id: 'profile' };
+  if ((id === 'team' || id === 'billing') && orgId) {
+    return { id: 'team', orgId };
+  }
+  if (id === 'profile') return { id: 'profile' };
+  return { id: 'account' };
 }
 
 /** The hash of a Settings section. */
-export function settingsHash(section = { id: 'profile' }) {
-  const { id = 'profile', orgId } = section;
+export function settingsHash(section = { id: 'account' }) {
+  const { id = 'account', orgId } = section;
   if ((id === 'team' || id === 'billing') && orgId) {
-    return `${PREFIX}/${id}/${encodeURIComponent(orgId)}`;
+    return `${PREFIX}/team/${encodeURIComponent(orgId)}`;
   }
-  return `${PREFIX}/${id === 'team' ? 'profile' : id}`;
+  return `${PREFIX}/${id === 'profile' ? 'profile' : 'account'}`;
 }

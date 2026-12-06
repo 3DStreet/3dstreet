@@ -2,21 +2,21 @@
 /**
  * Settings (Kieran's review, docs/settings.md), opened from the profile
  * menu: the sections are listed on the left (tabs on a phone):
- *   Profile                        the account, the public @username,
- *                                  pending team invitations
- *   Usage and billing · Personal   the user's own plan and tokens
- *   Teams, one entry per team:
- *     {team}                       usage and billing (plan, seats, storage,
- *                                  AI wallet), then members, what members
- *                                  can edit, invitations
+ *   Account      private: how they sign in (Log out), their own plan and
+ *                tokens, and which team pays their AI
+ *   Profile      public: the @username (a picture and more later)
+ *   Teams        one entry per team (its page: usage, members, what
+ *                members can edit), then pending invitations, which open
+ *                the invitation
+ * The version is at the foot of the section list.
  * Shared by the editor and the generator; each passes what's app-specific
  * (SettingsHost.js).
  *
  * Props:
  *   isOpen, onClose
- *   section          { id: 'profile' | 'billing' | 'team', orgId? } and
- *                    (a team's 'billing' opens its 'team' page)
- *                    onSectionChange(section)
+ *   section          { id: 'account' | 'profile' | 'team', orgId? } and
+ *                    onSectionChange(section); the older 'billing' opens
+ *                    Account, or with an orgId the team's page
  *   notify, onUpgrade, onOpenInvitation   see SettingsHost.js
  *   loadMessages     for an app without a react-intl IntlProvider (the
  *                    generator): () => Promise<{ [locale]: messages }>
@@ -35,8 +35,7 @@ import { SettingsHostContext } from './SettingsHost';
 import { settingsMessages } from './settingsMessages';
 import { AccountSection } from './sections/AccountSection';
 import { PublicProfileSection } from './sections/PublicProfileSection';
-import { BillingSection } from './sections/BillingSection';
-import { InvitationsSection } from './sections/InvitationsSection';
+import { usePendingInvitations } from './usePendingInvitations';
 import { TeamSection } from './team/TeamSection';
 import styles from './SettingsModal.module.scss';
 
@@ -69,17 +68,17 @@ function SettingsPanel({
   );
 
   const teams = currentUser?.orgs || [];
-  // A section of a team the user left (or never had) shows Profile.
+  // A section of a team the user left (or never had) shows Account.
   const team = section?.orgId
     ? teams.find((org) => org.orgId === section.orgId)
     : null;
-  // A team has one page, its usage and billing first.
   const current =
     (section?.id === 'team' || section?.id === 'billing') && team
       ? { id: 'team', orgId: team.orgId }
-      : section?.id === 'billing'
-        ? { id: 'billing', orgId: null }
-        : { id: 'profile', orgId: null };
+      : section?.id === 'profile'
+        ? { id: 'profile', orgId: null }
+        : { id: 'account', orgId: null };
+  const invitations = usePendingInvitations(currentUser?.email);
 
   // The URL follows the section (#/modal/settings/..., settings-hash.js),
   // so a reload reopens it and Back and Forward move between sections (Back
@@ -144,7 +143,6 @@ function SettingsPanel({
       </li>
     );
   };
-  const personal = intl.formatMessage(settingsMessages.personal);
 
   return (
     <SettingsHostContext.Provider value={host}>
@@ -161,16 +159,14 @@ function SettingsPanel({
           >
             <ul>
               {navItem(
+                { id: 'account' },
+                intl.formatMessage(settingsMessages.account)
+              )}
+              {navItem(
                 { id: 'profile' },
                 intl.formatMessage(settingsMessages.profile)
               )}
-              {navItem(
-                { id: 'billing' },
-                intl.formatMessage(settingsMessages.billingOf, {
-                  name: personal
-                })
-              )}
-              {teams.length > 0 && (
+              {(teams.length > 0 || invitations.length > 0) && (
                 <li className={styles.navHeading}>
                   {intl.formatMessage(settingsMessages.teams)}
                 </li>
@@ -178,20 +174,28 @@ function SettingsPanel({
               {teams.map((org) =>
                 navItem({ id: 'team', orgId: org.orgId }, org.name, true)
               )}
+              {invitations.map((inv) => (
+                <li key={`invitation-${inv.id}`}>
+                  <button
+                    type="button"
+                    className={classNames(styles.navItem, styles.navSub)}
+                    onClick={() => onOpenInvitation(inv.id)}
+                  >
+                    {inv.orgName}{' '}
+                    <span className={styles.navTag}>
+                      {intl.formatMessage(settingsMessages.invited)}
+                    </span>
+                  </button>
+                </li>
+              ))}
             </ul>
+            {typeof VERSION !== 'undefined' && (
+              <p className={styles.version}>3DStreet {VERSION}</p>
+            )}
           </nav>
           <section className={styles.content}>
-            {current.id === 'profile' && (
-              <>
-                <AccountSection />
-                <PublicProfileSection />
-                <InvitationsSection />
-                {typeof VERSION !== 'undefined' && (
-                  <p className={styles.version}>3DStreet {VERSION}</p>
-                )}
-              </>
-            )}
-            {current.id === 'billing' && <BillingSection />}
+            {current.id === 'account' && <AccountSection />}
+            {current.id === 'profile' && <PublicProfileSection />}
             {current.id === 'team' && (
               <TeamSection key={current.orgId} orgId={current.orgId} />
             )}

@@ -182,7 +182,7 @@ staff and the team's owners; written only by `orgUpdateContract` in
 `org-contracts.js`, validated by `contract-utils.js`): `paidThrough`,
 `autoRenew`, `billingContact` { name, email }, and an optional `contractUrl`
 (`https://...` link to the signed contract stored outside Firebase, shown to
-team owners in Settings → Usage and billing). Pricing, invoices,
+team owners on the team's page in Settings). Pricing, invoices,
 and payment records stay in external billing tools rather than Firebase. The
 token budget override stays on the wallet ([team-wallet.md](team-wallet.md)).
 

@@ -224,6 +224,7 @@ async function runTeamRenewals(
     const staffEmailId = isInactiveNotice ? 'orgInactiveStaff' : 'orgRenewalStaff';
 
     const customerData = {
+      orgId,
       orgName: org.name,
       plan: org.plan,
       daysLeft: evaluation.daysLeft,

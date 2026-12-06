@@ -2192,12 +2192,6 @@
   "primaryToolbar.showPanels": {
     "defaultMessage": "Show panels"
   },
-  "profileModal.accountInformation": {
-    "defaultMessage": "Account Information"
-  },
-  "profileModal.invitedAs": {
-    "defaultMessage": "Invitation as {role}"
-  },
   "profileModal.loadingUsername": {
     "defaultMessage": "Loading username..."
   },
@@ -2210,35 +2204,8 @@
   "profileModal.managingSubscription": {
     "defaultMessage": "Managing subscription"
   },
-  "profileModal.nextMonthlyRefill": {
-    "defaultMessage": "Next monthly refill: {date}"
-  },
-  "profileModal.planFree": {
-    "defaultMessage": "Plan: Free"
-  },
-  "profileModal.planMax": {
-    "defaultMessage": "Plan: Max"
-  },
-  "profileModal.planPro": {
-    "defaultMessage": "Plan: Pro"
-  },
-  "profileModal.planProDomain": {
-    "defaultMessage": "Plan: Pro (from {domain})"
-  },
-  "profileModal.planProPass": {
-    "defaultMessage": "Plan: Pro (Project Pass) until {date}"
-  },
-  "profileModal.publicProfile": {
-    "defaultMessage": "Public Profile"
-  },
   "profileModal.signedInWith": {
     "defaultMessage": "Signed in with {provider}"
-  },
-  "profileModal.unlimitedGeoTokens": {
-    "defaultMessage": "Unlimited Geo Tokens"
-  },
-  "profileModal.viewInvitation": {
-    "defaultMessage": "View invitation"
   },
   "propertyRow.linkAxes": {
     "defaultMessage": "Link axes: editing one axis sets all three"
@@ -2657,17 +2624,23 @@
   "settings.activeTeamPays": {
     "defaultMessage": "While {team} is your active team, it pays your AI generations."
   },
+  "settings.aiTokensTitle": {
+    "defaultMessage": "AI tokens"
+  },
   "settings.billingPortalError": {
     "defaultMessage": "Could not open the subscription page. Try again."
   },
   "settings.cancel": {
     "defaultMessage": "Cancel"
   },
-  "settings.invitations": {
-    "defaultMessage": "Team invitations"
+  "settings.geoTokensTitle": {
+    "defaultMessage": "Geo tokens"
   },
-  "settings.nav.billingOf": {
-    "defaultMessage": "Usage and billing · {name}"
+  "settings.nav.account": {
+    "defaultMessage": "Account"
+  },
+  "settings.nav.invited": {
+    "defaultMessage": "Invited"
   },
   "settings.nav.label": {
     "defaultMessage": "Settings sections"
@@ -2678,17 +2651,38 @@
   "settings.nav.teams": {
     "defaultMessage": "Teams"
   },
-  "settings.personal": {
-    "defaultMessage": "Personal"
+  "settings.planFree": {
+    "defaultMessage": "Free"
+  },
+  "settings.planFromDomain": {
+    "defaultMessage": "From your email domain ({domain})"
   },
   "settings.planNotInStripe": {
     "defaultMessage": "Your plan isn't billed through Stripe. Contact 3DStreet to change it."
   },
+  "settings.planPass": {
+    "defaultMessage": "Project Pass until {date}"
+  },
+  "settings.planSubscription": {
+    "defaultMessage": "Subscription"
+  },
+  "settings.planTitle": {
+    "defaultMessage": "Plan"
+  },
   "settings.proFromTeam": {
     "defaultMessage": "Your Pro features come from {team}."
   },
+  "settings.profileHint": {
+    "defaultMessage": "Shown to others on community and team scenes."
+  },
+  "settings.refillsOn": {
+    "defaultMessage": "Refills {date}"
+  },
   "settings.rename": {
     "defaultMessage": "Rename"
+  },
+  "settings.signInTitle": {
+    "defaultMessage": "Signed in as"
   },
   "settings.teamInactive": {
     "defaultMessage": "This team is inactive: its scenes can be viewed, not changed. Contact 3DStreet to reactivate it."
@@ -2699,20 +2693,29 @@
   "settings.title": {
     "defaultMessage": "Settings"
   },
-  "settings.tokens": {
-    "defaultMessage": "Tokens"
+  "settings.tokensLeft": {
+    "defaultMessage": "{count} left"
+  },
+  "settings.tokensOfLeft": {
+    "defaultMessage": "{count} of {total} left"
+  },
+  "settings.unlimited": {
+    "defaultMessage": "Unlimited"
   },
   "settings.upgradeToPro": {
     "defaultMessage": "Upgrade to Pro"
   },
-  "settings.usageAndBilling": {
-    "defaultMessage": "Usage and billing"
+  "settings.username": {
+    "defaultMessage": "Username"
   },
   "settings.viewContract": {
     "defaultMessage": "View contract"
   },
   "settings.viewerOwnPlan": {
     "defaultMessage": "As a viewer of {team}, you work with your own plan."
+  },
+  "settings.withPro": {
+    "defaultMessage": "With Pro"
   },
   "shapeDraw.addPoints": {
     "defaultMessage": "Click to add points"

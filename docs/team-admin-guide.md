@@ -49,7 +49,7 @@ Under **Terms** on the team's page, clear **Seat limit** for no limit, or enter 
 
 Each team's minimal renewal record lives in `orgContracts/{orgId}` (readable by 3DStreet Admins and the team's Owners; edited under **Renewal & contract** on `#admin/teams`). Pricing, invoices, and payment history stay in our external billing tools rather than Firebase:
 
-- **Fields:** `paidThrough` (UTC date), `autoRenew`, `billingContact` (name + email for finance/AP), and an optional `contractUrl` (`https://...` link to the signed agreement/order form, surfaced as a **View contract** link to team Owners in Settings → Usage and billing alongside the paid-through date).
+- **Fields:** `paidThrough` (UTC date), `autoRenew`, `billingContact` (name + email for finance/AP), and an optional `contractUrl` (`https://...` link to the signed agreement/order form, surfaced as a **View contract** link to team Owners on the team's page in Settings alongside the paid-through date).
 - **Recording a renewal:** Update **Paid through** under **Renewal & contract** to the new end date. Advancing `paidThrough` clears any prior `autoInactivatedFor` marker, and setting a future `paidThrough` date on an `inactive` team automatically reactivates it back to `active`.
 - **Automated renewal warnings & inactivation (`checkTeamRenewals`, daily 08:00 PT):**
   - **90, 30, and 7 days before `paidThrough`:** Sends localized renewal warnings through `sendLifecycleEmail` (outbound transactional stream, deduped once per window per term) to non-staff team Owners, `billingContact`, and staff (`TEAM_RENEWAL_STAFF_EMAIL`, defaulting to `team@3dstreet.com`).
@@ -66,7 +66,7 @@ Under **Price and tokens** on the team's page:
 - **Annual price:** changing it resets the team's tokens to what the new price buys. Seat and plan changes never change the tokens.
 - **Team tokens a month:** can be lowered (0 = no AI), never raised past what the price buys (the server refuses, from the page or the console).
 - **Add tokens now:** Adds at most 10,000 one-off tokens at a time immediately to the wallet balance, e.g. a top-up a team asked for (logged in `tokenLog` with `source: 'staff-org-grant'`). Like personal top-ups, they share the same balance as the monthly refill.
-- **Per-member cap:** Controlled by the team's Owners and Managers in Settings → Usage and billing.
+- **Per-member cap:** Controlled by the team's Owners and Managers on the team's page in Settings.
 
 ---
 
@@ -137,7 +137,7 @@ Use this checklist to move an existing customer off the legacy `ALLOWED_PRO_TEAM
 
 - While the domain is still in `ALLOWED_PRO_TEAM_DOMAINS`, existing users keep legacy domain Pro even before signing in again.
 - Confirm that signing in with a verified email on the domain triggers `autoJoinDomainOrgs` (`checkUserProStatus`), adds the user as a `member` of the new team, shows the one-time _"Joined {team}"_ notice, and switches their active workspace to the team.
-- Confirm any customer Owners/Managers have accepted their invitations and can see Settings → Manage team and Usage and billing.
+- Confirm any customer Owners/Managers have accepted their invitations and can see the team's page in Settings.
 
 ### 4. Remove the domain from `ALLOWED_PRO_TEAM_DOMAINS`
 
