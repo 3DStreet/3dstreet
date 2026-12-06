@@ -20,6 +20,8 @@ import { auth, functions } from '@shared/services/firebase';
 import Modal from '@shared/components/Modal/Modal.jsx';
 import { Button } from '@shared/components/Button';
 import useStore from '@/store';
+import { useAuthContext } from '@shared/contexts';
+import { refreshMembershipStatus } from '@shared/api/orgs';
 
 const HASH = '#admin/teams';
 
@@ -1183,7 +1185,7 @@ function CreateTeam({ onCreated, onCancel }) {
           result.owner !== 'invited'
             ? email
               ? `${email} is its owner.`
-              : 'You own it as staff; invite the customer as owner from Settings when ready.'
+              : 'You own it as staff (no seat). Invite the customer as owner from its Settings page when ready.'
             : result.invitation?.emailSent === false
               ? `An owner invitation for ${email} was created, but the email didn't send. Resend it from Settings, then Manage.`
               : `An owner invitation was emailed to ${email}.`
@@ -1484,6 +1486,14 @@ export default function StaffTeamsModal() {
   const [selected, setSelected] = useState(null); // orgId, 'new', or null = list
   const [created, setCreated] = useState(null); // { orgId, name, owner } just made
   const [deleted, setDeleted] = useState(null); // name of the team just deleted
+  const { setCurrentUser } = useAuthContext();
+  // Creating or deleting a team can change the staff member's own teams
+  // (blank owner email = they own it): refresh them, so the profile menu's
+  // switcher and Settings list it without a reload.
+  const refreshMine = () =>
+    refreshMembershipStatus(setCurrentUser).catch((e) =>
+      console.error('Error refreshing your teams:', e)
+    );
 
   useEffect(() => {
     const onHashChange = () => setOpen(isOpenHash());
@@ -1618,6 +1628,7 @@ export default function StaffTeamsModal() {
                   await load();
                   setCreated({ orgId, ...notice });
                   setSelected(orgId);
+                  refreshMine();
                 }}
               />
             )}
@@ -1638,7 +1649,21 @@ export default function StaffTeamsModal() {
                   >
                     <div style={{ flex: 1 }}>
                       <strong style={S.ok}>{created.name} created.</strong>{' '}
-                      {created.owner}
+                      {created.owner}{' '}
+                      <button
+                        type="button"
+                        style={{ ...backLink, textDecoration: 'underline' }}
+                        onClick={async () => {
+                          // Settings lists only the user's own teams.
+                          await refreshMine();
+                          close();
+                          useStore
+                            .getState()
+                            .openSettings({ id: 'team', orgId: created.orgId });
+                        }}
+                      >
+                        Open its Settings page
+                      </button>
                     </div>
                     <button
                       type="button"
@@ -1680,6 +1705,7 @@ export default function StaffTeamsModal() {
                     toList();
                     setDeleted(name);
                     load();
+                    refreshMine();
                   }}
                 />
               </div>
