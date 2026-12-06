@@ -5,7 +5,11 @@
  */
 import { beforeEach, describe, it, expect } from 'vitest';
 import useStore from '@/store';
-import { canSaveInPlace, sceneSaveMode } from '@/editor/lib/sceneAccess';
+import {
+  canCopyScene,
+  canSaveInPlace,
+  sceneSaveMode
+} from '@/editor/lib/sceneAccess';
 
 const user = (orgs = []) => ({ uid: 'me', orgs });
 const team = (role, memberEditScope) => [
@@ -75,5 +79,39 @@ describe('sceneSaveMode', () => {
     expect(sceneSaveMode(user(team('admin', 'own')))).toBe('team-locked');
     openScene({ authorId: 'me', orgId: 'org1', lock: 'mine' });
     expect(sceneSaveMode(user(team('member', 'own')))).toBe('team');
+  });
+});
+
+describe('canCopyScene (#2196)', () => {
+  const sharing = (sceneAllowRemix, sceneVisibility = 'public') =>
+    useStore.setState({ sceneAllowRemix, sceneVisibility });
+  beforeEach(() => {
+    openScene();
+    sharing(true);
+  });
+
+  it('copies your own scenes and team scenes you edit, remixing aside', () => {
+    sharing(false);
+    expect(canCopyScene(user())).toBe(true);
+    openScene({ authorId: 'other', orgId: 'org1', lock: 'other' });
+    expect(canCopyScene(user(team('member')))).toBe(true);
+  });
+
+  it("copies someone else's scene only while remixing is on", () => {
+    openScene({ authorId: 'other' });
+    expect(canCopyScene(user())).toBe(true);
+    expect(canCopyScene(null)).toBe(true);
+    sharing(false);
+    expect(canCopyScene(user())).toBe(false);
+  });
+
+  it('never copies a team-only scene for a viewer, nor out of an inactive team', () => {
+    openScene({ authorId: 'other', orgId: 'org1' });
+    expect(canCopyScene(user(team('viewer')))).toBe(true);
+    sharing(true, 'private');
+    expect(canCopyScene(user(team('viewer')))).toBe(false);
+    sharing(true, 'public');
+    const inactive = [{ ...team('owner')[0], status: 'inactive' }];
+    expect(canCopyScene(user(inactive))).toBe(false);
   });
 });

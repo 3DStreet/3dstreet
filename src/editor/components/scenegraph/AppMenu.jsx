@@ -2,7 +2,7 @@ import { Menubar } from 'radix-ui';
 import { FormattedMessage, useIntl } from 'react-intl';
 import '../../style/AppMenu.scss';
 import useStore from '@/store';
-import { sceneSaveMode } from '@/editor/lib/sceneAccess';
+import { canCopyScene, sceneSaveMode } from '@/editor/lib/sceneAccess';
 import { makeScreenshot } from '@/editor/lib/SceneUtils';
 import posthog from 'posthog-js';
 import Events from '../../lib/Events.js';
@@ -77,6 +77,15 @@ const PlanViewMenuItem = () => {
 };
 
 const AppMenu = ({ currentUser }) => {
+  // What the File menu offers follows what the user may do with the open
+  // scene (#2196); re-render when any input of that changes.
+  useStore((state) => state.sceneOrgId);
+  useStore((state) => state.sceneVisibility);
+  useStore((state) => state.sceneAllowRemix);
+  useStore((state) => state.editLock.status);
+  const saveMode = currentUser ? sceneSaveMode(currentUser) : 'new';
+  const showSave = ['new', 'own', 'team', 'team-locked'].includes(saveMode);
+  const canCopy = canCopyScene(currentUser);
   const intl = useIntl();
   const {
     setModal,
@@ -450,39 +459,44 @@ const AppMenu = ({ currentUser }) => {
               />
             </Menubar.Item>
             <Menubar.Separator className="MenubarSeparator" />
-            <Menubar.Item
-              className="MenubarItem"
-              disabled={!STREET.utils.getCurrentSceneId()}
-              onClick={() => {
-                if (!currentUser) {
-                  useStore.getState().openSignInToSave();
-                  return;
-                }
-                // Someone else's scene: Save As makes the copy. A team
-                // scene saveScene can't save says why (#1267).
-                if (sceneSaveMode(currentUser) === 'copy') {
-                  return;
-                }
-                saveScene(false);
-              }}
-            >
-              <FormattedMessage id="appMenu.file.save" defaultMessage="Save" />
-            </Menubar.Item>
-            <Menubar.Item
-              className="MenubarItem"
-              onClick={() => {
-                if (!currentUser) {
-                  useStore.getState().openSignInToSave();
-                  return;
-                }
-                saveScene(true, true);
-              }}
-            >
-              <FormattedMessage
-                id="appMenu.file.saveAs"
-                defaultMessage="Save As..."
-              />
-            </Menubar.Item>
+            {/* Nothing to save or copy on a scene the user may only view
+                (#2196): no Save, Save As or Export, rather than ones that
+                fail. Save on someone else's scene was a no-op: Save As. */}
+            {showSave && (
+              <Menubar.Item
+                className="MenubarItem"
+                disabled={!STREET.utils.getCurrentSceneId()}
+                onClick={() => {
+                  if (!currentUser) {
+                    useStore.getState().openSignInToSave();
+                    return;
+                  }
+                  saveScene(false);
+                }}
+              >
+                <FormattedMessage
+                  id="appMenu.file.save"
+                  defaultMessage="Save"
+                />
+              </Menubar.Item>
+            )}
+            {canCopy && (
+              <Menubar.Item
+                className="MenubarItem"
+                onClick={() => {
+                  if (!currentUser) {
+                    useStore.getState().openSignInToSave();
+                    return;
+                  }
+                  saveScene(true, true);
+                }}
+              >
+                <FormattedMessage
+                  id="appMenu.file.saveAs"
+                  defaultMessage="Save As..."
+                />
+              </Menubar.Item>
+            )}
             <Menubar.Separator className="MenubarSeparator" />
             <Menubar.Item
               className="MenubarItem"
@@ -503,15 +517,17 @@ const AppMenu = ({ currentUser }) => {
                 defaultMessage="Import..."
               />
             </Menubar.Item>
-            <Menubar.Item
-              className="MenubarItem"
-              onClick={() => setModal('export')}
-            >
-              <FormattedMessage
-                id="appMenu.file.export"
-                defaultMessage="Export..."
-              />
-            </Menubar.Item>
+            {canCopy && (
+              <Menubar.Item
+                className="MenubarItem"
+                onClick={() => setModal('export')}
+              >
+                <FormattedMessage
+                  id="appMenu.file.export"
+                  defaultMessage="Export..."
+                />
+              </Menubar.Item>
+            )}
           </Menubar.Content>
         </Menubar.Portal>
       </Menubar.Menu>

@@ -13,7 +13,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import posthog from 'posthog-js';
 import useStore from '@/store';
-import { canEditTeamScene } from '@/editor/lib/sceneAccess';
+import { canCopyScene, canEditTeamScene } from '@/editor/lib/sceneAccess';
 import { useAuthContext } from '@/editor/contexts';
 import { useHasPlayable, useHasBuildArea } from '@/editor/hooks';
 import { openSceneInNewEditor } from '@/editor/lib/sceneHandoff';
@@ -246,14 +246,17 @@ function Toolbar() {
   // A team scene's editors count as its authors here (#1267): they edit it in
   // place, one at a time (EditLockBanner), rather than on a copy.
   const sceneOrgId = useStore((state) => state.sceneOrgId);
-  const sceneAllowRemix = useStore((state) => state.sceneAllowRemix);
+  // Re-evaluate canCopyScene when sharing changes.
+  useStore((state) => state.sceneAllowRemix);
+  useStore((state) => state.sceneVisibility);
   const isTeamEditor =
     !!sceneOrgId && canEditTeamScene(currentUser, sceneOrgId, authorId);
   const isAuthor =
     !authorId || (currentUser && currentUser.uid === authorId) || isTeamEditor;
-  // Pro authors and team managers can turn off remixing (a deterrent: hides
-  // editor entry for non-authors; authors and team editors always keep Edit).
-  const canEnterEditor = isAuthor || sceneAllowRemix;
+  // Non-authors enter the editor only to make a copy (#2196): not when
+  // remixing is off (a deterrent), nor for a team viewer on a team-only
+  // scene or out of an inactive team. Authors and team editors keep Edit.
+  const canEnterEditor = isAuthor || canCopyScene(currentUser);
   // While Firebase is still restoring the session on a cloud scene we
   // can't tell a signed-out visitor from the scene's own author — hold
   // the Edit action (plain label, disabled) instead of bouncing an

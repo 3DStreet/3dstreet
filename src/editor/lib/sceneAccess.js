@@ -78,6 +78,23 @@ export function sceneSaveMode(currentUser) {
     : 'copy';
 }
 
+/**
+ * May the user take a copy of the open scene: Save As, the copy a Save of
+ * someone else's scene makes, Export, and the viewer's way into the editor
+ * (#2196)? Their own scenes and team scenes they edit, yes. Otherwise only
+ * when remixing is on (shareModal: "Others can open a copy in the
+ * editor"), and never out of an inactive team or, for a viewer, out of a
+ * team-only scene (the copy would publish it).
+ */
+export function canCopyScene(currentUser) {
+  const mode = sceneSaveMode(currentUser);
+  if (['new', 'own', 'team', 'team-locked'].includes(mode)) return true;
+  if (mode === 'team-inactive') return false;
+  const { sceneAllowRemix, sceneVisibility } = useStore.getState();
+  if (sceneAllowRemix === false) return false;
+  return !(mode === 'team-viewer' && sceneVisibility === 'private');
+}
+
 /** Saving overwrites the open scene (rather than creating a scene). */
 export const canSaveInPlace = (currentUser) =>
   ['own', 'team'].includes(sceneSaveMode(currentUser));

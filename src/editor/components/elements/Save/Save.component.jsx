@@ -2,7 +2,11 @@ import { useState, useEffect } from 'react';
 import { useIntl } from 'react-intl';
 import { saveSceneWithScreenshot } from '@/editor/lib/SceneUtils';
 import useStore from '@/store';
-import { canSaveInPlace, sceneSaveMode } from '@/editor/lib/sceneAccess';
+import {
+  canCopyScene,
+  canSaveInPlace,
+  sceneSaveMode
+} from '@/editor/lib/sceneAccess';
 import { Button } from '@/editor/components/elements';
 import {
   CloudSavedIcon,
@@ -79,13 +83,15 @@ export const Save = ({ currentUser }) => {
   // reads them from the store).
   useStore((state) => state.editLock.status);
   useStore((state) => state.sceneOrgId);
+  useStore((state) => state.sceneVisibility);
+  useStore((state) => state.sceneAllowRemix);
   const saveMode = currentUser ? sceneSaveMode(currentUser) : null;
   const isAuthor = () => saveMode === 'own' || saveMode === 'team';
-  const isBlockedTeamScene = [
-    'team-locked',
-    'team-viewer',
-    'team-inactive'
-  ].includes(saveMode);
+  // Nothing to save here: a team scene someone else is editing, one the
+  // user may only view, or a scene they may not copy either (#2196).
+  const isBlockedTeamScene =
+    ['team-locked', 'team-viewer', 'team-inactive'].includes(saveMode) ||
+    (saveMode === 'copy' && !canCopyScene(currentUser));
 
   const handleSave = async (saveAs, doPromptTitle) => {
     try {
