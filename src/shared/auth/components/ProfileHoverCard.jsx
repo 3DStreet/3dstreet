@@ -69,24 +69,6 @@ const ROLE_KEYS = {
   viewer: 'menuRoleViewer'
 };
 
-const CheckIcon = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    aria-hidden="true"
-  >
-    <path
-      d="M5 12.5 10 17.5 19 7"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
 const ProfileHoverCard = ({
   children,
   showDetails = true, // When false, render the trigger with no menu at all.
@@ -287,6 +269,12 @@ const ProfileHoverCard = ({
                             switchTeam(orgId);
                           }}
                         >
+                          {/* A leading dot, like the app switcher and Help >
+                              Language: one choice of several. */}
+                          <span
+                            className={`${styles.radioDot} ${selected ? styles.radioDotOn : ''}`}
+                            aria-hidden="true"
+                          />
                           <span className={styles.workspaceText}>
                             <span className={styles.workspaceName}>
                               {org ? org.name : t('menuPersonal')}
@@ -305,7 +293,6 @@ const ProfileHoverCard = ({
                                 .join(' · ')}
                             </span>
                           </span>
-                          {selected && <CheckIcon />}
                         </button>
                       );
                     })}

@@ -261,7 +261,7 @@
   transition: background 0.15s;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
   text-align: left;
 
   &:hover {
@@ -398,8 +398,7 @@
   transition: background 0.15s;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   text-align: left;
 
   &:hover:not(:disabled) {
@@ -414,6 +413,20 @@
     flex-shrink: 0;
     color: #6d51e5;
   }
+}
+
+// The selected row's leading dot (every row reserves its space), as in the
+// app switcher and Help > Language.
+.radioDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: transparent;
+}
+
+.radioDotOn {
+  background: #6d51e5;
 }
 
 .workspaceSelected {
@@ -498,8 +511,8 @@
     }
   }
 
-  .workspaceOption svg {
-    color: #b7a5f5;
+  .radioDotOn {
+    background: #b7a5f5;
   }
 
   .workspaceName {

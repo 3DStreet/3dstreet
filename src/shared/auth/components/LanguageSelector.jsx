@@ -33,25 +33,6 @@ const LanguageIcon = () => (
   </svg>
 );
 
-const CheckIcon = () => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <path
-      d="M20 6L9 17l-5-5"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
 const ChevronIcon = ({ open }) => (
   <svg
     width="14"
@@ -137,9 +118,12 @@ const LanguageSelector = () => {
                 }`}
                 onClick={() => handleSelect(code)}
               >
+                <span
+                  className={`${styles.radioDot} ${active ? styles.radioDotOn : ''}`}
+                  aria-hidden="true"
+                />
                 {/* Endonyms are shown in their own language, never translated. */}
                 <span>{label}</span>
-                {active && <CheckIcon />}
               </button>
             );
           })}
