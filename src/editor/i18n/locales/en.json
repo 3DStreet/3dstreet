@@ -3066,7 +3066,7 @@
     "defaultMessage": "Could not change who can open this scene."
   },
   "shareModal.visibilityPrivateDescription": {
-    "defaultMessage": "Only you can open it. Embeds are disabled."
+    "defaultMessage": "Only you can open it."
   },
   "shareModal.visibilityPublic": {
     "defaultMessage": "Public"
@@ -3075,7 +3075,7 @@
     "defaultMessage": "Anyone can open it. Listed in the community scenes."
   },
   "shareModal.visibilityTeamOnlyDescription": {
-    "defaultMessage": "Only members of {team} can open it. Embeds are disabled."
+    "defaultMessage": "Only members of {team} can open it."
   },
   "shareModal.visibilityUnlistedDescription": {
     "defaultMessage": "Anyone with the link can open it. Not listed."

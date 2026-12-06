@@ -22,6 +22,7 @@ import { db } from '@shared/services/firebase';
 import { dialog } from '@shared/dialog';
 import { formatSharedMessage as t } from '@shared/i18n/sharedMessages';
 import { promptStreetmixURL } from '@/editor/lib/importPrompts.js';
+import { publicNameOf } from '@shared/utils/username';
 
 export function createBlankScene() {
   // Order matters, all in one task so nothing renders in between:
@@ -429,7 +430,8 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
         filteredData.memory,
         false,
         visibility,
-        { ...team, lockName: currentUser.displayName || currentUser.email }
+        // Anyone who can open the scene reads the lock: the @username only.
+        { ...team, lockName: await publicNameOf(currentUser.uid) }
       );
       store.setNewSceneTarget(null);
       store.setSceneTeam(team);
@@ -437,6 +439,14 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
       store.setSceneAllowRemix(true);
       store.setSceneRevision(0);
       finishSave(sceneId, currentUser, { created: true });
+      // A new scene or copy: say where it went (an in-place save shows
+      // only on the save button).
+      STREET.notify.successMessage(
+        formatSharedMessage('sceneSavedToTeam', {
+          title,
+          team: teamNameOf(team.orgId)
+        })
+      );
       return sceneId;
     }
     // A copy of your own scene keeps its visibility (#1267); a copy of
@@ -480,8 +490,16 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
   }
 
   finishSave(sceneId, currentUser, { created: isCreating });
+  if (isCreating) {
+    STREET.notify.successMessage(
+      formatSharedMessage('sceneSavedToMine', { title: sceneTitleOf(store) })
+    );
+  }
   return sceneId;
 }
+
+const sceneTitleOf = (store) =>
+  useStore.getState().sceneTitle || store.sceneTitle || 'Untitled';
 
 function finishSave(sceneId, currentUser, { created }) {
   // make sure to update sceneId with new one in metadata component!

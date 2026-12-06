@@ -36,7 +36,7 @@ const accessMessages = defineMessages({
   privateLabel: { id: 'shareModal.accessOnlyMe', defaultMessage: 'Only me' },
   privateDescription: {
     id: 'shareModal.visibilityPrivateDescription',
-    defaultMessage: 'Only you can open it. Embeds are disabled.'
+    defaultMessage: 'Only you can open it.'
   },
   unlistedLabel: {
     id: 'shareModal.accessAnyoneWithLink',
@@ -58,7 +58,7 @@ const accessMessages = defineMessages({
   },
   teamOnlyDescription: {
     id: 'shareModal.visibilityTeamOnlyDescription',
-    defaultMessage: 'Only members of {team} can open it. Embeds are disabled.'
+    defaultMessage: 'Only members of {team} can open it.'
   },
   proSuffix: { id: 'shareModal.proSuffix', defaultMessage: '{label} (Pro)' },
   updating: { id: 'shareModal.updatingAccess', defaultMessage: 'Updating…' },

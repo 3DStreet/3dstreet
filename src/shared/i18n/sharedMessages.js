@@ -2289,6 +2289,19 @@ const SHARED_MESSAGES = {
     'pt-BR': 'Esta cena é privada e não pode ser incorporada.',
     fr: 'Cette scène est privée et ne peut pas être intégrée.'
   },
+  // After a new scene or a copy is saved (SceneUtils saveScene).
+  sceneSavedToMine: {
+    en: 'Saved “{title}” to My Scenes.',
+    es: 'Se guardó «{title}» en Mis escenas.',
+    'pt-BR': '“{title}” foi salva em Minhas cenas.',
+    fr: '« {title} » enregistrée dans Mes scènes.'
+  },
+  sceneSavedToTeam: {
+    en: 'Saved “{title}” to {team}.',
+    es: 'Se guardó «{title}» en {team}.',
+    'pt-BR': '“{title}” foi salva em {team}.',
+    fr: '« {title} » enregistrée dans {team}.'
+  },
   restrictedSceneCopyNeedsPro: {
     en: 'Copying an unlisted or private scene requires Pro. Nothing was saved.',
     es: 'Copiar una escena no listada o privada requiere Pro. No se guardó nada.',
