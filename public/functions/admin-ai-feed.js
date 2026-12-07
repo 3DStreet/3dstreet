@@ -155,13 +155,15 @@ async function listGenerationJobs({
     const scene = sid ? scenesMap.get(sid) || null : null;
     const orgId = job.chargedOrgId || scene?.orgId || null;
     const orgName = orgId ? orgsMap.get(orgId)?.name || null : null;
+    const sceneOrgName = scene?.orgId ? orgsMap.get(scene.orgId)?.name || null : null;
     return serializeJobForAdmin({
       jobId,
       uid,
       job,
       user: uid ? usersMap.get(uid) || null : null,
       scene,
-      orgName
+      orgName,
+      sceneOrgName
     });
   });
 

@@ -63,12 +63,24 @@ describe('admin-ai-feed-utils', () => {
       );
       assert.deepStrictEqual(
         classifyJobVisibility({ source: 'editor' }, null),
-        { level: 'private', label: 'Unsaved', teamName: null }
+        { level: 'private', label: 'No saved scene', teamName: null }
       );
     });
   });
 
   describe('serializeJobForAdmin', () => {
+    it('shows who paid apart from the scene: a team-paid run from no saved scene', () => {
+      const item = serializeJobForAdmin({
+        jobId: 'j2',
+        uid: 'u1',
+        job: { kind: 'image', source: 'editor', chargedOrgId: 'org1' },
+        orgName: 'QA Team'
+      });
+      assert.strictEqual(item.visibility.level, 'team');
+      assert.strictEqual(item.payerTeamName, 'QA Team');
+      assert.strictEqual(item.sceneVisibility.label, 'No saved scene');
+    });
+
     it('strips webhookSecret and normalizes output URL and timestamps', () => {
       const item = serializeJobForAdmin({
         jobId: 'j1',

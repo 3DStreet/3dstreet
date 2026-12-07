@@ -16,8 +16,9 @@ const toMs = (value) =>
  * Classify an AI generation job's visibility for the admin feed badge.
  * Mirrors communityPostLevel (scene-visibility.js): team-paid or team-owned
  * scenes are 'team', personal scenes follow their scene visibility, generator
- * runs without a scene are 'public' (Generator), and unsaved editor runs are
- * 'private' (Unsaved).
+ * runs without a scene are 'public' (Generator), and editor runs from a
+ * scene never saved to the cloud are 'private' (No saved scene: the output
+ * itself is still in the user's gallery).
  */
 const classifyJobVisibility = (job = {}, scene = null, orgName = null) => {
   if (job.chargedOrgId) {
@@ -38,7 +39,7 @@ const classifyJobVisibility = (job = {}, scene = null, orgName = null) => {
       };
     }
     if (!scene) {
-      return { level: 'private', label: 'Private / deleted scene', teamName: null };
+      return { level: 'private', label: 'Deleted scene', teamName: null };
     }
     const vis = sceneVisibility(scene);
     if (vis === 'private') return { level: 'private', label: 'Private', teamName: null };
@@ -48,7 +49,7 @@ const classifyJobVisibility = (job = {}, scene = null, orgName = null) => {
   if (job.source === 'generator') {
     return { level: 'public', label: 'Generator', teamName: null };
   }
-  return { level: 'private', label: 'Unsaved', teamName: null };
+  return { level: 'private', label: 'No saved scene', teamName: null };
 };
 
 /**
@@ -61,7 +62,9 @@ const serializeJobForAdmin = ({
   job = {},
   user = null,
   scene = null,
-  orgName = null
+  orgName = null,
+  // The scene's team, when it differs from the paying team.
+  sceneOrgName = orgName
 }) => {
   const kind = job.kind || 'splat';
   const params = job.generationParams || {};
@@ -86,7 +89,17 @@ const serializeJobForAdmin = ({
     sceneId,
     sceneTitle: scene?.title || job.galleryMetadata?.sceneTitle || null,
     chargedOrgId: job.chargedOrgId || scene?.orgId || null,
+    // `visibility` (the filter and the badge's level): team-paid is 'team'.
+    // The cards show two badges: who paid (`payerTeamName`, null when
+    // personal) and the scene's own sharing (`sceneVisibility`, also for
+    // team-paid jobs).
     visibility: classifyJobVisibility(job, scene, orgName),
+    payerTeamName: job.chargedOrgId ? orgName || 'Team' : null,
+    sceneVisibility: classifyJobVisibility(
+      { ...job, chargedOrgId: null },
+      scene,
+      sceneOrgName
+    ),
     outputUrl,
     assetId: job.assetId || null,
     tokenCost: typeof job.tokenCost === 'number' ? job.tokenCost : null,

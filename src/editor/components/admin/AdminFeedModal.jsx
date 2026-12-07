@@ -110,7 +110,7 @@ const S = {
     overflow: 'hidden'
   },
   meta: { color: '#9ca3af', fontSize: 11, lineHeight: 1.4 },
-  link: { color: '#93c5fd', textDecoration: 'none' },
+  link: { color: '#93c5fd', textDecoration: 'none', fontSize: 'inherit' },
   muted: { color: '#9ca3af' },
   error: { color: '#fca5a5', fontSize: 12 }
 };
@@ -143,6 +143,15 @@ const STATUS_COLORS = {
 };
 
 const formatTime = (ms) => (ms ? new Date(ms).toLocaleString() : '—');
+
+// How long a finished job took, from submit to completion: "42s", "3m 5s".
+const formatDuration = ({ createdAt, completedAt }) => {
+  if (!createdAt || !completedAt || completedAt < createdAt) return null;
+  const seconds = Math.round((completedAt - createdAt) / 1000);
+  return seconds < 60
+    ? `${seconds}s`
+    : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+};
 
 function VisibilityBadge({ visibility }) {
   const level = visibility?.level || 'private';
@@ -455,7 +464,7 @@ export default function AdminFeedModal() {
                 <option value="all">All visibility</option>
                 <option value="public">Public / Generator</option>
                 <option value="unlisted">Unlisted</option>
-                <option value="private">Private / Unsaved</option>
+                <option value="private">Private or no saved scene</option>
                 <option value="team">Team</option>
               </select>
 
@@ -526,7 +535,19 @@ export default function AdminFeedModal() {
                       </div>
                       <div style={S.body}>
                         <div style={S.row}>
-                          <VisibilityBadge visibility={job.visibility} />
+                          {/* Who paid, then the scene's own sharing (older
+                              feed responses carry only visibility). */}
+                          {job.payerTeamName && (
+                            <VisibilityBadge
+                              visibility={{
+                                level: 'team',
+                                label: `Paid by ${job.payerTeamName}`
+                              }}
+                            />
+                          )}
+                          <VisibilityBadge
+                            visibility={job.sceneVisibility || job.visibility}
+                          />
                           <StatusBadge status={job.status} />
                           <span style={S.meta}>
                             {job.kind}
@@ -570,7 +591,10 @@ export default function AdminFeedModal() {
                               </a>
                             </div>
                           )}
-                          <div>{formatTime(job.createdAt)}</div>
+                          <div>
+                            {formatTime(job.createdAt)}
+                            {formatDuration(job) && ` · ${formatDuration(job)}`}
+                          </div>
                         </div>
                       </div>
                     </div>
