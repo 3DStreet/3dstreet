@@ -2993,9 +2993,6 @@
   "shareModal.allowRemixSwitchDescription": {
     "defaultMessage": "Turning this off hides Remix. It's a deterrent, not protection: anyone who can open the scene can still see it."
   },
-  "shareModal.anonymous": {
-    "defaultMessage": "anonymous"
-  },
   "shareModal.back": {
     "defaultMessage": "Back"
   },
@@ -3014,12 +3011,6 @@
   "shareModal.linkCopied": {
     "defaultMessage": "Link copied"
   },
-  "shareModal.osShareText": {
-    "defaultMessage": "Check out \"{sceneTitle}\" by @{authorName} on 3DStreet"
-  },
-  "shareModal.osShareTitle": {
-    "defaultMessage": "{sceneTitle} - 3DStreet Scene"
-  },
   "shareModal.proSuffix": {
     "defaultMessage": "{label} (Pro)"
   },
@@ -3028,9 +3019,6 @@
   },
   "shareModal.saveToShare": {
     "defaultMessage": "Please save your scene to share it"
-  },
-  "shareModal.sendTo": {
-    "defaultMessage": "Send to…"
   },
   "shareModal.settings": {
     "defaultMessage": "Sharing settings"
@@ -3082,9 +3070,6 @@
   },
   "shareModal.visibilityUnlistedDescription": {
     "defaultMessage": "Anyone with the link can open it. Not listed."
-  },
-  "shareModal.webShareUnsupported": {
-    "defaultMessage": "Web Share API is not supported in this browser"
   },
   "shareTeam.confirmMessage": {
     "defaultMessage": "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. If it's private, it becomes team-only."

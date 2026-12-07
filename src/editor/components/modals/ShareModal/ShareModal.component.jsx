@@ -14,7 +14,6 @@ import {
 } from '../../../api/scene';
 import {
   faArrowLeft,
-  faArrowUpFromBracket,
   faGear,
   faSpinner,
   faGlobe,
@@ -26,7 +25,6 @@ import { AwesomeIcon } from '../../elements/AwesomeIcon';
 import { canEditTeamScene } from '@/editor/lib/sceneAccess';
 import { mayPublishTeamScene } from '@shared/utils/teamPermissions';
 import { ShareTeamSection } from './ShareTeamSection.jsx';
-import { getUserProfile } from '@shared/utils/username';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { scenePath } from '@/tested/scene-url-utils.js';
 
@@ -200,7 +198,6 @@ function ShareModal() {
   const { currentUser } = useAuthContext();
 
   const [sceneData, setSceneData] = useState(null);
-  const [authorUsername, setAuthorUsername] = useState(null);
   const [isSavingVisibility, setIsSavingVisibility] = useState(false);
   const [isSavingRemix, setIsSavingRemix] = useState(false);
   // The gear's settings view: remixing, thumbnail, team.
@@ -225,25 +222,12 @@ function ShareModal() {
         if (sceneSnapshot.exists()) {
           const data = sceneSnapshot.data();
           setSceneData(data);
-
-          // Fetch author username
-          if (data.author) {
-            try {
-              const profile = await getUserProfile(data.author);
-              setAuthorUsername(profile?.username || null);
-            } catch (error) {
-              console.error('Error fetching author profile:', error);
-              setAuthorUsername(null);
-            }
-          }
         } else {
           setSceneData(null);
-          setAuthorUsername(null);
         }
       } catch (error) {
         console.error('Error fetching scene data:', error);
         setSceneData(null);
-        setAuthorUsername(null);
       }
     };
 
@@ -282,58 +266,6 @@ function ShareModal() {
       return `https://3dstreet.app${scenePath(sceneId)}`;
     }
     return window.location.href;
-  };
-
-  const handleOSShare = async () => {
-    if (navigator.share) {
-      try {
-        const sceneTitle =
-          sceneData?.title ||
-          intl.formatMessage({
-            id: 'shareModal.untitledScene',
-            defaultMessage: 'Untitled Scene'
-          });
-        const authorName =
-          authorUsername ||
-          intl.formatMessage({
-            id: 'shareModal.anonymous',
-            defaultMessage: 'anonymous'
-          });
-
-        await navigator.share({
-          title: intl.formatMessage(
-            {
-              id: 'shareModal.osShareTitle',
-              defaultMessage: '{sceneTitle} - 3DStreet Scene'
-            },
-            { sceneTitle }
-          ),
-          text: intl.formatMessage(
-            {
-              id: 'shareModal.osShareText',
-              defaultMessage:
-                'Check out "{sceneTitle}" by @{authorName} on 3DStreet'
-            },
-            { sceneTitle, authorName }
-          ),
-          url: shareUrl
-        });
-        posthog.capture('share_via_os', {
-          scene_id: STREET.utils.getCurrentSceneId()
-        });
-      } catch (error) {
-        if (error.name !== 'AbortError') {
-          console.error('Error sharing:', error);
-        }
-      }
-    } else {
-      STREET.notify.errorMessage(
-        intl.formatMessage({
-          id: 'shareModal.webShareUnsupported',
-          defaultMessage: 'Web Share API is not supported in this browser'
-        })
-      );
-    }
   };
 
   const sceneId = STREET.utils.getCurrentSceneId();
@@ -436,8 +368,6 @@ function ShareModal() {
       id: 'shareModal.untitledScene',
       defaultMessage: 'Untitled Scene'
     });
-  const canNativeShare =
-    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   const close = () => setModal(null);
 
   return (
@@ -641,22 +571,6 @@ function ShareModal() {
                     defaultMessage="Copy link"
                   />
                 </Button>
-                {canNativeShare && (
-                  <Button
-                    variant="toolbtn"
-                    onClick={handleOSShare}
-                    leadingIcon={
-                      <AwesomeIcon icon={faArrowUpFromBracket} size={14} />
-                    }
-                  >
-                    {/* Opens the system share sheet (Messages, Mail,
-                        AirDrop...): "Share" would repeat the dialog's name. */}
-                    <FormattedMessage
-                      id="shareModal.sendTo"
-                      defaultMessage="Send to…"
-                    />
-                  </Button>
-                )}
               </div>
               <Button onClick={close}>
                 <FormattedMessage id="shareModal.done" defaultMessage="Done" />
