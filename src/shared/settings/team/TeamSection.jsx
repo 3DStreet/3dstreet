@@ -14,6 +14,7 @@ import posthog from 'posthog-js';
 import { formatDate } from '@shared/utils/format';
 import { formatBytes, teamLibraryLimit } from '@shared/assets';
 import { publicNameOf } from '@shared/utils/username';
+import { sortMembers } from './memberOrder';
 import { useAuthContext } from '@shared/contexts';
 import { Button } from '@shared/components/Button';
 import {
@@ -706,95 +707,82 @@ function TeamSection({ orgId, joined = false }) {
                 )}
 
                 <ul className={styles.list}>
-                  {members
-                    .slice()
-                    .sort(
-                      (a, b) =>
-                        ROLES.indexOf(a.role) - ROLES.indexOf(b.role) ||
-                        (a.displayName || a.email).localeCompare(
-                          b.displayName || b.email
-                        )
-                    )
-                    .map((member) => {
-                      const isSelf = member.uid === currentUser?.uid;
-                      const canEditRole =
-                        canManage &&
-                        !isSelf &&
-                        (myRole === 'owner' || member.role !== 'owner');
-                      const used = canManage
-                        ? walletData?.usage?.members?.[member.uid] || 0
-                        : 0;
-                      return (
-                        <li key={member.uid} className={styles.row}>
-                          <div className={styles.who}>
-                            <span className={styles.name}>
-                              {nameOf(member)}
-                              {isSelf && (
-                                <span className={styles.you}>
-                                  <FormattedMessage
-                                    id="teamModal.you"
-                                    defaultMessage="(you)"
-                                  />
-                                </span>
-                              )}
-                            </span>
-                            {member.displayName && member.email && (
-                              <span className={styles.muted}>
-                                {member.email}
+                  {sortMembers(members, ROLES, nameOf).map((member) => {
+                    const isSelf = member.uid === currentUser?.uid;
+                    const canEditRole =
+                      canManage &&
+                      !isSelf &&
+                      (myRole === 'owner' || member.role !== 'owner');
+                    const used = canManage
+                      ? walletData?.usage?.members?.[member.uid] || 0
+                      : 0;
+                    return (
+                      <li key={member.uid} className={styles.row}>
+                        <div className={styles.who}>
+                          <span className={styles.name}>
+                            {nameOf(member)}
+                            {isSelf && (
+                              <span className={styles.you}>
+                                <FormattedMessage
+                                  id="teamModal.you"
+                                  defaultMessage="(you)"
+                                />
                               </span>
                             )}
-                          </div>
-                          {used > 0 && (
-                            <span className={styles.muted}>
-                              <FormattedMessage
-                                id="teamWallet.usedTokens"
-                                defaultMessage="{tokens} tokens this month"
-                                values={{ tokens: used }}
-                              />
-                            </span>
+                          </span>
+                          {member.displayName && member.email && (
+                            <span className={styles.muted}>{member.email}</span>
                           )}
-                          {canEditRole ? (
-                            <RoleSelect
-                              value={member.role}
-                              roles={assignableRoles}
-                              disabled={busy}
-                              label={intl.formatMessage(
-                                {
-                                  id: 'teamModal.roleOf',
-                                  defaultMessage: 'Role of {name}'
-                                },
-                                { name: nameOf(member) }
-                              )}
-                              onChange={(role) =>
-                                handleRoleChange(member, role)
-                              }
+                        </div>
+                        {used > 0 && (
+                          <span className={styles.muted}>
+                            <FormattedMessage
+                              id="teamWallet.usedTokens"
+                              defaultMessage="{tokens} tokens this month"
+                              values={{ tokens: used }}
                             />
-                          ) : (
-                            <span
-                              className={styles.role}
-                              title={intl.formatMessage(
-                                describeRole(member.role)
-                              )}
-                            >
-                              {intl.formatMessage(roleMessages[member.role])}
-                            </span>
-                          )}
-                          {canEditRole && (
-                            <button
-                              type="button"
-                              className={styles.textButton}
-                              disabled={busy}
-                              onClick={() => handleRemove(member)}
-                            >
-                              <FormattedMessage
-                                id="teamModal.remove"
-                                defaultMessage="Remove"
-                              />
-                            </button>
-                          )}
-                        </li>
-                      );
-                    })}
+                          </span>
+                        )}
+                        {canEditRole ? (
+                          <RoleSelect
+                            value={member.role}
+                            roles={assignableRoles}
+                            disabled={busy}
+                            label={intl.formatMessage(
+                              {
+                                id: 'teamModal.roleOf',
+                                defaultMessage: 'Role of {name}'
+                              },
+                              { name: nameOf(member) }
+                            )}
+                            onChange={(role) => handleRoleChange(member, role)}
+                          />
+                        ) : (
+                          <span
+                            className={styles.role}
+                            title={intl.formatMessage(
+                              describeRole(member.role)
+                            )}
+                          >
+                            {intl.formatMessage(roleMessages[member.role])}
+                          </span>
+                        )}
+                        {canEditRole && (
+                          <button
+                            type="button"
+                            className={styles.textButton}
+                            disabled={busy}
+                            onClick={() => handleRemove(member)}
+                          >
+                            <FormattedMessage
+                              id="teamModal.remove"
+                              defaultMessage="Remove"
+                            />
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
                   {canManage &&
                     invitations.map((inv) => {
                       const expired = invitationState(inv) === 'expired';

@@ -207,15 +207,21 @@ async function seedTeam(team, userOrgs) {
     createdBy: 'admin-user',
     updatedAt: now
   });
-  for (const member of (await org.collection('members').get()).docs) {
-    await member.ref.delete();
+  for (const collection of ['members', 'contacts']) {
+    for (const doc of (await org.collection(collection).get()).docs) {
+      await doc.ref.delete();
+    }
   }
   for (const [uid, role] of Object.entries(team.members)) {
     const user = USERS.find((u) => u.uid === uid);
-    await org.collection('members').doc(uid).set({
+    // Email and name live apart from the member doc (docs/orgs.md).
+    await org.collection('contacts').doc(uid).set({
       uid,
       email: user.email,
-      displayName: user.name,
+      displayName: user.name
+    });
+    await org.collection('members').doc(uid).set({
+      uid,
       role,
       joinedAt: now,
       invitedBy: null,
