@@ -67,6 +67,17 @@ export default class ComponentsContainer extends React.Component {
         attrValue: ''
       });
     }
+    // A closed shape flattens terrain to its outline (geo-flatten builds the
+    // polygon from the shape's ring; the mode is ignored for shapes). Shadows
+    // are not offered: the fill already receives them, and a drawn outline
+    // casting shadows is not wanted.
+    if (entity.components?.shape?.data?.closed) {
+      approved.push({
+        value: 'geo-flatten',
+        label: 'Flatten Terrain',
+        attrValue: ''
+      });
+    }
     if (this.canFlattenTerrain()) {
       // An unlit (flat) surface such as a placed image only receives:
       // adding this switches it to flat-shadow (#2123, ComponentAddCommand).

@@ -69,11 +69,15 @@ AFRAME.registerComponent('geo-flatten', {
     //   entity subtree's footprint — right for complex entities like managed
     //   streets, whose real meshes would be slow raycast targets and
     //   semantically wrong (terrain would snap to the tops of vehicles).
+    // A drawn shape (the `shape` component) ignores the mode: it always
+    // flattens onto its closed outline's interior — see getShapeFootprintMesh.
     mode: { type: 'string', default: 'mesh', oneOf: ['mesh', 'auto'] }
   },
 
   init: function () {
     this.proxyMesh = null;
+    this.shapeFootprintMesh = null;
+    this.shapeRingVersion = -1;
     this.suspensionOwners = new Set();
     this.proxyDirty = true;
     this.proxyRebuildTimeout = null;
@@ -111,6 +115,11 @@ AFRAME.registerComponent('geo-flatten', {
       this.proxyMesh.geometry.dispose();
       this.proxyMesh.material.dispose();
       this.proxyMesh = null;
+    }
+    if (this.shapeFootprintMesh) {
+      this.shapeFootprintMesh.geometry.dispose();
+      this.shapeFootprintMesh.material.dispose();
+      this.shapeFootprintMesh = null;
     }
     this.system.unregister(this);
   },
@@ -152,6 +161,10 @@ AFRAME.registerComponent('geo-flatten', {
   // The mesh consumers should flatten against, with a current matrixWorld,
   // or null when none is available (yet).
   getFlattenMesh: function () {
+    const shape = this.el.components.shape;
+    if (shape) {
+      return this.getShapeFootprintMesh(shape);
+    }
     if (this.data.mode === 'auto') {
       return this.getProxyMesh();
     }
@@ -171,6 +184,45 @@ AFRAME.registerComponent('geo-flatten', {
     if (mesh) {
       mesh.updateMatrixWorld(true);
     }
+    return mesh;
+  },
+
+  // A drawn shape's own meshes are wrong flatten targets: in mesh mode the
+  // first one found is an outline tube, and the auto footprint is the
+  // bounding rectangle, not the outline. So a shape flattens onto a polygon
+  // built from its closed ring (shape.getFlattenRing) — the interior the fill
+  // and the area label show — laid flat at the first ring point's height, as
+  // the fill is (without the fill's paint lift). Null while the shape has no
+  // interior (open, or a self-crossing ring), which flattens nothing.
+  //
+  // Like the auto proxy it is never added to the scene graph. The geometry is
+  // replaced whenever the ring changes, which consumers detect by reference.
+  getShapeFootprintMesh: function (shape) {
+    const ring = shape.getFlattenRing ? shape.getFlattenRing() : null;
+    if (!ring || ring.length < 3) {
+      return null;
+    }
+    if (!this.shapeFootprintMesh) {
+      this.shapeFootprintMesh = new THREE.Mesh(
+        new THREE.BufferGeometry(),
+        new THREE.MeshBasicMaterial()
+      );
+      this.shapeRingVersion = -1;
+    }
+    const mesh = this.shapeFootprintMesh;
+    if (this.shapeRingVersion !== shape.flattenRingVersion) {
+      this.shapeRingVersion = shape.flattenRingVersion;
+      // Same construction as the shape's fill cap (shape.js _addFill): x/z
+      // plan view onto THREE.Shape with z negated, then rotated flat.
+      const points = ring.map((p) => new THREE.Vector2(p.x, -p.z));
+      const geometry = new THREE.ShapeGeometry(new THREE.Shape(points));
+      geometry.rotateX(-Math.PI / 2);
+      geometry.translate(0, ring[0].y, 0);
+      mesh.geometry.dispose();
+      mesh.geometry = geometry;
+    }
+    this.el.object3D.updateWorldMatrix(true, false);
+    mesh.matrixWorld.copy(this.el.object3D.matrixWorld);
     return mesh;
   },
 

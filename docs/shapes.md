@@ -71,6 +71,17 @@ textures they show.
   changed tile replaces the shown one a frame later; the first is drawn at once,
   so a pattern is never drawn without its tile.
 
+## Terrain flattening
+
+A closed shape can flatten the Google 3D Tiles terrain under it: Add Component
+offers **Flatten Terrain** (`geo-flatten`) once the shape is closed. The shape
+publishes its ring (`getFlattenRing`, with `flattenRingVersion` bumped only
+when the ring actually changes) and `geo-flatten` builds an invisible polygon
+from it at the first ring point's height — the same interior the fill and the
+area use, curve-styled rings included. An open or self-crossing shape
+flattens nothing until it has an interior again. See
+`docs/agent-context/streets-and-geospatial.md`.
+
 ## Measurements
 
 The side lengths are editor chips (`ShapeReadouts`) that exist only while the
