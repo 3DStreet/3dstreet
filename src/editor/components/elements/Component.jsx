@@ -14,6 +14,7 @@ const GENERATED_COMPONENT_LABELS = {
   'focus-hotspot': 'Focus Hotspot',
   'viewer-start': 'Starting View',
   'build-area': 'Build Area',
+  'geo-flatten': 'Flatten Terrain',
   'street-generated-clones': 'Clones',
   'street-generated-striping': 'Striping',
   'street-generated-stencil': 'Stencils',
