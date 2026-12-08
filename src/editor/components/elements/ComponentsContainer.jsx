@@ -18,6 +18,16 @@ export default class ComponentsContainer extends React.Component {
     }
     if (detail.component === 'mixin') {
       this.forceUpdate();
+      return;
+    }
+    // Closing or opening a shape changes which roles Add Component offers
+    // (Build Area, Flatten Terrain), so the list must refresh without a
+    // reselect. A whole-component write has no property and may change it too.
+    if (
+      detail.component === 'shape' &&
+      (!detail.property || detail.property === 'closed')
+    ) {
+      this.forceUpdate();
     }
   };
 
