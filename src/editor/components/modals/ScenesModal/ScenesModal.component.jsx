@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { FormattedMessage, useIntl, defineMessages } from 'react-intl';
 import { useAuthContext } from '../../../contexts';
 import { Button, SceneCard, Tabs } from '../../elements';
@@ -13,9 +13,16 @@ import useStore from '../../../../store.js';
 import { fileJSON } from '@/editor/lib/SceneUtils';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { scenePath } from '@/tested/scene-url-utils.js';
-import { TeamScenesPanel } from './TeamScenesPanel.jsx';
-import { MoveSceneDialog } from './MoveSceneDialog.jsx';
 import { isTeamEditorRole } from '@/editor/lib/sceneAccess';
+
+// A team's tab: its own chunk, loaded when a team tab opens (bundle budget).
+const TeamScenesPanel = lazy(() =>
+  import('./TeamScenesPanel.jsx').then((m) => ({ default: m.TeamScenesPanel }))
+);
+// Its own chunk, loaded on the first "Move to…" (bundle budget).
+const MoveSceneDialog = lazy(() =>
+  import('./MoveSceneDialog.jsx').then((m) => ({ default: m.MoveSceneDialog }))
+);
 
 const SCENES_PER_PAGE = 20;
 // Static descriptors so formatjs can extract the tab labels (a dynamic
@@ -355,12 +362,20 @@ const ScenesModal = ({ initialTab = 'owner', delay = undefined }) => {
     >
       <div className={styles.contentWrapper}>
         {selectedTeam ? (
-          <TeamScenesPanel
-            key={selectedTeam.orgId}
-            org={selectedTeam}
-            isOpen={isOpen}
-            handleSceneClick={handleSceneClick}
-          />
+          <Suspense
+            fallback={
+              <div className={styles.loadingSpinner}>
+                <Loader className={styles.spinner} />
+              </div>
+            }
+          >
+            <TeamScenesPanel
+              key={selectedTeam.orgId}
+              org={selectedTeam}
+              isOpen={isOpen}
+              handleSceneClick={handleSceneClick}
+            />
+          </Suspense>
         ) : isLoadingScenes ? (
           <div className={styles.loadingSpinner}>
             <Loader className={styles.spinner} />
@@ -368,18 +383,20 @@ const ScenesModal = ({ initialTab = 'owner', delay = undefined }) => {
         ) : currentUser || selectedTab !== 'owner' ? (
           <>
             {selectedTab === 'owner' && movingScene && (
-              <MoveSceneDialog
-                key={movingScene.id}
-                scene={movingScene}
-                currentUser={currentUser}
-                onMoved={(sceneId) => {
-                  setScenesData((list) =>
-                    list.filter((item) => item.id !== sceneId)
-                  );
-                  setMovingScene(null);
-                }}
-                onClose={() => setMovingScene(null)}
-              />
+              <Suspense fallback={null}>
+                <MoveSceneDialog
+                  key={movingScene.id}
+                  scene={movingScene}
+                  currentUser={currentUser}
+                  onMoved={(sceneId) => {
+                    setScenesData((list) =>
+                      list.filter((item) => item.id !== sceneId)
+                    );
+                    setMovingScene(null);
+                  }}
+                  onClose={() => setMovingScene(null)}
+                />
+              </Suspense>
             )}
             <SceneCard
               scenesData={
