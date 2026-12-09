@@ -299,6 +299,9 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
   // Who may save what (#1267, sceneAccess.js): your personal scene, or a
   // team scene this tab holds the edit lock of, saves in place; anything
   // else saves as a copy, except a team scene you may not edit right now.
+  // Moving into a team (ShareTeamSection): nothing to save in place until
+  // the editor knows the scene is the team's; the move changes no content.
+  if (store.isMovingScene && !doSaveAs) return;
   const saveMode = sceneSaveMode(currentUser);
   const teamNameOf = (orgId) =>
     (currentUser.orgs || []).find((org) => org.orgId === orgId)?.name || '';

@@ -3119,6 +3119,9 @@
   "shareTeam.moved": {
     "defaultMessage": "The scene now belongs to {team}."
   },
+  "shareTeam.moving": {
+    "defaultMessage": "Moving…"
+  },
   "shareTeam.pickTeam": {
     "defaultMessage": "Pick a team"
   },

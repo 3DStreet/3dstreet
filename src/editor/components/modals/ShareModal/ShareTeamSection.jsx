@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import posthog from 'posthog-js';
 import useStore from '@/store';
+import { dialog } from '@shared/dialog';
 import { Button } from '../../elements';
 import {
   listProjects,
@@ -93,6 +94,7 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
       // thumbnail) finish while the scene is still personal, or its last
       // writes are refused once the team owns it.
       await waitForSaveToFinish();
+      useStore.getState().setMovingScene(true);
       const moved = await moveScene(sceneId, toOrgId, toProjectId || null);
       posthog.capture(
         sceneData.orgId ? 'scene_project_changed' : 'scene_moved_to_team',
@@ -132,6 +134,7 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
       console.error('Error moving the scene:', error);
       STREET.notify.errorMessage(orgErrorMessage(intl, orgErrorReason(error)));
     } finally {
+      useStore.getState().setMovingScene(false);
       setBusy(false);
     }
   };
@@ -167,11 +170,13 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
       setBusy(false);
     }
   };
-  const askCopyOut = (isPublic) => {
+  // The in-app dialog opens over Share (showConfirm would replace it), so
+  // the section's busy state stays in view while the request runs.
+  const askCopyOut = async (isPublic) => {
     const usesTeamAssets = JSON.stringify(sceneData.data || '').includes(
       `org:${sceneData.orgId}`
     );
-    useStore.getState().showConfirm({
+    const ok = await dialog.confirm({
       title: intl.formatMessage({
         id: 'shareTeam.copyTitle',
         defaultMessage: 'Copy this scene to Personal?'
@@ -208,9 +213,9 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
         : intl.formatMessage({
             id: 'shareTeam.copyConfirm',
             defaultMessage: 'Copy'
-          }),
-      onConfirm: () => copyOut(isPublic)
+          })
     });
+    if (ok) copyOut(isPublic);
   };
 
   const projectSelect = (onChange, disabled) => (
@@ -313,9 +318,9 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
       <Button
         variant="toolbtn"
         disabled={busy || !targetOrgId}
-        onClick={() => {
+        onClick={async () => {
           const team = teams.find((t) => t.orgId === targetOrgId);
-          useStore.getState().showConfirm({
+          const ok = await dialog.confirm({
             title: intl.formatMessage(
               {
                 id: 'shareTeam.confirmTitle',
@@ -339,12 +344,16 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
             confirmLabel: intl.formatMessage({
               id: 'shareTeam.move',
               defaultMessage: 'Move'
-            }),
-            onConfirm: () => move(targetOrgId, projectId)
+            })
           });
+          if (ok) move(targetOrgId, projectId);
         }}
       >
-        <FormattedMessage id="shareTeam.move" defaultMessage="Move" />
+        {busy ? (
+          <FormattedMessage id="shareTeam.moving" defaultMessage="Moving…" />
+        ) : (
+          <FormattedMessage id="shareTeam.move" defaultMessage="Move" />
+        )}
       </Button>
     </div>
   );

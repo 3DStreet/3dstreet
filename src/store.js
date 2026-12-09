@@ -95,6 +95,11 @@ const useStore = create(
             doPromptTitle: newDoPromptTitle
           }),
         postSaveScene: () => set({ isSavingScene: false, doSaveAs: false }),
+        // A personal scene moving into a team (Share): until the move
+        // returns the editor still thinks it's personal, and a save landing
+        // after the server moved it would be refused. Saves wait it out.
+        isMovingScene: false,
+        setMovingScene: (isMovingScene) => set({ isMovingScene }),
         doSaveAs: false,
         // Scene loading state
         isLoadingScene: false,
