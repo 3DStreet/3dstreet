@@ -18,7 +18,9 @@ $red-hover: #c00f3a;
   padding: 16px;
   box-sizing: border-box;
   background: rgba(0, 0, 0, 0.55);
+  // Each app's own font: the editor loads Lato, the generator Inter.
   font-family:
+    'Lato',
     'Inter',
     -apple-system,
     BlinkMacSystemFont,
