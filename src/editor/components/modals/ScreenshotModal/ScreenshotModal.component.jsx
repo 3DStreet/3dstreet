@@ -22,6 +22,7 @@ import { ImgComparisonSlider } from '@img-comparison-slider/react';
 import 'img-comparison-slider/dist/styles.css';
 import {
   canUseImageFeature,
+  getTokenProfile,
   isTokenExhaustedError
 } from '@shared/utils/tokens';
 import { TokenDisplayInner } from '@shared/auth/components';
@@ -884,9 +885,22 @@ function ScreenshotModal() {
       // loaded profile is no evidence of a shortfall — fall through and let
       // charge-at-submit decide (the isTokenExhaustedError catch below routes
       // to the pack modal if they're truly out).
+      // The cached profile can lag a server-side grant (e.g. the Pro monthly
+      // tokens right after upgrading, #2191): re-read the balance before
+      // asking anyone to pay. If the read fails, fall through and let
+      // charge-at-submit decide.
       if (tokenProfile) {
-        startBuyTokens('image_render_4x');
-        return;
+        let freshGenToken = null;
+        try {
+          const fresh = await getTokenProfile(currentUser.uid);
+          freshGenToken = fresh?.genToken ?? null;
+        } catch (error) {
+          console.error('Error re-reading token balance:', error);
+        }
+        if (freshGenToken !== null && freshGenToken < totalTokenCost) {
+          startBuyTokens('image_render_4x');
+          return;
+        }
       }
     }
 

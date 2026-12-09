@@ -79,8 +79,11 @@ const EditorUpgradeModal = () => {
           isProPass: !!status.isProPass,
           proUntil: status.proUntil ?? null
         });
-        // Tell plan-dependent panels (assets storage meter, etc.) to refetch.
+        // Tell plan-dependent panels (assets storage meter, etc.) to refetch,
+        // and token displays to pick up the Pro monthly grant (#2191) so the
+        // new balance shows before the user's next paid action.
         window.dispatchEvent(new Event('planChanged'));
+        window.dispatchEvent(new Event('tokenCountChanged'));
         return true;
       }
     } catch (error) {
