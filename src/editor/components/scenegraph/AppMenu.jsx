@@ -497,7 +497,9 @@ const AppMenu = ({ currentUser }) => {
                 />
               </Menubar.Item>
             )}
-            <Menubar.Separator className="MenubarSeparator" />
+            {(showSave || canCopy) && (
+              <Menubar.Separator className="MenubarSeparator" />
+            )}
             <Menubar.Item
               className="MenubarItem"
               onClick={() => setModal('share')}

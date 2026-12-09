@@ -628,6 +628,7 @@ function TeamSection({ orgId, joined = false }) {
                       className={styles.input}
                       rows={2}
                       value={inviteText}
+                      disabled={busy}
                       autoFocus
                       placeholder="ana@example.org, ben@example.org"
                       aria-label={intl.formatMessage({
@@ -667,6 +668,7 @@ function TeamSection({ orgId, joined = false }) {
                         onClick={() => {
                           setShowInvite(false);
                           setInviteResults([]);
+                          setInviteText('');
                         }}
                         disabled={busy}
                       >
