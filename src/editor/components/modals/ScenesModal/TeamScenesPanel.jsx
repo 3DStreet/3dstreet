@@ -29,6 +29,8 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
   const [hasMore, setHasMore] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [newProjectName, setNewProjectName] = useState(null);
+  // One create at a time: Enter then a click (or a double click) made two.
+  const [isCreatingProject, setIsCreatingProject] = useState(false);
   // An inactive team's scenes are view only.
   const isActive = org.status === 'active';
   const isEditor = isActive && isTeamEditorRole(org.role);
@@ -67,6 +69,8 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
 
   const handleCreateProject = async (e) => {
     e.preventDefault();
+    if (isCreatingProject) return;
+    setIsCreatingProject(true);
     try {
       const created = await createProject(org.orgId, newProjectName);
       setProjects((list) =>
@@ -78,6 +82,8 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
       setFilter(created.projectId);
     } catch (error) {
       STREET.notify.errorMessage(orgErrorMessage(intl, orgErrorReason(error)));
+    } finally {
+      setIsCreatingProject(false);
     }
   };
 
@@ -146,14 +152,22 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
                 defaultMessage: 'Project name'
               })}
               onChange={(e) => setNewProjectName(e.target.value)}
+              readOnly={isCreatingProject}
             />
-            <Button type="submit" disabled={!newProjectName.trim()}>
+            <Button
+              type="submit"
+              disabled={isCreatingProject || !newProjectName.trim()}
+            >
               <FormattedMessage
                 id="teamScenes.createProject"
                 defaultMessage="Create"
               />
             </Button>
-            <Button variant="toolbtn" onClick={() => setNewProjectName(null)}>
+            <Button
+              variant="toolbtn"
+              disabled={isCreatingProject}
+              onClick={() => setNewProjectName(null)}
+            >
               <FormattedMessage {...commonMessages.cancel} />
             </Button>
           </form>
