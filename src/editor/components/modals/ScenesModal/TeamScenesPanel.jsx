@@ -29,7 +29,7 @@ import {
   isTeamEditorRole,
   isTeamManagerRole
 } from '../../../lib/sceneAccess';
-import { MoveSceneBar } from './MoveSceneBar.jsx';
+import { MoveSceneDialog } from './MoveSceneDialog.jsx';
 import styles from './ScenesModal.module.scss';
 
 const ALL = '__all__';
@@ -313,7 +313,7 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
       ) : (
         <>
           {movingScene && (
-            <MoveSceneBar
+            <MoveSceneDialog
               key={movingScene.id}
               scene={movingScene}
               currentUser={currentUser}
@@ -321,7 +321,7 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
                 setMovingScene(null);
                 loadScenes();
               }}
-              onCancel={() => setMovingScene(null)}
+              onClose={() => setMovingScene(null)}
             />
           )}
           <SceneCard

@@ -14,7 +14,7 @@ import { fileJSON } from '@/editor/lib/SceneUtils';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { scenePath } from '@/tested/scene-url-utils.js';
 import { TeamScenesPanel } from './TeamScenesPanel.jsx';
-import { MoveSceneBar } from './MoveSceneBar.jsx';
+import { MoveSceneDialog } from './MoveSceneDialog.jsx';
 import { isTeamEditorRole } from '@/editor/lib/sceneAccess';
 
 const SCENES_PER_PAGE = 20;
@@ -368,7 +368,7 @@ const ScenesModal = ({ initialTab = 'owner', delay = undefined }) => {
         ) : currentUser || selectedTab !== 'owner' ? (
           <>
             {selectedTab === 'owner' && movingScene && (
-              <MoveSceneBar
+              <MoveSceneDialog
                 key={movingScene.id}
                 scene={movingScene}
                 currentUser={currentUser}
@@ -378,7 +378,7 @@ const ScenesModal = ({ initialTab = 'owner', delay = undefined }) => {
                   );
                   setMovingScene(null);
                 }}
-                onCancel={() => setMovingScene(null)}
+                onClose={() => setMovingScene(null)}
               />
             )}
             <SceneCard
