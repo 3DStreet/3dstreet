@@ -1988,6 +1988,15 @@
   "modalTextures.title": {
     "defaultMessage": "Textures"
   },
+  "moveScene.label": {
+    "defaultMessage": "Move \"{title}\" to"
+  },
+  "moveScene.moved": {
+    "defaultMessage": "Moved \"{title}\" to {place}."
+  },
+  "moveScene.team": {
+    "defaultMessage": "Team"
+  },
   "newModal.aiAssistant.description": {
     "defaultMessage": "Get help building your scene with AI"
   },
@@ -2089,6 +2098,9 @@
   },
   "orgs.error.ownerOnly": {
     "defaultMessage": "Only owners can do this."
+  },
+  "orgs.error.projectNotEmpty": {
+    "defaultMessage": "Move the scenes out of this project before deleting it."
   },
   "orgs.error.projectNotFound": {
     "defaultMessage": "This project does not exist."
@@ -2347,6 +2359,9 @@
   },
   "sceneCard.editName": {
     "defaultMessage": "Edit scene name"
+  },
+  "sceneCard.moveTo": {
+    "defaultMessage": "Move to…"
   },
   "sceneCard.saveChanges": {
     "defaultMessage": "Save changes"
@@ -3335,6 +3350,15 @@
   "teamScenes.createProject": {
     "defaultMessage": "Create"
   },
+  "teamScenes.deleteProject": {
+    "defaultMessage": "Delete project"
+  },
+  "teamScenes.deleteProjectMessage": {
+    "defaultMessage": "Only an empty project can be deleted. No scene is deleted."
+  },
+  "teamScenes.deleteProjectTitle": {
+    "defaultMessage": "Delete the project \"{project}\"?"
+  },
   "teamScenes.empty": {
     "defaultMessage": "No scenes here yet."
   },
@@ -3355,6 +3379,9 @@
   },
   "teamScenes.projectNamePlaceholder": {
     "defaultMessage": "Project name"
+  },
+  "teamScenes.saveProjectName": {
+    "defaultMessage": "Save"
   },
   "teamUsage.members": {
     "defaultMessage": "{count,plural,one{# member} other{# members}}"

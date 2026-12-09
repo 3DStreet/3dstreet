@@ -13,6 +13,7 @@ A scene with an `orgId` belongs to that team ([orgs.md](orgs.md)); one with
 | Delete it                        | yes                | no                  | no                 | no                           |
 | Create projects, new team scenes | yes                | yes                 | no                 | no                           |
 | Move a scene between projects    | yes                | yes¹                | no                 | no                           |
+| Rename or delete a project       | yes                | its creator         | no                 | no                           |
 
 ¹ Only the scenes they created when the team's `memberEditScope` is `own`
 ([orgs.md](orgs.md#what-members-can-edit)). On another member's scene they
@@ -77,9 +78,15 @@ thumbnails, the title and the unsaved-changes warning all use it.
 
 - My scenes: `author == uid` and `orgId == null`.
 - A team's tab in the scenes modal: `orgId == X` (and `projectId == Y`),
-  with "New project" and "New scene in …" for editors. A new scene started
-  there is created in that project (`store.newSceneTarget`), team-only, with
-  the lock.
+  with "New project" and "New scene in …" for editors, and Rename and
+  Delete project for the picked project. A new scene started there is
+  created in that project (`store.newSceneTarget`), team-only, with the
+  lock. Only an empty project is deleted: its scenes are moved out first.
+- Moving: a scene card's "Move to…" (My scenes: into a team; a team's tab:
+  between its projects) and Share's team section both go through
+  `moveSceneTo` (`src/editor/lib/moveScene.js`). Moving the open scene holds
+  in-place saves (`store.isMovingScene`) until the editor knows its team: a
+  save landing after the server moved it would be refused.
 - The Firestore rules refuse any other list query; each has a composite
   index in `public/firestore.indexes.json`.
 
@@ -88,7 +95,8 @@ thumbnails, the title and the unsaved-changes warning all use it.
 - Rules: `public/firestore.rules` (scenes, `orgs/{orgId}/projects`) and
   `public/storage.rules` (a team scene's files: members read, editors write).
 - Callables (`public/functions/team-scenes.js`): `orgCreateProject`,
-  `orgRenameProject`, `orgMoveScene`. `setSceneVisibility` and
+  `orgRenameProject`, `orgDeleteProject` (empty projects only),
+  `orgMoveScene`. `setSceneVisibility` and
   `setSceneRemix` handle team scenes for their editors; `getScene` serves team-only scenes to members
   (and answers `{ reason: 'private', team: true }` to others).
 - Projects: `orgs/{orgId}/projects/{projectId}` = { name, createdBy,

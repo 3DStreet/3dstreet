@@ -120,6 +120,10 @@ export const orgErrorMessages = defineMessages({
     id: 'orgs.error.projectNotFound',
     defaultMessage: 'This project does not exist.'
   },
+  'project-not-empty': {
+    id: 'orgs.error.projectNotEmpty',
+    defaultMessage: 'Move the scenes out of this project before deleting it.'
+  },
   'invalid-move': {
     id: 'orgs.error.invalidMove',
     defaultMessage: 'A team scene can only move between projects of its team.'

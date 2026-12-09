@@ -9,18 +9,16 @@
 import { useEffect, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import posthog from 'posthog-js';
-import useStore from '@/store';
 import { dialog } from '@shared/dialog';
+import { confirmMoveIntoTeam, moveSceneTo } from '@/editor/lib/moveScene';
 import { Button } from '../../elements';
 import {
   listProjects,
   copySceneToPersonal,
-  moveScene,
   orgErrorReason,
   refreshMembershipStatus
 } from '../../../api/orgs';
 import { orgErrorMessage } from '@shared/settings/team/orgMessages';
-import { mayPublishTeamScene } from '@shared/utils/teamPermissions';
 import {
   canEditTeamScene,
   isTeamEditorRole,
@@ -30,20 +28,6 @@ import { useAuthContext } from '../../../contexts';
 import styles from './ShareModal.module.scss';
 
 const NO_PROJECT = '';
-
-/** Resolves once no cloud save is running (store.isSavingScene). */
-const waitForSaveToFinish = () =>
-  new Promise((resolve) => {
-    if (!useStore.getState().isSavingScene) return resolve();
-    const unsubscribe = useStore.subscribe(
-      (state) => state.isSavingScene,
-      (saving) => {
-        if (saving) return;
-        unsubscribe();
-        resolve();
-      }
-    );
-  });
 
 export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
   const intl = useIntl();
@@ -90,32 +74,12 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
   const move = async (toOrgId, toProjectId) => {
     setBusy(true);
     try {
-      // Opening Share saves the scene first: let that save (and its
-      // thumbnail) finish while the scene is still personal, or its last
-      // writes are refused once the team owns it.
-      await waitForSaveToFinish();
-      useStore.getState().setMovingScene(true);
-      const moved = await moveScene(sceneId, toOrgId, toProjectId || null);
-      posthog.capture(
-        sceneData.orgId ? 'scene_project_changed' : 'scene_moved_to_team',
-        {
-          scene_id: sceneId,
-          org_id: toOrgId
-        }
-      );
-      // A move changes no content: the editor already shows what the team
-      // now has, so taking the edit lock mustn't reload it (editLock.js
-      // compares revisions; a personal scene has none, i.e. 0).
-      if (!sceneData.orgId) useStore.getState().setSceneRevision(0);
-      useStore.getState().setSceneTeam({
-        orgId: toOrgId,
-        projectId: toProjectId || null
+      const moved = await moveSceneTo({
+        sceneId,
+        fromOrgId: sceneData.orgId || null,
+        toOrgId,
+        toProjectId
       });
-      // A member moving into a team that keeps publishing to its managers:
-      // the scene became team-only.
-      if (moved?.visibility) {
-        useStore.getState().setSceneVisibility(moved.visibility);
-      }
       onMoved(toOrgId, toProjectId || null, moved?.visibility);
       if (!sceneData.orgId) {
         const team = teams.find((t) => t.orgId === toOrgId);
@@ -134,7 +98,6 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
       console.error('Error moving the scene:', error);
       STREET.notify.errorMessage(orgErrorMessage(intl, orgErrorReason(error)));
     } finally {
-      useStore.getState().setMovingScene(false);
       setBusy(false);
     }
   };
@@ -320,32 +283,7 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
         disabled={busy || !targetOrgId}
         onClick={async () => {
           const team = teams.find((t) => t.orgId === targetOrgId);
-          const ok = await dialog.confirm({
-            title: intl.formatMessage(
-              {
-                id: 'shareTeam.confirmTitle',
-                defaultMessage: 'Move this scene to {team}?'
-              },
-              { team: team?.name }
-            ),
-            // A member moving into a team that keeps publishing to its
-            // managers: the scene becomes team-only whatever its sharing.
-            message: mayPublishTeamScene(team)
-              ? intl.formatMessage({
-                  id: 'shareTeam.confirmMessage',
-                  defaultMessage:
-                    "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. If it's private, it becomes team-only."
-                })
-              : intl.formatMessage({
-                  id: 'shareTeam.confirmMessageTeamOnly',
-                  defaultMessage:
-                    "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team."
-                }),
-            confirmLabel: intl.formatMessage({
-              id: 'shareTeam.move',
-              defaultMessage: 'Move'
-            })
-          });
+          const ok = await confirmMoveIntoTeam(intl, team);
           if (ok) move(targetOrgId, projectId);
         }}
       >

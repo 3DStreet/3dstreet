@@ -5,7 +5,7 @@
  * of a team's scenes (orgs/{orgId}/projects/{projectId}). Firestore rules
  * let org editors create team scenes and save them while holding the edit
  * lock; these callables do what the rules don't allow from the client:
- * creating and renaming projects, and moving a scene into a team or between
+ * creating, renaming and deleting projects, and moving a scene into a team or between
  * its projects.
  */
 
@@ -77,6 +77,34 @@ async function renameProject({ actorUid, orgId, projectId, name }) {
     });
   });
   return { orgId, projectId, name: normalizeOrgName(name) };
+}
+
+/**
+ * Managers, or the project's creator, delete a project, only once it's
+ * empty: a delete never takes a scene with it or leaves one pointing at a
+ * missing project. Its scenes are moved out first (to another project or
+ * to no project).
+ */
+async function deleteProject({ actorUid, orgId, projectId }) {
+  if (typeof projectId !== 'string' || !projectId) throw new OrgError('invalid-argument');
+  await db().runTransaction(async (tx) => {
+    const role = await requireOrgRole(tx, orgId, actorUid);
+    const project = await tx.get(projectRef(orgId, projectId));
+    if (!project.exists) throw new OrgError('project-not-found');
+    if (!canManageOrg(role) && project.data().createdBy !== actorUid) {
+      throw new OrgError('not-manager');
+    }
+    const inProject = await tx.get(
+      db()
+        .collection('scenes')
+        .where('orgId', '==', orgId)
+        .where('projectId', '==', projectId)
+        .limit(1)
+    );
+    if (!inProject.empty) throw new OrgError('project-not-empty');
+    tx.delete(projectRef(orgId, projectId));
+  });
+  return { orgId, projectId };
 }
 
 /**
@@ -198,6 +226,14 @@ const orgRenameProject = callable((data, context) =>
   })
 );
 
+const orgDeleteProject = callable((data, context) =>
+  deleteProject({
+    actorUid: requireAuth(context),
+    orgId: data.orgId,
+    projectId: data.projectId
+  })
+);
+
 const orgMoveScene = callable((data, context) =>
   moveScene({
     actorUid: requireAuth(context),
@@ -210,9 +246,11 @@ const orgMoveScene = callable((data, context) =>
 module.exports = {
   createProject,
   renameProject,
+  deleteProject,
   moveScene,
   orgCreateProject,
   orgRenameProject,
+  orgDeleteProject,
   orgMoveScene,
   copySceneToPersonal,
   orgCopySceneToPersonal

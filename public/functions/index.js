@@ -37,7 +37,7 @@ const {
   orgChangeRole,
   orgRemoveMember
 } = require('./orgs.js');
-const { orgCreateProject, orgRenameProject, orgMoveScene, orgCopySceneToPersonal } = require('./team-scenes.js');
+const { orgCreateProject, orgRenameProject, orgDeleteProject, orgMoveScene, orgCopySceneToPersonal } = require('./team-scenes.js');
 const { orgSetActive, orgSetMemberCap, orgUpdateWallet } = require('./team-wallet.js');
 const { orgUpdateContract, orgListTeams } = require('./org-contracts.js');
 const { orgBulkTransfer, orgUndoTransfer, orgListTransfers } = require('./org-transfers.js');
@@ -153,6 +153,7 @@ exports.orgRemoveMember = orgRemoveMember;
 // Team scenes and projects (#1267 Phase 2, docs/team-scenes.md).
 exports.orgCreateProject = orgCreateProject;
 exports.orgRenameProject = orgRenameProject;
+exports.orgDeleteProject = orgDeleteProject;
 exports.orgMoveScene = orgMoveScene;
 exports.orgCopySceneToPersonal = orgCopySceneToPersonal;
 

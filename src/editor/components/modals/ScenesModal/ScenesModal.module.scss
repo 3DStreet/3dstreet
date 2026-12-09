@@ -148,6 +148,18 @@
   gap: 8px;
 }
 
+// "Move to…" from a card's menu, above the cards.
+.moveBar {
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.moveLabel {
+  font-size: 14px;
+  color: #d4d4d4;
+}
+
 .teamSelect {
   @include select.select;
 }

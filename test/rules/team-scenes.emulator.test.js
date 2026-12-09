@@ -149,6 +149,51 @@ describe('team scenes (emulator)', () => {
           .name
       ).toBe('Final');
     });
+
+    it('the creator or a manager deletes a project, only once empty', async () => {
+      const t = await setupOrg();
+      const member2 = `member2-${uniq()}`;
+      await db
+        .doc(`orgs/${t.orgId}/members/${member2}`)
+        .set({ uid: member2, role: 'member' });
+      const { projectId } = await teamScenes.createProject({
+        actorUid: t.member,
+        orgId: t.orgId,
+        name: 'Draft'
+      });
+      const id = await scene({ author: t.member, orgId: t.orgId, projectId });
+      await expectReason(
+        teamScenes.deleteProject({
+          actorUid: member2,
+          orgId: t.orgId,
+          projectId
+        }),
+        'not-manager'
+      );
+      await expectReason(
+        teamScenes.deleteProject({
+          actorUid: t.member,
+          orgId: t.orgId,
+          projectId
+        }),
+        'project-not-empty'
+      );
+      await teamScenes.moveScene({
+        actorUid: t.member,
+        sceneId: id,
+        orgId: t.orgId,
+        projectId: null
+      });
+      await teamScenes.deleteProject({
+        actorUid: t.owner,
+        orgId: t.orgId,
+        projectId
+      });
+      expect(
+        (await db.doc(`orgs/${t.orgId}/projects/${projectId}`).get()).exists
+      ).toBe(false);
+      expect((await sceneDoc(id)).orgId).toBe(t.orgId);
+    });
   });
 
   describe('moveScene', () => {

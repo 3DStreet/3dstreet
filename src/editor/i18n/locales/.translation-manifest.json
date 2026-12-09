@@ -1204,7 +1204,16 @@
     "shareModal.teamPublishManagersOnly": "Only the team's owners and managers can share its scenes outside the team.",
     "teamPermissions.membersCanPublish": "Members can make scenes public",
     "teamPermissions.membersCanPublishHint": "When off, only owners and managers can share a team scene outside the team.",
-    "shareTeam.confirmMessageTeamOnly": "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team."
+    "shareTeam.confirmMessageTeamOnly": "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team.",
+    "moveScene.label": "Move \"{title}\" to",
+    "moveScene.moved": "Moved \"{title}\" to {place}.",
+    "moveScene.team": "Team",
+    "orgs.error.projectNotEmpty": "Move the scenes out of this project before deleting it.",
+    "sceneCard.moveTo": "Move to…",
+    "teamScenes.deleteProject": "Delete project",
+    "teamScenes.deleteProjectMessage": "Only an empty project can be deleted. No scene is deleted.",
+    "teamScenes.deleteProjectTitle": "Delete the project \"{project}\"?",
+    "teamScenes.saveProjectName": "Save"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2411,7 +2420,16 @@
     "shareModal.teamPublishManagersOnly": "Only the team's owners and managers can share its scenes outside the team.",
     "teamPermissions.membersCanPublish": "Members can make scenes public",
     "teamPermissions.membersCanPublishHint": "When off, only owners and managers can share a team scene outside the team.",
-    "shareTeam.confirmMessageTeamOnly": "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team."
+    "shareTeam.confirmMessageTeamOnly": "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team.",
+    "moveScene.label": "Move \"{title}\" to",
+    "moveScene.moved": "Moved \"{title}\" to {place}.",
+    "moveScene.team": "Team",
+    "orgs.error.projectNotEmpty": "Move the scenes out of this project before deleting it.",
+    "sceneCard.moveTo": "Move to…",
+    "teamScenes.deleteProject": "Delete project",
+    "teamScenes.deleteProjectMessage": "Only an empty project can be deleted. No scene is deleted.",
+    "teamScenes.deleteProjectTitle": "Delete the project \"{project}\"?",
+    "teamScenes.saveProjectName": "Save"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3618,6 +3636,15 @@
     "shareModal.teamPublishManagersOnly": "Only the team's owners and managers can share its scenes outside the team.",
     "teamPermissions.membersCanPublish": "Members can make scenes public",
     "teamPermissions.membersCanPublishHint": "When off, only owners and managers can share a team scene outside the team.",
-    "shareTeam.confirmMessageTeamOnly": "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team."
+    "shareTeam.confirmMessageTeamOnly": "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team.",
+    "moveScene.label": "Move \"{title}\" to",
+    "moveScene.moved": "Moved \"{title}\" to {place}.",
+    "moveScene.team": "Team",
+    "orgs.error.projectNotEmpty": "Move the scenes out of this project before deleting it.",
+    "sceneCard.moveTo": "Move to…",
+    "teamScenes.deleteProject": "Delete project",
+    "teamScenes.deleteProjectMessage": "Only an empty project can be deleted. No scene is deleted.",
+    "teamScenes.deleteProjectTitle": "Delete the project \"{project}\"?",
+    "teamScenes.saveProjectName": "Save"
   }
 }

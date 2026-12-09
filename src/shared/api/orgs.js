@@ -116,6 +116,9 @@ export const createProject = (orgId, name) =>
   call('orgCreateProject', { orgId, name });
 export const renameProject = (orgId, projectId, name) =>
   call('orgRenameProject', { orgId, projectId, name });
+/** Delete an empty project (refused with 'project-not-empty' otherwise). */
+export const deleteProject = (orgId, projectId) =>
+  call('orgDeleteProject', { orgId, projectId });
 /** Move a scene into a team project, or between its team's projects. */
 export const moveScene = (sceneId, orgId, projectId = null) =>
   call('orgMoveScene', { sceneId, orgId, projectId });

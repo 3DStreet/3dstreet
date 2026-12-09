@@ -14,6 +14,8 @@ import { fileJSON } from '@/editor/lib/SceneUtils';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { scenePath } from '@/tested/scene-url-utils.js';
 import { TeamScenesPanel } from './TeamScenesPanel.jsx';
+import { MoveSceneBar } from './MoveSceneBar.jsx';
+import { isTeamEditorRole } from '@/editor/lib/sceneAccess';
 
 const SCENES_PER_PAGE = 20;
 // Static descriptors so formatjs can extract the tab labels (a dynamic
@@ -43,9 +45,12 @@ const ScenesModal = ({ initialTab = 'owner', delay = undefined }) => {
   const [isLoadingScenes, setIsLoadingScenes] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedTab, setSelectedTab] = useState(initialTab);
+  // A scene of My scenes being moved into a team ("Move to…").
+  const [movingScene, setMovingScene] = useState(null);
 
   const setModal = useStore((state) => state.setModal);
   const isOpen = useStore((state) => state.modal === 'scenes');
+  useEffect(() => setMovingScene(null), [isOpen, selectedTab]);
   // The user's teams (#1267), each with its own tab.
   const teams = currentUser?.orgs || [];
   // Opening it shows the active team's scenes first (the team switcher,
@@ -361,14 +366,39 @@ const ScenesModal = ({ initialTab = 'owner', delay = undefined }) => {
             <Loader className={styles.spinner} />
           </div>
         ) : currentUser || selectedTab !== 'owner' ? (
-          <SceneCard
-            scenesData={
-              selectedTab === 'owner' ? scenesData : scenesDataCommunity
-            }
-            setScenesData={setScenesData}
-            isCommunityTabSelected={selectedTab === 'community'}
-            handleSceneClick={handleSceneClick}
-          />
+          <>
+            {selectedTab === 'owner' && movingScene && (
+              <MoveSceneBar
+                key={movingScene.id}
+                scene={movingScene}
+                currentUser={currentUser}
+                onMoved={(sceneId) => {
+                  setScenesData((list) =>
+                    list.filter((item) => item.id !== sceneId)
+                  );
+                  setMovingScene(null);
+                }}
+                onCancel={() => setMovingScene(null)}
+              />
+            )}
+            <SceneCard
+              scenesData={
+                selectedTab === 'owner' ? scenesData : scenesDataCommunity
+              }
+              setScenesData={setScenesData}
+              isCommunityTabSelected={selectedTab === 'community'}
+              handleSceneClick={handleSceneClick}
+              // My scenes are personal: they move into a team the user
+              // edits in.
+              canMove={() =>
+                selectedTab === 'owner' &&
+                teams.some(
+                  (org) => org.status === 'active' && isTeamEditorRole(org.role)
+                )
+              }
+              onMove={setMovingScene}
+            />
+          </>
         ) : (
           <div className={styles.signInFirst}>
             <div className={styles.title}>

@@ -56,6 +56,8 @@ const messages = defineMessages({
 // scenes). canRename / canDelete: the card menu's actions (your own scenes:
 // both; a team's scenes: delete for owners and admins, #1267).
 // projectNameOf(scene): the team project shown under the title, if any.
+// onMove(scene): the menu's "Move to…" (into a team, or between its
+// projects), for the scenes canMove(scene) allows.
 const SceneCard = ({
   scenesData,
   handleSceneClick,
@@ -64,7 +66,9 @@ const SceneCard = ({
   showAuthor = isCommunityTabSelected,
   canRename = !isCommunityTabSelected,
   canDelete = !isCommunityTabSelected,
-  projectNameOf
+  projectNameOf,
+  canMove,
+  onMove
 }) => {
   const intl = useIntl();
   const locale = useStore((state) => state.locale);
@@ -255,6 +259,20 @@ const SceneCard = ({
                   />
                 </div>
               )}
+              {onMove && canMove?.(scene) && (
+                <div
+                  className={`${styles.menuItem} menu-item`}
+                  onClick={() => {
+                    setShowMenu(null);
+                    onMove(scene);
+                  }}
+                >
+                  <FormattedMessage
+                    id="sceneCard.moveTo"
+                    defaultMessage="Move to…"
+                  />
+                </div>
+              )}
               {canDelete && (
                 <div
                   className={`${styles.menuItem} menu-item`}
@@ -320,7 +338,7 @@ const SceneCard = ({
                     </div>
                   )}
                 </div>
-                {(canRename || canDelete) && (
+                {(canRename || canDelete || (onMove && canMove?.(scene))) && (
                   <div
                     ref={(el) => (menuRefs.current[index] = el)}
                     onClick={(e) => toggleMenu(index, e)}
