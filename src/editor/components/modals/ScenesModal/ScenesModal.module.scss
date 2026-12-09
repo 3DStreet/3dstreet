@@ -152,7 +152,11 @@
   @include select.select;
 }
 
-.teamInput {
+// Scoped like the shared select mixin: the editor's global
+// `#aframeInspector input` rule (style/index.scss) otherwise wins and turns
+// the typed name grey.
+.teamInput,
+:global(#aframeInspector) .teamInput {
   padding: 6px 8px;
   border: 1px solid #4b4b4b;
   border-radius: 6px;
