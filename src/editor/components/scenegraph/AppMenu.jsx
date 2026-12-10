@@ -130,6 +130,9 @@ const AppMenu = ({ currentUser }) => {
 
   const newHandler = () => {
     posthog.capture('new_scene_clicked');
+    // File > New is never "in a project": drop a target left by a team's
+    // "New scene in …" whose New modal was closed without a template.
+    useStore.getState().setNewSceneTarget(null);
     setModal('new');
   };
 
