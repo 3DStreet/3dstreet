@@ -100,7 +100,11 @@ const TeamLibraryActions = ({
     const canReplace = canEditTeamItem(org, addedBy, uid);
     const canRemove = canRemoveTeamAsset(org, { addedBy }, uid);
     return (
-      <div className={styles.block}>
+      <div
+        className={
+          status?.running ? `${styles.block} ${styles.busy}` : styles.block
+        }
+      >
         <p className={styles.info}>
           {[
             showLocation && t('teamLibraryIn', { team: org?.name || '' }),
@@ -183,7 +187,11 @@ const TeamLibraryActions = ({
   const selectedTeam = teams.find((o) => o.orgId === selectedOrgId);
 
   return (
-    <div className={styles.block}>
+    <div
+      className={
+        status?.running ? `${styles.block} ${styles.busy}` : styles.block
+      }
+    >
       <div className={styles.buttons}>
         {teams.length > 1 && (
           <select

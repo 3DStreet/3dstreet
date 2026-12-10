@@ -188,7 +188,9 @@ export function EditLockBanner() {
           values={{ name: <strong>{editLock.holderName || '?'}</strong> }}
         />
       </span>
-      <div className={styles.actions}>
+      <div
+        className={busy ? `${styles.actions} ${styles.busy}` : styles.actions}
+      >
         <Button
           variant="toolbtn"
           disabled={busy}
