@@ -169,15 +169,3 @@
     line-height: 1.2;
   }
 }
-
-// A team scene someone is editing (its live edit lock).
-.wrapper .editing {
-  color: #fbbf24;
-}
-
-// The menu's Rename while someone is editing the scene: greyed, with the
-// "not allowed" cursor (the menu portals outside .wrapper).
-.lockedItem {
-  pointer-events: auto !important;
-  cursor: not-allowed !important;
-}

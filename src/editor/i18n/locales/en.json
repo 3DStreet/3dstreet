@@ -2363,38 +2363,14 @@
   "sceneCard.editName": {
     "defaultMessage": "Edit scene name"
   },
-  "sceneCard.editNameLocked": {
-    "defaultMessage": "Edit scene name ({name} is editing)"
-  },
-  "sceneCard.editNameLockedYou": {
-    "defaultMessage": "Edit scene name (you are editing it)"
-  },
-  "sceneCard.editedBy": {
-    "defaultMessage": "{name} edited {time}"
-  },
-  "sceneCard.editing": {
-    "defaultMessage": "{name} is editing"
-  },
-  "sceneCard.editingYou": {
-    "defaultMessage": "You are editing"
-  },
   "sceneCard.menu": {
     "defaultMessage": "Scene actions"
   },
   "sceneCard.moveTo": {
     "defaultMessage": "Move to…"
   },
-  "sceneCard.renameLocked": {
-    "defaultMessage": "{name} is editing this scene. Rename it when they are done."
-  },
-  "sceneCard.renameLockedYou": {
-    "defaultMessage": "You are editing this scene. Rename it in the editor."
-  },
   "sceneCard.saveChanges": {
     "defaultMessage": "Save changes"
-  },
-  "sceneCard.someone": {
-    "defaultMessage": "Someone"
   },
   "sceneCard.titleError": {
     "defaultMessage": "Error updating scene title: {error}"

@@ -200,12 +200,9 @@ service cloud.firestore {
               && request.resource.data.editLock == null
               && lockIsMine(resource.data))
             // Save while holding it (checked again: the setting may have
-            // changed since the lock was taken), naming only oneself as
-            // the last editor.
+            // changed since the lock was taken).
             || (!changedKeys().hasAny(['editLock']) && lockIsMine(resource.data)
-              && canEditTeamItem(resource.data.orgId, resource.data.author)
-              && (!changedKeys().hasAny(['lastEditedBy'])
-                || request.resource.data.lastEditedBy == request.auth.uid))
+              && canEditTeamItem(resource.data.orgId, resource.data.author))
           ));
 
       allow delete: if
