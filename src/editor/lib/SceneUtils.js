@@ -493,7 +493,10 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
       sceneTitle,
       filteredData.version,
       filteredData.memory,
-      { bumpRevision: isTeamScene }
+      {
+        bumpRevision: isTeamScene,
+        lastEditedBy: isTeamScene ? currentUser.uid : undefined
+      }
     );
     if (isTeamScene) {
       store.setSceneRevision(useStore.getState().sceneRevision + 1);

@@ -20,7 +20,14 @@
  * reloaded }): status 'none' | 'acquiring' | 'mine' | 'other'; reloaded is
  * true when getting the lock reloaded the scene.
  */
-import { doc, runTransaction, Timestamp, updateDoc } from 'firebase/firestore';
+import {
+  doc,
+  increment,
+  runTransaction,
+  serverTimestamp,
+  Timestamp,
+  updateDoc
+} from 'firebase/firestore';
 import { db } from '@shared/services/firebase';
 import useStore from '@/store';
 import { createElementsForScenesFromJSON } from '@/editor/lib/SceneUtils';
@@ -172,3 +179,49 @@ export const retryEditLock = () => tick();
 // Best-effort release when the tab goes away; the 2-minute expiry covers a
 // release that doesn't reach Firestore.
 window.addEventListener('pagehide', stopEditLock);
+
+/** True while `lock` (a scene doc's editLock) is held: unexpired. */
+export const isEditLockLive = isLive;
+
+/**
+ * Rename a team scene from outside the editor (the Open window's card
+ * menu). The rules accept a team scene write only from the lock holder, so
+ * this takes the lock (only when nobody holds it, us in another window
+ * included: an open editor would save its own title over this one), writes
+ * the title, and releases it. The revision bump makes a tab that has the
+ * scene open reload it before its next save. Throws { code: 'locked',
+ * holderName } when the scene is being edited.
+ */
+export async function renameTeamScene(sceneId, title, user) {
+  const ref = doc(db, 'scenes', sceneId);
+  const name = await publicNameOf(user.uid);
+  await runTransaction(db, async (tx) => {
+    const snapshot = await tx.get(ref);
+    const lock = snapshot.data()?.editLock;
+    if (isLive(lock)) {
+      throw Object.assign(new Error('locked'), {
+        code: 'locked',
+        holderName: lock.name
+      });
+    }
+    tx.update(ref, {
+      editLock: {
+        uid: user.uid,
+        name,
+        expiresAt: Timestamp.fromMillis(Date.now() + LOCK_TTL_MS)
+      }
+    });
+  });
+  try {
+    await updateDoc(ref, {
+      title,
+      updateTimestamp: serverTimestamp(),
+      lastEditedBy: user.uid,
+      revision: increment(1)
+    });
+  } finally {
+    await updateDoc(ref, { editLock: null }).catch((error) =>
+      console.warn('editLock: could not release the lock', error)
+    );
+  }
+}

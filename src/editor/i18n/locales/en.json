@@ -2360,11 +2360,23 @@
   "sceneCard.editName": {
     "defaultMessage": "Edit scene name"
   },
+  "sceneCard.editNameLocked": {
+    "defaultMessage": "Edit scene name ({name} is editing)"
+  },
+  "sceneCard.editedBy": {
+    "defaultMessage": "{name} edited {time}"
+  },
+  "sceneCard.editing": {
+    "defaultMessage": "{name} is editing"
+  },
   "sceneCard.menu": {
     "defaultMessage": "Scene actions"
   },
   "sceneCard.moveTo": {
     "defaultMessage": "Move to…"
+  },
+  "sceneCard.renameLocked": {
+    "defaultMessage": "{name} is editing this scene. Rename it when they are done."
   },
   "sceneCard.saveChanges": {
     "defaultMessage": "Save changes"

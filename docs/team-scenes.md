@@ -68,6 +68,8 @@ get a banner, no lock, and saving makes their own copy in the team
   that doc before anything can be saved, and says so. Changes made while
   someone else held the lock are discarded: they were never saveable.
 - Viewers get a "view only" banner; their edits are never saved.
+- Each in-place save also sets `lastEditedBy` (the saver's uid; the rules
+  accept only one's own).
 
 `sceneSaveMode(currentUser)` (`src/editor/lib/sceneAccess.js`) is the one
 answer to "can this tab save the open scene": `own`, `team`, `team-locked`,
@@ -87,6 +89,13 @@ thumbnails, the title and the unsaved-changes warning all use it.
   `moveSceneTo` (`src/editor/lib/moveScene.js`). Moving the open scene holds
   in-place saves (`store.isMovingScene`) until the editor knows its team: a
   save landing after the server moved it would be refused.
+- A team card says "@name is editing" while the scene's lock is live
+  (from the list as loaded, re-checked against `expiresAt` every 30
+  seconds), then "@name edited 4 minutes ago" from `lastEditedBy`. Its
+  menu's "Edit scene name" (editors, `canEditTeamScene`) is disabled while
+  the lock is live, by anyone (an open editor would save its own title over
+  it); otherwise `renameTeamScene` (`editLock.js`) takes the free lock,
+  writes the title (bumping `revision`) and releases it.
 - The Firestore rules refuse any other list query; each has a composite
   index in `public/firestore.indexes.json`.
 

@@ -258,6 +258,44 @@ describe('rules — team scenes', () => {
       );
     });
 
+    it('a save names only its own editor as the last one', async () => {
+      const db = as(MEMBER);
+      await assertSucceeds(
+        updateDoc(sceneRef(db, 'team-private'), { editLock: lockFor(MEMBER) })
+      );
+      await assertFails(
+        updateDoc(sceneRef(db, 'team-private'), {
+          title: 'Not me',
+          lastEditedBy: MEMBER2
+        })
+      );
+      await assertSucceeds(
+        updateDoc(sceneRef(db, 'team-private'), {
+          title: 'Renamed',
+          lastEditedBy: MEMBER
+        })
+      );
+      // The next editor saves without changing it, or names themselves.
+      await assertSucceeds(
+        updateDoc(sceneRef(db, 'team-private'), { editLock: null })
+      );
+      const other = as(MEMBER2);
+      await assertSucceeds(
+        updateDoc(sceneRef(other, 'team-private'), {
+          editLock: lockFor(MEMBER2)
+        })
+      );
+      await assertSucceeds(
+        updateDoc(sceneRef(other, 'team-private'), { data: [2] })
+      );
+      await assertSucceeds(
+        updateDoc(sceneRef(other, 'team-private'), {
+          data: [3],
+          lastEditedBy: MEMBER2
+        })
+      );
+    });
+
     it('nobody else saves or takes a held lock, except a manager taking over', async () => {
       await assertFails(
         updateDoc(sceneRef(as(MEMBER), 'locked'), { title: 'Mine?' })

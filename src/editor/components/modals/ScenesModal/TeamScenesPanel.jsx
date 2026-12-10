@@ -172,6 +172,8 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
     useStore.getState().setModal('new');
   };
 
+  const canEditScene = (scene) =>
+    isActive && canEditTeamScene(currentUser, org.orgId, scene.data().author);
   const projectName = (id) => projects.find((p) => p.projectId === id)?.name;
   // The project picked in the filter: its creator and the team's managers
   // rename and delete it.
@@ -348,14 +350,12 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
                 ? (scene) => projectName(scene.data().projectId)
                 : undefined
             }
-            canRename={false}
+            // Rename and move between projects: the team's editors (only
+            // their own scenes when the team says so; the rules and the
+            // server check too).
+            canRename={canEditScene}
             canDelete={isManager}
-            // Between projects: the team's editors (only their own scenes
-            // when the team says so; the server checks too).
-            canMove={(scene) =>
-              isActive &&
-              canEditTeamScene(currentUser, org.orgId, scene.data().author)
-            }
+            canMove={canEditScene}
             onMove={setMovingScene}
           />
         </>

@@ -134,8 +134,9 @@ const updateScene = async (
   title,
   version,
   memory,
-  // A team scene's saves count revisions (#1267, see editLock.js).
-  { bumpRevision = false } = {}
+  // A team scene's saves count revisions (#1267, see editLock.js) and say
+  // who saved last (the Open window's cards show it).
+  { bumpRevision = false, lastEditedBy } = {}
 ) => {
   try {
     const sceneDocRef = doc(sceneRef, sceneId);
@@ -145,7 +146,8 @@ const updateScene = async (
       title: title,
       version: version,
       memory: memory,
-      ...(bumpRevision && { revision: increment(1) })
+      ...(bumpRevision && { revision: increment(1) }),
+      ...(lastEditedBy && { lastEditedBy })
     });
   } catch (error) {
     throw new Error(error);

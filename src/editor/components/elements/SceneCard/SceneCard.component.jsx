@@ -11,6 +11,8 @@ import { DropdownIcon } from '@shared/icons';
 import { deleteScene, updateSceneIdAndTitle } from '../../../api/scene';
 import { Button } from '../Button';
 import { getUserProfile } from '@shared/utils/username';
+import { auth } from '@shared/services/firebase';
+import { isEditLockLive, renameTeamScene } from '../../../lib/editLock';
 import { dialog } from '@shared/dialog';
 import { formatSharedMessage } from '@shared/i18n/sharedMessages';
 
@@ -51,6 +53,23 @@ const messages = defineMessages({
     id: 'sceneCard.menu',
     defaultMessage: 'Scene actions'
   },
+  editing: {
+    id: 'sceneCard.editing',
+    defaultMessage: '{name} is editing'
+  },
+  editedBy: {
+    id: 'sceneCard.editedBy',
+    defaultMessage: '{name} edited {time}'
+  },
+  editNameLocked: {
+    id: 'sceneCard.editNameLocked',
+    defaultMessage: 'Edit scene name ({name} is editing)'
+  },
+  renameLocked: {
+    id: 'sceneCard.renameLocked',
+    defaultMessage:
+      '{name} is editing this scene. Rename it when they are done.'
+  },
   titleError: {
     id: 'sceneCard.titleError',
     defaultMessage: 'Error updating scene title: {error}'
@@ -59,7 +78,9 @@ const messages = defineMessages({
 
 // showAuthor: the author's @username under each card (community and team
 // scenes). canRename / canDelete: the card menu's actions (your own scenes:
-// both; a team's scenes: delete for owners and admins, #1267).
+// both; a team's scenes: rename for its editors, canRename(scene), and
+// delete for owners and admins, #1267). A team scene's card says who is
+// editing it (its live edit lock) or who saved it last.
 // projectNameOf(scene): the team project shown under the title, if any.
 // onMove(scene): the menu's "Move to…" (into a team, or between its
 // projects), for the scenes canMove(scene) allows.
@@ -84,6 +105,20 @@ const SceneCard = ({
   // Set when the menu's Rename is picked: the menu then leaves focus in the
   // title field instead of returning it to the ⋯ button.
   const renamingRef = useRef(false);
+  const mayRename = (scene) =>
+    typeof canRename === 'function' ? canRename(scene) : canRename;
+  // Re-render every 30 seconds: "is editing" ends when the lock expires,
+  // and "edited 2 minutes ago" counts up.
+  const [, setNow] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30 * 1000);
+    return () => clearInterval(timer);
+  }, []);
+  // The live edit lock of a team scene ({ uid, name, expiresAt }), if any.
+  const liveLockOf = (scene) => {
+    const lock = scene.data().orgId && scene.data().editLock;
+    return isEditLockLive(lock) ? lock : null;
+  };
 
   const handleDeleteScene = async (scene) => {
     const isConfirmed = await dialog.confirm({
@@ -125,14 +160,28 @@ const SceneCard = ({
       const scene = scenesData[editIndex];
       if (!scene) return;
 
-      await updateSceneIdAndTitle(scene.id, editInputValue);
+      const isTeamScene = !!scene.data().orgId;
+      if (isTeamScene) {
+        await renameTeamScene(scene.id, editInputValue, auth.currentUser);
+      } else {
+        await updateSceneIdAndTitle(scene.id, editInputValue);
+      }
 
       const updatedScenes = scenesData.map((s) => {
         if (s.id === scene.id) {
+          const data = s.data();
           return {
             ...s,
             id: scene.id,
-            data: () => ({ ...s.data(), title: editInputValue })
+            data: () => ({
+              ...data,
+              title: editInputValue,
+              ...(isTeamScene && {
+                editLock: null,
+                lastEditedBy: auth.currentUser.uid,
+                updateTimestamp: { toDate: () => new Date() }
+              })
+            })
           };
         }
         return s;
@@ -144,6 +193,14 @@ const SceneCard = ({
         intl.formatMessage(messages.titleSaved, { title: editInputValue })
       );
     } catch (error) {
+      if (error?.code === 'locked') {
+        STREET.notify.errorMessage(
+          intl.formatMessage(messages.renameLocked, {
+            name: error.holderName || '?'
+          })
+        );
+        return;
+      }
       console.error('Error with update title', error);
       STREET.notify.errorMessage(
         intl.formatMessage(messages.titleError, { error: `${error}` })
@@ -180,9 +237,14 @@ const SceneCard = ({
 
       // Collect unique author IDs
       scenesData?.forEach((scene) => {
-        const authorId = scene.data().author;
-        if (authorId && !authorUsernames[authorId]) {
-          authorsToFetch[authorId] = true;
+        // Authors, and who saved each team scene last.
+        for (const authorId of [
+          scene.data().author,
+          scene.data().lastEditedBy
+        ]) {
+          if (authorId && !(authorId in authorUsernames)) {
+            authorsToFetch[authorId] = true;
+          }
         }
       });
 
@@ -245,35 +307,42 @@ const SceneCard = ({
             <>
               <div className={styles.userBlock}>
                 <div className={styles.userName}>
-                  {showAuthor &&
-                  scene.data().author &&
-                  authorUsernames[scene.data().author] ? (
-                    <div className={styles.communityInfo}>
-                      <p className={styles.usernameDisplay}>
-                        @{authorUsernames[scene.data().author]}
-                      </p>
-                      <p className={styles.timestamp}>
-                        {TimeAgo({
-                          timestamp: scene.data().updateTimestamp,
-                          includeAgo: true,
-                          locale
+                  <div className={styles.communityInfo}>
+                    <p className={styles.usernameDisplay}>
+                      {showAuthor &&
+                        authorUsernames[scene.data().author] &&
+                        `@${authorUsernames[scene.data().author]}`}
+                    </p>
+                    {liveLockOf(scene) ? (
+                      <p className={`${styles.timestamp} ${styles.editing}`}>
+                        {intl.formatMessage(messages.editing, {
+                          name: liveLockOf(scene).name || '?'
                         })}
                       </p>
-                    </div>
-                  ) : (
-                    <div className={styles.communityInfo}>
-                      <p className={styles.usernameDisplay}></p>
+                    ) : (
                       <p className={styles.timestamp}>
-                        {TimeAgo({
-                          timestamp: scene.data().updateTimestamp,
-                          includeAgo: true,
-                          locale
-                        })}
+                        {scene.data().orgId &&
+                        authorUsernames[scene.data().lastEditedBy]
+                          ? intl.formatMessage(messages.editedBy, {
+                              name: `@${authorUsernames[scene.data().lastEditedBy]}`,
+                              time: TimeAgo({
+                                timestamp: scene.data().updateTimestamp,
+                                includeAgo: true,
+                                locale
+                              })
+                            })
+                          : TimeAgo({
+                              timestamp: scene.data().updateTimestamp,
+                              includeAgo: true,
+                              locale
+                            })}
                       </p>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
-                {(canRename || canDelete || (onMove && canMove?.(scene))) && (
+                {(mayRename(scene) ||
+                  canDelete ||
+                  (onMove && canMove?.(scene))) && (
                   <DropdownMenu.Root
                     modal={false}
                     onOpenChange={(open) => open && setEditIndex(null)}
@@ -303,20 +372,32 @@ const SceneCard = ({
                           renamingRef.current = false;
                         }}
                       >
-                        {canRename && (
-                          <DropdownMenu.Item
-                            className="MenubarItem"
-                            onSelect={() => {
-                              renamingRef.current = true;
-                              handleEditScene(index);
-                            }}
-                          >
-                            <FormattedMessage
-                              id="sceneCard.editName"
-                              defaultMessage="Edit scene name"
-                            />
-                          </DropdownMenu.Item>
-                        )}
+                        {mayRename(scene) &&
+                          (liveLockOf(scene) ? (
+                            // Someone (maybe you, in another window) has it
+                            // open: their next save would undo a rename.
+                            <DropdownMenu.Item
+                              className={`MenubarItem ${styles.lockedItem}`}
+                              disabled
+                            >
+                              {intl.formatMessage(messages.editNameLocked, {
+                                name: liveLockOf(scene).name || '?'
+                              })}
+                            </DropdownMenu.Item>
+                          ) : (
+                            <DropdownMenu.Item
+                              className="MenubarItem"
+                              onSelect={() => {
+                                renamingRef.current = true;
+                                handleEditScene(index);
+                              }}
+                            >
+                              <FormattedMessage
+                                id="sceneCard.editName"
+                                defaultMessage="Edit scene name"
+                              />
+                            </DropdownMenu.Item>
+                          ))}
                         {onMove && canMove?.(scene) && (
                           <DropdownMenu.Item
                             className="MenubarItem"
