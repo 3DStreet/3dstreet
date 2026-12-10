@@ -454,7 +454,7 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
       // only on the save button).
       STREET.notify.successMessage(
         formatSharedMessage('sceneSavedToTeam', {
-          title,
+          title: title || 'Untitled',
           team: teamNameOf(team.orgId)
         })
       );
