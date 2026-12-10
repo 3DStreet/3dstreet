@@ -60,6 +60,11 @@ function useCurrentSceneId() {
 
 export function EditLockBanner() {
   const intl = useIntl();
+  // A holder without a public @username yet.
+  const someone = intl.formatMessage({
+    id: 'editLock.someone',
+    defaultMessage: 'Someone'
+  });
   const { currentUser } = useAuthContext();
   const sceneOrgId = useStore((state) => state.sceneOrgId);
   const isInspectorEnabled = useStore((state) => state.isInspectorEnabled);
@@ -122,11 +127,11 @@ export function EditLockBanner() {
             defaultMessage:
               '{name} took over editing this scene. Your changes are no longer saved.'
           },
-          { name: editLock.holderName || '?' }
+          { name: editLock.holderName || someone }
         )
       );
     }
-  }, [editLock.status, editLock.holderName, editLock.reloaded, intl]);
+  }, [editLock.status, editLock.holderName, editLock.reloaded, intl, someone]);
 
   if (!isInspectorEnabled || !sceneId || !sceneOrgId || !role || isModalOpen) {
     return null;
@@ -185,7 +190,7 @@ export function EditLockBanner() {
         <FormattedMessage
           id="editLock.otherEditing"
           defaultMessage="{name} is editing this scene. Changes you make here are not saved. You can edit as soon as they are done."
-          values={{ name: <strong>{editLock.holderName || '?'}</strong> }}
+          values={{ name: <strong>{editLock.holderName || someone}</strong> }}
         />
       </span>
       <div

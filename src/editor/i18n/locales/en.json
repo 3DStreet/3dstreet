@@ -1145,6 +1145,9 @@
   "editLock.retry": {
     "defaultMessage": "Try again"
   },
+  "editLock.someone": {
+    "defaultMessage": "Someone"
+  },
   "editLock.takeOver": {
     "defaultMessage": "Take over"
   },
@@ -2380,6 +2383,9 @@
   },
   "sceneCard.saveChanges": {
     "defaultMessage": "Save changes"
+  },
+  "sceneCard.someone": {
+    "defaultMessage": "Someone"
   },
   "sceneCard.titleError": {
     "defaultMessage": "Error updating scene title: {error}"

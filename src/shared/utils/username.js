@@ -148,7 +148,11 @@ export const publicNameOf = async (userId) => {
   if (!publicNames.has(userId)) {
     const lookup = getUserProfile(userId)
       .then((profile) => (profile?.username ? `@${profile.username}` : null))
-      .catch(() => null);
+      .catch(() => {
+        // A failed lookup is tried again next time, not remembered as "none".
+        publicNames.delete(userId);
+        return null;
+      });
     publicNames.set(userId, lookup);
   }
   return publicNames.get(userId);

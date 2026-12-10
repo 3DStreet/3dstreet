@@ -70,6 +70,10 @@ const messages = defineMessages({
     defaultMessage:
       '{name} is editing this scene. Rename it when they are done.'
   },
+  someone: {
+    id: 'sceneCard.someone',
+    defaultMessage: 'Someone'
+  },
   titleError: {
     id: 'sceneCard.titleError',
     defaultMessage: 'Error updating scene title: {error}'
@@ -119,6 +123,12 @@ const SceneCard = ({
     const lock = scene.data().orgId && scene.data().editLock;
     return isEditLockLive(lock) ? lock : null;
   };
+  // Who holds a lock: its stored @username, else theirs looked up by uid
+  // (a lock taken while that lookup failed has no name).
+  const holderNameOf = (lock) =>
+    lock.name ||
+    (authorUsernames[lock.uid] && `@${authorUsernames[lock.uid]}`) ||
+    intl.formatMessage(messages.someone);
 
   const handleDeleteScene = async (scene) => {
     const isConfirmed = await dialog.confirm({
@@ -196,7 +206,10 @@ const SceneCard = ({
       if (error?.code === 'locked') {
         STREET.notify.errorMessage(
           intl.formatMessage(messages.renameLocked, {
-            name: error.holderName || '?'
+            name: holderNameOf({
+              name: error.holderName,
+              uid: error.holderUid
+            })
           })
         );
         return;
@@ -240,7 +253,8 @@ const SceneCard = ({
         // Authors, and who saved each team scene last.
         for (const authorId of [
           scene.data().author,
-          scene.data().lastEditedBy
+          scene.data().lastEditedBy,
+          scene.data().editLock?.uid
         ]) {
           if (authorId && !(authorId in authorUsernames)) {
             authorsToFetch[authorId] = true;
@@ -316,7 +330,7 @@ const SceneCard = ({
                     {liveLockOf(scene) ? (
                       <p className={`${styles.timestamp} ${styles.editing}`}>
                         {intl.formatMessage(messages.editing, {
-                          name: liveLockOf(scene).name || '?'
+                          name: holderNameOf(liveLockOf(scene))
                         })}
                       </p>
                     ) : (
@@ -381,7 +395,7 @@ const SceneCard = ({
                               disabled
                             >
                               {intl.formatMessage(messages.editNameLocked, {
-                                name: liveLockOf(scene).name || '?'
+                                name: holderNameOf(liveLockOf(scene))
                               })}
                             </DropdownMenu.Item>
                           ) : (

@@ -56,7 +56,16 @@ const isLive = (lock) =>
  * someone else (owners and admins; the rules check). Returns the new status,
  * with the doc as read by the transaction (scene) when the lock is ours.
  */
-async function claim(sceneId, user, { force = false } = {}) {
+async function claim(sceneId, user, options) {
+  const next = await claimLock(sceneId, user, options);
+  // A lock taken while its holder's @username lookup failed has no name.
+  if (next.status === 'other' && !next.holderName) {
+    next.holderName = await publicNameOf(next.holderUid);
+  }
+  return next;
+}
+
+async function claimLock(sceneId, user, { force = false } = {}) {
   const ref = doc(db, 'scenes', sceneId);
   // Anyone who can open the scene reads the lock: the @username only.
   const name = await publicNameOf(user.uid);
@@ -201,7 +210,8 @@ export async function renameTeamScene(sceneId, title, user) {
     if (isLive(lock)) {
       throw Object.assign(new Error('locked'), {
         code: 'locked',
-        holderName: lock.name
+        holderName: lock.name,
+        holderUid: lock.uid
       });
     }
     tx.update(ref, {
