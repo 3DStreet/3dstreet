@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { DropdownMenu } from 'radix-ui';
 import { FormattedMessage, defineMessages, useIntl } from 'react-intl';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import ScenePlaceholder from '../../../../../ui_assets/ScenePlaceholder.svg';
@@ -46,6 +47,10 @@ const messages = defineMessages({
     id: 'sceneCard.titleSaved',
     defaultMessage: 'New scene title saved: {title}'
   },
+  menu: {
+    id: 'sceneCard.menu',
+    defaultMessage: 'Scene actions'
+  },
   titleError: {
     id: 'sceneCard.titleError',
     defaultMessage: 'Error updating scene title: {error}'
@@ -72,21 +77,15 @@ const SceneCard = ({
 }) => {
   const intl = useIntl();
   const locale = useStore((state) => state.locale);
-  const [showMenu, setShowMenu] = useState(null);
   const [editIndex, setEditIndex] = useState(null);
   const [editInputValue, setEditInputValue] = useState('');
   const [authorUsernames, setAuthorUsernames] = useState({});
   const editInputRef = useRef(null);
-  const menuRefs = useRef({});
+  // Set when the menu's Rename is picked: the menu then leaves focus in the
+  // title field instead of returning it to the ⋯ button.
+  const renamingRef = useRef(false);
 
-  const toggleMenu = (index) => {
-    setShowMenu(showMenu === index ? null : index);
-    setEditIndex(null);
-  };
-
-  const handleDeleteScene = async (scene, e) => {
-    e.stopPropagation();
-
+  const handleDeleteScene = async (scene) => {
     const isConfirmed = await dialog.confirm({
       message: formatSharedMessage('deleteSceneConfirm', {
         name: scene.data().title || formatSharedMessage('meshUntitled')
@@ -97,7 +96,6 @@ const SceneCard = ({
 
     // Only proceed with the delete if the user pressed OK
     if (isConfirmed) {
-      setShowMenu(null);
       try {
         await deleteScene(scene.id);
       } catch (error) {
@@ -115,7 +113,6 @@ const SceneCard = ({
   const handleEditScene = (index) => {
     setEditIndex(index);
     setEditInputValue(scenesData[index].data().title);
-    setShowMenu(null);
     // After state updates, focus and select the input content
     setTimeout(() => {
       editInputRef.current.focus();
@@ -176,28 +173,6 @@ const SceneCard = ({
     }
   };
 
-  const handleClickOutside = useCallback(
-    (event) => {
-      if (showMenu !== null) {
-        const menuRef = menuRefs.current[showMenu];
-        const isClickInsideMenu = menuRef && menuRef.contains(event.target);
-        const isClickOnToggle = event.target.closest('.menu-toggle');
-        const isClickOnMenuItem = event.target.closest('.menu-item');
-        if (!isClickInsideMenu && !isClickOnToggle && !isClickOnMenuItem) {
-          setShowMenu(null);
-        }
-      }
-    },
-    [showMenu]
-  );
-
-  useEffect(() => {
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [handleClickOutside]);
-
   // Fetch usernames for scene authors
   useEffect(() => {
     const fetchUsernames = async () => {
@@ -246,46 +221,6 @@ const SceneCard = ({
               backgroundPosition: 'center'
             }}
           />
-          {showMenu === index && (
-            <div className={styles.menuBlock}>
-              {canRename && (
-                <div
-                  className={`${styles.menuItem} menu-item`}
-                  onClick={() => handleEditScene(index)}
-                >
-                  <FormattedMessage
-                    id="sceneCard.editName"
-                    defaultMessage="Edit scene name"
-                  />
-                </div>
-              )}
-              {onMove && canMove?.(scene) && (
-                <div
-                  className={`${styles.menuItem} menu-item`}
-                  onClick={() => {
-                    setShowMenu(null);
-                    onMove(scene);
-                  }}
-                >
-                  <FormattedMessage
-                    id="sceneCard.moveTo"
-                    defaultMessage="Move to…"
-                  />
-                </div>
-              )}
-              {canDelete && (
-                <div
-                  className={`${styles.menuItem} menu-item`}
-                  onClick={(e) => handleDeleteScene(scene, e)}
-                >
-                  <FormattedMessage
-                    id="sceneCard.delete"
-                    defaultMessage="Delete scene"
-                  />
-                </div>
-              )}
-            </div>
-          )}
           <div>
             {editIndex === index ? (
               <input
@@ -339,12 +274,74 @@ const SceneCard = ({
                   )}
                 </div>
                 {(canRename || canDelete || (onMove && canMove?.(scene))) && (
-                  <div
-                    ref={(el) => (menuRefs.current[index] = el)}
-                    onClick={(e) => toggleMenu(index, e)}
+                  <DropdownMenu.Root
+                    modal={false}
+                    onOpenChange={(open) => open && setEditIndex(null)}
                   >
-                    <DropdownIcon className="menu-toggle" />
-                  </div>
+                    <DropdownMenu.Trigger asChild>
+                      <button
+                        type="button"
+                        className={styles.menuTrigger}
+                        aria-label={intl.formatMessage(messages.menu)}
+                        // Escape closes the menu only: Open closes on the
+                        // document's Escape keyup.
+                        onKeyUp={(e) =>
+                          e.key === 'Escape' && e.stopPropagation()
+                        }
+                      >
+                        <DropdownIcon />
+                      </button>
+                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Portal>
+                      <DropdownMenu.Content
+                        className="MenubarContent"
+                        align="end"
+                        sideOffset={4}
+                        // Rename focuses its title field: keep focus there.
+                        onCloseAutoFocus={(e) => {
+                          if (renamingRef.current) e.preventDefault();
+                          renamingRef.current = false;
+                        }}
+                      >
+                        {canRename && (
+                          <DropdownMenu.Item
+                            className="MenubarItem"
+                            onSelect={() => {
+                              renamingRef.current = true;
+                              handleEditScene(index);
+                            }}
+                          >
+                            <FormattedMessage
+                              id="sceneCard.editName"
+                              defaultMessage="Edit scene name"
+                            />
+                          </DropdownMenu.Item>
+                        )}
+                        {onMove && canMove?.(scene) && (
+                          <DropdownMenu.Item
+                            className="MenubarItem"
+                            onSelect={() => onMove(scene)}
+                          >
+                            <FormattedMessage
+                              id="sceneCard.moveTo"
+                              defaultMessage="Move to…"
+                            />
+                          </DropdownMenu.Item>
+                        )}
+                        {canDelete && (
+                          <DropdownMenu.Item
+                            className="MenubarItem"
+                            onSelect={() => handleDeleteScene(scene)}
+                          >
+                            <FormattedMessage
+                              id="sceneCard.delete"
+                              defaultMessage="Delete scene"
+                            />
+                          </DropdownMenu.Item>
+                        )}
+                      </DropdownMenu.Content>
+                    </DropdownMenu.Portal>
+                  </DropdownMenu.Root>
                 )}
               </div>
               {/* Placeholder to return LastModified here when username + thumbnail done */}

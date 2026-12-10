@@ -786,6 +786,7 @@
   "sceneCard.delete": "Excluir cena",
   "sceneCard.deleteError": "Não foi possível excluir a cena.",
   "sceneCard.editName": "Editar nome da cena",
+  "sceneCard.menu": "Ações da cena",
   "sceneCard.moveTo": "Mover para…",
   "sceneCard.saveChanges": "Salvar alterações",
   "sceneCard.titleError": "Erro ao atualizar o título da cena: {error}",

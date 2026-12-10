@@ -41,39 +41,22 @@
     }
   }
 
-  .menuBlock {
+  // The ⋯ button that opens the card's menu (a Radix dropdown styled like
+  // the app menus, anchored to this button).
+  .menuTrigger {
     display: flex;
-    flex-direction: column;
-    border-radius: 8px;
-    border: 1px solid variables.$purple-700;
-    position: absolute;
-    width: 190px;
-    background-color: variables.$darkgray-300;
-    padding: 6px 0px;
-    top: 140px;
-    right: -75px;
-    z-index: 10;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
 
-    .menuItem {
-      font-size: 16px;
-      padding: 8px 8px 8px 20px;
-
-      &:hover {
-        background-color: variables.$black-400;
-        transition: all 0.3s;
-      }
-
-      &:active {
-        background-color: variables.$black-700;
-        color: variables.$lightgray-200;
-        transition: all 0.3s;
-      }
-
-      &:disabled {
-        background-color: rgba(50, 50, 50, 0.6);
-        color: variables.$gray-500;
-        transition: all 0.3s;
-      }
+    &:hover,
+    &[data-state='open'] {
+      background-color: rgba(0, 0, 0, 0.25);
     }
   }
 

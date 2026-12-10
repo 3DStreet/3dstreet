@@ -2360,6 +2360,9 @@
   "sceneCard.editName": {
     "defaultMessage": "Edit scene name"
   },
+  "sceneCard.menu": {
+    "defaultMessage": "Scene actions"
+  },
   "sceneCard.moveTo": {
     "defaultMessage": "Move to…"
   },

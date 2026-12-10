@@ -786,6 +786,7 @@
   "sceneCard.delete": "Eliminar escena",
   "sceneCard.deleteError": "No se pudo eliminar la escena.",
   "sceneCard.editName": "Editar nombre de la escena",
+  "sceneCard.menu": "Acciones de la escena",
   "sceneCard.moveTo": "Mover a…",
   "sceneCard.saveChanges": "Guardar cambios",
   "sceneCard.titleError": "Error al actualizar el título de la escena: {error}",
