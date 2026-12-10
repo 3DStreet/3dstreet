@@ -60,7 +60,7 @@ export async function inputStreetmix() {
   // from a /scenes/UUID path (getCurrentSceneId), so keeping the previous
   // scene's path made the import's first save a copy of that scene, which
   // lost a "New scene in <project>" target and landed in My Scenes. The
-  // reset (a replaceState in a timeout) runs before the hash is set below.
+  // reset runs right away, before the hash is set below.
   STREET.utils.newScene(true, true);
 
   setTimeout(function () {
@@ -99,7 +99,7 @@ export function createElementsForScenesFromJSON(streetData, memoryData) {
   // from a /scenes/UUID path (getCurrentSceneId), so keeping the previous
   // scene's path made the import's first save a copy of that scene, which
   // lost a "New scene in <project>" target and landed in My Scenes. The
-  // reset (a replaceState in a timeout) runs before the hash is set below.
+  // reset runs right away, before the hash is set below.
   STREET.utils.newScene(true, true);
   useStore.getState().updateLoadingProgress(20, 'Preparing scene...');
 
