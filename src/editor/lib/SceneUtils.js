@@ -56,9 +56,12 @@ export async function inputStreetmix() {
   );
   if (!streetmixURL) return false;
 
-  // clear scene data, create new blank scene.
-  // clearMetadata = true, clearUrlHash = false
-  STREET.utils.newScene(true, false);
+  // Clear the scene and its URL. The URL matters: the scene id is also read
+  // from a /scenes/UUID path (getCurrentSceneId), so keeping the previous
+  // scene's path made the import's first save a copy of that scene, which
+  // lost a "New scene in <project>" target and landed in My Scenes. The
+  // reset (a replaceState in a timeout) runs before the hash is set below.
+  STREET.utils.newScene(true, true);
 
   setTimeout(function () {
     window.location.hash = streetmixURL;
@@ -92,9 +95,12 @@ export async function inputStreetmix() {
 }
 
 export function createElementsForScenesFromJSON(streetData, memoryData) {
-  // clear scene data, create new blank scene.
-  // clearMetadata = true, clearUrlHash = false
-  STREET.utils.newScene(true, false);
+  // Clear the scene and its URL. The URL matters: the scene id is also read
+  // from a /scenes/UUID path (getCurrentSceneId), so keeping the previous
+  // scene's path made the import's first save a copy of that scene, which
+  // lost a "New scene in <project>" target and landed in My Scenes. The
+  // reset (a replaceState in a timeout) runs before the hash is set below.
+  STREET.utils.newScene(true, true);
   useStore.getState().updateLoadingProgress(20, 'Preparing scene...');
 
   const streetContainerEl = document.getElementById('street-container');
