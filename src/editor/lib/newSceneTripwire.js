@@ -76,8 +76,51 @@ function showBeacon(what) {
 
 export function armNewSceneTripwire(target) {
   intent = { ...target, at: Date.now() };
-  console.warn(tag, 'armed', JSON.stringify(intent));
+  console.warn(tag, 'ARMED', JSON.stringify(intent));
+  showArmedBadge();
 }
+
+const disarm = () => {
+  intent = null;
+  document.getElementById('tripwire-armed')?.remove();
+};
+
+// A small amber badge, bottom left, while armed.
+function showArmedBadge() {
+  if (document.getElementById('tripwire-armed')) return;
+  const badge = document.createElement('div');
+  badge.id = 'tripwire-armed';
+  badge.textContent = 'TRIPWIRE armed: next new scene should go to the project';
+  Object.assign(badge.style, {
+    position: 'fixed',
+    left: '12px',
+    bottom: '12px',
+    zIndex: 2147483647,
+    padding: '4px 8px',
+    borderRadius: '6px',
+    background: 'rgba(180, 120, 0, 0.92)',
+    color: '#fff',
+    font: '600 12px/1.3 sans-serif',
+    pointerEvents: 'none'
+  });
+  document.body.appendChild(badge);
+}
+
+console.warn(tag, 'loaded (disarmed)');
+// Every scene start says whether the tripwire is armed.
+const onNewScene = () =>
+  console.warn(
+    tag,
+    intent ? 'new scene started, ARMED' : 'new scene started, disarmed',
+    JSON.stringify(snapshot())
+  );
+// The scene may not exist yet when this module loads: wait for it.
+const attach = setInterval(() => {
+  const sceneEl = window.AFRAME?.scenes?.[0];
+  if (!sceneEl) return;
+  clearInterval(attach);
+  sceneEl.addEventListener('newScene', onNewScene);
+}, 500);
 
 /** Called right before saveScene creates a scene (team or personal). */
 export function checkSceneCreate({ sourceSceneId, team, doSaveAs }) {
@@ -92,7 +135,7 @@ export function checkSceneCreate({ sourceSceneId, team, doSaveAs }) {
       'ok: created in the intended project',
       JSON.stringify(snapshot())
     );
-    intent = null;
+    disarm();
     return;
   }
   alarm('new scene is NOT going to the intended project', {
@@ -101,7 +144,7 @@ export function checkSceneCreate({ sourceSceneId, team, doSaveAs }) {
     sourceSceneId: sourceSceneId || '(none)',
     doSaveAs
   });
-  intent = null;
+  disarm();
 }
 
 /** Called for every save request; flags one dropped behind a running save. */
