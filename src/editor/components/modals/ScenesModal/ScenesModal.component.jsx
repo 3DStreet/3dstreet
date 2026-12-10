@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { FormattedMessage, useIntl, defineMessages } from 'react-intl';
 import { useAuthContext } from '../../../contexts';
-import { Button, SceneCard, Tabs } from '../../elements';
+import { Button, Tabs } from '../../elements';
+import { SceneCard } from '../../elements/SceneCard';
 import Modal from '@shared/components/Modal/Modal.jsx';
 import styles from './ScenesModal.module.scss';
 import { createElementsForScenesFromJSON } from '@/editor/lib/SceneUtils.js';

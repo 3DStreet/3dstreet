@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import RightPanel from './scenegraph/RightPanel';
 import Events from '../lib/Events';
@@ -12,7 +12,6 @@ import { SignInModal } from './modals/SignInModal';
 import { EditorSettingsModal } from './modals/SettingsModal';
 import { InvitationModal } from './modals/InvitationModal';
 import { GeoModal } from './modals/GeoModal';
-import { ScenesModal } from './modals/ScenesModal';
 import EditorUpgradeModal from './EditorUpgradeModal.jsx';
 import EditorBuyTokensModal from './EditorBuyTokensModal.jsx';
 import EditorProjectPassModal from './EditorProjectPassModal.jsx';
@@ -38,6 +37,11 @@ import { BuildPalette } from './elements/BuildPalette';
 import useStore from '@/store';
 import UnofficialDeploymentBanner from './UnofficialDeploymentBanner.jsx';
 import { useNavMode } from '../lib/nav-experimental/useNavMode';
+
+// The Open window loads the first time it opens (bundle budget), then stays.
+const ScenesModal = lazy(() =>
+  import('./modals/ScenesModal').then((m) => ({ default: m.ScenesModal }))
+);
 import { RecoveryCue } from '../lib/nav-experimental/RecoveryCue.jsx';
 import { isStreetLevelNav } from '../lib/nav-experimental/index.js';
 import { useProfileLocaleSync } from '../i18n/useProfileLocaleSync';
@@ -84,6 +88,9 @@ export default function Main() {
 
   const scene = state.sceneEl;
   const isInspectorEnabled = useStore((state) => state.isInspectorEnabled);
+  const isScenesModalOpen = useStore((state) => state.modal === 'scenes');
+  const [hasOpenedScenesModal, setHasOpenedScenesModal] = useState(false);
+  if (isScenesModalOpen && !hasOpenedScenesModal) setHasOpenedScenesModal(true);
   const sceneTitle = useStore((state) => state.sceneTitle);
 
   // Browser tab / history title: "Scene Title · 3DStreet" (GitHub-style), or
@@ -233,7 +240,11 @@ export default function Main() {
       <EditorBuyTokensModal />
       <EditorProjectPassModal />
       <EditorRedeemPassModal />
-      <ScenesModal />
+      {hasOpenedScenesModal && (
+        <Suspense fallback={null}>
+          <ScenesModal />
+        </Suspense>
+      )}
       <EditorSettingsModal />
       <NewModal />
       <LoadingSceneModal />

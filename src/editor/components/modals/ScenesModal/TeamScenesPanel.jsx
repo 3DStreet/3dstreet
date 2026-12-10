@@ -12,7 +12,8 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import useStore from '@/store';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { Loader } from '@shared/icons';
-import { Button, SceneCard } from '../../elements';
+import { Button } from '../../elements';
+import { SceneCard } from '../../elements/SceneCard';
 import { getTeamScenes } from '../../../api/scene';
 import {
   createProject,
