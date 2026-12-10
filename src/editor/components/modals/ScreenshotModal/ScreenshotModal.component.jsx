@@ -3,7 +3,9 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import styles from './ScreenshotModal.module.scss';
 import Modal from '@shared/components/Modal/Modal.jsx';
 import posthog from 'posthog-js';
+import { dialog } from '@shared/dialog';
 import useStore from '@/store';
+import { canSaveInPlace } from '@/editor/lib/sceneAccess';
 import { Button } from '../../elements';
 import { DownloadIcon } from '@shared/icons';
 import { getCurrentCameraState } from '../../../lib/cameraUtils';
@@ -230,19 +232,19 @@ function ScreenshotModal() {
     // Keep model selection and render mode when resetting
   };
 
-  const handleClose = () => {
+  const handleClose = async () => {
     // Since #1835 the render finishes server-side either way; closing only
     // stops the live preview. With the email opt-in checked, closing
     // mid-render is the advertised flow ("you can close this window"), so
     // only an opted-out user gets the are-you-sure prompt.
     if (isAnyRendering && !notifyEmail) {
-      const confirmClose = window.confirm(
-        intl.formatMessage({
+      const confirmClose = await dialog.confirm({
+        message: intl.formatMessage({
           id: 'screenshotModal.confirmClose',
           defaultMessage:
             'Rendering in progress. Close anyway? The render will finish in the background and be saved to your gallery.'
         })
-      );
+      });
       if (!confirmClose) {
         return;
       }
@@ -328,7 +330,6 @@ function ScreenshotModal() {
 
   const handleSetAsSceneThumbnail = async () => {
     const sceneId = STREET.utils.getCurrentSceneId();
-    const authorId = STREET.utils.getAuthorId();
 
     if (!sceneId) {
       STREET.notify.errorMessage(
@@ -340,7 +341,8 @@ function ScreenshotModal() {
       return;
     }
 
-    if (!currentUser || currentUser.uid !== authorId) {
+    // Your scene, or a team scene this tab holds the edit lock of (#1267).
+    if (!currentUser || !canSaveInPlace(currentUser)) {
       STREET.notify.errorMessage(
         intl.formatMessage({
           id: 'screenshotModal.onlyAuthorCanSetThumbnail',
@@ -1531,7 +1533,7 @@ function ScreenshotModal() {
                 {/* Set as Scene Thumbnail button - only show for scene authors */}
                 {currentUser &&
                   STREET.utils.getCurrentSceneId() &&
-                  currentUser.uid === STREET.utils.getAuthorId() && (
+                  canSaveInPlace(currentUser) && (
                     <button
                       className={styles.thumbnailButton}
                       onClick={handleSetAsSceneThumbnail}
@@ -1608,7 +1610,7 @@ function ScreenshotModal() {
                   {/* Set as Scene Thumbnail button - only show for scene authors */}
                   {currentUser &&
                     STREET.utils.getCurrentSceneId() &&
-                    currentUser.uid === STREET.utils.getAuthorId() && (
+                    canSaveInPlace(currentUser) && (
                       <button
                         className={styles.thumbnailButton}
                         onClick={handleSetAsSceneThumbnail}

@@ -1,222 +1,227 @@
 @use '../../../style/variables.scss';
+@use '../../../../shared/styles/select';
 
 .shareModalWrapper {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: auto;
-  max-width: 700px;
-  min-width: 600px;
-  height: auto;
+  width: 520px;
+  max-width: calc(100vw - 32px);
   max-height: 80vh;
   overflow-y: auto;
+}
 
-  .wrapper {
-    padding: 24px;
+// Title row: title on the left, the gear (or back arrow) next to it; the
+// modal's own close button sits at the far right.
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  // The shared modal header already leaves room for its close button.
+  padding: 20px 6px 0 0;
+  min-width: 0;
+}
 
-    .notShareable {
-      width: 100%;
-      text-align: center;
-      padding: 20px;
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: white;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-      h3 {
-        margin-bottom: 16px;
-        color: white;
-      }
-    }
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #c3c3c3;
+  cursor: pointer;
 
-    .shareableContent {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
+  }
 
-      .topRow {
-        display: flex;
-        align-items: flex-start;
-        gap: 24px;
-
-        .leftColumn {
-          flex-shrink: 0;
-
-          .imageWrapper {
-            width: 280px;
-            height: 210px;
-            border-radius: 8px;
-            overflow: hidden;
-            border: 1px solid #e5e7eb;
-            background-color: #f9fafb;
-            position: relative;
-
-            .screenshotWrapper {
-              width: 100%;
-              height: 100%;
-
-              img {
-                width: 100%;
-                height: 100%;
-                object-fit: cover;
-              }
-            }
-
-            .changeThumbnailBtn {
-              position: absolute !important;
-              bottom: 8px !important;
-              right: 8px !important;
-              font-size: 12px !important;
-              padding: 6px 12px !important;
-              opacity: 0;
-              transition: opacity 0.2s ease;
-              z-index: 10;
-            }
-
-            &:hover .changeThumbnailBtn {
-              opacity: 1;
-            }
-          }
-        }
-
-        .rightColumn {
-          flex: 1;
-          padding-top: 4px;
-
-          .sceneDetails {
-            .sceneTitle {
-              font-size: 24px;
-              font-weight: 600;
-              line-height: 1.2;
-              margin: 0 0 12px 0;
-              color: white;
-            }
-
-            .locationInfo {
-              font-size: 16px;
-              color: var(--text-secondary, #6b7280);
-              margin-bottom: 8px;
-            }
-
-            .locationInfo {
-              font-size: 16px;
-              color: var(--text-secondary, #6b7280);
-              margin-bottom: 8px;
-            }
-
-            .authorInfo {
-              font-size: 16px;
-              color: var(--text-secondary, #6b7280);
-              font-weight: 500;
-              transition: color 0.2s ease;
-
-              &:hover {
-                color: var(--text-primary, #9ca3af);
-                text-decoration: underline;
-              }
-            }
-
-            .placeholder {
-              font-style: italic;
-              opacity: 0.6;
-
-              &:hover {
-                text-decoration: none !important;
-              }
-            }
-          }
-        }
-      }
-
-      .shareUrlSection {
-        width: 100%;
-
-        .urlInputWrapper {
-          display: flex;
-          gap: 8px;
-          align-items: flex-start;
-          width: 100%;
-
-          .urlTextarea {
-            flex: 1;
-            min-width: 0;
-            padding: 8px 12px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            font-size: 13px;
-            font-family: monospace;
-            resize: none;
-            background-color: #f9fafb;
-            color: #374151;
-
-            &:focus {
-              outline: none;
-              border-color: #3b82f6;
-              box-shadow: 0 0 0 1px #3b82f6;
-            }
-          }
-
-          .copyButton {
-            flex-shrink: 0;
-          }
-        }
-      }
-
-      .shareButtonsSection {
-        width: 100%;
-        display: flex;
-        gap: 12px;
-        justify-content: center;
-
-        .shareButton {
-          flex: 1;
-          max-width: 200px;
-          justify-content: center;
-          padding: 10px 16px;
-
-          svg {
-            margin-right: 6px;
-          }
-        }
-      }
-    }
+  &:focus-visible {
+    outline: 2px solid variables.$purple-500;
+    outline-offset: 2px;
   }
 }
 
-// Responsive design for smaller screens
-@media (max-width: 768px) {
-  .shareModalWrapper {
-    width: 95vw;
-    max-width: none;
-    min-width: auto;
+// The modal body centers its child and pads it already: take its full
+// width so the footer can push Done to the right.
+.wrapper {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 0 0;
+  color: white;
+}
 
-    .wrapper {
-      flex-direction: column;
-      gap: 20px;
-      padding: 20px;
+.notShareable {
+  text-align: center;
+  padding: 20px;
 
-      .leftColumn {
-        align-self: center;
-
-        .imageWrapper {
-          width: 100%;
-          max-width: 320px;
-          height: 240px;
-        }
-
-        .shareUrlSection {
-          width: 100%;
-          max-width: 320px;
-        }
-      }
-
-      .rightColumn {
-        width: 100%;
-        text-align: center;
-
-        .sceneDetails {
-          .sceneTitle {
-            font-size: 20px;
-          }
-        }
-      }
-    }
+  h3 {
+    margin-bottom: 16px;
   }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sectionHeading {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.accessRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.accessIcon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: white;
+}
+
+.spinning {
+  display: inline-flex;
+  animation: share-spin 1s linear infinite;
+}
+
+@keyframes share-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.accessBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.accessSelect {
+  @include select.select;
+  align-self: flex-start;
+}
+
+.accessLabel {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 36px;
+}
+
+.accessDescription,
+.note,
+.settingDescription {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #b4b4b4;
+}
+
+.note {
+  margin: 0;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.settingControl {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #c3c3c3;
+}
+
+.settingText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settingLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.proBadge {
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  background-color: rgba(50, 50, 50, 0.9);
+  border: 1px solid #6b6b6b;
+}
+
+// Where the scene lives (#1267 Phase 2, ShareTeamSection).
+.teamSection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  font-size: 14px;
+}
+
+.teamLabel {
+  margin-right: 4px;
+}
+
+.teamSelect {
+  @include select.select;
+}
+
+// While a change saves (its controls are disabled meanwhile), the arrow with
+// a spinner instead of the "not allowed" cursor of a disabled control.
+.busy,
+.busy * {
+  cursor: progress !important;
 }

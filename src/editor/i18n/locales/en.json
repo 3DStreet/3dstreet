@@ -380,6 +380,9 @@
   "assetInfo.ownershipNotOwned": {
     "defaultMessage": "not owned by you"
   },
+  "assetInfo.ownershipTeam": {
+    "defaultMessage": "{team}''s library"
+  },
   "assetInfo.ownershipYours": {
     "defaultMessage": "your cloud"
   },
@@ -1124,6 +1127,36 @@
   "driveControls.tipsHeading": {
     "defaultMessage": "💡 Drive tips"
   },
+  "editLock.gained": {
+    "defaultMessage": "You can edit this scene now."
+  },
+  "editLock.gainedReloaded": {
+    "defaultMessage": "You can edit this scene now. It was reloaded with the latest changes."
+  },
+  "editLock.lost": {
+    "defaultMessage": "{name} took over editing this scene. Your changes are no longer saved."
+  },
+  "editLock.otherEditing": {
+    "defaultMessage": "{name} is editing this scene. Changes you make here are not saved. You can edit as soon as they are done."
+  },
+  "editLock.ownOnly": {
+    "defaultMessage": "In this team, members edit only the scenes they created. Saving makes your own copy of this scene in the team."
+  },
+  "editLock.retry": {
+    "defaultMessage": "Try again"
+  },
+  "editLock.someone": {
+    "defaultMessage": "Someone"
+  },
+  "editLock.takeOver": {
+    "defaultMessage": "Take over"
+  },
+  "editLock.teamInactive": {
+    "defaultMessage": "This team is inactive: you can view its scenes, but changes are not saved."
+  },
+  "editLock.viewerOnly": {
+    "defaultMessage": "You can view this team scene, but not edit it. Changes you make here are not saved."
+  },
   "editorUpgradeModal.alreadyPro": {
     "defaultMessage": "You're already a Pro member — try that action again to continue."
   },
@@ -1703,6 +1736,45 @@
   "intersectionSidebar.trafficControl": {
     "defaultMessage": "Traffic Control:"
   },
+  "invitationModal.accept": {
+    "defaultMessage": "Join the team"
+  },
+  "invitationModal.close": {
+    "defaultMessage": "Close"
+  },
+  "invitationModal.decline": {
+    "defaultMessage": "Decline"
+  },
+  "invitationModal.declined": {
+    "defaultMessage": "You declined the invitation."
+  },
+  "invitationModal.invited": {
+    "defaultMessage": "You're invited to join {team} on 3DStreet."
+  },
+  "invitationModal.invitedBy": {
+    "defaultMessage": "{inviter} invited you to join {team} on 3DStreet."
+  },
+  "invitationModal.loading": {
+    "defaultMessage": "Loading the invitation…"
+  },
+  "invitationModal.role": {
+    "defaultMessage": "Your role: {role}. {description}"
+  },
+  "invitationModal.signIn": {
+    "defaultMessage": "Sign in"
+  },
+  "invitationModal.signInFirst": {
+    "defaultMessage": "Sign in with the email address that received the invitation to see it."
+  },
+  "invitationModal.switchAccount": {
+    "defaultMessage": "Use another account"
+  },
+  "invitationModal.title": {
+    "defaultMessage": "Team invitation"
+  },
+  "invitationModal.wrongAccount": {
+    "defaultMessage": "This invitation was sent to another email address. You are signed in as {email}."
+  },
   "jobHealthModal.adminsOnly": {
     "defaultMessage": "Admins only. Sign in with an admin account to view background-job health."
   },
@@ -1919,6 +1991,15 @@
   "modalTextures.title": {
     "defaultMessage": "Textures"
   },
+  "moveScene.moved": {
+    "defaultMessage": "Moved \"{title}\" to {place}."
+  },
+  "moveScene.team": {
+    "defaultMessage": "Team"
+  },
+  "moveScene.title": {
+    "defaultMessage": "Move scene"
+  },
   "newModal.aiAssistant.description": {
     "defaultMessage": "Get help building your scene with AI"
   },
@@ -1967,6 +2048,120 @@
   "newModal.title": {
     "defaultMessage": "Create a New Scene"
   },
+  "orgs.error.copyNotAllowed": {
+    "defaultMessage": "You can't copy this scene out of the team."
+  },
+  "orgs.error.emailNotVerified": {
+    "defaultMessage": "Your email address is not verified."
+  },
+  "orgs.error.generic": {
+    "defaultMessage": "Something went wrong. Please try again."
+  },
+  "orgs.error.invalidMove": {
+    "defaultMessage": "A team scene can only move between projects of its team."
+  },
+  "orgs.error.invalidName": {
+    "defaultMessage": "Enter a team name of 80 characters or fewer."
+  },
+  "orgs.error.invalidSetting": {
+    "defaultMessage": "This team setting is not valid."
+  },
+  "orgs.error.invitationClosed": {
+    "defaultMessage": "This invitation is no longer valid."
+  },
+  "orgs.error.invitationExpired": {
+    "defaultMessage": "This invitation has expired. Ask the person who invited you to send it again."
+  },
+  "orgs.error.invitationNotFound": {
+    "defaultMessage": "This invitation does not exist."
+  },
+  "orgs.error.lastOwner": {
+    "defaultMessage": "A team needs at least one owner. Make someone else an owner first."
+  },
+  "orgs.error.noSeatLeft": {
+    "defaultMessage": "No seat left in this team. Free a seat or contact 3DStreet for more."
+  },
+  "orgs.error.notAuthor": {
+    "defaultMessage": "Only the author of a personal scene can move it."
+  },
+  "orgs.error.notEditor": {
+    "defaultMessage": "Only owners, managers and members can do this."
+  },
+  "orgs.error.notManager": {
+    "defaultMessage": "Only owners and managers can do this."
+  },
+  "orgs.error.orgInactive": {
+    "defaultMessage": "This team is inactive."
+  },
+  "orgs.error.outsideDomain": {
+    "defaultMessage": "This team's site license only takes email addresses on its domains."
+  },
+  "orgs.error.ownOnly": {
+    "defaultMessage": "In this team, members can only change what they created."
+  },
+  "orgs.error.ownerOnly": {
+    "defaultMessage": "Only owners can do this."
+  },
+  "orgs.error.projectNotEmpty": {
+    "defaultMessage": "Move the scenes out of this project before deleting it."
+  },
+  "orgs.error.projectNotFound": {
+    "defaultMessage": "This project does not exist."
+  },
+  "orgs.error.wrongAccount": {
+    "defaultMessage": "This invitation was sent to another email address. Sign in with that address to accept it."
+  },
+  "orgs.inviteResult.alreadyInvited": {
+    "defaultMessage": "{email} already has a pending invitation."
+  },
+  "orgs.inviteResult.alreadyMember": {
+    "defaultMessage": "{email} is already in the team."
+  },
+  "orgs.inviteResult.invalidEmail": {
+    "defaultMessage": "{email} is not a valid email address."
+  },
+  "orgs.inviteResult.invited": {
+    "defaultMessage": "{email}: invitation sent."
+  },
+  "orgs.inviteResult.invitedNoEmail": {
+    "defaultMessage": "{email}: invitation created, but the email could not be sent. Use Resend."
+  },
+  "orgs.inviteResult.noSeatLeft": {
+    "defaultMessage": "{email}: no seat left."
+  },
+  "orgs.inviteResult.outsideDomain": {
+    "defaultMessage": "{email}: this team's site license only takes addresses on its domains."
+  },
+  "orgs.role.admin": {
+    "defaultMessage": "Manager"
+  },
+  "orgs.role.member": {
+    "defaultMessage": "Member"
+  },
+  "orgs.role.owner": {
+    "defaultMessage": "Owner"
+  },
+  "orgs.role.viewer": {
+    "defaultMessage": "Viewer"
+  },
+  "orgs.roleDescription.admin": {
+    "defaultMessage": "Manages members and invitations."
+  },
+  "orgs.roleDescription.member": {
+    "defaultMessage": "Uses the team's plan. Takes a seat."
+  },
+  "orgs.roleDescription.memberSite": {
+    "defaultMessage": "Uses the team's plan."
+  },
+  "orgs.roleDescription.owner": {
+    "defaultMessage": "Manages the team, its members and its owners."
+  },
+  "orgs.roleDescription.viewer": {
+    "defaultMessage": "Can view the team's work. Takes no seat."
+  },
+  "orgs.roleDescription.viewerSite": {
+    "defaultMessage": "Can view the team's work."
+  },
   "playControls.brakeForce": {
     "defaultMessage": "Brake force"
   },
@@ -2009,9 +2204,6 @@
   "primaryToolbar.showPanels": {
     "defaultMessage": "Show panels"
   },
-  "profileModal.accountInformation": {
-    "defaultMessage": "Account Information"
-  },
   "profileModal.loadingUsername": {
     "defaultMessage": "Loading username..."
   },
@@ -2024,38 +2216,8 @@
   "profileModal.managingSubscription": {
     "defaultMessage": "Managing subscription"
   },
-  "profileModal.nextMonthlyRefill": {
-    "defaultMessage": "Next monthly refill: {date}"
-  },
-  "profileModal.planFree": {
-    "defaultMessage": "Plan: Free"
-  },
-  "profileModal.planMax": {
-    "defaultMessage": "Plan: Max"
-  },
-  "profileModal.planPro": {
-    "defaultMessage": "Plan: Pro"
-  },
-  "profileModal.planProPass": {
-    "defaultMessage": "Plan: Pro (Project Pass) until {date}"
-  },
-  "profileModal.planProTeam": {
-    "defaultMessage": "Plan: Pro Team ({domain})"
-  },
-  "profileModal.publicProfile": {
-    "defaultMessage": "Public Profile"
-  },
   "profileModal.signedInWith": {
     "defaultMessage": "Signed in with {provider}"
-  },
-  "profileModal.subscription": {
-    "defaultMessage": "Subscription"
-  },
-  "profileModal.title": {
-    "defaultMessage": "3DStreet Account"
-  },
-  "profileModal.unlimitedGeoTokens": {
-    "defaultMessage": "Unlimited Geo Tokens"
   },
   "propertyRow.linkAxes": {
     "defaultMessage": "Link axes: editing one axis sets all three"
@@ -2144,6 +2306,12 @@
   "renderStyles.watercolor.name": {
     "defaultMessage": "Watercolor"
   },
+  "rightPanel.planTooltipActiveTeam": {
+    "defaultMessage": "Team: {team}"
+  },
+  "rightPanel.planTooltipDomain": {
+    "defaultMessage": "3DStreet Pro Plan (from {domain})"
+  },
   "rightPanel.planTooltipFree": {
     "defaultMessage": "3DStreet Free Community Edition"
   },
@@ -2155,9 +2323,6 @@
   },
   "rightPanel.planTooltipPro": {
     "defaultMessage": "3DStreet Pro Plan"
-  },
-  "rightPanel.planTooltipTeam": {
-    "defaultMessage": "3DStreet Team Plan ({teamDomain})"
   },
   "rightPanel.shareScene": {
     "defaultMessage": "Share scene"
@@ -2180,8 +2345,38 @@
   "save.saving": {
     "defaultMessage": "Saving..."
   },
+  "save.teamSceneNotEditable": {
+    "defaultMessage": "Not saved: you can't edit this team scene right now"
+  },
   "savingModal.saving": {
     "defaultMessage": "Saving"
+  },
+  "sceneCard.confirmDelete": {
+    "defaultMessage": "Are you sure you want to delete this scene?"
+  },
+  "sceneCard.delete": {
+    "defaultMessage": "Delete scene"
+  },
+  "sceneCard.deleteError": {
+    "defaultMessage": "Could not delete the scene."
+  },
+  "sceneCard.editName": {
+    "defaultMessage": "Edit scene name"
+  },
+  "sceneCard.menu": {
+    "defaultMessage": "Scene actions"
+  },
+  "sceneCard.moveTo": {
+    "defaultMessage": "Move to…"
+  },
+  "sceneCard.saveChanges": {
+    "defaultMessage": "Save changes"
+  },
+  "sceneCard.titleError": {
+    "defaultMessage": "Error updating scene title: {error}"
+  },
+  "sceneCard.titleSaved": {
+    "defaultMessage": "New scene title saved: {title}"
   },
   "sceneGraph.addLayerButton": {
     "defaultMessage": "Add Layer"
@@ -2440,6 +2635,102 @@
   },
   "segmentSidebar.width": {
     "defaultMessage": "Width"
+  },
+  "settings.activeTeamInactive": {
+    "defaultMessage": "{team} is inactive. Switch to Personal in the profile menu to use these tokens."
+  },
+  "settings.aiTokensTitle": {
+    "defaultMessage": "AI tokens"
+  },
+  "settings.billingPortalError": {
+    "defaultMessage": "Could not open the subscription page. Try again."
+  },
+  "settings.cancel": {
+    "defaultMessage": "Cancel"
+  },
+  "settings.geoTokensTitle": {
+    "defaultMessage": "Geo tokens"
+  },
+  "settings.nav.account": {
+    "defaultMessage": "Account"
+  },
+  "settings.nav.invited": {
+    "defaultMessage": "Invited"
+  },
+  "settings.nav.label": {
+    "defaultMessage": "Settings sections"
+  },
+  "settings.nav.profile": {
+    "defaultMessage": "Profile"
+  },
+  "settings.nav.teams": {
+    "defaultMessage": "Teams"
+  },
+  "settings.paidByTeam": {
+    "defaultMessage": "Paid by {team} · this month"
+  },
+  "settings.planFree": {
+    "defaultMessage": "Free"
+  },
+  "settings.planFromDomain": {
+    "defaultMessage": "From your email domain ({domain})"
+  },
+  "settings.planNotInStripe": {
+    "defaultMessage": "Your plan isn't billed through Stripe. Contact 3DStreet to change it."
+  },
+  "settings.planPass": {
+    "defaultMessage": "Project Pass until {date}"
+  },
+  "settings.planSubscription": {
+    "defaultMessage": "Subscription"
+  },
+  "settings.planTitle": {
+    "defaultMessage": "Plan"
+  },
+  "settings.proFromTeam": {
+    "defaultMessage": "Your Pro features come from {team}."
+  },
+  "settings.profileHint": {
+    "defaultMessage": "Shown to others on community and team scenes."
+  },
+  "settings.refillsOn": {
+    "defaultMessage": "Refills {date}"
+  },
+  "settings.rename": {
+    "defaultMessage": "Rename"
+  },
+  "settings.signInTitle": {
+    "defaultMessage": "Signed in as"
+  },
+  "settings.teamInactive": {
+    "defaultMessage": "This team is inactive: its scenes can be viewed, not changed. Contact 3DStreet to reactivate it."
+  },
+  "settings.teamPaidThrough": {
+    "defaultMessage": "Paid through {date}"
+  },
+  "settings.title": {
+    "defaultMessage": "Settings"
+  },
+  "settings.tokensLeft": {
+    "defaultMessage": "{count} left"
+  },
+  "settings.tokensOfLeft": {
+    "defaultMessage": "{count} of {total} left"
+  },
+  "settings.unlimited": {
+    "defaultMessage": "Unlimited"
+  },
+  "settings.upgradeToPro": {
+    "defaultMessage": "Upgrade to Pro"
+  },
+  "settings.username": {
+    "defaultMessage": "Username"
+  },
+  "settings.viewContract": {
+    "defaultMessage": "View contract"
+  },
+  "settings.withPro": {
+    "defaultMessage": "With Pro"
   },
   "shapeDraw.addPoints": {
     "defaultMessage": "Click to add points"
@@ -2708,65 +2999,158 @@
   "shapeTool.title": {
     "defaultMessage": "Shape Tool"
   },
-  "shareModal.anonymous": {
-    "defaultMessage": "anonymous"
+  "shareModal.accessAnyoneWithLink": {
+    "defaultMessage": "Anyone with the link"
+  },
+  "shareModal.accessOnlyMe": {
+    "defaultMessage": "Only me"
+  },
+  "shareModal.accessTeamOnly": {
+    "defaultMessage": "Only {team}"
+  },
+  "shareModal.allowRemixSwitch": {
+    "defaultMessage": "Others can open a copy in the editor"
+  },
+  "shareModal.allowRemixSwitchDescription": {
+    "defaultMessage": "Turning this off hides Remix. It's a deterrent, not protection: anyone who can open the scene can still see it."
+  },
+  "shareModal.back": {
+    "defaultMessage": "Back"
   },
   "shareModal.changeThumbnail": {
     "defaultMessage": "Change Thumbnail"
   },
-  "shareModal.copyUrl": {
-    "defaultMessage": "Copy URL"
+  "shareModal.copyLink": {
+    "defaultMessage": "Copy link"
   },
-  "shareModal.discordError": {
-    "defaultMessage": "Failed to share scene to Discord. Please try again."
+  "shareModal.done": {
+    "defaultMessage": "Done"
   },
-  "shareModal.discordSuccess": {
-    "defaultMessage": "Scene shared to Discord successfully!"
+  "shareModal.generalAccess": {
+    "defaultMessage": "General access"
   },
-  "shareModal.discordTooltip": {
-    "defaultMessage": "Post this scene to the 3DStreet Discord server to share with other creators"
+  "shareModal.linkCopied": {
+    "defaultMessage": "Link copied"
   },
-  "shareModal.emailBody": {
-    "defaultMessage": "I wanted to share this 3DStreet scene with you: Title: {sceneTitle} Created by: @{authorName} Location: {location} View scene: {shareUrl}"
+  "shareModal.proSuffix": {
+    "defaultMessage": "{label} (Pro)"
   },
-  "shareModal.emailButton": {
-    "defaultMessage": "Email"
-  },
-  "shareModal.emailSubject": {
-    "defaultMessage": "Check out \"{sceneTitle}\" on 3DStreet"
-  },
-  "shareModal.emailTooltip": {
-    "defaultMessage": "Share scene as a new email draft"
-  },
-  "shareModal.locationNotSet": {
-    "defaultMessage": "Location not set"
-  },
-  "shareModal.osShareText": {
-    "defaultMessage": "Check out \"{sceneTitle}\" by @{authorName} on 3DStreet"
-  },
-  "shareModal.osShareTitle": {
-    "defaultMessage": "{sceneTitle} - 3DStreet Scene"
-  },
-  "shareModal.osShareTooltip": {
-    "defaultMessage": "Use your browser's share feature to send your scene to others"
+  "shareModal.remixError": {
+    "defaultMessage": "Could not update the remix setting."
   },
   "shareModal.saveToShare": {
     "defaultMessage": "Please save your scene to share it"
   },
+  "shareModal.settings": {
+    "defaultMessage": "Sharing settings"
+  },
+  "shareModal.settingsTitle": {
+    "defaultMessage": "Settings"
+  },
   "shareModal.signInToShare": {
     "defaultMessage": "Please sign in to share your scene"
+  },
+  "shareModal.teamPublishManagersOnly": {
+    "defaultMessage": "Only the team's owners and managers can share its scenes outside the team."
+  },
+  "shareModal.teamSharingEditorsOnly": {
+    "defaultMessage": "Only people who can edit this scene can change who can open it."
+  },
+  "shareModal.thumbnail": {
+    "defaultMessage": "Thumbnail"
+  },
+  "shareModal.thumbnailDescription": {
+    "defaultMessage": "Shown in link previews and scene lists."
   },
   "shareModal.title": {
     "defaultMessage": "Share Scene"
   },
+  "shareModal.titleWithName": {
+    "defaultMessage": "Share “{title}”"
+  },
   "shareModal.untitledScene": {
     "defaultMessage": "Untitled Scene"
   },
-  "shareModal.urlCopied": {
-    "defaultMessage": "Scene URL copied to clipboard"
+  "shareModal.updatingAccess": {
+    "defaultMessage": "Updating…"
   },
-  "shareModal.webShareUnsupported": {
-    "defaultMessage": "Web Share API is not supported in this browser"
+  "shareModal.visibilityError": {
+    "defaultMessage": "Could not change who can open this scene."
+  },
+  "shareModal.visibilityPrivateDescription": {
+    "defaultMessage": "Only you can open it."
+  },
+  "shareModal.visibilityPublic": {
+    "defaultMessage": "Public"
+  },
+  "shareModal.visibilityPublicDescription": {
+    "defaultMessage": "Anyone can open it. Listed in the community scenes."
+  },
+  "shareModal.visibilityTeamOnlyDescription": {
+    "defaultMessage": "Only members of {team} can open it."
+  },
+  "shareModal.visibilityUnlistedDescription": {
+    "defaultMessage": "Anyone with the link can open it. Not listed."
+  },
+  "shareTeam.confirmMessage": {
+    "defaultMessage": "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. If it's private, it becomes team-only."
+  },
+  "shareTeam.confirmMessageTeamOnly": {
+    "defaultMessage": "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team."
+  },
+  "shareTeam.confirmTitle": {
+    "defaultMessage": "Move this scene to {team}?"
+  },
+  "shareTeam.copied": {
+    "defaultMessage": "Copied. The copy is in My scenes."
+  },
+  "shareTeam.copyAssets": {
+    "defaultMessage": "It uses models from the team's library, which will be missing if the team removes them."
+  },
+  "shareTeam.copyConfirm": {
+    "defaultMessage": "Copy"
+  },
+  "shareTeam.copyConfirmPublic": {
+    "defaultMessage": "Make a public copy"
+  },
+  "shareTeam.copyKeeps": {
+    "defaultMessage": "The team keeps the original."
+  },
+  "shareTeam.copyPrivate": {
+    "defaultMessage": "Only you can open the copy."
+  },
+  "shareTeam.copyPublic": {
+    "defaultMessage": "This copy will be public: your plan doesn't include private scenes."
+  },
+  "shareTeam.copyTitle": {
+    "defaultMessage": "Copy this scene to Personal?"
+  },
+  "shareTeam.copyToPersonal": {
+    "defaultMessage": "Copy to Personal"
+  },
+  "shareTeam.inTeam": {
+    "defaultMessage": "Team: {team}"
+  },
+  "shareTeam.move": {
+    "defaultMessage": "Move"
+  },
+  "shareTeam.moveToTeam": {
+    "defaultMessage": "Move to a team"
+  },
+  "shareTeam.moved": {
+    "defaultMessage": "The scene now belongs to {team}."
+  },
+  "shareTeam.moving": {
+    "defaultMessage": "Moving…"
+  },
+  "shareTeam.pickTeam": {
+    "defaultMessage": "Pick a team"
+  },
+  "shareTeam.project": {
+    "defaultMessage": "Project"
+  },
+  "shareTeam.team": {
+    "defaultMessage": "Team"
   },
   "sidebar.cloneEditHint": {
     "defaultMessage": "Editing this object detaches it from the generator. Undo puts it back."
@@ -2819,6 +3203,9 @@
   "signInModal.message": {
     "defaultMessage": "Sign in to save and share scenes."
   },
+  "signInModal.privateSceneMessage": {
+    "defaultMessage": "This scene is private. Sign in with the account of its author to open it."
+  },
   "signInModal.signingIn": {
     "defaultMessage": "Signing in"
   },
@@ -2851,6 +3238,195 @@
   },
   "sunDial.west": {
     "defaultMessage": "W"
+  },
+  "teamModal.contactRequest": {
+    "defaultMessage": "Need more seats, tokens, or changes to your plan? Email {email}."
+  },
+  "teamModal.contactSubject": {
+    "defaultMessage": "{team}: team request"
+  },
+  "teamModal.invitationExpired": {
+    "defaultMessage": "Expired"
+  },
+  "teamModal.invitationExpires": {
+    "defaultMessage": "Expires {date}"
+  },
+  "teamModal.invite": {
+    "defaultMessage": "Invite"
+  },
+  "teamModal.inviteEmailsLabel": {
+    "defaultMessage": "Email addresses"
+  },
+  "teamModal.inviteRoleLabel": {
+    "defaultMessage": "Role for the people invited"
+  },
+  "teamModal.inviteTitle": {
+    "defaultMessage": "Invite people"
+  },
+  "teamModal.invited": {
+    "defaultMessage": "Invited"
+  },
+  "teamModal.leave": {
+    "defaultMessage": "Leave team"
+  },
+  "teamModal.leaveMessage": {
+    "defaultMessage": "You will lose access to {team} and its plan. An owner or admin can invite you again."
+  },
+  "teamModal.leaveTitle": {
+    "defaultMessage": "Leave this team?"
+  },
+  "teamModal.loading": {
+    "defaultMessage": "Loading…"
+  },
+  "teamModal.membersTitle": {
+    "defaultMessage": "Members ({count})"
+  },
+  "teamModal.nameLabel": {
+    "defaultMessage": "Team name"
+  },
+  "teamModal.remove": {
+    "defaultMessage": "Remove"
+  },
+  "teamModal.removeMessage": {
+    "defaultMessage": "{name} will lose access to {team}, its plan and its scenes, including the ones they created. You can invite them again later."
+  },
+  "teamModal.removeTitle": {
+    "defaultMessage": "Remove this member?"
+  },
+  "teamModal.resend": {
+    "defaultMessage": "Resend"
+  },
+  "teamModal.revoke": {
+    "defaultMessage": "Revoke"
+  },
+  "teamModal.roleOf": {
+    "defaultMessage": "Role of {name}"
+  },
+  "teamModal.save": {
+    "defaultMessage": "Save"
+  },
+  "teamModal.welcome": {
+    "defaultMessage": "Welcome to {team}! You joined as {role}."
+  },
+  "teamModal.welcomeSeat": {
+    "defaultMessage": "Its {plan} plan now applies wherever you work, and the team pays for your AI."
+  },
+  "teamModal.you": {
+    "defaultMessage": "(you)"
+  },
+  "teamModal.yourRole": {
+    "defaultMessage": "Your role: {role}"
+  },
+  "teamPermissions.copyToPersonal": {
+    "defaultMessage": "Members can copy the scenes they created to Personal"
+  },
+  "teamPermissions.copyToPersonalHint": {
+    "defaultMessage": "The team keeps the original. A copy is public when the member has no Pro plan."
+  },
+  "teamPermissions.membersCanPublish": {
+    "defaultMessage": "Members can make scenes public"
+  },
+  "teamPermissions.membersCanPublishHint": {
+    "defaultMessage": "When off, only owners and managers can share a team scene outside the team."
+  },
+  "teamPermissions.membersSeeEmails": {
+    "defaultMessage": "Members can see each other's names and email addresses"
+  },
+  "teamPermissions.membersSeeEmailsHint": {
+    "defaultMessage": "Otherwise members see each other's public @usernames only. Owners and managers always see them; viewers never see other people."
+  },
+  "teamPermissions.scopeAll": {
+    "defaultMessage": "All team scenes and library assets"
+  },
+  "teamPermissions.scopeAllHint": {
+    "defaultMessage": "Members edit every team scene, one person at a time. Viewers only view."
+  },
+  "teamPermissions.scopeOwn": {
+    "defaultMessage": "Only the scenes and assets they created"
+  },
+  "teamPermissions.scopeOwnHint": {
+    "defaultMessage": "Members open and view every team scene, and save a copy of the others' scenes. Owners and admins edit everything."
+  },
+  "teamPermissions.title": {
+    "defaultMessage": "What members can edit"
+  },
+  "teamScenes.allProjects": {
+    "defaultMessage": "All projects"
+  },
+  "teamScenes.createProject": {
+    "defaultMessage": "Create"
+  },
+  "teamScenes.deleteProject": {
+    "defaultMessage": "Delete project"
+  },
+  "teamScenes.deleteProjectMessage": {
+    "defaultMessage": "Only an empty project can be deleted. No scene is deleted."
+  },
+  "teamScenes.deleteProjectTitle": {
+    "defaultMessage": "Delete the project \"{project}\"?"
+  },
+  "teamScenes.empty": {
+    "defaultMessage": "No scenes here yet."
+  },
+  "teamScenes.newProject": {
+    "defaultMessage": "New project"
+  },
+  "teamScenes.newScene": {
+    "defaultMessage": "New team scene"
+  },
+  "teamScenes.newSceneInProject": {
+    "defaultMessage": "New scene in {project}"
+  },
+  "teamScenes.noProject": {
+    "defaultMessage": "No project"
+  },
+  "teamScenes.projectFilter": {
+    "defaultMessage": "Project"
+  },
+  "teamScenes.projectNamePlaceholder": {
+    "defaultMessage": "Project name"
+  },
+  "teamScenes.saveProjectName": {
+    "defaultMessage": "Save"
+  },
+  "teamUsage.members": {
+    "defaultMessage": "{count,plural,one{# member} other{# members}}"
+  },
+  "teamUsage.noSeatLimit": {
+    "defaultMessage": "No seat limit"
+  },
+  "teamUsage.ofUsed": {
+    "defaultMessage": "{used} of {total}"
+  },
+  "teamUsage.seats": {
+    "defaultMessage": "Seats"
+  },
+  "teamUsage.storage": {
+    "defaultMessage": "Library storage"
+  },
+  "teamUsage.thisMonth": {
+    "defaultMessage": "This month"
+  },
+  "teamUsage.tokens": {
+    "defaultMessage": "AI tokens"
+  },
+  "teamUsage.tokensLeft": {
+    "defaultMessage": "{balance} of {budget} left"
+  },
+  "teamUsage.tokensUsed": {
+    "defaultMessage": "{count} used"
+  },
+  "teamUsage.yourTokens": {
+    "defaultMessage": "Your AI tokens"
+  },
+  "teamWallet.capSentence": {
+    "defaultMessage": "Each member can use up to {input} tokens a month"
+  },
+  "teamWallet.noCap": {
+    "defaultMessage": "No limit"
+  },
+  "teamWallet.usedTokens": {
+    "defaultMessage": "{tokens} tokens this month"
   },
   "toolbar.edit": {
     "defaultMessage": "Edit"

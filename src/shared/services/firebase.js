@@ -3,20 +3,42 @@ import {
   initializeAppCheck,
   ReCaptchaEnterpriseProvider
 } from 'firebase/app-check';
-import { getAuth } from 'firebase/auth';
-import { getStorage } from 'firebase/storage';
-import { getFirestore } from 'firebase/firestore';
-import { getFunctions, httpsCallable } from 'firebase/functions';
+import { getAuth, connectAuthEmulator } from 'firebase/auth';
+import { getStorage, connectStorageEmulator } from 'firebase/storage';
+import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
+import {
+  getFunctions,
+  httpsCallable,
+  connectFunctionsEmulator
+} from 'firebase/functions';
+import {
+  isEmulatorMode,
+  EMULATOR_PROJECT_ID,
+  EMULATOR_HOST,
+  EMULATOR_PORTS
+} from '../utils/emulators.js';
 
-const firebaseConfig = {
-  apiKey: process.env.FIREBASE_API_KEY,
-  authDomain: process.env.FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.FIREBASE_PROJECT_ID,
-  storageBucket: process.env.FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.FIREBASE_APP_ID,
-  measurementId: process.env.FIREBASE_MEASUREMENT_ID
-};
+const useEmulators = isEmulatorMode();
+
+const firebaseConfig = useEmulators
+  ? // Local Emulator Suite: a demo- project needs no real keys and can never
+    // reach a deployed project (see src/shared/utils/emulators.js).
+    {
+      apiKey: 'demo-api-key',
+      authDomain: `${EMULATOR_PROJECT_ID}.firebaseapp.com`,
+      projectId: EMULATOR_PROJECT_ID,
+      storageBucket: `${EMULATOR_PROJECT_ID}.appspot.com`,
+      appId: 'demo-app-id'
+    }
+  : {
+      apiKey: process.env.FIREBASE_API_KEY,
+      authDomain: process.env.FIREBASE_AUTH_DOMAIN,
+      projectId: process.env.FIREBASE_PROJECT_ID,
+      storageBucket: process.env.FIREBASE_STORAGE_BUCKET,
+      messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID,
+      appId: process.env.FIREBASE_APP_ID,
+      measurementId: process.env.FIREBASE_MEASUREMENT_ID
+    };
 
 const app = initializeApp(firebaseConfig);
 
@@ -27,7 +49,9 @@ const app = initializeApp(firebaseConfig);
 // set this up. In dev, set FIREBASE_APP_CHECK_DEBUG_TOKEN to register a debug
 // token (use `true` to have the SDK print one to register in the console).
 // Initialize before getAuth/getFunctions so early calls carry an App Check token.
-if (process.env.FIREBASE_APP_CHECK_SITE_KEY) {
+// Skipped in emulator mode: the emulators don't enforce App Check and the
+// reCAPTCHA key isn't registered for the demo project.
+if (process.env.FIREBASE_APP_CHECK_SITE_KEY && !useEmulators) {
   const debugToken = process.env.FIREBASE_APP_CHECK_DEBUG_TOKEN;
   if (debugToken) {
     self.FIREBASE_APPCHECK_DEBUG_TOKEN =
@@ -67,9 +91,139 @@ storage.maxUploadRetryTime = 30_000;
 const db = getFirestore(app);
 const functions = getFunctions(app);
 
+if (useEmulators) {
+  connectAuthEmulator(auth, `http://${EMULATOR_HOST}:${EMULATOR_PORTS.auth}`, {
+    disableWarnings: true
+  });
+  connectFirestoreEmulator(db, EMULATOR_HOST, EMULATOR_PORTS.firestore);
+  connectStorageEmulator(storage, EMULATOR_HOST, EMULATOR_PORTS.storage);
+  connectFunctionsEmulator(functions, EMULATOR_HOST, EMULATOR_PORTS.functions);
+  console.warn(
+    `[firebase] Emulator mode: using the local emulators (project ${EMULATOR_PROJECT_ID}), not a deployed project.`
+  );
+}
+
 // Admin utilities exposed on window for console access
 // Server-side functions still enforce admin claim check
 window.adminTools = {
+  /**
+   * Create an organization (teams, #1267; staff only). The owner is added
+   * right away when they have an account, otherwise invited by email.
+   * Price-first (docs/team-wallet.md#price): `annualPriceUsd` is required and
+   * sets the monthly tokens; `seats` null (or omitted) is no seat limit.
+   * Token budget, per-member limit and storage default when omitted.
+   *
+   * Usage:
+   *   await adminTools.createOrg({ name: 'Example Agency', plan: 'MAX',
+   *     seats: 8, annualPriceUsd: 4800, ownerEmail: 'owner@example.gov' })
+   *   // No seat limit: everyone on the domains joins; anyone can be invited.
+   *   await adminTools.createOrg({ name: 'Example University', plan: 'PRO',
+   *     annualPriceUsd: 2500, domains: ['example.edu'] })
+   */
+  createOrg: async ({
+    name,
+    plan,
+    seats = null,
+    ownerEmail,
+    domains = [],
+    annualPriceUsd,
+    monthlyTokenBudget,
+    memberMonthlyCap,
+    storageLimitGb
+  }) => {
+    const create = httpsCallable(functions, 'orgCreate');
+    const result = await create({
+      name,
+      plan,
+      seats,
+      ownerEmail,
+      domains,
+      annualPriceUsd,
+      monthlyTokenBudget,
+      memberMonthlyCap,
+      storageLimitGb
+    });
+    console.log(result.data);
+    return result.data;
+  },
+
+  /**
+   * Update an organization (staff only): name, plan ('PRO' | 'MAX'), seats,
+   * status ('active' | 'inactive'), domains, siteLicense, storageLimitGb (null =
+   * per seat).
+   *
+   * Usage:
+   *   await adminTools.updateOrg('orgId', { seats: 20, status: 'active' })
+   *   // Remove the seat limit (a priced team has its budget and storage):
+   *   await adminTools.updateOrg('orgId', { siteLicense: true })
+   */
+  updateOrg: async (orgId, patch) => {
+    const update = httpsCallable(functions, 'orgUpdate');
+    const result = await update({ orgId, patch });
+    console.log(result.data);
+    return result.data;
+  },
+
+  /**
+   * A team's price and AI token wallet (staff only, #1267): a new annual
+   * price resets the monthly tokens to what it buys (or a lower
+   * monthlyTokenBudget given with it); tokens can be lowered, never raised
+   * past the price; addTokens adds at most 10,000 on top.
+   *
+   * Usage:
+   *   await adminTools.updateTeamWallet('orgId', { annualPriceUsd: 6000 })
+   *   await adminTools.updateTeamWallet('orgId', { monthlyTokenBudget: 0 }) // no AI
+   *   await adminTools.updateTeamWallet('orgId', { addTokens: 500 })
+   */
+  updateTeamWallet: async (
+    orgId,
+    { annualPriceUsd, monthlyTokenBudget, addTokens } = {}
+  ) => {
+    const update = httpsCallable(functions, 'orgUpdateWallet');
+    const result = await update({
+      orgId,
+      annualPriceUsd,
+      monthlyTokenBudget,
+      addTokens
+    });
+    console.log(result.data);
+    return result.data;
+  },
+
+  /**
+   * Run the daily team contract renewal / auto-inactivation check on demand
+   * (admin only). Dry run by default.
+   *
+   * Usage from browser console:
+   *   await adminTools.triggerTeamRenewals()                  // dry run
+   *   await adminTools.triggerTeamRenewals({ dryRun: false }) // actually run
+   */
+  triggerTeamRenewals: async ({ dryRun = true } = {}) => {
+    const trigger = httpsCallable(functions, 'triggerTeamRenewals');
+    const result = await trigger({ dryRun });
+    console.log(result.data);
+    return result.data;
+  },
+
+  /**
+   * Preview or run a staff bulk transfer of personal scenes (and referenced
+   * personal assets) into a team. Dry run by default.
+   */
+  bulkTransfer: async (params) => {
+    const run = httpsCallable(functions, 'orgBulkTransfer');
+    const result = await run({ dryRun: true, ...params });
+    console.log(result.data);
+    return result.data;
+  },
+
+  /** Reverse a completed staff bulk transfer by transferId. */
+  undoTransfer: async (transferId) => {
+    const undo = httpsCallable(functions, 'orgUndoTransfer');
+    const result = await undo({ transferId });
+    console.log(result.data);
+    return result.data;
+  },
+
   /**
    * Trigger scheduled emails (admin only)
    * @param {boolean} dryRun - If true (default), shows what would be sent without sending

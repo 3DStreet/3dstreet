@@ -39,7 +39,7 @@ export const NewModal = () => {
     setModal(null);
   };
 
-  const handleActionClick = (actionType, actionData) => {
+  const handleActionClick = async (actionType, actionData) => {
     // Track template selection
     posthog.capture('new_modal_template_selected', {
       template_type: actionType,
@@ -76,7 +76,7 @@ export const NewModal = () => {
         // Cancelled prompt: nothing was cleared, so nothing to save. The
         // listener can be added after the call because newScene only fires
         // once the street has loaded.
-        if (!inputStreetmix()) break;
+        if (!(await inputStreetmix())) break;
         AFRAME.scenes[0].addEventListener(
           'newScene',
           () => {
@@ -365,7 +365,7 @@ export const NewModal = () => {
                 posthog.capture('onboarding_clicked', { type: 'tour' });
                 onClose();
                 // TODO: Implement tour functionality
-                alert('Tour feature coming soon!');
+                dialog.alert({ message: 'Tour feature coming soon!' });
               }}
             >
               <span className={styles.icon}>👉</span>

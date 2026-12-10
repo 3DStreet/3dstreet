@@ -2,6 +2,7 @@ import { Menubar } from 'radix-ui';
 import { FormattedMessage, useIntl } from 'react-intl';
 import '../../style/AppMenu.scss';
 import useStore from '@/store';
+import { canCopyScene, sceneSaveMode } from '@/editor/lib/sceneAccess';
 import { makeScreenshot } from '@/editor/lib/SceneUtils';
 import posthog from 'posthog-js';
 import Events from '../../lib/Events.js';
@@ -12,7 +13,8 @@ import {
 import {
   faCheck,
   faChevronRight,
-  faCircle
+  faCircle,
+  faLanguage
 } from '@fortawesome/free-solid-svg-icons';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
 import { useState, useEffect } from 'react';
@@ -29,6 +31,7 @@ import {
 import { editShortcuts } from '../../lib/editShortcuts.js';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { SUPPORTED_LOCALES } from '@/editor/i18n/config';
+import { changeLocale } from '@shared/i18n/changeLocale';
 import {
   getNavScheme,
   applyNavScheme
@@ -74,6 +77,15 @@ const PlanViewMenuItem = () => {
 };
 
 const AppMenu = ({ currentUser }) => {
+  // What the File menu offers follows what the user may do with the open
+  // scene (#2196); re-render when any input of that changes.
+  useStore((state) => state.sceneOrgId);
+  useStore((state) => state.sceneVisibility);
+  useStore((state) => state.sceneAllowRemix);
+  useStore((state) => state.editLock.status);
+  const saveMode = currentUser ? sceneSaveMode(currentUser) : 'new';
+  const showSave = ['new', 'own', 'team', 'team-locked'].includes(saveMode);
+  const canCopy = canCopyScene(currentUser);
   const intl = useIntl();
   const {
     setModal,
@@ -84,8 +96,7 @@ const AppMenu = ({ currentUser }) => {
     saveScene,
     setGeojsonImportData,
     setRightPanelTab,
-    locale,
-    setLocale
+    locale
   } = useStore();
   const [undoDisabled, setUndoDisabled] = useState(
     !AFRAME.INSPECTOR?.history || AFRAME.INSPECTOR.history.undos.length === 0
@@ -119,6 +130,9 @@ const AppMenu = ({ currentUser }) => {
 
   const newHandler = () => {
     posthog.capture('new_scene_clicked');
+    // File > New is never "in a project": drop a target left by a team's
+    // "New scene in …" whose New modal was closed without a template.
+    useStore.getState().setNewSceneTarget(null);
     setModal('new');
   };
 
@@ -448,38 +462,47 @@ const AppMenu = ({ currentUser }) => {
               />
             </Menubar.Item>
             <Menubar.Separator className="MenubarSeparator" />
-            <Menubar.Item
-              className="MenubarItem"
-              disabled={!STREET.utils.getCurrentSceneId()}
-              onClick={() => {
-                if (!currentUser) {
-                  useStore.getState().openSignInToSave();
-                  return;
-                }
-                if (currentUser?.uid !== STREET.utils.getAuthorId()) {
-                  return;
-                }
-                saveScene(false);
-              }}
-            >
-              <FormattedMessage id="appMenu.file.save" defaultMessage="Save" />
-            </Menubar.Item>
-            <Menubar.Item
-              className="MenubarItem"
-              onClick={() => {
-                if (!currentUser) {
-                  useStore.getState().openSignInToSave();
-                  return;
-                }
-                saveScene(true, true);
-              }}
-            >
-              <FormattedMessage
-                id="appMenu.file.saveAs"
-                defaultMessage="Save As..."
-              />
-            </Menubar.Item>
-            <Menubar.Separator className="MenubarSeparator" />
+            {/* Nothing to save or copy on a scene the user may only view
+                (#2196): no Save, Save As or Export, rather than ones that
+                fail. Save on someone else's scene was a no-op: Save As. */}
+            {showSave && (
+              <Menubar.Item
+                className="MenubarItem"
+                disabled={!STREET.utils.getCurrentSceneId()}
+                onClick={() => {
+                  if (!currentUser) {
+                    useStore.getState().openSignInToSave();
+                    return;
+                  }
+                  saveScene(false);
+                }}
+              >
+                <FormattedMessage
+                  id="appMenu.file.save"
+                  defaultMessage="Save"
+                />
+              </Menubar.Item>
+            )}
+            {canCopy && (
+              <Menubar.Item
+                className="MenubarItem"
+                onClick={() => {
+                  if (!currentUser) {
+                    useStore.getState().openSignInToSave();
+                    return;
+                  }
+                  saveScene(true, true);
+                }}
+              >
+                <FormattedMessage
+                  id="appMenu.file.saveAs"
+                  defaultMessage="Save As..."
+                />
+              </Menubar.Item>
+            )}
+            {(showSave || canCopy) && (
+              <Menubar.Separator className="MenubarSeparator" />
+            )}
             <Menubar.Item
               className="MenubarItem"
               onClick={() => setModal('share')}
@@ -499,15 +522,17 @@ const AppMenu = ({ currentUser }) => {
                 defaultMessage="Import..."
               />
             </Menubar.Item>
-            <Menubar.Item
-              className="MenubarItem"
-              onClick={() => setModal('export')}
-            >
-              <FormattedMessage
-                id="appMenu.file.export"
-                defaultMessage="Export..."
-              />
-            </Menubar.Item>
+            {canCopy && (
+              <Menubar.Item
+                className="MenubarItem"
+                onClick={() => setModal('export')}
+              >
+                <FormattedMessage
+                  id="appMenu.file.export"
+                  defaultMessage="Export..."
+                />
+              </Menubar.Item>
+            )}
           </Menubar.Content>
         </Menubar.Portal>
       </Menubar.Menu>
@@ -788,12 +813,23 @@ const AppMenu = ({ currentUser }) => {
             sideOffset={5}
             alignOffset={-3}
           >
+            {/* Also in the profile menu; both go through changeLocale, so
+                they stay in step. */}
             <Menubar.Sub>
               <Menubar.SubTrigger className="MenubarItem">
-                <FormattedMessage
-                  id="appMenu.help.language"
-                  defaultMessage="Language"
-                />
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    gap: 8,
+                    alignItems: 'center'
+                  }}
+                >
+                  <AwesomeIcon icon={faLanguage} size={14} />
+                  <FormattedMessage
+                    id="appMenu.help.language"
+                    defaultMessage="Language"
+                  />
+                </span>
                 <div className="RightSlot">
                   <AwesomeIcon icon={faChevronRight} size={12} />
                 </div>
@@ -802,7 +838,9 @@ const AppMenu = ({ currentUser }) => {
                 <Menubar.SubContent className="MenubarContent">
                   <Menubar.RadioGroup
                     value={locale}
-                    onValueChange={(code) => setLocale(code)}
+                    onValueChange={(code) =>
+                      changeLocale(code, { uid: currentUser?.uid })
+                    }
                   >
                     {SUPPORTED_LOCALES.map(({ code, label }) => (
                       <Menubar.RadioItem

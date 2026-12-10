@@ -3,6 +3,8 @@ import PropTypes from 'prop-types';
 import PropertyRow from './PropertyRow';
 import React from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { dialog } from '@shared/dialog';
+import { formatSharedMessage } from '@shared/i18n/sharedMessages';
 import {
   getDetachAllBlocker,
   requestDetachAll
@@ -138,12 +140,17 @@ export default class Component extends React.Component {
     this.setState({ moreOpen });
   };
 
-  removeComponent = (event) => {
+  removeComponent = async (event) => {
     var componentName = this.props.name;
     event.stopPropagation();
-    if (
-      confirm('Do you really want to remove component `' + componentName + '`?')
-    ) {
+    const ok = await dialog.confirm({
+      title: formatSharedMessage('removeComponentTitle', {
+        name: componentName
+      }),
+      confirmLabel: formatSharedMessage('dialogRemove'),
+      danger: true
+    });
+    if (ok) {
       AFRAME.INSPECTOR.execute('componentremove', {
         entity: this.props.entity,
         component: componentName
