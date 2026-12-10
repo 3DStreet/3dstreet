@@ -795,7 +795,7 @@
   "sceneCard.menu": "Acciones de la escena",
   "sceneCard.moveTo": "Mover a…",
   "sceneCard.renameLocked": "{name} está editando esta escena. Cámbiale el nombre cuando termine.",
-  "sceneCard.renameLockedYou": "Estás editando esta escena (quizá en otra ventana). Cámbiale el nombre allí o ciérrala primero.",
+  "sceneCard.renameLockedYou": "Estás editando esta escena. Cámbiale el nombre en el editor.",
   "sceneCard.saveChanges": "Guardar cambios",
   "sceneCard.someone": "Alguien",
   "sceneCard.titleError": "Error al actualizar el título de la escena: {error}",

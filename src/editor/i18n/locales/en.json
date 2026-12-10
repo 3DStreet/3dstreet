@@ -2388,7 +2388,7 @@
     "defaultMessage": "{name} is editing this scene. Rename it when they are done."
   },
   "sceneCard.renameLockedYou": {
-    "defaultMessage": "You are editing this scene (maybe in another window). Rename it there, or close it first."
+    "defaultMessage": "You are editing this scene. Rename it in the editor."
   },
   "sceneCard.saveChanges": {
     "defaultMessage": "Save changes"

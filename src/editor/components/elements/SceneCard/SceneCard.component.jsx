@@ -80,8 +80,7 @@ const messages = defineMessages({
   },
   renameLockedYou: {
     id: 'sceneCard.renameLockedYou',
-    defaultMessage:
-      'You are editing this scene (maybe in another window). Rename it there, or close it first.'
+    defaultMessage: 'You are editing this scene. Rename it in the editor.'
   },
   someone: {
     id: 'sceneCard.someone',
