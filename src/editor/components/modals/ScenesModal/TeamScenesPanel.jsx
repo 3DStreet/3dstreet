@@ -182,7 +182,13 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
 
   return (
     <div className={styles.teamPanel}>
-      <div className={styles.teamToolbar}>
+      <div
+        className={
+          isSavingProject
+            ? `${styles.teamToolbar} ${styles.busy}`
+            : styles.teamToolbar
+        }
+      >
         <select
           className={styles.teamSelect}
           value={filter}

@@ -182,3 +182,10 @@
   color: #b4b4b4;
   text-align: center;
 }
+
+// While a project change saves (its controls are disabled meanwhile), the
+// arrow with a spinner instead of the "not allowed" cursor of a disabled control.
+.busy,
+.busy * {
+  cursor: progress !important;
+}
