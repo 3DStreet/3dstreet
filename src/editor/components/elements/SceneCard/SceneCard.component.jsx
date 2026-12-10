@@ -70,6 +70,19 @@ const messages = defineMessages({
     defaultMessage:
       '{name} is editing this scene. Rename it when they are done.'
   },
+  editingYou: {
+    id: 'sceneCard.editingYou',
+    defaultMessage: 'You are editing'
+  },
+  editNameLockedYou: {
+    id: 'sceneCard.editNameLockedYou',
+    defaultMessage: 'Edit scene name (you are editing it)'
+  },
+  renameLockedYou: {
+    id: 'sceneCard.renameLockedYou',
+    defaultMessage:
+      'You are editing this scene (maybe in another window). Rename it there, or close it first.'
+  },
   someone: {
     id: 'sceneCard.someone',
     defaultMessage: 'Someone'
@@ -125,6 +138,7 @@ const SceneCard = ({
   };
   // Who holds a lock: its stored @username, else theirs looked up by uid
   // (a lock taken while that lookup failed has no name).
+  const isMine = (lock) => !!lock?.uid && lock.uid === auth.currentUser?.uid;
   const holderNameOf = (lock) =>
     lock.name ||
     (authorUsernames[lock.uid] && `@${authorUsernames[lock.uid]}`) ||
@@ -205,12 +219,14 @@ const SceneCard = ({
     } catch (error) {
       if (error?.code === 'locked') {
         STREET.notify.errorMessage(
-          intl.formatMessage(messages.renameLocked, {
-            name: holderNameOf({
-              name: error.holderName,
-              uid: error.holderUid
-            })
-          })
+          error.holderUid === auth.currentUser?.uid
+            ? intl.formatMessage(messages.renameLockedYou)
+            : intl.formatMessage(messages.renameLocked, {
+                name: holderNameOf({
+                  name: error.holderName,
+                  uid: error.holderUid
+                })
+              })
         );
         return;
       }
@@ -329,9 +345,11 @@ const SceneCard = ({
                     </p>
                     {liveLockOf(scene) ? (
                       <p className={`${styles.timestamp} ${styles.editing}`}>
-                        {intl.formatMessage(messages.editing, {
-                          name: holderNameOf(liveLockOf(scene))
-                        })}
+                        {isMine(liveLockOf(scene))
+                          ? intl.formatMessage(messages.editingYou)
+                          : intl.formatMessage(messages.editing, {
+                              name: holderNameOf(liveLockOf(scene))
+                            })}
                       </p>
                     ) : (
                       <p className={styles.timestamp}>
@@ -394,9 +412,11 @@ const SceneCard = ({
                               className={`MenubarItem ${styles.lockedItem}`}
                               disabled
                             >
-                              {intl.formatMessage(messages.editNameLocked, {
-                                name: holderNameOf(liveLockOf(scene))
-                              })}
+                              {isMine(liveLockOf(scene))
+                                ? intl.formatMessage(messages.editNameLockedYou)
+                                : intl.formatMessage(messages.editNameLocked, {
+                                    name: holderNameOf(liveLockOf(scene))
+                                  })}
                             </DropdownMenu.Item>
                           ) : (
                             <DropdownMenu.Item
