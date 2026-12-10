@@ -14,6 +14,7 @@ import { commonMessages } from '@/editor/i18n/commonMessages';
 import { Loader } from '@shared/icons';
 import { Button } from '../../elements';
 import { SceneCard } from '../../elements/SceneCard';
+import { armNewSceneTripwire } from '@/editor/lib/newSceneTripwire'; // TEMP
 import { getTeamScenes } from '../../../api/scene';
 import {
   createProject,
@@ -169,6 +170,8 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
       orgId: org.orgId,
       projectId: projectId || null
     });
+    // TEMP QA tripwire
+    armNewSceneTripwire({ orgId: org.orgId, projectId: projectId || null });
     useStore.getState().setModal('new');
   };
 

@@ -24,6 +24,10 @@ import { dialog } from '@shared/dialog';
 import { formatSharedMessage as t } from '@shared/i18n/sharedMessages';
 import { promptStreetmixURL } from '@/editor/lib/importPrompts.js';
 import { publicNameOf } from '@shared/utils/username';
+import {
+  checkSaveFinish,
+  checkSceneCreate
+} from '@/editor/lib/newSceneTripwire'; // TEMP QA tripwire
 
 export function createBlankScene() {
   // Order matters, all in one task so nothing renders in between:
@@ -282,6 +286,7 @@ export async function makeScreenshot(hideOverlays = false) {
 export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
   const sceneTitle = useStore.getState().sceneTitle;
   let sceneId = STREET.utils.getCurrentSceneId();
+  const sceneIdAtStart = sceneId; // TEMP QA tripwire
   const store = useStore.getState();
 
   posthog.capture('saving_scene', {
@@ -422,6 +427,7 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
           isTeamEditorRole(teamRoleOf(currentUser, store.sceneOrgId))
         ? { orgId: store.sceneOrgId, projectId: store.sceneProjectId }
         : null;
+    checkSceneCreate({ sourceSceneId: sceneId, team, doSaveAs }); // TEMP
     if (team) {
       // A team scene: team-only when new, the source's sharing when a copy
       // (the team's plan covers private), unless the user may not publish
@@ -449,6 +455,7 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
       store.setSceneVisibility(visibility);
       store.setSceneAllowRemix(true);
       store.setSceneRevision(0);
+      checkSaveFinish(sceneId, sceneIdAtStart); // TEMP
       finishSave(sceneId, currentUser, { created: true });
       // A new scene or copy: say where it went (an in-place save shows
       // only on the save button).
@@ -500,6 +507,7 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
     }
   }
 
+  checkSaveFinish(sceneId, sceneIdAtStart); // TEMP
   finishSave(sceneId, currentUser, { created: isCreating });
   if (isCreating) {
     STREET.notify.successMessage(
