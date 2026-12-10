@@ -89,8 +89,6 @@ const useStore = create(
         setSceneId: (newSceneId) => set({ sceneId: newSceneId }), // not used anywhere yet
         isSavingScene: false,
         saveScene: (newDoSaveAs, newDoPromptTitle) =>
-          // TEMP QA tripwire (newSceneTripwire.js): flags dropped requests.
-          window.__tripwireSaveRequest?.(newDoSaveAs) ||
           set({
             isSavingScene: true,
             doSaveAs: newDoSaveAs,
