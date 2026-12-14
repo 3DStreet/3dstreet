@@ -611,8 +611,8 @@ function TokensSection({ team, reload }) {
           error={errors.price}
           hint={
             savedPrice == null
-              ? 'Not set yet. Setting it resets the tokens to what it buys.'
-              : 'Changing it resets the tokens to what it buys.'
+              ? 'Not set yet. Setting it resets the monthly tokens to what it buys.'
+              : "Changing it resets the monthly tokens to what it buys, from next month: this month's balance stays. Use Add tokens now to cover a raise this month."
           }
         >
           <FormInput

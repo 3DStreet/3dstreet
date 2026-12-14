@@ -56,6 +56,10 @@ follows from it (`wallet-utils.js`; the staff form previews the same math):
   (`over-price`); to give more, raise the price. A new price resets the
   budget to what it buys unless a lower one comes with it. The price is
   only checked against a typo guard (`MAX_ANNUAL_PRICE_USD`, $100,000).
+  **Known issue:** a raised budget only changes next month's top-up; the
+  balance this month stays as it was (unlike a plan or seat change, which
+  adds the raise at once). The staff form says so; use **Add tokens now**
+  to cover the difference this month.
 - **Per member:** blank defaults to an even share with a seat limit
   (budget ÷ seats), else one personal subscription's month (Pro 100, Max
   500), never more than the team has (`defaultMemberCap`).
