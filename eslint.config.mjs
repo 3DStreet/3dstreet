@@ -46,7 +46,26 @@ export default [
       'react/jsx-handler-names': 'off',
       'react/prop-types': 'off',
       'react/self-closing-comp': 'off',
-      'react-hooks/set-state-in-effect': 'off'
+      'react-hooks/set-state-in-effect': 'off',
+      // Native dialogs throw or no-op in in-app browsers, sandboxed iframes
+      // and XR; use `dialog` from '@shared/dialog' instead (#2192).
+      'no-restricted-globals': [
+        'error',
+        ...['prompt', 'confirm', 'alert'].map((name) => ({
+          name,
+          message: `Use dialog.${name}() from '@shared/dialog' instead (#2192).`
+        }))
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...['window', 'globalThis', 'self'].flatMap((object) =>
+          ['prompt', 'confirm', 'alert'].map((property) => ({
+            object,
+            property,
+            message: `Use dialog.${property}() from '@shared/dialog' instead (#2192).`
+          }))
+        )
+      ]
     }
   }
 ];

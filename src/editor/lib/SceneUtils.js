@@ -1,5 +1,6 @@
 import posthog from 'posthog-js';
 import useStore from '@/store.js';
+import { inactiveBillingOrgOf } from '@shared/utils/teamWallet';
 import { resolveSavedCameraStates } from '@/tested/scene-camera-pose.js';
 import {
   createScene,
@@ -7,10 +8,22 @@ import {
   uploadThumbnailImage
 } from '@/editor/api/scene';
 import { createUniqueId } from '@/editor/lib/entity.jsx';
+import { formatSharedMessage } from '@shared/i18n/sharedMessages';
+import {
+  activeTeamTarget,
+  isTeamEditorRole,
+  sceneSaveMode,
+  teamRoleOf
+} from '@/editor/lib/sceneAccess';
+import { mayPublishTeamScene } from '@shared/utils/teamPermissions';
 import { getCurrentCameraState } from '@/editor/lib/cameraUtils.js';
 import { scenePath, clearedSceneUrl } from '@/tested/scene-url-utils.js';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@shared/services/firebase';
+import { dialog } from '@shared/dialog';
+import { formatSharedMessage as t } from '@shared/i18n/sharedMessages';
+import { promptStreetmixURL } from '@/editor/lib/importPrompts.js';
+import { publicNameOf } from '@shared/utils/username';
 
 export function createBlankScene() {
   // Order matters, all in one task so nothing renders in between:
@@ -31,18 +44,20 @@ export function createBlankScene() {
   STREET.utils.emitNewScene({ skipFlyIn: true });
 }
 
-// Returns false, leaving the current scene untouched, when the prompt is
-// cancelled or left blank.
-export function inputStreetmix() {
-  const streetmixURL = prompt(
-    'Please enter a Streetmix URL',
+// Resolves false, leaving the current scene untouched, when the prompt is
+// cancelled (in-app dialog, #2192: window.prompt throws in in-app browsers).
+export async function inputStreetmix() {
+  const streetmixURL = await promptStreetmixURL(
     'https://streetmix.net/kfarr/3/example-street'
   );
-  if (!streetmixURL?.trim()) return false;
+  if (!streetmixURL) return false;
 
-  // clear scene data, create new blank scene.
-  // clearMetadata = true, clearUrlHash = false
-  STREET.utils.newScene(true, false);
+  // Clear the scene and its URL. The URL matters: the scene id is also read
+  // from a /scenes/UUID path (getCurrentSceneId), so keeping the previous
+  // scene's path made the import's first save a copy of that scene, which
+  // lost a "New scene in <project>" target and landed in My Scenes. The
+  // reset runs right away, before the hash is set below.
+  STREET.utils.newScene(true, true);
 
   setTimeout(function () {
     window.location.hash = streetmixURL;
@@ -76,9 +91,12 @@ export function inputStreetmix() {
 }
 
 export function createElementsForScenesFromJSON(streetData, memoryData) {
-  // clear scene data, create new blank scene.
-  // clearMetadata = true, clearUrlHash = false
-  STREET.utils.newScene(true, false);
+  // Clear the scene and its URL. The URL matters: the scene id is also read
+  // from a /scenes/UUID path (getCurrentSceneId), so keeping the previous
+  // scene's path made the import's first save a copy of that scene, which
+  // lost a "New scene in <project>" target and landed in My Scenes. The
+  // reset runs right away, before the hash is set below.
+  STREET.utils.newScene(true, true);
   useStore.getState().updateLoadingProgress(20, 'Preparing scene...');
 
   const streetContainerEl = document.getElementById('street-container');
@@ -269,7 +287,6 @@ export async function makeScreenshot(hideOverlays = false) {
 
 export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
   const sceneTitle = useStore.getState().sceneTitle;
-  const authorId = STREET.utils.getAuthorId();
   let sceneId = STREET.utils.getCurrentSceneId();
   const store = useStore.getState();
 
@@ -285,11 +302,56 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
     return;
   }
 
-  if (authorId !== currentUser.uid) {
-    // posthog.capture('not_scene_author', {
-    //   scene_id: sceneId,
-    //   user_id: currentUser.uid
-    // });
+  // Who may save what (#1267, sceneAccess.js): your personal scene, or a
+  // team scene this tab holds the edit lock of, saves in place; anything
+  // else saves as a copy, except a team scene you may not edit right now.
+  // Moving into a team (ShareTeamSection): nothing to save in place until
+  // the editor knows the scene is the team's; the move changes no content.
+  if (store.isMovingScene && !doSaveAs) return;
+  const saveMode = sceneSaveMode(currentUser);
+  const teamNameOf = (orgId) =>
+    (currentUser.orgs || []).find((org) => org.orgId === orgId)?.name || '';
+  if (saveMode === 'team-inactive') {
+    STREET.notify.warningMessage(
+      formatSharedMessage('teamInactiveNotSaved', {
+        team: teamNameOf(store.sceneOrgId)
+      })
+    );
+    return;
+  }
+  // A new scene would land in Personal, and be public, without saying so.
+  const inactiveOrgId = inactiveBillingOrgOf(currentUser);
+  if (saveMode === 'new' && inactiveOrgId && !store.newSceneTarget) {
+    STREET.notify.warningMessage(
+      formatSharedMessage('teamInactiveNewScene', {
+        team: teamNameOf(inactiveOrgId)
+      })
+    );
+    return;
+  }
+  const isTeamBlocked =
+    saveMode === 'team-locked' || saveMode === 'team-viewer';
+  if (isTeamBlocked && !doSaveAs) {
+    STREET.notify.warningMessage(
+      saveMode === 'team-viewer'
+        ? formatSharedMessage('teamSceneViewOnly')
+        : formatSharedMessage('teamSceneLocked', {
+            name: store.editLock.holderName || '?'
+          })
+    );
+    return;
+  }
+  if (
+    doSaveAs &&
+    saveMode === 'team-viewer' &&
+    store.sceneVisibility === 'private'
+  ) {
+    // A viewer copying a team-only scene out would publish it.
+    STREET.notify.warningMessage(formatSharedMessage('teamSceneNoCopy'));
+    return;
+  }
+  const isOwnScene = saveMode === 'own' || saveMode === 'team';
+  if (!isOwnScene) {
     doSaveAs = true;
   }
 
@@ -340,43 +402,134 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
   }
 
   // we want to save, so if we *still* have no sceneID at this point, then create a new one
-  if (!sceneId || !!doSaveAs) {
+  const isCreating = !sceneId || !!doSaveAs;
+  if (isCreating) {
     let title = sceneTitle;
     if (doPromptTitle) {
       // Prompt user for new scene title when saving as
-      const newTitle = window.prompt(
-        'Enter a title for your scene:',
-        sceneTitle || 'Untitled'
-      );
+      const newTitle = await dialog.prompt({
+        title: t('saveSceneAsTitle'),
+        label: t('saveSceneAsLabel'),
+        defaultValue: sceneTitle || 'Untitled',
+        confirmLabel: t('dialogSave')
+      });
       if (!newTitle) return; // User cancelled the prompt
       store.setSceneTitle(newTitle);
       title = newTitle;
     }
-    sceneId = await createScene(
-      currentUser.uid,
-      filteredData.data,
-      title,
-      filteredData.version,
-      filteredData.memory
-    );
+    // Where the new scene goes (#1267, docs/team-scenes.md): a new scene
+    // started from a team project goes there, else into the user's active
+    // team when they can edit there (the team switcher); a copy made by one
+    // of the team's editors stays in the team and project; anything else is
+    // a personal scene.
+    const team = !sceneId
+      ? store.newSceneTarget || activeTeamTarget(currentUser)
+      : store.sceneOrgId &&
+          isTeamEditorRole(teamRoleOf(currentUser, store.sceneOrgId))
+        ? { orgId: store.sceneOrgId, projectId: store.sceneProjectId }
+        : null;
+    if (team) {
+      // A team scene: team-only when new, the source's sharing when a copy
+      // (the team's plan covers private), unless the user may not publish
+      // the team's scenes. The creator holds the edit lock.
+      const visibility =
+        sceneId &&
+        mayPublishTeamScene(
+          (currentUser.orgs || []).find((o) => o.orgId === team.orgId)
+        )
+          ? store.sceneVisibility
+          : 'private';
+      sceneId = await createScene(
+        currentUser.uid,
+        filteredData.data,
+        title,
+        filteredData.version,
+        filteredData.memory,
+        false,
+        visibility,
+        // Anyone who can open the scene reads the lock: the @username only.
+        { ...team, lockName: await publicNameOf(currentUser.uid) }
+      );
+      store.setNewSceneTarget(null);
+      store.setSceneTeam(team);
+      store.setSceneVisibility(visibility);
+      store.setSceneAllowRemix(true);
+      store.setSceneRevision(0);
+      finishSave(sceneId, currentUser, { created: true });
+      // A new scene or copy: say where it went (an in-place save shows
+      // only on the save button).
+      STREET.notify.successMessage(
+        formatSharedMessage('sceneSavedToTeam', {
+          title: title || 'Untitled',
+          team: teamNameOf(team.orgId)
+        })
+      );
+      return sceneId;
+    }
+    // A copy of your own scene keeps its visibility (#1267); a copy of
+    // someone else's scene, or a new one, is public. Without Pro (it lapsed)
+    // an unlisted or private scene can't be copied: the copy would be public.
+    const visibility = isOwnScene ? store.sceneVisibility : 'public';
+    try {
+      sceneId = await createScene(
+        currentUser.uid,
+        filteredData.data,
+        title,
+        filteredData.version,
+        filteredData.memory,
+        false,
+        visibility
+      );
+    } catch (error) {
+      if (error?.details?.reason !== 'pro-required') throw error;
+      store.setSceneTitle(sceneTitle);
+      STREET.notify.warningMessage(
+        formatSharedMessage('restrictedSceneCopyNeedsPro')
+      );
+      return;
+    }
+    store.setSceneTeam(null);
+    useStore.getState().setSceneVisibility(visibility);
+    useStore.getState().setSceneAllowRemix(true);
   } else {
+    const isTeamScene = !!store.sceneOrgId;
     await updateScene(
       sceneId,
       filteredData.data,
       sceneTitle,
       filteredData.version,
-      filteredData.memory
+      filteredData.memory,
+      { bumpRevision: isTeamScene }
     );
+    if (isTeamScene) {
+      store.setSceneRevision(useStore.getState().sceneRevision + 1);
+    }
   }
 
+  finishSave(sceneId, currentUser, { created: isCreating });
+  if (isCreating) {
+    STREET.notify.successMessage(
+      formatSharedMessage('sceneSavedToMine', { title: sceneTitleOf(store) })
+    );
+  }
+  return sceneId;
+}
+
+const sceneTitleOf = (store) =>
+  useStore.getState().sceneTitle || store.sceneTitle || 'Untitled';
+
+function finishSave(sceneId, currentUser, { created }) {
   // make sure to update sceneId with new one in metadata component!
   AFRAME.scenes[0].setAttribute('metadata', 'sceneId', sceneId);
-  AFRAME.scenes[0].setAttribute('metadata', 'authorId', currentUser.uid);
+  // A scene this save created is the user's; an in-place save keeps the
+  // author (a team scene's author is whoever created it).
+  if (created) {
+    AFRAME.scenes[0].setAttribute('metadata', 'authorId', currentUser.uid);
+  }
 
   // Change the URL to the path form without reloading (#1970). The old
   // #/scenes/ hash form still loads but is no longer written anywhere.
   window.history.pushState(null, '', scenePath(sceneId));
-  return sceneId;
 }
 
 export async function saveSceneWithScreenshot(

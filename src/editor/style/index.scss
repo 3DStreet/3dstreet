@@ -928,3 +928,10 @@ span {
   background-repeat: no-repeat;
   background-position: left;
 }
+
+// Something saving (aria-busy="true", e.g. the admin pages' forms): the
+// working cursor all over it, not the disabled one.
+[aria-busy='true'],
+[aria-busy='true'] * {
+  cursor: progress !important;
+}

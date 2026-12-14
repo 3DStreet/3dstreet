@@ -1,7 +1,8 @@
 /**
  * Asset storage usage reconciliation.
  *
- * Recomputes users/{uid}/meta/usage.bytesUsed from the source of truth (the
+ * Recomputes users/{uid}/meta/usage.bytesUsed (and orgs/{orgId}/meta/usage
+ * for team assets) from the source of truth (the
  * `size` field on non-deleted asset docs) and corrects drift. The trigger
  * (onAssetWritten) is atomic per write but isn't idempotent against retries,
  * so a slow drift is possible over time. This job is the safety net.
@@ -29,7 +30,7 @@ const FREE_LIMIT_BYTES = PLAN_LIMITS.FREE;
 
 async function computeTotals() {
   const db = admin.firestore();
-  const totals = new Map(); // userId -> bytesUsed
+  const totals = new Map(); // owner path (users/{uid} | orgs/{orgId}) -> bytesUsed
   let cursor = null;
   let scanned = 0;
 
@@ -51,10 +52,11 @@ async function computeTotals() {
       if (data.deleted === true) continue;
       const size = Number(data.size) || 0;
       if (!size) continue;
-      // Path: users/{userId}/assets/{assetId}
-      const userId = docSnap.ref.parent.parent?.id;
-      if (!userId) continue;
-      totals.set(userId, (totals.get(userId) || 0) + size);
+      // Keyed by the owner's path: users/{uid} for personal assets,
+      // orgs/{orgId} for team assets (both kept by an onWrite trigger).
+      const owner = docSnap.ref.parent.parent?.path;
+      if (!owner) continue;
+      totals.set(owner, (totals.get(owner) || 0) + size);
     }
 
     cursor = snap.docs[snap.docs.length - 1];
@@ -74,9 +76,9 @@ async function reconcile({ dryRun }) {
   const existingUsageRefs = new Map();
   for (const docSnap of usageSnap.docs) {
     if (docSnap.id !== 'usage') continue;
-    const userId = docSnap.ref.parent.parent?.id;
-    if (!userId) continue;
-    existingUsageRefs.set(userId, {
+    const owner = docSnap.ref.parent.parent?.path;
+    if (!owner) continue;
+    existingUsageRefs.set(owner, {
       ref: docSnap.ref,
       bytesUsed: Number(docSnap.data().bytesUsed) || 0
     });
@@ -96,11 +98,11 @@ async function reconcile({ dryRun }) {
     dryRun
   };
 
-  const allUserIds = new Set([...totals.keys(), ...existingUsageRefs.keys()]);
+  const allOwners = new Set([...totals.keys(), ...existingUsageRefs.keys()]);
 
-  for (const userId of allUserIds) {
-    const truth = totals.get(userId) || 0;
-    const existing = existingUsageRefs.get(userId);
+  for (const owner of allOwners) {
+    const truth = totals.get(owner) || 0;
+    const existing = existingUsageRefs.get(owner);
     const current = existing ? existing.bytesUsed : 0;
     if (truth === current) continue;
 
@@ -110,7 +112,7 @@ async function reconcile({ dryRun }) {
     if (overFreeLimit) summary.wouldExceedFreeLimit++;
     if (summary.samples.length < 20) {
       summary.samples.push({
-        userId,
+        owner,
         current,
         truth,
         delta: truth - current,
@@ -120,15 +122,13 @@ async function reconcile({ dryRun }) {
 
     if (dryRun) {
       console.log(
-        `[asset-usage-reconcile] would correct uid=${userId} ` +
+        `[asset-usage-reconcile] would correct ${owner} ` +
           `current=${current} truth=${truth} delta=${truth - current}`
       );
       continue;
     }
 
-    const ref =
-      existing?.ref ||
-      db.collection('users').doc(userId).collection('meta').doc('usage');
+    const ref = existing?.ref || db.doc(`${owner}/meta/usage`);
     try {
       await ref.set(
         {
@@ -141,7 +141,7 @@ async function reconcile({ dryRun }) {
       summary.corrected++;
     } catch (err) {
       console.error(
-        `[asset-usage-reconcile] write failed uid=${userId}:`,
+        `[asset-usage-reconcile] write failed ${owner}:`,
         err
       );
     }

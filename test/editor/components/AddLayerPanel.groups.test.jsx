@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import * as THREE from 'three';
 import { groupMessage } from '@/editor/lib/groups/groupMessages.js';
+import { dialog } from '@shared/dialog';
 import { AddLayerPanel } from '@/editor/components/elements/AddLayerPanel/AddLayerPanel.component.jsx';
 import useCurrentUploadStore from '@shared/assets/state/currentUploadStore.js';
 import {
@@ -362,13 +363,18 @@ describe('placing from the Add Layer panel while a group is open', () => {
     );
   });
 
-  it('adds a panorama sphere at the top level, not into the open group, and says so (fails if the backdrop becomes a member)', () => {
+  it('adds a panorama sphere at the top level, not into the open group, and says so (fails if the backdrop becomes a member)', async () => {
     scene.scopeGroups();
     scene.openGroups('outer', 'inner');
-    vi.stubGlobal('prompt', () => 'https://example.com/pano.png');
+    const promptSpy = vi
+      .spyOn(dialog, 'prompt')
+      .mockResolvedValue('https://example.com/pano.png');
     renderPanel();
     tab('⚙️ Custom');
     fireEvent.click(card('360° Panorama Sphere'));
+    // The in-app prompt resolves asynchronously.
+    await vi.waitFor(() => expect(scene.creates()).toHaveLength(1));
+    promptSpy.mockRestore();
 
     const [[, payload]] = scene.creates();
     expect(payload.parentEl).toBeUndefined();

@@ -1,4 +1,15 @@
 import Events from './Events';
+import { dialog } from '@shared/dialog';
+import { formatSharedMessage } from '@shared/i18n/sharedMessages';
+
+// A toast, not a modal: a play session shouldn't be interrupted by a dialog.
+// Falls back to the in-app dialog before the notify component has loaded.
+function warnHistoryDisabled() {
+  const message = formatSharedMessage('undoDisabledWhilePlaying');
+  const warn = globalThis.STREET?.notify?.warningMessage;
+  if (warn) warn(message);
+  else dialog.alert({ message });
+}
 
 export class History {
   constructor(editor) {
@@ -51,7 +62,7 @@ export class History {
 
   undo() {
     if (this.historyDisabled) {
-      alert('Undo/Redo disabled while scene is playing.');
+      warnHistoryDisabled();
       return;
     }
 
@@ -72,7 +83,7 @@ export class History {
 
   redo() {
     if (this.historyDisabled) {
-      alert('Undo/Redo disabled while scene is playing.');
+      warnHistoryDisabled();
       return;
     }
 
