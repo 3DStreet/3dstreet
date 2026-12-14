@@ -61,6 +61,11 @@ export default class Modal extends Component {
     if (target.closest('[data-radix-popper-content-wrapper]')) {
       return false;
     }
+    // Nor for a click in another open modal, e.g. a confirmation opened
+    // from this one: its Cancel must leave this one open.
+    if (target.closest('.modal-content')) {
+      return false;
+    }
     return true;
   };
 

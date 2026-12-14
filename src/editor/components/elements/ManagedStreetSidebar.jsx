@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import { useEffect, useReducer, useState } from 'react';
 import { useIntl } from 'react-intl';
 import posthog from 'posthog-js';
+import { dialog } from '@shared/dialog';
 import LengthPropertyRow, { toDisplay } from './LengthPropertyRow';
 import StreetCrossSectionStrip from './StreetCrossSectionStrip';
 import AdvancedComponents from './AdvancedComponents';
@@ -402,21 +403,21 @@ const ManagedStreetSidebar = ({ entity }) => {
     });
   };
 
-  const reloadFromSource = (sourceName) => {
+  const reloadFromSource = async (sourceName) => {
     // Replaces all segments (and local edits) with the source; runs as a
     // command so the pre-reload street is restorable via undo.
-    if (
-      window.confirm(
-        intl.formatMessage(
-          {
-            id: 'managedStreetSidebar.reloadConfirm',
-            defaultMessage:
-              'Reload this street from {source}? Local segment edits will be lost.'
-          },
-          { source: sourceName }
-        )
-      )
-    ) {
+    const ok = await dialog.confirm({
+      message: intl.formatMessage(
+        {
+          id: 'managedStreetSidebar.reloadConfirm',
+          defaultMessage:
+            'Reload this street from {source}? Local segment edits will be lost.'
+        },
+        { source: sourceName }
+      ),
+      danger: true
+    });
+    if (ok && entity.isConnected) {
       AFRAME.INSPECTOR.execute('streetreload', { entity });
     }
   };

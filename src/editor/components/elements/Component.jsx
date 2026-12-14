@@ -5,6 +5,8 @@ import PropertyRow from './PropertyRow';
 import React from 'react';
 import { shouldShowProperty } from '../../lib/utils';
 import { TrashIcon } from '@shared/icons';
+import { dialog } from '@shared/dialog';
+import { formatSharedMessage } from '@shared/i18n/sharedMessages';
 
 const isSingleProperty = AFRAME.schema.isSingleProperty;
 
@@ -101,15 +103,20 @@ export default class Component extends React.Component {
     return null;
   }
 
-  removeComponent = (event) => {
+  removeComponent = async (event) => {
     var componentName = this.props.name;
     event.stopPropagation();
-    const message =
-      this.props.removeConfirmMessage ||
-      'Do you really want to remove component `' +
-        componentName +
-        '`? This may cause problems or corrupt your scene, please use component removal with caution.';
-    if (confirm(message)) {
+    const ok = await dialog.confirm({
+      title: formatSharedMessage('removeComponentTitle', {
+        name: componentName
+      }),
+      message:
+        this.props.removeConfirmMessage ||
+        formatSharedMessage('removeComponentWarning'),
+      confirmLabel: formatSharedMessage('dialogRemove'),
+      danger: true
+    });
+    if (ok) {
       AFRAME.INSPECTOR.execute('componentremove', {
         entity: this.props.entity,
         component: componentName

@@ -79,11 +79,14 @@ export function newScene(clearMetaData = true, clearUrlHash = true) {
   }
 
   // clear url hash, and reset a path-form scene URL (/scenes/UUID) back to
-  // root (#1970)
+  // root (#1970). Right away, not in a timeout: getCurrentSceneId() falls
+  // back to the URL's scene id once the metadata is cleared, so a template
+  // that saves on the newScene event (AI assistant, geolocation, blank) saved
+  // a copy of the previous scene instead of a new one, which lost a "New
+  // scene in <project>" target and landed in My Scenes. replaceState fires
+  // no events.
   if (clearUrlHash) {
-    setTimeout(function () {
-      window.history.replaceState(null, '', clearedSceneUrl(window.location));
-    });
+    window.history.replaceState(null, '', clearedSceneUrl(window.location));
   }
 }
 

@@ -5,6 +5,8 @@ import Events from './Events';
 import { equal } from './utils';
 import posthog from 'posthog-js';
 import { faBullseye, faCubes } from '@fortawesome/free-solid-svg-icons';
+import { dialog } from '@shared/dialog';
+import { formatSharedMessage } from '@shared/i18n/sharedMessages';
 import { captureFocusPose } from './focusPose.js';
 import { DEFAULT_FOV_DEGREES } from '../../tested/scene-camera-pose.js';
 import { reseededGeneratorAttributes } from '../../tested/generator-seeds.js';
@@ -96,19 +98,21 @@ export function updateEntity(entity, component, property, value) {
  * @param {Element} entity Entity to remove.
  * @param {boolean} [force=false] If true it won't ask for confirmation.
  */
-export function removeEntity(entity, force = false) {
-  if (entity) {
-    if (
-      force === true ||
-      confirm(
-        'Do you really want to remove entity `' +
-          getEntityDisplayName(entity) +
-          '`?'
-      )
-    ) {
-      AFRAME.INSPECTOR.execute('entityremove', entity);
-    }
+export async function removeEntity(entity, force = false) {
+  if (!entity) return;
+  if (force !== true) {
+    const ok = await dialog.confirm({
+      title: formatSharedMessage('removeEntityTitle', {
+        name: getEntityDisplayName(entity)
+      }),
+      message: formatSharedMessage('removeEntityMessage'),
+      confirmLabel: formatSharedMessage('dialogRemove'),
+      danger: true
+    });
+    // The entity may have been removed (undo, another tab) while asking.
+    if (!ok || !entity.isConnected) return;
   }
+  AFRAME.INSPECTOR.execute('entityremove', entity);
 }
 
 export function findClosestEntity(entity) {

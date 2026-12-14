@@ -14,6 +14,13 @@ import {
   beginPlacement,
   executePlacedCreate
 } from '../../../lib/groups/groupPlacement.js';
+import { dialog } from '@shared/dialog';
+import { formatSharedMessage as t } from '@shared/i18n/sharedMessages';
+import {
+  isHttpURL,
+  promptStreetmixURL,
+  promptStreetplanURL
+} from '../../../lib/importPrompts.js';
 
 // Per-kind file picker filters for the upload-backed custom layers, derived from
 // the shared extension allowlists in src/shared/asset-upload/uploadAsset.js so
@@ -57,20 +64,24 @@ function groundedPositionString(position, yOffset) {
   return `0 ${yOffset} 0`;
 }
 
-export function createSvgExtrudedEntity(position) {
+export async function createSvgExtrudedEntity(position) {
   // This component accepts a svgString and creates a new entity with geometry extruded
   // from the svg and applies the default mixin material grass.
-  const svgString = prompt(
-    'Please enter string with SVG tag for create extruded entity',
-    `<svg id="traffic-circle-svg" width="1562" height="1722" viewBox="0 0 1562 1722" fill="none" xmlns="http://www.w3.org/2000/svg">
+  const svgString = await dialog.prompt({
+    title: t('svgExtrudeTitle'),
+    label: t('svgExtrudeLabel'),
+    multiline: true,
+    confirmLabel: t('dialogAdd'),
+    validate: (v) => /<svg[\s>]/i.test(v) || t('svgExtrudeInvalid'),
+    defaultValue: `<svg id="traffic-circle-svg" width="1562" height="1722" viewBox="0 0 1562 1722" fill="none" xmlns="http://www.w3.org/2000/svg">
             <circle cx="747" cy="884" r="376" fill="white"/>
             <path d="M170 921C110.447 960.339 73.1658 978.46 0 1004L24 1070.5C87.6715 1053.2 126.721 1054.53 200.5 1070.5C180.691 1013.73 173.793 981.04 170 921Z" fill="white"/>
             <path d="M920.5 16.5L873 0C826.761 111.5 798.791 179.933 747 307.5C818.049 307.14 904.5 334 904.5 334C896.322 273.342 871.658 119.714 920.5 16.5Z" fill="white"/>
             <path d="M1562 797C1475.23 805.17 1419.94 800.652 1310 777C1322.14 822.934 1324.73 853.264 1326 911C1426.16 863.684 1479.82 844.12 1562 847V797Z" fill="white"/>
             <path d="M832 1467C782.879 1472.52 753.742 1472.69 697 1467C729.414 1550.35 751.819 1619.31 761 1722H803.5C806.545 1646.07 790.668 1543.99 832 1467Z" fill="white"/>
         </svg>`
-  );
-  if (svgString && svgString !== '') {
+  });
+  if (svgString) {
     const definition = {
       element: 'a-entity',
       components: {
@@ -122,17 +133,15 @@ export function createShapeEntity(position) {
   });
 }
 
-export function createManagedStreetFromStreetmixURLPrompt(
+export async function createManagedStreetFromStreetmixURLPrompt(
   position,
   hideBuildings
 ) {
-  // This creates a new Managed Street
-  let streetmixURL = prompt(
-    'Please enter a Streetmix URL',
-    'https://streetmix.net/kfarr/3/3dstreet-demo-street'
-  );
+  // This creates a new Managed Street. In-app dialog, not window.prompt: the
+  // native one throws in chat-app in-app browsers (#2192). Null on cancel.
+  const streetmixURL = await promptStreetmixURL();
 
-  if (streetmixURL && streetmixURL !== '') {
+  if (streetmixURL) {
     const definition = {
       id: createUniqueId(),
       components: {
@@ -156,14 +165,11 @@ export function createManagedStreetFromStreetmixURLPrompt(
   }
 }
 
-export function createManagedStreetFromStreetplanURLPrompt(position) {
+export async function createManagedStreetFromStreetplanURLPrompt(position) {
   // This creates a new Managed Street
-  let streetplanURL = prompt(
-    'Please enter a StreetPlan URL',
-    'https://streetplan.net/3dstreet/89474'
-  );
+  const streetplanURL = await promptStreetplanURL();
 
-  if (streetplanURL && streetplanURL !== '') {
+  if (streetplanURL) {
     const definition = {
       id: createUniqueId(),
       components: {
@@ -645,14 +651,18 @@ export function createTrafficReplay() {
   input.click();
 }
 
-export function createPanoramaSphere() {
+export async function createPanoramaSphere() {
   // Create a sphere with panorama texture for AR/VR experiences
-  const panoramaUrl = prompt(
-    'Please enter a URL to a 360° panorama image',
-    'https://kfarr.github.io/ar-tour-assets/panoramic/world_b5da22ec-c745-40b3-ac6b-01247b8c212b_skybox.png'
-  );
+  const panoramaUrl = await dialog.prompt({
+    title: t('panoramaTitle'),
+    label: t('panoramaLabel'),
+    defaultValue:
+      'https://kfarr.github.io/ar-tour-assets/panoramic/world_b5da22ec-c745-40b3-ac6b-01247b8c212b_skybox.png',
+    confirmLabel: t('dialogAdd'),
+    validate: (v) => isHttpURL(v) || t('dialogInvalidUrl')
+  });
 
-  if (panoramaUrl && panoramaUrl !== '') {
+  if (panoramaUrl) {
     const definition = {
       element: 'a-entity',
       // A backdrop around the whole scene rather than an item in it, so it
