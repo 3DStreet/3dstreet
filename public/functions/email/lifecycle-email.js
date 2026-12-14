@@ -118,7 +118,10 @@ const UNSUBSCRIBE = {
  *
  * @param {Object} p
  * @param {Object} p.db - Firestore instance
- * @param {string} p.uid - Firebase Auth uid of the recipient
+ * @param {string} p.uid - Firebase Auth uid of the recipient (or stable emailLog key when `to` is given)
+ * @param {{email: string, displayName?: string|null}} [p.to] - explicit recipient
+ *   address for non-Auth contacts (e.g. a team's billing contact or staff alias);
+ *   skips Auth lookup and profile locale lookup
  * @param {string} p.emailId - stable id, e.g. 'welcome', 'checkoutAbandoned1h'
  * @param {string} p.category - preference category, e.g. 'transactional', 'conversion'
  * @param {string} p.stream - Postmark stream ('outbound' | broadcast stream id)
@@ -139,6 +142,7 @@ const UNSUBSCRIBE = {
 const sendLifecycleEmail = async ({
   db,
   uid,
+  to = null,
   emailId,
   category,
   stream,
@@ -155,14 +159,16 @@ const sendLifecycleEmail = async ({
     return { action: 'error', reason: `unknown stream: ${stream}` };
   }
 
-  const userInfo = await getUserInfo(uid);
+  const userInfo = to
+    ? { email: to.email, displayName: to.displayName || null }
+    : await getUserInfo(uid);
   if (!userInfo?.email) {
     return { action: 'no-email' };
   }
 
   // Async pre-checks happen outside the transaction; the transaction re-checks
   // everything that lives in the summary doc.
-  const isPro = rules.stopIfPro ? await isUserProInternal(uid) : false;
+  const isPro = rules.stopIfPro && !to ? await isUserProInternal(uid) : false;
 
   // Postmark already permanently rejected this address; retrying would only
   // produce the same 422. Applies to every stream, transactional included.
@@ -190,9 +196,11 @@ const sendLifecycleEmail = async ({
   // third argument.
   const sendLocale = locale
     ? normalizeEmailLocale(locale)
-    : resolveLocale
-      ? await resolveLocale(db, uid)
-      : await resolveEmailLocale(db, uid);
+    : to
+      ? DEFAULT_EMAIL_LOCALE
+      : resolveLocale
+        ? await resolveLocale(db, uid)
+        : await resolveEmailLocale(db, uid);
 
   const subject = template.getSubject(userInfo.displayName, data, sendLocale);
   let htmlBody = template.getHtmlBody(userInfo.displayName, data, sendLocale);

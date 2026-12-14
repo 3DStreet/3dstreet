@@ -4,12 +4,15 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
+import TeamLibraryActions from './TeamLibraryActions.jsx';
 import { createPortal } from 'react-dom';
 import { TrashIcon } from '@shared/icons';
 import styles from './Assets.module.scss';
 import { REPLICATE_MODELS } from '@shared/constants/replicateModels.js';
 import { getAssetTitle, formatBytes, formatDate } from '../utils.js';
 import { isEditableTarget } from '@shared/utils/dom.js';
+import { dialog } from '@shared/dialog';
+import { formatSharedMessage } from '@shared/i18n/sharedMessages';
 
 const METADATA_VISIBILITY_KEY = 'galleryModalMetadataVisible';
 
@@ -29,6 +32,7 @@ const AssetsModal = ({
   onNavigate,
   onDownload = defaultOnDownload,
   onDelete,
+  onAddedToTeam,
   onUseForGenerator,
   onUseForVideo,
   // Editor-only: open the snapshot's scene (if not active) and return the
@@ -147,9 +151,14 @@ const AssetsModal = ({
     ? `${window.location.origin}/scenes/${sceneId}`
     : null;
 
-  const handleDelete = (e) => {
+  const handleDelete = async (e) => {
     e.stopPropagation();
-    if (window.confirm('Are you sure you want to delete this item?')) {
+    const ok = await dialog.confirm({
+      message: formatSharedMessage('deleteItemConfirm'),
+      confirmLabel: formatSharedMessage('dialogDelete'),
+      danger: true
+    });
+    if (ok) {
       onDelete(item.id);
       onClose();
     }
@@ -449,6 +458,18 @@ const AssetsModal = ({
               </div>
             </div>
           )}
+        </div>
+
+        <div style={{ padding: '0 16px' }}>
+          <TeamLibraryActions
+            assetId={item.id}
+            type={item.type}
+            ownerUid={item.userId}
+            addedBy={item.addedBy}
+            addedByName={item.addedByName}
+            onAdded={onAddedToTeam}
+            onRemoved={onClose}
+          />
         </div>
 
         {/* Action Buttons - Right justified with most important on right */}

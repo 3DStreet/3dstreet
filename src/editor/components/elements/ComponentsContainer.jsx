@@ -18,6 +18,16 @@ export default class ComponentsContainer extends React.Component {
     }
     if (detail.component === 'mixin') {
       this.forceUpdate();
+      return;
+    }
+    // Closing or opening a shape changes which roles Add Component offers
+    // (Build Area, Flatten Terrain), so the list must refresh without a
+    // reselect. A whole-component write has no property and may change it too.
+    if (
+      detail.component === 'shape' &&
+      (!detail.property || detail.property === 'closed')
+    ) {
+      this.forceUpdate();
     }
   };
 
@@ -64,6 +74,17 @@ export default class ComponentsContainer extends React.Component {
       approved.push({
         value: 'build-area',
         label: 'Build Area',
+        attrValue: ''
+      });
+    }
+    // A closed shape flattens terrain to its outline (geo-flatten builds the
+    // polygon from the shape's ring; the mode is ignored for shapes). Shadows
+    // are not offered: the fill already receives them, and a drawn outline
+    // casting shadows is not wanted.
+    if (entity.components?.shape?.data?.closed) {
+      approved.push({
+        value: 'geo-flatten',
+        label: 'Flatten Terrain',
         attrValue: ''
       });
     }

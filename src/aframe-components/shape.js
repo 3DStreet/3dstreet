@@ -259,6 +259,10 @@ AFRAME.registerComponent('shape', {
     this.worldAreaScratchB = new THREE.Vector3();
     this.worldMatrixCache = null;
     this._areaPts = null;
+    // The closed ring terrain flattening follows (geo-flatten, #1476), and a
+    // counter bumped whenever it changes. See getFlattenRing.
+    this._flattenRing = null;
+    this.flattenRingVersion = 0;
 
     this.requestRederive = this.requestRederive.bind(this);
 
@@ -791,6 +795,10 @@ AFRAME.registerComponent('shape', {
         closed && !selfIntersecting,
         ringArea
       );
+      // Same interior as the fill and the area, held the same way.
+      this._setFlattenRing(
+        closed && !selfIntersecting ? linePts || this._ringPts(verts) : null
+      );
     }
 
     // The geometry only exists from here — init installs empty groups and the
@@ -839,6 +847,42 @@ AFRAME.registerComponent('shape', {
     this.worldMatrixCache.copy(m);
     this.area = this._worldAreaXZ(this._areaPts);
     this._updateAreaLabelText();
+  },
+
+  // The ring a terrain-flattening volume (geo-flatten) on this shape follows:
+  // the closed outline as drawn (the sampled curve when curve-styled), as
+  // positions in the entity's local frame, or null when the shape has no
+  // well-defined interior (open, fewer than 3 vertices, self-crossing). The
+  // same interior the fill and the area label use. Read-only to the caller;
+  // `flattenRingVersion` changes whenever it does, so a consumer can cache
+  // what it builds from it.
+  getFlattenRing: function () {
+    return this._flattenRing;
+  },
+
+  _setFlattenRing: function (pts) {
+    const prev = this._flattenRing;
+    if (!pts) {
+      if (prev) {
+        this._flattenRing = null;
+        this.flattenRingVersion++;
+      }
+      return;
+    }
+    // A re-derive with an unchanged ring (a line width or colour edit) keeps
+    // the version, so terrain is not re-flattened for nothing.
+    if (prev && prev.length === pts.length) {
+      let same = true;
+      for (let i = 0; i < pts.length; i++) {
+        if (!prev[i].equals(pts[i])) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return;
+    }
+    this._flattenRing = pts.map((p) => new THREE.Vector3(p.x, p.y, p.z));
+    this.flattenRingVersion++;
   },
 
   // The vertex positions as a plain array, in a buffer reused across

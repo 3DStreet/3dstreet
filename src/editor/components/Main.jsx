@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import RightPanel from './scenegraph/RightPanel';
 import Events from '../lib/Events';
@@ -9,9 +9,9 @@ import { ShareModal } from './modals/ShareModal';
 import { ExportModal } from './modals/ExportModal';
 // import ViewportHUD from "./viewport/ViewportHUD";
 import { SignInModal } from './modals/SignInModal';
-import { ProfileModal } from './modals/ProfileModal';
+import { EditorSettingsModal } from './modals/SettingsModal';
+import { InvitationModal } from './modals/InvitationModal';
 import { GeoModal } from './modals/GeoModal';
-import { ScenesModal } from './modals/ScenesModal';
 import EditorUpgradeModal from './EditorUpgradeModal.jsx';
 import EditorBuyTokensModal from './EditorBuyTokensModal.jsx';
 import EditorProjectPassModal from './EditorProjectPassModal.jsx';
@@ -21,8 +21,9 @@ import { NewModal } from './modals/NewModal';
 import { LoadingSceneModal } from './modals/LoadingSceneModal';
 import { ExportingSceneModal } from './modals/ExportingSceneModal';
 import { ConfirmModal } from './modals/ConfirmModal';
+import { EditLockBanner } from './elements/EditLockBanner';
 import AssetDeepLinkModal from './AssetDeepLinkModal.jsx';
-import JobHealthModal from './JobHealthModal.jsx';
+import AdminPages from './admin/AdminPages.jsx';
 import { ToolbarWrapper } from './scenegraph/ToolbarWrapper.jsx';
 import { ActionBar } from './elements/ActionBar';
 import { PrimaryToolbar } from './elements/PrimaryToolbar';
@@ -36,6 +37,11 @@ import { BuildPalette } from './elements/BuildPalette';
 import useStore from '@/store';
 import UnofficialDeploymentBanner from './UnofficialDeploymentBanner.jsx';
 import { useNavMode } from '../lib/nav-experimental/useNavMode';
+
+// The Open window loads the first time it opens (bundle budget), then stays.
+const ScenesModal = lazy(() =>
+  import('./modals/ScenesModal').then((m) => ({ default: m.ScenesModal }))
+);
 import { RecoveryCue } from '../lib/nav-experimental/RecoveryCue.jsx';
 import { isStreetLevelNav } from '../lib/nav-experimental/index.js';
 import { useProfileLocaleSync } from '../i18n/useProfileLocaleSync';
@@ -82,6 +88,9 @@ export default function Main() {
 
   const scene = state.sceneEl;
   const isInspectorEnabled = useStore((state) => state.isInspectorEnabled);
+  const isScenesModalOpen = useStore((state) => state.modal === 'scenes');
+  const [hasOpenedScenesModal, setHasOpenedScenesModal] = useState(false);
+  if (isScenesModalOpen && !hasOpenedScenesModal) setHasOpenedScenesModal(true);
   const sceneTitle = useStore((state) => state.sceneTitle);
 
   // Browser tab / history title: "Scene Title · 3DStreet" (GitHub-style), or
@@ -183,6 +192,8 @@ export default function Main() {
   return (
     <div id="inspectorContainer">
       <UnofficialDeploymentBanner />
+      {/* One editor at a time on team scenes (#1267) */}
+      <EditLockBanner />
       <ToolbarWrapper />
       {!isInspectorEnabled && <PlayModeControls />}
       {!isInspectorEnabled && <FlyModeControls />}
@@ -224,18 +235,23 @@ export default function Main() {
       <ShareModal />
       <ExportModal />
       <SignInModal />
+      <InvitationModal />
       <EditorUpgradeModal />
       <EditorBuyTokensModal />
       <EditorProjectPassModal />
       <EditorRedeemPassModal />
-      <ScenesModal />
-      <ProfileModal />
+      {hasOpenedScenesModal && (
+        <Suspense fallback={null}>
+          <ScenesModal />
+        </Suspense>
+      )}
+      <EditorSettingsModal />
       <NewModal />
       <LoadingSceneModal />
       <ExportingSceneModal />
       <ConfirmModal />
       <AssetDeepLinkModal />
-      <JobHealthModal />
+      <AdminPages />
       <GeoModal />
       <ModalTextures
         isOpen={state.isModalTexturesOpen}

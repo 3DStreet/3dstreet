@@ -2,11 +2,11 @@
  * LanguageSelector - collapsible language picker for the shared profile menu.
  *
  * Renders a single "Language" row showing the current language; clicking it
- * expands the supported locales as a radio-style list (mirrors the editor's
- * Help → Language submenu, so the options aren't shown at all times). Switches
+ * expands the supported locales as a radio-style list (the options aren't
+ * shown at all times). Switches
  * language through the framework-free `changeLocale` helper (localStorage +
- * broadcast + profile mirror). Used inside ProfileHoverCard in the generator
- * and Bollard Buddy, which don't mount react-intl; the surrounding shared
+ * broadcast + profile mirror; the editor's LocaleProvider follows the
+ * broadcast). Used inside ProfileHoverCard in every app; the surrounding shared
  * strings re-render live via useSharedMessages when the selection changes, and
  * the trigger value reflects the new language immediately.
  */
@@ -17,23 +17,19 @@ import { useSharedLocale, useSharedMessages } from '../../i18n/sharedMessages';
 import { changeLocale, changeLocaleReloads } from '../../i18n/changeLocale';
 import { confirmLocaleReload } from '../../i18n/confirmLocaleReload';
 import styles from './ProfileHoverCard.module.scss';
+import { faLanguage } from '@fortawesome/free-solid-svg-icons';
 
-const CheckIcon = () => (
+// The translate glyph (文A in a speech bubble), as in Help > Language.
+const LanguageIcon = () => (
   <svg
     width="16"
     height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
+    viewBox={`0 0 ${faLanguage.icon[0]} ${faLanguage.icon[1]}`}
+    fill="currentColor"
     aria-hidden="true"
+    className={styles.languageIcon}
   >
-    <path
-      d="M20 6L9 17l-5-5"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
+    <path d={faLanguage.icon[4]} />
   </svg>
 );
 
@@ -93,7 +89,10 @@ const LanguageSelector = () => {
         aria-expanded={expanded}
         onClick={() => setExpanded((v) => !v)}
       >
-        <span className={styles.languageTriggerLabel}>{t('language')}</span>
+        <span className={styles.languageTriggerLabel}>
+          <LanguageIcon />
+          {t('language')}
+        </span>
         <span className={styles.languageTriggerValue}>
           {activeLabel}
           <ChevronIcon open={expanded} />
@@ -119,9 +118,12 @@ const LanguageSelector = () => {
                 }`}
                 onClick={() => handleSelect(code)}
               >
+                <span
+                  className={`${styles.radioDot} ${active ? styles.radioDotOn : ''}`}
+                  aria-hidden="true"
+                />
                 {/* Endonyms are shown in their own language, never translated. */}
                 <span>{label}</span>
-                {active && <CheckIcon />}
               </button>
             );
           })}

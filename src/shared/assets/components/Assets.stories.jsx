@@ -6,6 +6,7 @@ import React from 'react';
 import AssetsItem from './AssetsItem';
 import AssetsGrid from './AssetsGrid';
 import AssetsModal from './AssetsModal';
+import { dialog } from '@shared/dialog';
 
 // Mock gallery item data
 const createMockItem = (id, overrides = {}) => ({
@@ -319,8 +320,8 @@ const InteractiveDemoComponent = () => {
 
   const totalPages = Math.ceil(items.length / pageSize);
 
-  const handleDelete = (id) => {
-    if (window.confirm('Delete this item?')) {
+  const handleDelete = async (id) => {
+    if (await dialog.confirm({ message: 'Delete this item?', danger: true })) {
       setItems(items.filter((item) => item.id !== id));
       console.log('Deleted:', id);
     }
@@ -328,7 +329,7 @@ const InteractiveDemoComponent = () => {
 
   const handleDownload = (item) => {
     console.log('Download:', item);
-    alert(`Downloaded: ${item.metadata.model}`);
+    dialog.alert({ message: `Downloaded: ${item.metadata.model}` });
   };
 
   return (
@@ -369,7 +370,7 @@ const InteractiveDemoComponent = () => {
           onDownload={handleDownload}
           onUseForGenerator={(item) => {
             console.log('Use for generator:', item);
-            alert('Sent to Generator tab!');
+            dialog.alert({ message: 'Sent to Generator tab!' });
             setSelectedItem(null);
           }}
         />
