@@ -264,13 +264,41 @@ const AuthProvider = ({ children }) => {
     return () => unsubscribe();
   }, []);
 
+  // Live token balance (#2191). Every server-side grant — Pro upgrade,
+  // monthly refill, token pack, Project Pass — and every charge-at-submit
+  // lands in tokenProfile/{uid}, so a listener keeps the UI in step without
+  // each purchase flow remembering to refresh. Without it a brand-new Pro
+  // user kept their free-tier balance for the session and was sent to buy a
+  // token pack they didn't need. The tokenCountChanged event below stays for
+  // the Pro refill call it triggers. A missing doc is ignored: the initial
+  // fetch (getTokenProfile) creates it, and the listener then picks it up.
+  const uid = currentUser?.uid ?? null;
+  useEffect(() => {
+    if (!uid) return undefined;
+    const unsubscribe = onSnapshot(
+      doc(db, 'tokenProfile', uid),
+      (snapshot) => {
+        if (!snapshot.exists()) return;
+        const data = snapshot.data();
+        // Same migration default as getTokenProfile.
+        if (data.geoToken !== undefined && data.genToken === undefined) {
+          data.genToken = 0;
+        }
+        setTokenProfile(data);
+      },
+      (error) => {
+        console.error('Error listening to token profile:', error);
+      }
+    );
+    return () => unsubscribe();
+  }, [uid]);
+
   // Team AI token wallet (#1267 Phase 3): while a team pays the user's
   // generations, follow its wallet and this month's usage.
   // The team paying the user's generations: their active team, when they
   // hold a seat in it and it's active (the server checks the same).
   const billingOrgId = billingOrgOf(currentUser);
   const inactiveOrgId = inactiveBillingOrgOf(currentUser);
-  const uid = currentUser?.uid || null;
   const [teamWallet, setTeamWallet] = useState(null);
   useEffect(() => {
     setTeamWallet(null);
