@@ -13,20 +13,36 @@
  * MCP read tools) through the shared executor in dispatch.js, so the two
  * transports stay behavior-identical, including the read-only gate.
  *
- * API status (Chrome origin trial, Chrome 149–156, or
- * chrome://flags/#enable-webmcp-testing): the getter moved from
- * `navigator.modelContext` to `document.modelContext` in Chrome 150 with
- * the old name kept as an alias. Registration is `registerTool` per tool
- * (the current explainer's API, lifetime scoped to an AbortSignal), with
- * bulk `provideContext({ tools })` kept as a fallback for older builds
- * that predate registerTool. On browsers without WebMCP the hook is a
- * no-op reporting `available: false`.
+ * API status (WebMCP Community Group draft, 2026-12-10; Chrome origin
+ * trial renewed through 2027-03-29, or chrome://flags/#enable-webmcp-testing;
+ * ChatGPT's desktop browser is our reference host):
+ *   - Getter is `document.modelContext`. `navigator.modelContext` (pre-150
+ *     Chrome) and bulk `provideContext({ tools })` are no longer in the
+ *     spec; both stay as feature-detected fallbacks because other hosts
+ *     may still implement the older surface.
+ *   - `registerTool(tool, { signal })`; aborting the signal is the only
+ *     unregistration the spec defines (`unregisterTool` was dropped, and is
+ *     used only where a host still has it).
+ *   - Each tool carries `annotations` (readOnlyHint, consequentialHint) from
+ *     getWebMCPAnnotations so hosts can skip confirmation for safe calls.
+ *   - Tool names must match [A-Za-z0-9_.-]{1,128}; any other name is
+ *     skipped with a warning instead of failing the whole registration.
+ *   - `toolcancel` (host cancelled an in-flight call) marks the transcript.
+ * On browsers without WebMCP the hook is a no-op reporting
+ * `available: false`.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { callToolAsMCPContent, listMCPTools } from './dispatch.js';
+import {
+  callToolAsMCPContent,
+  getWebMCPAnnotations,
+  listMCPTools
+} from './dispatch.js';
 
 const MAX_TRANSCRIPT = 200;
+
+// WebMCP spec: tool names are 1–128 ASCII alphanumerics, "_", "-" or ".".
+const VALID_TOOL_NAME = /^[A-Za-z0-9_.-]{1,128}$/;
 
 const getModelContext = () => {
   if (typeof document !== 'undefined' && document.modelContext) {
@@ -112,12 +128,44 @@ export function useWebMCP({ currentUser, readOnly }) {
       }
     };
 
-    const tools = listMCPTools().map((def) => ({
-      name: def.name,
-      description: def.description,
-      inputSchema: def.inputSchema,
-      execute: makeExecute(def.name)
-    }));
+    const tools = listMCPTools()
+      .filter((def) => {
+        if (VALID_TOOL_NAME.test(def.name)) return true;
+        console.warn(`[webmcp] skipping tool with invalid name: ${def.name}`);
+        return false;
+      })
+      .map((def) => ({
+        name: def.name,
+        description: def.description,
+        inputSchema: def.inputSchema,
+        annotations: getWebMCPAnnotations(def.name),
+        execute: makeExecute(def.name)
+      }));
+
+    // Host cancelled an in-flight call (spec `toolcancel`). The execute
+    // promise may still settle later; this just tells the user why the
+    // agent moved on. Marks the newest pending entry for that tool.
+    const onToolCancel = (event) => {
+      const toolName = event?.toolName;
+      if (!toolName) return;
+      setTranscript((prev) => {
+        for (let i = prev.length - 1; i >= 0; i--) {
+          const e = prev[i];
+          if (e.name === toolName && e.status === 'pending') {
+            const next = prev.slice();
+            next[i] = {
+              ...e,
+              status: 'error',
+              result: { message: 'Cancelled by the browser agent' }
+            };
+            return next;
+          }
+        }
+        return prev;
+      });
+    };
+    const canListen = typeof mc.addEventListener === 'function';
+    if (canListen) mc.addEventListener('toolcancel', onToolCancel);
 
     (async () => {
       try {
@@ -132,7 +180,11 @@ export function useWebMCP({ currentUser, readOnly }) {
           // would throw on the duplicate name and wedge the bar in
           // 'error' for the session — unregister first, and the stale
           // execute closure (old hook instance's refs) goes with it.
+          //
+          // Each tool registers independently: one rejected tool (a host
+          // stricter about a schema, say) must not take the rest down.
           const canUnregister = typeof mc.unregisterTool === 'function';
+          let registered = 0;
           for (const tool of tools) {
             if (cancelled) return;
             if (canUnregister) {
@@ -142,11 +194,25 @@ export function useWebMCP({ currentUser, readOnly }) {
                 // Not registered — fine.
               }
             }
-            await mc.registerTool(
-              tool,
-              controller ? { signal: controller.signal } : undefined
-            );
+            try {
+              await mc.registerTool(
+                tool,
+                controller ? { signal: controller.signal } : undefined
+              );
+              registered++;
+            } catch (err) {
+              if (cancelled) return;
+              console.warn(`[webmcp] could not register ${tool.name}:`, err);
+            }
           }
+          if (registered === 0) {
+            throw new Error('no tools could be registered');
+          }
+          if (!cancelled) {
+            setToolCount(registered);
+            setStatus('registered');
+          }
+          return;
         } else if (typeof mc.provideContext === 'function') {
           // Legacy bulk surface from earlier Chrome builds.
           usedProvideContext = true;
@@ -168,6 +234,7 @@ export function useWebMCP({ currentUser, readOnly }) {
 
     return () => {
       cancelled = true;
+      if (canListen) mc.removeEventListener('toolcancel', onToolCancel);
       try {
         if (controller) controller.abort();
         if (usedProvideContext) {

@@ -73,6 +73,7 @@ function buildToolIndex() {
       // Read-list entries default to non-mutating; undo/redo and the scene
       // persistence tools opt in so the read-only gate blocks them.
       mutating: !!tool.mutating,
+      consequential: !!tool.consequential,
       definition: {
         name: tool.name,
         description: tool.description,
@@ -95,6 +96,25 @@ function ensureIndex() {
  */
 export function listMCPTools() {
   return Array.from(ensureIndex().values()).map((entry) => entry.definition);
+}
+
+/**
+ * WebMCP `ToolAnnotations` for one tool (spec draft 2026-12-10):
+ *   - readOnlyHint: the tool does not change the scene. Same rule as the
+ *     read-only gate below, so the two can never disagree.
+ *   - consequentialHint: effects beyond the undoable scene (cloud writes,
+ *     discarding unsaved work), so a browser agent may confirm first.
+ * Kept out of `listMCPTools()` on purpose: the relay serves those
+ * definitions as MCP, whose annotation vocabulary differs.
+ */
+export function getWebMCPAnnotations(toolName) {
+  const entry = ensureIndex().get(toolName);
+  if (!entry) return {};
+  const isMutating = entry.source === 'registry' || entry.mutating;
+  return {
+    readOnlyHint: !isMutating,
+    consequentialHint: !!entry.consequential
+  };
 }
 
 /**

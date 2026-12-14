@@ -79,7 +79,7 @@ const HELP_COMMANDS = [
 
 const MCP_HELP_MARKDOWN = `**AI agent integration** (alpha)
 
-**WebMCP** (primary, nothing to install): in an agentic browser — ChatGPT's desktop browser, Gemini in Chrome, or Chrome 149+ with \`chrome://flags/#enable-webmcp-testing\` — this page registers its tools with the browser automatically and the status bar shows **WebMCP active**. Just ask the browser's agent to edit the scene; its tool calls appear in this feed.
+**WebMCP** (primary, nothing to install): in an agentic browser — ChatGPT's desktop browser (recommended), Gemini in Chrome, or Chrome 149+ — this page registers its tools with the browser automatically and the status bar shows **WebMCP active**. Just ask the browser's agent to edit the scene; its tool calls appear in this feed.
 
 **MCP relay** (fallback for clients without WebMCP): drive this scene from Claude Desktop or Claude Code. The status bar above will turn green once the relay pairs.
 

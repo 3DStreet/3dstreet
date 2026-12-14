@@ -7,7 +7,9 @@ kept only for clients that cannot use WebMCP.
 1. **WebMCP** (primary, this doc): the page registers its tools directly with
    the _browser_ via [`document.modelContext`](https://github.com/webmachinelearning/webmcp),
    and an agent driving that browser (ChatGPT's desktop browser, Chrome 149+
-   with the origin trial or flag, Gemini in Chrome) calls them in-process. No
+   with the origin trial or flag, Gemini in Chrome) calls them in-process.
+   **ChatGPT's desktop browser is the reference host** we test against and
+   recommend to users; other WebMCP hosts are supported best-effort. No
    relay, no pairing, no port, nothing to install — the agent operates the
    user's own signed-in tab. **If your agent runs inside a browser, just open
    3dstreet.app.**
@@ -53,18 +55,47 @@ registry.js ─ dispatch.js┤
   browser exposes the API, and shares the **Read-only** toggle between both
   transports.
 
-Registration uses per-tool
-`document.modelContext.registerTool({ name, description, inputSchema, execute })`
-(the current explainer's API, lifetime scoped to an AbortSignal), falling back
-to bulk `provideContext({ tools })` on older builds. Tool handler failures
-return
+Registration follows the
+[WebMCP Community Group draft](https://webmachinelearning.github.io/webmcp/)
+(read at its 2026-12-10 revision):
+
+- Per-tool
+  `document.modelContext.registerTool({ name, description, inputSchema, annotations, execute }, { signal })`.
+  Aborting the signal is the spec's only way to unregister; `unregisterTool`
+  was dropped from the spec and is called only where a host still has it.
+  Each tool registers independently, so one rejected tool does not take the
+  rest down; the status bar counts the ones that registered.
+- **Annotations** (`getWebMCPAnnotations` in `dispatch.js`):
+  `readOnlyHint` is true exactly when the read-only gate would allow the
+  tool, so the two can never disagree. `consequentialHint` marks
+  `saveScene` (writes to the user's cloud account) and `loadScene` (discards
+  unsaved edits); tools opt in with `consequential: true`. Hosts can use
+  these to skip confirmation for safe calls and confirm risky ones. They are
+  WebMCP-only; the relay's MCP `tools/list` is unchanged.
+- Tool names are checked against the spec's `[A-Za-z0-9_.-]{1,128}`; an
+  invalid name is skipped with a console warning.
+- `toolcancel` events (the host cancelled an in-flight call) mark the
+  transcript entry "Cancelled by the browser agent".
+- Legacy fallbacks, kept because hosts other than current Chrome may still
+  implement the older surface: the `navigator.modelContext` getter (Chrome
+  before 150) and bulk `provideContext({ tools })`. Neither is in the spec.
+
+Tool handler failures return
 `{ content: [{type:'text', text}], isError: true }` rather than throwing, so
 the agent can read the error and self-correct.
 
 ## Trying it
 
-WebMCP is **not in production browsers** — it's a Chrome origin trial
-(Chrome 149–156, ends no later than Nov 16, 2026).
+WebMCP is **not in production browsers.** As of December 2026 it is a
+Community Group draft and a Chrome origin trial (from Chrome 149) with no
+announced ship date. No Edge, Safari or Firefox support has been announced,
+and Chrome does not expose WebMCP tools to agents in a headless browser
+(automated runs use the relay). ChatGPT's desktop browser implements it
+itself, independent of our origin-trial tokens.
+
+**Our tokens expire 2027-03-29** (renewed 2026-12-13; the first pair lapsed
+silently on 2026-11-17 and WebMCP disappeared from stock Chrome until the
+renewal). Renew in the origin-trials console before then.
 
 - **`3dstreet.app` or `dev-3dstreet.web.app` (+ subdomains) in stock Chrome
   149+:** works with no flag — `index.html` script-injects our
@@ -74,7 +105,8 @@ WebMCP is **not in production browsers** — it's a Chrome origin trial
   the
   [third-party token docs](https://developer.chrome.com/docs/web-platform/third-party-origin-trials)).
   When the trial expires or a token needs rotating, update the list in
-  `index.html`.
+  `index.html`. To check a token's expiry, base64-decode it: the JSON
+  payload at the end has `expiry` in Unix seconds.
 - **Any other origin (e.g. localhost dev) in Chrome 149+:** enable
   `chrome://flags/#enable-webmcp-testing` and restart — the tokens are
   origin-bound. The Console tab's status bar shows **WebMCP active
