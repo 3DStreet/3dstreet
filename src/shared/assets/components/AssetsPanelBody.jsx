@@ -31,28 +31,14 @@ import { useAuthContext } from '@shared/contexts';
 import { getUploadStageLabel } from '../uploadStageLabels.js';
 import styles from './AssetsPanelBody.module.scss';
 
+// Each tab but All is an asset type, queried server-side (useAssets) so
+// paging walks that type alone.
 const FILTERS = [
-  { key: 'all', labelId: 'filterAll', match: () => true },
-  {
-    key: 'mesh',
-    labelId: 'filterMeshes',
-    match: (item) => item.type === 'mesh'
-  },
-  {
-    key: 'splat',
-    labelId: 'filterSplats',
-    match: (item) => item.type === 'splat'
-  },
-  {
-    key: 'image',
-    labelId: 'filterImages',
-    match: (item) => item.type === 'image'
-  },
-  {
-    key: 'video',
-    labelId: 'filterVideo',
-    match: (item) => item.type === 'video'
-  }
+  { key: 'all', labelId: 'filterAll' },
+  { key: 'mesh', labelId: 'filterMeshes' },
+  { key: 'splat', labelId: 'filterSplats' },
+  { key: 'image', labelId: 'filterImages' },
+  { key: 'video', labelId: 'filterVideo' }
 ];
 
 // Empty-state message per active filter tab.
@@ -98,7 +84,10 @@ const AssetsPanelBody = ({
   // only its team's assets, so other libraries aren't placeable there.
   sceneOrgId = null
 }) => {
-  const personalState = useAssets();
+  const [filter, setFilter] = useState('all');
+  const type = filter === 'all' ? null : filter;
+  // Own assets: the type is queried server-side (useAssets).
+  const personalState = useAssets({ type });
   const t = useSharedMessages();
   const { currentUser } = useAuthContext();
 
@@ -121,14 +110,21 @@ const AssetsPanelBody = ({
   // In a team scene, only that team's library can be placed.
   const placeableHere = placeable && (!sceneOrgId || library === sceneOrgId);
   const sceneTeam = teams.find((org) => org.orgId === sceneOrgId) || null;
+  // A team library is one live list: its type tabs filter it here.
+  const teamItems = useMemo(
+    () =>
+      type
+        ? teamState.items.filter((item) => item.type === type)
+        : teamState.items,
+    [teamState.items, type]
+  );
   const assetsState = isTeamLibrary
-    ? { ...teamState, isLoggedIn: personalState.isLoggedIn }
+    ? { ...teamState, items: teamItems, isLoggedIn: personalState.isLoggedIn }
     : personalState;
   const { items, isLoggedIn, isLoadingMore, hasMore, reloadItems, loadMore } =
     assetsState;
 
   const sentinelRef = useRef(null);
-  const [filter, setFilter] = useState('all');
   const usage = useStorageUsage(isLoggedIn);
   // Status only, never the whole upload object: that object is replaced on
   // every progress tick and this component fans out to every gallery card.
@@ -204,11 +200,6 @@ const AssetsPanelBody = ({
     return () => observer.disconnect();
   }, [hasMore, isLoadingMore, loadMore, items.length]);
 
-  const filteredItems = useMemo(() => {
-    const filterDef = FILTERS.find((f) => f.key === filter) || FILTERS[0];
-    return items.filter(filterDef.match);
-  }, [items, filter]);
-
   const triggerUploadPicker = () => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -263,8 +254,6 @@ const AssetsPanelBody = ({
     onUpgrade();
   };
 
-  const filteredAssetsState = { ...assetsState, items: filteredItems };
-
   const librarySwitch = teams.length > 0 && (
     <select
       className={styles.librarySelect}
@@ -291,9 +280,9 @@ const AssetsPanelBody = ({
       {librarySwitch}
       <div className={styles.toolbar}>
         <span className={styles.count}>
-          {filteredItems.length}
+          {items.length}
           {hasMore ? '+' : ''}{' '}
-          {filteredItems.length === 1 ? t('itemSingular') : t('itemPlural')}
+          {items.length === 1 ? t('itemSingular') : t('itemPlural')}
         </span>
         {canUploadHere && (
           <div className={styles.toolbarActions}>
@@ -439,7 +428,7 @@ const AssetsPanelBody = ({
       )}
       <div className={styles.scrollArea}>
         <AssetsContent
-          gallery={filteredAssetsState}
+          gallery={assetsState}
           variant="unbounded"
           gridClassName={styles.grid}
           sentinelRef={sentinelRef}

@@ -164,9 +164,13 @@ export const downloadAssetItem = async (item) => {
 
 /**
  * Custom hook for gallery state management
+ * @param {object} [options]
+ * @param {string|null} [options.type] - Only this asset type (ASSET_TYPES),
+ *   queried server-side so paging walks that type alone. Filtering a mixed
+ *   page client-side hid rare types behind pages of images.
  * @returns {Object} Assets state and methods
  */
-const useAssets = () => {
+const useAssets = ({ type = null } = {}) => {
   // Two auth sources, merged without ever letting one clobber the other:
   //   - AuthContext (editor) — enriched user from AuthProvider.
   //   - The Firebase SDK itself (generator) — the generator mounts this hook
@@ -207,6 +211,10 @@ const useAssets = () => {
   const isFetchingMoreRef = useRef(false);
   // Ids of jobs seen pending on the previous snapshot, to detect completions.
   const prevJobIdsRef = useRef(new Set());
+  // The type filter, read by the stable fetchers below. Bumping fetchGenRef
+  // on a type change drops responses still in flight for the previous type.
+  const typeRef = useRef(type);
+  const fetchGenRef = useRef(0);
 
   // Use ref to always get current userId in event handlers
   const userIdRef = useRef(userId);
@@ -225,14 +233,17 @@ const useAssets = () => {
       return;
     }
 
+    const gen = ++fetchGenRef.current;
     try {
       const {
         assets,
         lastDoc,
         hasMore: nextHasMore
       } = await assetsService.getAssetsPage(currentUserId, {
-        pageSize: ASSETS_FETCH_BATCH_SIZE
+        pageSize: ASSETS_FETCH_BATCH_SIZE,
+        filters: typeRef.current ? { type: typeRef.current } : {}
       });
+      if (gen !== fetchGenRef.current) return;
 
       setItems(assets.map(assetToDisplayItem));
       lastDocRef.current = lastDoc;
@@ -318,6 +329,7 @@ const useAssets = () => {
 
     isFetchingMoreRef.current = true;
     setIsLoadingMore(true);
+    const gen = fetchGenRef.current;
     try {
       const {
         assets,
@@ -325,8 +337,10 @@ const useAssets = () => {
         hasMore: nextHasMore
       } = await assetsService.getAssetsPage(currentUserId, {
         pageSize: ASSETS_FETCH_BATCH_SIZE,
+        filters: typeRef.current ? { type: typeRef.current } : {},
         cursor
       });
+      if (gen !== fetchGenRef.current) return;
 
       if (assets.length > 0) {
         setItems((prev) => {
@@ -382,6 +396,9 @@ const useAssets = () => {
       if (eventUserId !== currentUserId) return;
 
       if (event.detail?.asset) {
+        if (typeRef.current && event.detail.asset.type !== typeRef.current) {
+          return;
+        }
         const displayItem = assetToDisplayItem(event.detail.asset);
         setItems((prevItems) => {
           if (prevItems.some((item) => item.id === displayItem.id)) {
@@ -468,6 +485,20 @@ const useAssets = () => {
       );
     };
   }, [userId, reloadItems]);
+
+  // A type change refetches from the first page of that type. The initial
+  // load (and user changes) belong to the effect above.
+  useEffect(() => {
+    if (typeRef.current === type) return;
+    typeRef.current = type;
+    fetchGenRef.current++;
+    setItems([]);
+    lastDocRef.current = null;
+    setHasMore(false);
+    if (!userIdRef.current) return;
+    setIsLoading(true);
+    reloadItems().finally(() => setIsLoading(false));
+  }, [type, reloadItems]);
 
   // Window event listener for gallery refresh (works even when userId is null)
   // Fallback for the generator where EventTarget events may not fire cross-island
