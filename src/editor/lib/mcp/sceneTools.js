@@ -148,6 +148,8 @@ export const mcpSceneTools = [
       required: []
     },
     mutating: true,
+    // WebMCP consequentialHint: writes to the user's cloud account.
+    consequential: true,
     handler: saveSceneHandler
   },
   {
@@ -166,6 +168,8 @@ export const mcpSceneTools = [
       required: ['sceneId']
     },
     mutating: true,
+    // WebMCP consequentialHint: discards unsaved edits in the open scene.
+    consequential: true,
     handler: loadSceneHandler
   }
 ];
