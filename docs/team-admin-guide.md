@@ -82,7 +82,7 @@ Set **Status** to `inactive` under **Terms** (or let `checkTeamRenewals` inactiv
 
 ## Deleting a team
 
-At the bottom of a team's page, **Delete team** removes a team that is empty: no members but 3DStreet staff, no scenes, and no library assets (deleted assets count until the nightly purge removes them). Use it for test teams or a team created twice. Type the team's name to confirm. It also deletes the team's invitations, token wallet and contract record, and takes the team out of the staff members' team lists. The server (`orgDelete`) refuses anything else; a team with content is set to **Inactive** instead.
+At the bottom of a team's page, **Delete team** removes a team that is empty: no members but 3DStreet staff, no scenes, and no library assets (deleted assets count until the weekly purge removes them, 30 days after deletion). Use it for test teams or a team created twice. Type the team's name to confirm. It also deletes the team's invitations, token wallet and contract record, and takes the team out of the staff members' team lists. The server (`orgDelete`) refuses anything else; a team with content is set to **Inactive** instead.
 
 ---
 
@@ -109,7 +109,7 @@ Automated Stripe subscription conversion (preserving an existing Stripe subscrip
 
 1. Create the team in `#admin/teams` and set its **Paid through** date, billing contact, and optional **Contract URL**.
 2. Run **Bulk transfer** to move their personal scenes and referenced assets into the team.
-3. If they have leftover purchased personal AI tokens to carry over, add them under **Tokens → Add tokens now**.
+3. If they have leftover purchased personal AI tokens to carry over, add them with **Add tokens now** under **Price and tokens**.
 4. Cancel or credit the personal subscription in the Stripe dashboard so they are not double-billed once their team seat provides Pro/Max.
 
 ---
@@ -131,7 +131,7 @@ Use this checklist to move an existing customer off the legacy `ALLOWED_PRO_TEAM
 - Set **Domains** to the verified customer domain(s) (e.g. `example.edu`; subdomains match automatically). Everyone joining by domain joins as a **Member**.
 - Leave **Owner email** blank if you want to finish setup first, or enter the primary customer contact's email to add/invite them as Owner immediately.
 - Fill in **Renewal & contract** (`paidThrough`, `autoRenew`, `billingContact`, and optional `contractUrl`).
-- If the customer wants members restricted to editing only their own scenes (e.g. a class), have an Owner/Manager set **What members can edit** → _Only scenes they created_ in Settings → Manage team (and optionally enable **Copy to Personal** for students).
+- If the customer wants members restricted to editing only their own scenes (e.g. a class), have an Owner/Manager set **What members can edit** → _Only the scenes and assets they created_ on the team's page in Settings (and optionally turn on **Members can copy the scenes they created to Personal** for students). Members can't share team scenes outside the team unless **Members can make scenes public** is on (off by default).
 
 ### 3. Verify before removing from `ALLOWED_PRO_TEAM_DOMAINS`
 

@@ -29,7 +29,7 @@ To cut one:
 
 1. Decide the new CalVer base. Same month as the last release → bump the patch
    (`2026.6.0` → `2026.6.1`). New month → roll the date (`2026.7.0`).
-2. Bump `version` in `package.json`.
+2. Bump `version` in `package.json` and `package-lock.json`.
 3. Add an entry to `CHANGELOG.md`. Write it for users (newsletters link there) and
    make PR numbers full markdown links, e.g.
    `[#1974](https://github.com/3DStreet/3dstreet/pull/1974)`; GitHub does
@@ -39,7 +39,10 @@ To cut one:
    git tag 2026.6.0
    git push --tags
    ```
-5. Publish the blog post / Discord announcement.
+5. Deploy from that commit, so the app reports the new base (`npm run deploy`
+   is hosting only; deploy functions, rules and indexes separately when they
+   changed).
+6. Publish the blog post / Discord announcement.
 
 ## Reading the version when debugging
 

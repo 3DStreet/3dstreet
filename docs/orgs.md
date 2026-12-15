@@ -4,7 +4,10 @@ A team (`org` in the code; never "organization" in the UI) has a plan (`PRO` or 
 seats, and members with a role. This page covers membership and the plan it
 gives; team-owned scenes, projects and the edit lock are in
 [team-scenes.md](team-scenes.md). For day-to-day admin operations and the
-domain migration runbook, see [team-admin-guide.md](team-admin-guide.md).
+domain migration runbook, see [team-admin-guide.md](team-admin-guide.md). User documentation:
+[Teams](https://www.3dstreet.com/docs/key-features/teams) (source in the
+`3dstreet-docs` repo); update it when the behavior here changes. Problems found
+in use are in [teams-issues-log.md](teams-issues-log.md).
 
 ## Roles
 

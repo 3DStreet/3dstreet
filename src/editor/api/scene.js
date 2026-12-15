@@ -124,7 +124,7 @@ const deleteScene = async (sceneId) => {
 
     await deleteDoc(sceneDocRef);
   } catch (error) {
-    throw new Error('Error deleting scene');
+    throw new Error('Error deleting scene', { cause: error });
   }
 };
 
@@ -148,7 +148,7 @@ const updateScene = async (
       ...(bumpRevision && { revision: increment(1) })
     });
   } catch (error) {
-    throw new Error(error);
+    throw new Error(error, { cause: error });
   }
 };
 
@@ -168,7 +168,7 @@ const updateSceneIdAndTitle = async (sceneId, title) => {
       throw new Error('No existing sceneSnapshot exists.');
     }
   } catch (error) {
-    throw new Error(error);
+    throw new Error(error, { cause: error });
   }
 };
 

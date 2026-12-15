@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useIntl } from 'react-intl';
+import * as Sentry from '@sentry/react';
 import { saveSceneWithScreenshot } from '@/editor/lib/SceneUtils';
 import useStore from '@/store';
 import {
@@ -97,6 +98,20 @@ export const Save = ({ currentUser }) => {
     try {
       await saveSceneWithScreenshot(currentUser, saveAs, doPromptTitle);
     } catch (error) {
+      const { sceneOrgId, newSceneTarget } = useStore.getState();
+      const orgId =
+        sceneOrgId || newSceneTarget?.orgId || currentUser?.activeOrgId;
+      const team = (currentUser?.orgs || []).find((o) => o.orgId === orgId);
+      Sentry.captureException(error, {
+        tags: {
+          action: 'save_scene',
+          error_code: error?.code || error?.cause?.code,
+          save_mode: sceneSaveMode(currentUser),
+          team_role: team?.role || 'none',
+          team_status: team?.status || 'none'
+        },
+        extra: { orgId, saveAs: !!saveAs }
+      });
       STREET.notify.errorMessage(
         `Error trying to save 3DStreet scene to cloud. Error: ${error}`
       );

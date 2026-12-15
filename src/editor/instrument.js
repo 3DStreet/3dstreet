@@ -19,6 +19,29 @@ export function isFirebaseInternalAbort(event) {
   );
 }
 
+// Outcomes the app expects and explains to the user, not faults.
+const EXPECTED_CODES = new Set([
+  'auth/popup-closed-by-user',
+  'auth/cancelled-popup-request',
+  'auth/user-cancelled',
+  'functions/unauthenticated',
+  'functions/resource-exhausted' // out of tokens
+]);
+
+// captureConsoleIntegration reports every console.error, so an error a catch
+// block turns into a toast still reaches Sentry. Keep those that carry a real
+// Error; drop plain text (A-Frame, three.js and our own diagnostics), user
+// cancellations, and refusals our functions make on purpose (details.reason).
+export function isConsoleNoise(event, error) {
+  if (event.logger !== 'console') return false;
+  if (!(error instanceof Error)) return true;
+  return (
+    error.name === 'AbortError' ||
+    EXPECTED_CODES.has(error.code) ||
+    !!error.details?.reason
+  );
+}
+
 if (process.env.SENTRY_DSN) {
   Sentry.init({
     dsn: process.env.SENTRY_DSN,
@@ -31,14 +54,18 @@ if (process.env.SENTRY_DSN) {
         shouldCreateSpanForRequest: (url) =>
           !url.startsWith('blob:') && !url.startsWith('data:')
       }),
-      Sentry.replayIntegration()
+      Sentry.replayIntegration(),
+      Sentry.captureConsoleIntegration({ levels: ['error'] })
     ],
     tracesSampleRate: 1.0,
     tracePropagationTargets: [/^https:\/\/3dstreet\.app/],
     replaysSessionSampleRate: 0.1,
     replaysOnErrorSampleRate: 1.0,
-    beforeSend(event) {
+    beforeSend(event, hint) {
       if (isFirebaseInternalAbort(event)) return null;
+      if (isConsoleNoise(event, hint?.originalException)) return null;
+      // The raw console arguments can hold scene or account data.
+      if (event.logger === 'console') delete event.extra?.arguments;
       return event;
     }
   });
