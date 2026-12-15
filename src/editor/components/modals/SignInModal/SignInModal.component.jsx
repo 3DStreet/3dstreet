@@ -15,6 +15,7 @@ const SignInModal = () => {
   const intl = useIntl();
   const modal = useStore((state) => state.modal);
   const privateSceneBlocked = useStore((state) => state.privateSceneBlocked);
+  const signInForGeo = useStore((state) => state.signInForGeo);
   const returnToPreviousModal = useStore(
     (state) => state.returnToPreviousModal
   );
@@ -24,7 +25,7 @@ const SignInModal = () => {
   // returnToPreviousModal falls through to setting modal=null. So this is
   // safe to use across all entry points.
   const onClose = () => {
-    useStore.setState({ saveAfterSignIn: false });
+    useStore.setState({ saveAfterSignIn: false, signInForGeo: false });
     returnToPreviousModal();
   };
 
@@ -61,10 +62,16 @@ const SignInModal = () => {
               defaultMessage:
                 'This scene is private. Sign in with the account of its author to open it.'
             })
-          : intl.formatMessage({
-              id: 'signInModal.message',
-              defaultMessage: 'Sign in to save and share scenes.'
-            })
+          : signInForGeo
+            ? intl.formatMessage({
+                id: 'signInModal.geoMessage',
+                defaultMessage:
+                  'Sign in to place your scene on a real-world map. New accounts get 3 free geo tokens.'
+              })
+            : intl.formatMessage({
+                id: 'signInModal.message',
+                defaultMessage: 'Sign in to save and share scenes.'
+              })
       }
       firebaseAuth={auth}
       onAnalytics={handleAnalytics}

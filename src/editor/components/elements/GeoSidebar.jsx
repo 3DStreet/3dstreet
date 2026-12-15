@@ -336,16 +336,17 @@ const EnvironmentSection = () => {
 // the cost (one geo token) so the token economy is legible at the point of
 // spend. Plan/token state only changes the CTA, not the layout. The saved
 // location's provenance copy comes from geoSourcePhrase (@shared/constants).
-const GeoHero = ({
+export const GeoHero = ({
   hasLocation,
   isPro,
+  isSignedIn,
   geoToken,
   source,
   onAdd,
   onUpgrade
 }) => {
   const intl = useIntl();
-  const outOfTokens = !isPro && geoToken === 0;
+  const outOfTokens = isSignedIn && !isPro && geoToken === 0;
   const sourcePhrase = geoSourcePhrase(source);
   const savedLocationCopy = sourcePhrase
     ? intl.formatMessage(
@@ -418,12 +419,18 @@ const GeoHero = ({
       >
         {outOfTokens
           ? intl.formatMessage(commonMessages.upgradeToPro)
-          : intl.formatMessage({
-              id: 'geoSidebar.addGeoLayer',
-              defaultMessage: 'Add Geo Layer'
-            })}
+          : isSignedIn
+            ? intl.formatMessage({
+                id: 'geoSidebar.addGeoLayer',
+                defaultMessage: 'Add Geo Layer'
+              })
+            : intl.formatMessage({
+                id: 'geoSidebar.signInToAddLocation',
+                defaultMessage: 'Sign in to add a location'
+              })}
       </Button>
-      {!isPro && (
+      {/* A signed-in user's tokens may still be loading: say nothing yet. */}
+      {!isPro && (!isSignedIn || geoToken !== undefined) && (
         <div
           style={{
             display: 'flex',
@@ -443,19 +450,21 @@ const GeoHero = ({
             style={{ width: '16px', height: '16px', verticalAlign: 'middle' }}
           />
           <span>
-            {outOfTokens
-              ? intl.formatMessage({
-                  id: 'geoSidebar.outOfTokens',
-                  defaultMessage: "You're out of free geo tokens."
-                })
-              : intl.formatMessage(
-                  {
-                    id: 'geoSidebar.usesFreeTokens',
-                    defaultMessage:
-                      'Uses 1 of {geoToken} free geo tokens to add real-world map data.'
-                  },
-                  { geoToken }
-                )}
+            {!isSignedIn
+              ? intl.formatMessage(commonMessages.newAccountGeoTokens)
+              : outOfTokens
+                ? intl.formatMessage({
+                    id: 'geoSidebar.outOfTokens',
+                    defaultMessage: "You're out of free geo tokens."
+                  })
+                : intl.formatMessage(
+                    {
+                      id: 'geoSidebar.usesFreeTokens',
+                      defaultMessage:
+                        'Uses 1 of {geoToken} free geo tokens to add real-world map data.'
+                    },
+                    { geoToken }
+                  )}
           </span>
         </div>
       )}
@@ -466,6 +475,7 @@ const GeoHero = ({
 GeoHero.propTypes = {
   hasLocation: PropTypes.bool,
   isPro: PropTypes.bool,
+  isSignedIn: PropTypes.bool,
   geoToken: PropTypes.number,
   source: PropTypes.string,
   onAdd: PropTypes.func.isRequired,
@@ -477,6 +487,7 @@ const GeoSidebar = ({ entity }) => {
   const setModal = useStore((state) => state.setModal);
   const { currentUser, tokenProfile } = useAuthContext();
   const startCheckout = useStore((state) => state.startCheckout);
+  const openSignInForGeo = useStore((state) => state.openSignInForGeo);
 
   // Force re-render when entity updates
   const [, forceUpdate] = useState({});
@@ -503,7 +514,7 @@ const GeoSidebar = ({ entity }) => {
     posthog.capture('openGeoModalFromSidebar');
     posthog.capture('geo_panel_clicked');
     if (!currentUser) {
-      setModal('signin');
+      openSignInForGeo();
     } else {
       setModal('geo');
     }
@@ -540,7 +551,8 @@ const GeoSidebar = ({ entity }) => {
               <GeoHero
                 hasLocation={hasLocation}
                 isPro={!!currentUser?.isPro}
-                geoToken={tokenProfile?.geoToken ?? 0}
+                isSignedIn={!!currentUser}
+                geoToken={tokenProfile?.geoToken}
                 source={geoData?.source}
                 onAdd={hasLocation ? activateFromCallout : openGeoModal}
                 onUpgrade={() => startCheckout('geo')}

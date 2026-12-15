@@ -156,6 +156,15 @@ const useStore = create(
         // flag when it closes. Any other sign-in saves nothing.
         saveAfterSignIn: false,
         openSignInToSave: () => set({ saveAfterSignIn: true, modal: 'signin' }),
+        // Sign-in opened to set a location: the modal says geo tokens come
+        // with an account, and returns to the location picker if it was open.
+        signInForGeo: false,
+        openSignInForGeo: () =>
+          set((state) => ({
+            signInForGeo: true,
+            modal: 'signin',
+            previousModal: state.modal === 'geo' ? 'geo' : null
+          })),
         // Visibility of the current cloud scene (#1267): 'public' | 'unlisted'
         // | 'private'. Set when a scene loads or saves; a new scene is public.
         sceneVisibility: 'public',

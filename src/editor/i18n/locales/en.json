@@ -1040,6 +1040,9 @@
   "common.keyboardShortcuts": {
     "defaultMessage": "Keyboard Shortcuts"
   },
+  "common.newAccountGeoTokens": {
+    "defaultMessage": "New accounts get 3 free geo tokens."
+  },
   "common.paste": {
     "defaultMessage": "Paste"
   },
@@ -1460,6 +1463,9 @@
   "geoModal.setSceneLocation": {
     "defaultMessage": "Set Scene Location"
   },
+  "geoModal.signInToSetLocation": {
+    "defaultMessage": "Sign in to set location"
+  },
   "geoModal.tipChoosePoint": {
     "defaultMessage": "Choose a point that is easy to identify visually from aerial view such as utility pole, road marking, crosswalk ramp, or other landmark"
   },
@@ -1576,6 +1582,9 @@
   },
   "geoSidebar.savedLocationWithSource": {
     "defaultMessage": "This scene has a saved location {sourcePhrase}. Add the geo layer to load 3D buildings, terrain, and satellite imagery."
+  },
+  "geoSidebar.signInToAddLocation": {
+    "defaultMessage": "Sign in to add a location"
   },
   "geoSidebar.terrainFlattening": {
     "defaultMessage": "Terrain Flattening"
@@ -3199,6 +3208,9 @@
   },
   "sidebar.transform": {
     "defaultMessage": "Transform"
+  },
+  "signInModal.geoMessage": {
+    "defaultMessage": "Sign in to place your scene on a real-world map. New accounts get 3 free geo tokens."
   },
   "signInModal.message": {
     "defaultMessage": "Sign in to save and share scenes."
