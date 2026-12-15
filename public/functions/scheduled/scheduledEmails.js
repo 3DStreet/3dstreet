@@ -3,6 +3,7 @@ const admin = require('firebase-admin');
 const { FieldValue } = require('firebase-admin/firestore');
 const { assertAppCheck } = require('../app-check.js');
 const { withJobHealth } = require('./job-health.js');
+const { jobAssetOwner } = require('../generation-library.js');
 const {
   sendPostmarkEmail,
   getUserInfo,
@@ -645,7 +646,7 @@ const sendGenerationOutcomeEmail = async (db, uid, jobRef, options = {}) => {
       const retryPath = job.source === 'generator' ? '/generator/' : '/';
       ctaUrl = `${appBase}${retryPath}?utm_source=email&utm_medium=notification&utm_campaign=generation_failed`;
     } else if (job.assetId) {
-      ctaUrl = `${appBase}/?utm_source=email&utm_medium=notification&utm_campaign=generation_ready#asset:${uid}/${job.assetId}`;
+      ctaUrl = `${appBase}/?utm_source=email&utm_medium=notification&utm_campaign=generation_ready#asset:${jobAssetOwner(uid, job)}/${job.assetId}`;
     } // else fall back to the template's default app link
     const emailCtx = {
       assetName: job.assetName || null,

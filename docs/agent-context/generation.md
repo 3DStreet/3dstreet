@@ -7,7 +7,7 @@ repository root; bare filenames name modules within this subsystem.
 
 **Island Architecture:** React components mounted via `mount-*.js` files into specific DOM elements
 
-**Workflow:** User prompt → token check → Firebase Cloud Function (fal.ai or Replicate) submits an async job → jobId → client polls; result saved to gallery server-side
+**Workflow:** User prompt → token check → Firebase Cloud Function (fal.ai or Replicate) submits an async job → jobId → client polls; result saved to gallery server-side: the library of the team the user works in, else My assets (`libraryOrgId` on the job, not `chargedOrgId`; [docs/team-assets.md](../team-assets.md), "AI generations")
 
 **Token system:** TokenSync syncs Firestore → Zustand, PurchaseModal for Stripe checkout. One-time gen-token packs (#1374, paid plans only, flat $0.10/token): `BuyTokensModal` (shared) → `createStripeSession` (mode `payment`, server-gated to Pro/Max) → `stripeWebhook` grants via idempotent transaction + `tokenLog` `type: 'purchase'` row; pack definitions mirrored in `public/functions/token-packs.js` + `src/shared/components/UpgradeModal/pricing.js` (drift-guarded by `test/shared/pricing-sync.test.js`); purchased tokens survive the monthly top-up-to-floor refill (regression test: `test/core/token-packs.test.js`). Entry points: generator via `UpgradeModal.onAlreadyPro`; editor via `useStore.startBuyTokens()` (ScreenshotModal 4x pre-flight + `resource-exhausted` submit rejection, `EditorBuyTokensModal` adapter)
 

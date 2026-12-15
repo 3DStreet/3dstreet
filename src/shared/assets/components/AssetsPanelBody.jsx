@@ -118,9 +118,23 @@ const AssetsPanelBody = ({
         : teamState.items,
     [teamState.items, type]
   );
+  // The user's running generations show in the library they'll be saved to.
+  const pendingJobs = useMemo(
+    () =>
+      personalState.pendingJobs.filter(
+        (job) => (job.libraryOrgId || null) === library
+      ),
+    [personalState.pendingJobs, library]
+  );
   const assetsState = isTeamLibrary
-    ? { ...teamState, items: teamItems, isLoggedIn: personalState.isLoggedIn }
-    : personalState;
+    ? {
+        ...teamState,
+        items: teamItems,
+        pendingJobs,
+        optimizingAssetIds: personalState.optimizingAssetIds,
+        isLoggedIn: personalState.isLoggedIn
+      }
+    : { ...personalState, pendingJobs };
   const { items, isLoggedIn, isLoadingMore, hasMore, reloadItems, loadMore } =
     assetsState;
 

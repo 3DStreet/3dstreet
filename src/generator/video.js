@@ -789,6 +789,8 @@ const VideoTab = {
     // Add duration (5 or 10 seconds)
     params.duration_seconds = this.getSelectedDuration();
 
+    params.library_org_id = window.authState?.libraryOrgId || null;
+
     // Opt-in completion email, recorded on the job doc. The server only sends
     // it if this tab isn't around to ack the result (i.e. closed).
     params.notify = { email: !!this.elements.notifyEmail?.checked };

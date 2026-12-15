@@ -50,12 +50,30 @@ leaving never takes an asset away from the team's scenes.
   (`scheduled/asset-gc.js`, a collection-group query) purges the current
   files after 30 days.
 
-## Known gap: AI outputs are saved to My assets
+## AI generations
 
-The server saves every generation result to `users/{uid}/assets`
-(`replicate.js`, `fal-3d.js`), even when a team pays for it or is the active
-team. The member then has to use "Add to team library". See #2 and #3 in
-[teams-issues-log.md](teams-issues-log.md).
+A generation is saved straight into the library of the team the user works
+in: the open team scene's team in the editor, else their active team (the
+team switcher), when they hold a seat there
+(`src/shared/utils/generationLibrary.js`). Otherwise it goes to My assets.
+
+- The client sends the team as `library_org_id` with the submit. The server
+  (`public/functions/generation-library.js`) keeps it on the job as
+  `libraryOrgId` only for a seat in an active team, and checks again when
+  the result is saved. If the user has left the team or it went inactive,
+  the result goes to My assets: a paid generation is never lost. After the
+  save, `libraryOrgId` says where the asset is.
+- `libraryOrgId` is not `chargedOrgId` (who paid): a team also pays for its
+  members' personal work ([team-wallet.md](team-wallet.md)).
+- Like personal AI outputs, the result is saved even when the library is
+  full, and counts toward the team's storage.
+- The Assets panel shows a queued generation in the library it will be saved
+  to, only to the user who started it (jobs are private to them).
+- `getGenerationJobStatus` returns `assetOwner`, the owner key below. The
+  generator's "Open in 3DStreet" and the completion email link with it.
+- A team splat is converted by `onTeamSplatAssetCreated`, like an upload.
+
+Not covered: editor snapshots (not AI) are still saved to My assets.
 
 ## A team scene uses only its team's assets
 
@@ -123,6 +141,9 @@ quota); the add and replace callables refuse past the limit
 - `test/rules/team-assets.emulator.test.js`: add, replace, remove, refusals,
   the upload preflight, a team splat's conversion job, the orphan cleanup
   (Firestore and Storage emulators).
+- `test/rules/generation-library.emulator.test.js`: where a finished
+  generation is saved, and the fallback to My assets;
+  `test/shared/utils/generationLibrary.test.js`: which team the app sends.
 - `test/editor/teamSceneAssets.test.js`: which assets a scene accepts.
 - `test/rules/orgs.rules.test.js`, `test/rules/team-scenes.rules.test.js`:
   library, usage and file rules.

@@ -13,7 +13,8 @@
  * MeshDetailsModal does all the real work (self-fetches by assetId+ownerUid,
  * renders the splat/mesh viewer, degrades to read-only for non-owners). Assets
  * are public-read by default, so the asset renders even before auth resolves;
- * auth only upgrades the modal to owner mode. This is a standalone portal, so it
+ * auth only upgrades the modal to owner mode. A team's asset (OWNER is
+ * `org:<orgId>`) is read by its members only, so that one waits for auth. This is a standalone portal, so it
  * works regardless of whether the Assets panel is open.
  *
  * "Place in scene" is wired the same way as the editor's Assets panel
@@ -24,6 +25,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { AssetDetailModal } from '@shared/assets';
+import { teamIdOfOwner } from '@shared/assets/assetOwner.js';
+import { useAuthContext } from '@/editor/contexts';
 import { placeCloudAsset } from '@/editor/lib/asset-upload/uploadAndPlaceAsset.js';
 import { viewCenterPoint } from '@/editor/lib/groups/groupPlacement.js';
 
@@ -42,6 +45,7 @@ function parseAssetHash() {
 
 export default function AssetDeepLinkModal() {
   const [target, setTarget] = useState(parseAssetHash);
+  const { isLoading: isAuthLoading } = useAuthContext();
 
   useEffect(() => {
     const onHashChange = () => setTarget(parseAssetHash());
@@ -73,6 +77,7 @@ export default function AssetDeepLinkModal() {
   }, []);
 
   if (!target) return null;
+  if (teamIdOfOwner(target.ownerUid) && isAuthLoading) return null;
 
   // No type in the link — AssetDetailModal fetches the doc to learn it, then
   // routes (splat/mesh → 3D viewer, image/video → AssetsModal). So the deep

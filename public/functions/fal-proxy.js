@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const { checkAndRefillImageTokensInternal, chargeGenerationTokens, spendableGenTokens } = require('./token-management.js');
 const { REPLICATE_MODELS } = require('./replicate-models.js');
 const { assertAppCheck } = require('./app-check.js');
+const { resolveLibraryOrg } = require('./generation-library.js');
 const { buildFalImagePayload } = require('./image-model-inputs.js');
 // Shared fal plumbing: webhook-attached queue submit URL, submit-failure
 // refund, and gallery-metadata sanitizer. One-directional require (fal-3d.js
@@ -59,7 +60,8 @@ const generateFalImage = functions
       num_inference_steps = 28,
       image_size = { width: 1600, height: 900 }, // 16:9 widescreen default
       notify,
-      gallery_metadata
+      gallery_metadata,
+      library_org_id
     } = data;
 
     // Opt-in completion email — default OFF for images (they usually render
@@ -191,6 +193,7 @@ const generateFalImage = functions
         refunded: false,
         tempFilePath: tempImagePath || null,
         webhookSecret,
+        libraryOrgId: await resolveLibraryOrg(userId, library_org_id),
         originalFilename,
         assetName,
         // Everything the terminal processor needs to finish the job without a
