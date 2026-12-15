@@ -50,6 +50,13 @@ leaving never takes an asset away from the team's scenes.
   (`scheduled/asset-gc.js`, a collection-group query) purges the current
   files after 30 days.
 
+## Known gap: AI outputs are saved to My assets
+
+The server saves every generation result to `users/{uid}/assets`
+(`replicate.js`, `fal-3d.js`), even when a team pays for it or is the active
+team. The member then has to use "Add to team library". See #2 and #3 in
+[teams-issues-log.md](teams-issues-log.md).
+
 ## A team scene uses only its team's assets
 
 A personal asset belongs to one member: in a team scene the others can't

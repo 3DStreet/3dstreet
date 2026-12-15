@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { isFirebaseInternalAbort } from '../../../src/editor/instrument.js';
+import {
+  isConsoleNoise,
+  isFirebaseInternalAbort
+} from '../../../src/editor/instrument.js';
 
 const event = (type, filenames) => ({
   exception: {
@@ -46,5 +49,39 @@ describe('isFirebaseInternalAbort', () => {
 
   it('keeps events without an exception', () => {
     expect(isFirebaseInternalAbort({ message: 'hi' })).toBe(false);
+  });
+});
+
+describe('isConsoleNoise', () => {
+  const fromConsole = { logger: 'console' };
+  const withFields = (fields) => Object.assign(new Error('x'), fields);
+
+  it('keeps a caught error logged with console.error', () => {
+    expect(
+      isConsoleNoise(fromConsole, withFields({ code: 'permission-denied' }))
+    ).toBe(false);
+  });
+
+  it('drops plain text', () => {
+    expect(isConsoleNoise(fromConsole, undefined)).toBe(true);
+    expect(isConsoleNoise(fromConsole, 'text')).toBe(true);
+  });
+
+  it('drops cancellations and refusals made on purpose', () => {
+    for (const fields of [
+      { name: 'AbortError' },
+      { code: 'auth/popup-closed-by-user' },
+      { code: 'functions/resource-exhausted' },
+      {
+        code: 'functions/permission-denied',
+        details: { reason: 'org-inactive' }
+      }
+    ]) {
+      expect(isConsoleNoise(fromConsole, withFields(fields))).toBe(true);
+    }
+  });
+
+  it('never touches events that did not come from the console', () => {
+    expect(isConsoleNoise({}, undefined)).toBe(false);
   });
 });

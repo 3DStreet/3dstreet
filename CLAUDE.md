@@ -238,6 +238,10 @@ Gate verbose per-area console output (navigation, batching, ...) on
 `isDebugEnabled()` / `debugLog()`; never add a per-feature debug flag.
 Warnings and errors for real problems stay ungated.
 
+**Error reporting:** a `catch` that shows a toast must also call
+`console.error('what failed:', error)` with the error object: `src/editor/instrument.js`
+forwards those to Sentry and drops expected refusals.
+
 **Firestore emulator tests:** `npm run test:rules` — local-only (boots the firestore + auth + storage emulators via `firebase emulators:exec`, runs vitest against `test/rules/`). Covers Firestore and Storage security rules AND the lifecycle email send service (`sendLifecycleEmail`). Not wired into CI to keep CI cheap; run manually when touching `public/firestore.rules`, `public/storage.rules` or `public/functions/email/`. Requires JDK 21+ on `PATH` (emulator dependency; if `java -version` shows an older default, prefix with `JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"`).
 
 **Deploy:** `npm run deploy` or `npm run deploy:staging`

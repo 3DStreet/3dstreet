@@ -1,5 +1,8 @@
 # Scene visibility (#1267)
 
+User documentation: [Sharing and privacy](https://www.3dstreet.com/docs/3dstreet-editor/sharing-and-privacy)
+(source in the `3dstreet-docs` repo). Update it when the behavior here changes.
+
 Every cloud scene has a `visibility` field on its `scenes/{id}` document:
 
 | Value      | Who can open it                                                                          | Listed in the community scenes | Embeds |
@@ -70,8 +73,10 @@ restricted, so one whose Pro ended keeps what they have and can lower it.
   message says the scene is private, from `privateSceneBlocked`) and retries
   when the user signs in.
   A signed-in non-author, or any embed (`?embed=true`), gets an error dialog.
-- Share modal: a "Who can open this scene" picker for the author. Picking
-  Unlisted or Private without Pro opens the upgrade modal (`private_scene` paywall
+- Share modal: a "General access" dropdown for the author (Public, Anyone
+  with the link, Only me; a team scene says "Only {team}"). Remixing,
+  thumbnail and team are behind its gear (Sharing settings). Picking
+  an option marked (Pro) without Pro opens the upgrade modal (`private_scene` paywall
   surface). The Share button's
   padlock is closed for a private scene.
 - Save As of your own scene keeps its visibility (an unlisted or private

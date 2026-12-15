@@ -9,7 +9,7 @@ A scene with an `orgId` belongs to that team ([orgs.md](orgs.md)); one with
 | -------------------------------- | ------------------ | ------------------- | ------------------ | ---------------------------- |
 | Open a team-only scene           | yes                | yes                 | yes (viewer first) | no                           |
 | Edit and save it                 | yes, with the lock | yes, with the lock¹ | no                 | copy only if public/unlisted |
-| Change who can open it           | yes                | no                  | no                 | no                           |
+| Change who can open it           | yes                | yes¹ ²              | no                 | no                           |
 | Delete it                        | yes                | no                  | no                 | no                           |
 | Create projects, new team scenes | yes                | yes                 | no                 | no                           |
 | Move a scene between projects    | yes                | yes¹                | no                 | no                           |
@@ -19,6 +19,9 @@ A scene with an `orgId` belongs to that team ([orgs.md](orgs.md)); one with
 ([orgs.md](orgs.md#what-members-can-edit)). On another member's scene they
 get a banner, no lock, and saving makes their own copy in the team
 (`sceneSaveMode` answers `copy`).
+
+² Team-only and remixing. Public and Unlisted only when the team lets members
+publish (`membersCanPublish`, off by default).
 
 - On a team scene, `visibility: 'private'` means **team-only**: the team's
   members open it. The team's plan pays for it (no Pro check), and new team

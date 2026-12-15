@@ -121,6 +121,7 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
       }
       setProjectForm(null);
     } catch (error) {
+      console.error('Error changing team project:', error);
       STREET.notify.errorMessage(orgErrorMessage(intl, orgErrorReason(error)));
     } finally {
       setIsSavingProject(false);
@@ -156,6 +157,7 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
       setProjects((list) => list.filter((p) => p.projectId !== projectId));
       setFilter(ALL);
     } catch (error) {
+      console.error('Error changing team project:', error);
       STREET.notify.errorMessage(orgErrorMessage(intl, orgErrorReason(error)));
     } finally {
       setIsSavingProject(false);

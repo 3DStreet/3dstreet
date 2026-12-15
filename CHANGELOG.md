@@ -7,6 +7,43 @@ cut. Write PR numbers as full markdown links; GitHub does not autolink bare
 PR numbers in rendered .md files. Versions are CalVer (YYYY.M.patch); the
 build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
+## 2026.12.0
+
+Thanks to **Vincent Fretin** (Teams, private scenes, sign-in fixes) and
+**Diarmid Mackenzie** (shape fills, shape tool settings) for critical
+contributions to this release.
+
+- **Private and unlisted scenes (Pro).** Choose who can open a scene under
+  General access in the Share dialog: anyone, anyone with the link, or only
+  you. You can also stop others from opening a copy in the editor. Scenes are
+  public until you change this ([docs](https://www.3dstreet.com/docs/3dstreet-editor/sharing-and-privacy), [#2181](https://github.com/3DStreet/3dstreet/pull/2181)).
+- **Teams.** A shared workspace for an organization: team projects, team-only
+  scenes with one editor at a time, a shared asset library, and AI tokens the
+  whole team draws from ([docs](https://www.3dstreet.com/docs/key-features/teams), [#2181](https://github.com/3DStreet/3dstreet/pull/2181)).
+- **One Settings window.** Your account, public profile, and teams are now in
+  one place, opened from the profile menu ([#2181](https://github.com/3DStreet/3dstreet/pull/2181)).
+- **Shape fills.** Fill a closed shape with concrete, grass, gravel, and other
+  surfaces, and add stripes, crosshatch, checkerboard, or dots on top
+  ([#2162](https://github.com/3DStreet/3dstreet/pull/2162)).
+- **Shape tool settings.** Show or hide side lengths, area, and angles, and
+  snap to angles while you draw ([#2162](https://github.com/3DStreet/3dstreet/pull/2162)).
+- **Flatten terrain with a shape.** Draw a closed shape and add Flatten
+  Terrain to level Google 3D Tiles inside its outline ([#2198](https://github.com/3DStreet/3dstreet/pull/2198)).
+- **Assets panel tabs show everything.** The Splats, 3D Models, and Video tabs
+  no longer look empty when you have many images ([#2197](https://github.com/3DStreet/3dstreet/pull/2197)).
+- **Token balance updates right away.** New tokens show up after a purchase
+  without reloading the page ([#2194](https://github.com/3DStreet/3dstreet/pull/2194)).
+- **AI agents in Chrome.** The WebMCP tools work in Chrome again
+  ([#2200](https://github.com/3DStreet/3dstreet/pull/2200)).
+- **Max is billed monthly.** Pro keeps its yearly option ([#2183](https://github.com/3DStreet/3dstreet/pull/2183)).
+- **Classic street importer retired.** Every Streetmix import is now a managed
+  street. Saved classic streets still load ([#2159](https://github.com/3DStreet/3dstreet/pull/2159)).
+- **Fixes.** Cancelling a Streetmix import keeps your current scene
+  ([#2168](https://github.com/3DStreet/3dstreet/pull/2168)). Signing in no longer saves a scene you didn't ask to
+  save ([#2171](https://github.com/3DStreet/3dstreet/pull/2171)). Browsers that can't run 3D now get a clear message
+  instead of an endless loading screen ([#2174](https://github.com/3DStreet/3dstreet/pull/2174)). Nano Banana Pro
+  works again ([#2164](https://github.com/3DStreet/3dstreet/pull/2164)).
+
 ## 2026.11.0
 
 Thanks to **Diarmid Mackenzie** (groups, the combined move and rotate tool,
@@ -102,6 +139,7 @@ panel. Streetmix URL imports continue to build legacy streets; use the
   [#2006](https://github.com/3DStreet/3dstreet/pull/2006)). The chip explains when a stretch can't be generated.
 
   This feature is genuinely useful but is in active development and expect more changes soon. You can generate a few streets in 2.5D mode and switch back to 3D mode to show the streets in real life context.
+
 - **Curved streets (prototype).** A managed street can follow a drawn shape:
   smooth, arc, or linear curve styles, live re-layout when a vertex moves,
   shift-drag a vertex to ramp the street up or down. Surfaces, striping,
