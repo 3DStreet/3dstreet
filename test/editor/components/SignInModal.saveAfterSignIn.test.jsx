@@ -6,7 +6,7 @@
  * when no scene is open.
  */
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import useStore from '@/store';
 
@@ -75,5 +75,17 @@ describe('SignInModal: save after sign-in', () => {
     renderModal();
     sharedProps.onClose();
     expect(useStore.getState().saveAfterSignIn).toBe(false);
+  });
+});
+
+describe('SignInModal: opened to set a location', () => {
+  it('says geo tokens come with an account, and returns to the picker', () => {
+    useStore.setState({ modal: 'geo', previousModal: null });
+    useStore.getState().openSignInForGeo();
+    renderModal();
+    expect(sharedProps.message).toMatch(/3 free geo tokens/);
+    act(() => sharedProps.onClose());
+    expect(useStore.getState().modal).toBe('geo');
+    expect(useStore.getState().signInForGeo).toBe(false);
   });
 });

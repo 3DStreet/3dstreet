@@ -120,6 +120,10 @@ const GeoModal = () => {
     if (isOpen) setHasOpened(true);
   }, [isOpen]);
   const startCheckout = useStore((state) => state.startCheckout);
+  const openSignInForGeo = useStore((state) => state.openSignInForGeo);
+  // Signed out isn't out of tokens: tokens come with an account. A GeoJSON
+  // import needs neither (free during beta).
+  const needsSignIn = !currentUser && !wasOpenedFromGeojson;
   const geojsonImportData = useStore((state) => state.geojsonImportData);
   const setGeojsonImportData = useStore((state) => state.setGeojsonImportData);
   const geoModalFromActivationGate = useStore(
@@ -324,6 +328,10 @@ const GeoModal = () => {
   }, []);
 
   const onSaveHandler = async () => {
+    if (needsSignIn) {
+      openSignInForGeo();
+      return;
+    }
     // Skip auth check if opened from GeoJSON import (free during beta)
     if (!wasOpenedFromGeojson) {
       // Check if user can use geo feature (pro OR has tokens)
@@ -787,6 +795,11 @@ const GeoModal = () => {
                   />
                 </div>
               )}
+              {needsSignIn && (
+                <span className="text-gray-400">
+                  {intl.formatMessage(commonMessages.newAccountGeoTokens)}
+                </span>
+              )}
               {!currentUser?.isPro && tokenProfile && !wasOpenedFromGeojson && (
                 <TooltipWrapper
                   content={intl.formatMessage(
@@ -833,9 +846,14 @@ const GeoModal = () => {
                   height: 'auto'
                 }}
               >
-                {wasOpenedFromGeojson ||
-                currentUser?.isPro ||
-                tokenProfile?.geoToken > 0 ? (
+                {needsSignIn ? (
+                  <FormattedMessage
+                    id="geoModal.signInToSetLocation"
+                    defaultMessage="Sign in to set location"
+                  />
+                ) : wasOpenedFromGeojson ||
+                  currentUser?.isPro ||
+                  tokenProfile?.geoToken > 0 ? (
                   <>
                     <FormattedMessage
                       id="geoModal.setLocation"

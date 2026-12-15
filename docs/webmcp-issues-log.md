@@ -8,7 +8,7 @@ reading the source.
 | #   | Issue                                                           | Type         |
 | --- | --------------------------------------------------------------- | ------------ |
 | 07  | Show street names over 3D Tiles (blocked sharing)               | Feature      |
-| 03  | Signed-out location error gives the wrong reason                | Bug          |
+| 03  | Signed-out location error gives the wrong reason                | Bug, fixed   |
 | 05  | Street hover stays after the pointer leaves the viewport (2.5D) | Bug          |
 | 06  | Street hover appears in captures                                | Bug          |
 | 01  | No signal when map imagery is ready                             | Feature      |
@@ -22,11 +22,12 @@ reading the source.
   scene and used in shared views, Capture and `takeSnapshot`. Labels stay
   readable over buildings and shadows. Done when someone who doesn't know the
   area can name the highlighted streets from the exported image alone.
-- **03 Location error.** `setLatLon` refused 37.76551, -122.41853 (San
-  Francisco) and suggested California as the fix; the UI said no free geo
-  tokens. Signing in worked. Return the real reason and next step. Code: the
-  message and the California check are in
-  `src/editor/lib/commands/nonCommandTools.js`.
+- **03 Location error (fixed).** Matches our user testing: signed-out people
+  were told they were out of geo tokens, when they needed to sign in to get
+  some. The sidebar read "no account" as 0 tokens, and `setLatLon` still
+  advertised a signed-out California demo that ended on 2026-10-01. The
+  sidebar, location picker, sign-in window and tool now say to sign in, and
+  the expired demo is gone.
 - **05 Stuck hover.** Hover a street, move straight off the viewport edge: the
   red highlight stays. Clear it on canvas leave and window blur; keep
   selections. Code: start at `src/editor/lib/raycaster.js` (it has canvas

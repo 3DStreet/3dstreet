@@ -55,6 +55,10 @@ export const commonMessages = defineMessages({
     id: 'common.signInToCloud',
     defaultMessage: 'Sign in to 3DStreet Cloud'
   },
+  newAccountGeoTokens: {
+    id: 'common.newAccountGeoTokens',
+    defaultMessage: 'New accounts get 3 free geo tokens.'
+  },
   useGeoTokensTooltip: {
     id: 'common.useGeoTokensTooltip',
     defaultMessage:

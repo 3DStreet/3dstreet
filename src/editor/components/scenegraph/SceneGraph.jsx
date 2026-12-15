@@ -844,7 +844,7 @@ class SceneGraph extends React.Component {
     const currentUser = this.context?.currentUser;
     const entity = this.getEntityById('reference-layers');
     if (!currentUser) {
-      useStore.getState().setModal('signin');
+      useStore.getState().openSignInForGeo();
       return;
     }
     if (!entity?.hasAttribute?.('street-geo')) {
