@@ -14,6 +14,7 @@ needs a license check first (our code is AGPL-3.0).
 #### To add: 
 * GMNS - https://zephyr-data-specs.github.io/GMNS/spec/node/
 * OpenSidewalks - https://tcat.cs.washington.edu/opensidewalks/
+* FableFlight - https://github.com/FableFlightTeam/FableFlight (Rust, MIT; bridge heights without deck data, facade types; cited in [LocationQuest](locationquest.md))
 
 
 ## Index
@@ -31,6 +32,7 @@ needs a license check first (our code is AGPL-3.0).
 | [mrdoob/slop-newyork](https://github.com/mrdoob/slop-newyork) | drivable 1:1 Manhattan on three.js WebGPU: CSCL centrelines, NYC Parks and OSM compiled into one 1.1 MB module; blocks are what's left after stamping roadways at curb width; every building procedural by neighbourhood profile; IDM traffic on a lane graph derived from the built curbs | MIT code; NYC Open Data + OSM (ODbL) | `1b54e16` (2026-10-24) | #2090, #2083, #2004, #1930, play mode, rendering; [notes](slop-newyork.md) |
 | [perezjoan/opengeoworld](https://github.com/perezjoan/opengeoworld) (OpenGeoWorld) | any place on Earth (≤ 1 km radius) built live in the browser from open data, no server or key: IGN/OSM vector tiles/DEMs/orthophotos → pitched roofs (lower envelope of planes), terrain-draped road and sidewalk ribbons, bridge-deck graph solve, quay walls → one GLB with georeference and per-value provenance (also GeoJSON, 3D Tiles); walkable on the awe engine | **MIT** (code); generated facade tiles free to reuse; data IGN Etalab 2.0 / OSM ODbL | `2c42aa2` (v1.0.1, 2026-11-25) | #2083 roofs, #1930, #2004, #2090, exports; [notes](opengeoworld.md) |
 | [RealMithrandir/living-boston](https://github.com/RealMithrandir/living-boston) (Living Boston) | metro Boston on live public data in three.js: official I3S model + LiDAR (or worldwide OSM/Overture) baked into `LBT2` tiles, with separately versioned side layers (parcel records, year per vertex, approved projects, overlays); engine/city-folder split, typed source registry, `basis` on every live item | **MIT** code; tile package ODbL | `a0ba8ba` (2026-12-13) | #2090, #2083, #1744, play mode, rendering; [notes](living-boston.md) |
+| [gelb2/LocationQuest](https://github.com/gelb2/LocationQuest) | abandoned Korean location game whose 3D map of Gwangju and Seoul survives: official building register + OSM/Overture baked into 960 m tiles of seven content-hashed JSON fact layers (source ID and `heightQuality` per building), geometry built in the client; failed on per-building photo verification (5 of 5,103 passed) | **MIT** code; data per source, OSM/Overture ODbL | `a683d7b` (2026-12-16) | #2090, #2083, #1744, #1930 (cautionary on per-building matching); [notes](locationquest.md) |
 | [Teleoperator](https://mindblown.ai/games/teleoperator) (Mindblown) | the r/threejs "real SF city on WebGPU" robotaxi game: OSM layout, procedural components, look matched to reference photos by an agent | closed; no source | game page and Reddit thread (2026-10-13) | #2090, #2083 (cautionary); [notes](teleoperator.md) |
 
 ## The pattern they converge on
@@ -52,6 +54,7 @@ source adapter        →  normalized facts           →  streamable tiles     
 - procedural-tokyo: PLATEAU/OSM/GSI fetchers → (in memory) → `TKY1` binary tiles
 - slop-newyork: CSCL/NYC Parks/OSM → (in memory) → one 1.1 MB generated module, no tiles (buildings aren't data, so the facts stay small)
 - Living Boston: I3S/LiDAR/OSM/Overture (or worldwide OSM/Overture/Terrarium) → (in memory) → `LBT2` binary tiles (1 km near, 4 km far), plus fact layers beside them keyed by tile and position (parcel records, years)
+- LocationQuest: building register/OSM/Overture/Copernicus → (in memory) → per-tile JSON fact layers keyed by official building ID, content-hashed, meshes built in the client; the shape #2090 proposes
 - OpenGeoWorld (the exception): no offline step, because the radius is capped at 1 km and the visitor waits 4–8 s; the browser fetches IGN/OSM vector tiles/DEMs directly → (in memory) → one GLB per place
 
 **The expensive alternative: a visual feedback loop.** fable51-worlds builds a
@@ -64,7 +67,9 @@ fills in a JSON recipe per building, once, and a parametric kernel builds it on
 measured footprints and heights. Spend agent effort on generators run over
 data, constrain models to emitting parameters, and keep visual comparison as a
 QA tool. See
-[fable51-worlds](fable51-worlds.md).
+[fable51-worlds](fable51-worlds.md). [LocationQuest](locationquest.md) is
+the same lesson measured: checking each building against photos passed 5 of
+5,103 around Namsan before its developer stopped.
 
 3DStreet's version of this is proposed as **context tile layers**
 ([#2090](https://github.com/3DStreet/3dstreet/issues/2090)): facts live in streamable tiles keyed by
