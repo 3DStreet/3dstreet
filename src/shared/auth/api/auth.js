@@ -26,6 +26,13 @@ const UNAUTHORIZED_DOMAIN_MESSAGE =
   'Sign-in isn’t available on this deployment. This is a community or self-hosted build of 3DStreet. ' +
   'For cloud services use the official site (3dstreet.app)';
 
+// The popup opens only after async SDK work, so a slow connection can use up
+// the click. That work is done by the time this shows, so a second click
+// normally succeeds.
+const POPUP_BLOCKED_MESSAGE =
+  'Your browser blocked the sign-in window. Please click the sign-in button again. ' +
+  'If it keeps happening, allow pop-ups for this site.';
+
 /**
  * Sign in with Google
  *
@@ -72,6 +79,9 @@ export const signInWithGoogle = async (
       );
     } else if (isUnauthorizedDomainError(error)) {
       onNotification?.('error', UNAUTHORIZED_DOMAIN_MESSAGE);
+    } else if (error.code === 'auth/popup-blocked') {
+      onNotification?.('error', POPUP_BLOCKED_MESSAGE);
+      console.error(error); // reaches Sentry, so we can see how often
     } else {
       onNotification?.(
         'error',
@@ -130,6 +140,9 @@ export const signInWithMicrosoft = async (
       );
     } else if (isUnauthorizedDomainError(error)) {
       onNotification?.('error', UNAUTHORIZED_DOMAIN_MESSAGE);
+    } else if (error.code === 'auth/popup-blocked') {
+      onNotification?.('error', POPUP_BLOCKED_MESSAGE);
+      console.error(error); // reaches Sentry, so we can see how often
     } else {
       onNotification?.(
         'error',
@@ -187,6 +200,9 @@ export const signInWithApple = async (
       );
     } else if (isUnauthorizedDomainError(error)) {
       onNotification?.('error', UNAUTHORIZED_DOMAIN_MESSAGE);
+    } else if (error.code === 'auth/popup-blocked') {
+      onNotification?.('error', POPUP_BLOCKED_MESSAGE);
+      console.error(error); // reaches Sentry, so we can see how often
     } else {
       onNotification?.(
         'error',

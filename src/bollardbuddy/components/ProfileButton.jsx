@@ -9,7 +9,7 @@ import {
   SignInModal
 } from '@shared/auth/components';
 import { useAuthContext } from '../../editor/contexts';
-import { auth } from '@shared/services/firebase';
+import { auth, prepareSignIn } from '@shared/services/firebase';
 import { useSharedMessages } from '@shared/i18n/sharedMessages';
 
 const ProfileButton = () => {
@@ -36,6 +36,7 @@ const ProfileButton = () => {
         onClose={() => setShowSignIn(false)}
         message={t('bbSignInMessage')}
         firebaseAuth={auth}
+        prepareSignIn={prepareSignIn}
         onAnalytics={handleAnalytics}
       />
     </>

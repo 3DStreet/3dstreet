@@ -6,7 +6,7 @@
  * @category Shared Components
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   GoogleSignInButtonSVG,
   SignInMicrosoftIconSVG,
@@ -27,6 +27,7 @@ import {
  * @param {Function} onClose - Callback when modal is closed
  * @param {string} [message] - Custom message to display (default: "Sign in to continue")
  * @param {Object} firebaseAuth - Firebase auth instance
+ * @param {Function} [prepareSignIn] - Optional async work to finish before the buttons accept clicks, so the popup opens straight from the click; must not reject
  * @param {Function} [onAnalytics] - Optional analytics callback (eventName, properties)
  * @param {Function} [onNotification] - Optional notification callback (type, message)
  * @param {Function} [onSuccess] - Optional callback after successful sign-in
@@ -38,6 +39,7 @@ const SignInModal = ({
   onClose,
   message = 'Sign in to continue',
   firebaseAuth,
+  prepareSignIn,
   onAnalytics,
   onNotification,
   onSuccess,
@@ -45,8 +47,22 @@ const SignInModal = ({
   loadingMessage = 'Signing in...'
 }) => {
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+  const [isReady, setIsReady] = useState(!prepareSignIn);
+
+  useEffect(() => {
+    if (!isOpen || !prepareSignIn) return;
+    let cancelled = false;
+    setIsReady(false);
+    prepareSignIn().then(() => {
+      if (!cancelled) setIsReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, prepareSignIn]);
 
   const onSignInClick = async (provider = 'google') => {
+    if (!isReady) return;
     setIsAuthenticating(true);
     try {
       if (provider === 'google') {
@@ -84,6 +100,7 @@ const SignInModal = ({
             onKeyDown={(e) => e.key === 'Enter' && onSignInClick('google')}
             role="button"
             tabIndex={0}
+            aria-disabled={!isReady}
             aria-label="Sign in with Google"
             className={styles.signInButton}
           >
@@ -94,6 +111,7 @@ const SignInModal = ({
             onKeyDown={(e) => e.key === 'Enter' && onSignInClick('microsoft')}
             role="button"
             tabIndex={0}
+            aria-disabled={!isReady}
             aria-label="Sign in with Microsoft"
             className={styles.signInButton}
             style={{ transform: 'scale(0.85)' }}
@@ -105,11 +123,17 @@ const SignInModal = ({
             onKeyDown={(e) => e.key === 'Enter' && onSignInClick('apple')}
             role="button"
             tabIndex={0}
+            aria-disabled={!isReady}
             aria-label="Sign in with Apple"
             className={styles.signInButton}
           >
             <SignInAppleIconSVG />
           </div>
+          {!isReady && (
+            <div role="status" style={{ textAlign: 'center' }}>
+              Preparing sign-in...
+            </div>
+          )}
           {isAuthenticating && !LoadingComponent && (
             <div style={{ marginTop: '20px', textAlign: 'center' }}>
               {loadingMessage}

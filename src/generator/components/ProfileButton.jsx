@@ -13,7 +13,7 @@ import {
 import { onTeamsJoined } from '@shared/utils/teamsJoined';
 import { workspaceOf } from '@shared/utils/workspace';
 import { useAuthContext } from '../../editor/contexts';
-import { auth } from '@shared/services/firebase';
+import { auth, prepareSignIn } from '@shared/services/firebase';
 import useImageGenStore from '../store';
 import { SettingsModal } from '@shared/settings/SettingsModal';
 import { parseSettingsHash } from '../../tested/settings-hash.js';
@@ -123,6 +123,7 @@ const ProfileButton = () => {
         onClose={returnToPreviousModal}
         message="Sign in to use AI image generation."
         firebaseAuth={auth}
+        prepareSignIn={prepareSignIn}
         onAnalytics={handleAnalytics}
         onNotification={handleNotification}
       />
