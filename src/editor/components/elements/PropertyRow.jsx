@@ -199,6 +199,7 @@ class PropertyRow extends React.Component {
           <Vec3Widget
             {...widgetProps}
             linkable={linkable}
+            linkKey={linkable ? props.entity : undefined}
             linkTitle={props.intl.formatMessage(messages.linkAxes)}
             unlinkTitle={props.intl.formatMessage(messages.unlinkAxes)}
             linkUnavailableTitle={props.intl.formatMessage(

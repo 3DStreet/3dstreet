@@ -217,6 +217,14 @@ describe('the outline of an open group', () => {
     expect(inside(hole, boxCenterOnScreen(g))).toBe(true);
   });
 
+  it('draws after shape fills and translucent map layers, with the selection box (fails at the default renderOrder 0)', () => {
+    const { g } = yawedGroup();
+    openGroup(g);
+    // Shape fills start at 1 (FILL_ORDER_BASE) and translucent map layers sit
+    // at 0.5; the selection box draws at 100.
+    expect(outline().renderOrder).toBeGreaterThanOrEqual(100);
+  });
+
   it('goes around the open group, not around the member selected inside it', () => {
     const { g, member } = yawedGroup();
     solid(g, [0, 0, 0], [1, 1, 1]);

@@ -8,8 +8,6 @@
  * second job: a non-uniform scale can't be linked until reset makes it
  * uniform again.
  */
-export const SCALE_LINK_STORAGE_KEY = 'vec3ScaleLinked';
-
 const UNIFORM_EPSILON = 1e-6;
 
 /** True when x, y and z are finite and equal within float noise. */
@@ -25,19 +23,21 @@ export function linkedScaleUpdate(value) {
   return { x: value, y: value, z: value };
 }
 
-export function readScaleLinked() {
-  try {
-    const stored = localStorage.getItem(SCALE_LINK_STORAGE_KEY);
-    return stored === null ? true : stored === 'true';
-  } catch {
-    return true;
-  }
+// The link belongs to the entity being edited, not to the user (#2188): a
+// uniform scale opens linked on every entity, whatever was done to another
+// one. Unlinking is remembered for that entity alone, for this session, in a
+// WeakMap so a removed entity takes its entry with it. Nothing is saved: the
+// next session opens every uniform scale linked again.
+const unlinkedEntities = new WeakMap();
+
+/** Is scale linked for `entity`? Linked unless it was unlinked this session. */
+export function isScaleLinked(entity) {
+  return !(entity && unlinkedEntities.has(entity));
 }
 
-export function writeScaleLinked(linked) {
-  try {
-    localStorage.setItem(SCALE_LINK_STORAGE_KEY, String(!!linked));
-  } catch {
-    // storage unavailable — the toggle still works for this session
-  }
+/** Link or unlink scale for `entity` alone. */
+export function setScaleLinked(entity, linked) {
+  if (!entity) return;
+  if (linked) unlinkedEntities.delete(entity);
+  else unlinkedEntities.set(entity, true);
 }

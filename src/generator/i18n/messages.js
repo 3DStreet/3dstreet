@@ -1051,6 +1051,24 @@ const MESSAGES = {
     'pt-BR': 'Clique ou solte uma imagem para enviar',
     fr: 'Cliquez ou déposez une image à téléverser'
   },
+  'splat.chooseFromAssets': {
+    en: 'Choose from my assets',
+    es: 'Elegir de mis recursos',
+    'pt-BR': 'Escolher dos meus recursos',
+    fr: 'Choisir dans mes actifs'
+  },
+  'splat.chooseSourceImage': {
+    en: 'Choose a source image',
+    es: 'Elige una imagen de origen',
+    'pt-BR': 'Escolha uma imagem de origem',
+    fr: 'Choisissez une image source'
+  },
+  'splat.chooseFromAssetsFailed': {
+    en: "Couldn't load that image. Please try again.",
+    es: 'No se pudo cargar esa imagen. Inténtalo de nuevo.',
+    'pt-BR': 'Não foi possível carregar essa imagem. Tente novamente.',
+    fr: 'Impossible de charger cette image. Veuillez réessayer.'
+  },
   'splat.noFileSelected': {
     en: 'No file selected',
     es: 'Ningún archivo seleccionado',
@@ -1351,6 +1369,24 @@ const MESSAGES = {
     es: 'Haz clic para subir una imagen',
     'pt-BR': 'Clique para enviar uma imagem',
     fr: 'Cliquez pour téléverser une image'
+  },
+  'model3d.chooseFromAssets': {
+    en: 'Choose from my assets',
+    es: 'Elegir de mis recursos',
+    'pt-BR': 'Escolher dos meus recursos',
+    fr: 'Choisir dans mes actifs'
+  },
+  'model3d.chooseReferenceImage': {
+    en: 'Choose a reference image',
+    es: 'Elige una imagen de referencia',
+    'pt-BR': 'Escolha uma imagem de referência',
+    fr: 'Choisissez une image de référence'
+  },
+  'model3d.chooseFromAssetsFailed': {
+    en: "Couldn't load that image. Please try again.",
+    es: 'No se pudo cargar esa imagen. Inténtalo de nuevo.',
+    'pt-BR': 'Não foi possível carregar essa imagem. Tente novamente.',
+    fr: 'Impossible de charger cette image. Veuillez réessayer.'
   },
   'model3d.noFileSelected': {
     en: 'No file selected',

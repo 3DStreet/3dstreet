@@ -39,6 +39,7 @@ import {
 } from '@shared/utils/generationJobs.js';
 import { t } from './i18n/messages.js';
 import { mountModelSelector } from './mount-model-selector.js';
+import { pickImageFromAssets } from './mount-asset-picker.jsx';
 import { isTokenExhaustedError } from '@shared/utils/tokens.js';
 
 // Shared notice for all vid2scene tiers.
@@ -204,6 +205,9 @@ const SplatTab = {
               </div>
               <input id="splat-source-input" type="file" class="hidden" accept="image/png, image/jpeg, image/jpg, image/webp" />
             </label>
+            <button id="splat-source-pick" type="button" class="flex items-center justify-center gap-1 w-full px-3 py-1.5 text-sm text-gray-500 border border-gray-300 rounded-lg hover:bg-gray-50 mt-2">
+              ${t('splat.chooseFromAssets')}
+            </button>
             <div id="splat-source-preview-container" class="hidden relative mt-2">
               <img id="splat-source-preview" class="w-full rounded-lg border border-gray-300" alt="${t('splat.selectedImageAlt')}">
               <button id="splat-source-clear"
@@ -350,6 +354,7 @@ const SplatTab = {
       sourcePreviewContainer: byId('splat-source-preview-container'),
       sourcePreview: byId('splat-source-preview'),
       sourceClear: byId('splat-source-clear'),
+      sourcePick: byId('splat-source-pick'),
       // video inputs
       videoUploadLabel: byId('splat-video-upload-label'),
       videoInput: byId('splat-video-input'),
@@ -411,6 +416,10 @@ const SplatTab = {
       e.preventDefault();
       this.clearSourceImage();
     });
+
+    els.sourcePick.addEventListener('click', () =>
+      this.pickSourceImageFromAssets()
+    );
 
     // Video input
     els.videoInput.addEventListener('change', (e) => {
@@ -484,6 +493,22 @@ const SplatTab = {
     this.elements.sourcePreview.src = dataUrl;
     this.elements.sourceUploadLabel.classList.add('hidden');
     this.elements.sourcePreviewContainer.classList.remove('hidden');
+  },
+
+  // Fill the source image from the user's asset library, as the image and
+  // video tabs do (#2142, #2188).
+  async pickSourceImageFromAssets() {
+    try {
+      const picked = await pickImageFromAssets({
+        title: t('splat.chooseSourceImage')
+      });
+      if (!picked) return;
+      this.setSourceImage(picked.dataUrl, picked.name);
+      posthog.capture('generator_source_image_picked', { tab: 'splat' });
+    } catch (error) {
+      console.error('Failed to load image from assets:', error);
+      FluxUI.showNotification(t('splat.chooseFromAssetsFailed'), 'error');
+    }
   },
 
   clearSourceImage() {

@@ -3,7 +3,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { History } from '@/editor/lib/history.js';
 import { resolveCommand } from '@/editor/lib/resolveCommand.js';
-import { SCALE_LINK_STORAGE_KEY } from '@/editor/lib/linkedScale.js';
 import CommonComponents from '@/editor/components/elements/CommonComponents.jsx';
 import { entity, group, scene } from '../lib/groups/_groupFixtures.js';
 
@@ -143,14 +142,51 @@ describe('the Transform section of an ordinary entity', () => {
     expect(refusals).toEqual([]);
   });
 
-  it('still stores the link preference when its toggle is used, and then scales one axis alone', () => {
+  it('unlinks for that entity alone, and then scales one axis alone', () => {
     const el = entity(root);
     show(el);
 
     fireEvent.click(screen.getByTestId('vec3-link'));
-    expect(localStorage.getItem(SCALE_LINK_STORAGE_KEY)).toBe('false');
     typeInto(scaleField('y'), '4');
     expect(el.getAttribute('scale')).toEqual({ x: 1, y: 4, z: 1 });
     expect(refusals).toEqual([]);
+  });
+
+  it('opens linked on another entity after one was unlinked (fails if the link is a global preference)', () => {
+    const first = entity(root);
+    const { unmount } = show(first);
+    fireEvent.click(screen.getByTestId('vec3-link'));
+    expect(screen.getByTestId('vec3-link').getAttribute('aria-pressed')).toBe(
+      'false'
+    );
+    unmount();
+
+    const second = entity(root);
+    show(second);
+    expect(screen.getByTestId('vec3-link').getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+    typeInto(scaleField('x'), '3');
+    expect(second.getAttribute('scale')).toEqual({ x: 3, y: 3, z: 3 });
+  });
+
+  it('remembers the unlink when the same entity is shown again', () => {
+    const el = entity(root);
+    const { unmount } = show(el);
+    fireEvent.click(screen.getByTestId('vec3-link'));
+    unmount();
+
+    show(el);
+    expect(screen.getByTestId('vec3-link').getAttribute('aria-pressed')).toBe(
+      'false'
+    );
+  });
+
+  it('commits 0 when a field is cleared and confirmed (fails if it reverts)', () => {
+    const el = entity(root);
+    show(el);
+    fireEvent.click(screen.getByTestId('vec3-link'));
+    typeInto(scaleField('y'), '');
+    expect(el.getAttribute('scale')).toEqual({ x: 1, y: 0, z: 1 });
   });
 });
