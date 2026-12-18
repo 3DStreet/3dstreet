@@ -40,9 +40,9 @@ const isItem = (el) =>
   !el.classList.contains('hideFromSceneGraph') &&
   !el.hasAttribute('shape-vertex');
 
-async function run(tuples, what) {
+async function run(tuples, what, name) {
   try {
-    const outcome = await runAsOneUndoStep(tuples);
+    const outcome = await runAsOneUndoStep(tuples, { name });
     return outcome === 'timeout' ? [`${what} is still applying`] : [];
   } catch (error) {
     if (error instanceof RefusedError) {
@@ -106,7 +106,11 @@ export async function groupCreateHandler(args = {}) {
     },
     ...(parent ? { parentEl: parent, requireParent: true } : {})
   };
-  const warnings = await run([['entitycreate', definition]], 'groupCreate');
+  const warnings = await run(
+    [['entitycreate', definition]],
+    'groupCreate',
+    'Create group'
+  );
   const el = document.getElementById(id);
   if (!el) throw new Error('groupCreate: the group was not created');
   return { ...describeGroup(el), warnings };
@@ -147,7 +151,7 @@ export async function groupUpdateHandler(args = {}) {
       ]);
     }
   }
-  const warnings = await run(tuples, 'groupUpdate');
+  const warnings = await run(tuples, 'groupUpdate', 'Update group');
   return { ...describeGroup(el), changes: tuples.length, warnings };
 }
 
@@ -197,7 +201,11 @@ export async function groupAddEntitiesHandler(args = {}) {
       select: () => null
     }
   ]);
-  const warnings = await run(tuples, 'groupAddEntities');
+  const warnings = await run(
+    tuples,
+    'groupAddEntities',
+    `Move ${tuples.length} into group`
+  );
   const movedIds = moving
     .map((el) => el.id)
     .filter((id) => document.getElementById(id)?.parentElement === group);

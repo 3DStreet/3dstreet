@@ -399,7 +399,12 @@ export function shapeDefinition({ id, name, closed, style, points }) {
       position: `${c.x} ${c.y} ${c.z}`,
       'data-layer-name': name
     },
-    children: points.map((p) => ({
+    // Each vertex has a stable id, so the shape recreated by a redo (the
+    // same definition) has the same vertices: a later vertex command
+    // (shapeUpdate, a drag) finds them again. Without ids a redone create
+    // makes new, id-less vertices and that command's redo is lost.
+    children: points.map((p, i) => ({
+      id: `${id}-v${i}`,
       element: 'a-entity',
       class: 'hideFromSceneGraph',
       components: {
@@ -549,7 +554,8 @@ export async function createShapes(entries) {
               'entitycreate',
               definition,
               mounted(i)
-            ])
+            ]),
+            `Create ${definitions.length} shapes`
           );
     if (result === TRANSFORM_REFUSED) {
       abort();

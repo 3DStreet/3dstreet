@@ -306,7 +306,7 @@ export async function shapeUpdateHandler(args = {}) {
     };
   }
   try {
-    const outcome = await runAsOneUndoStep(tuples);
+    const outcome = await runAsOneUndoStep(tuples, { name: 'Update shape' });
     if (outcome === 'timeout') warnings.push('the update is still applying');
   } catch (error) {
     if (error instanceof RefusedError) {

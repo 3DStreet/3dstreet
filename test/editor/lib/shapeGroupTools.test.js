@@ -76,8 +76,9 @@ beforeEach(() => {
     };
     el.getAttribute = (name) => {
       if (name === 'visible') return el.object3D.visible;
-      if (name === 'shape')
-        {return get('shape') ? JSON.parse(get('shape')) : null;}
+      if (name === 'shape') {
+        return get('shape') ? JSON.parse(get('shape')) : null;
+      }
       return get(name);
     };
     // removeAttribute(component, property) resets one property.
@@ -273,7 +274,7 @@ describe('getShape and shapeUpdate', () => {
 
 describe('groups', () => {
   it('creates nested named groups, fills them directly, and lists the tree', async () => {
-    const site = await groupCreateHandler({ name: 'SR227 Roundabout' });
+    const site = await groupCreateHandler({ name: 'Roundabout' });
     const curbs = await groupCreateHandler({
       name: 'Curbs',
       parentId: site.groupId
@@ -311,7 +312,7 @@ describe('groups', () => {
     const [tree] = listGroupsHandler().groups;
     expect(tree).toMatchObject({
       groupId: site.groupId,
-      name: 'SR227 Roundabout',
+      name: 'Roundabout',
       childCount: 2,
       entityCount: 2
     });

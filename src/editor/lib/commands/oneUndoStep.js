@@ -19,15 +19,19 @@ export class RefusedError extends Error {
 }
 
 /**
- * `tuples` are `[commandType, payload]`. Resolves with 'done' or 'timeout';
+ * `tuples` are `[commandType, payload]`; `name` labels the undo step. Resolves with 'done' or 'timeout';
  * throws RefusedError when the editor refused the batch (nothing ran).
  */
-export function runAsOneUndoStep(tuples, { timeoutMs = 10000 } = {}) {
+export function runAsOneUndoStep(
+  tuples,
+  { name = undefined, timeoutMs = 10000 } = {}
+) {
   if (!tuples.length) return Promise.resolve('done');
   let finish;
   const done = new Promise((resolve) => (finish = resolve));
   const timer = setTimeout(() => finish('timeout'), timeoutMs);
-  const result = AFRAME.INSPECTOR.execute('multi', tuples, undefined, () =>
+  // `name` labels the undo step in the history (default "Multiple changes").
+  const result = AFRAME.INSPECTOR.execute('multi', tuples, name, () =>
     finish('done')
   );
   if (result === TRANSFORM_REFUSED) {
