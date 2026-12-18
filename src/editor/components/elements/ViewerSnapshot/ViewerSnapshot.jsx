@@ -7,7 +7,8 @@ import useStore from '@/store';
 import { useAuthContext } from '@/editor/contexts';
 import {
   captureScreenshotAsJpeg,
-  saveScreenshotToGallery
+  saveScreenshotToGallery,
+  snapshotLibraryOrgId
 } from '@/editor/api/snapshot';
 import { Button } from '../Button';
 import { AwesomeIcon } from '../AwesomeIcon';
@@ -19,7 +20,8 @@ const TOAST_MS = 6000;
 /**
  * Capture-only snapshot for the Viewer (#1824 Q2): instant capture, a
  * non-blocking toast with the thumbnail, and a background save to the
- * user's gallery when signed in. AI rendering is deferred to the
+ * gallery when signed in (the team library for a team, see
+ * snapshotLibraryOrgId). AI rendering is deferred to the
  * gallery (the editor keeps the richer Capture & Render modal). The
  * thumbnail is always click-to-download, which doubles as the
  * signed-out story.
@@ -28,7 +30,7 @@ export const ViewerSnapshot = () => {
   const intl = useIntl();
   const { currentUser } = useAuthContext() || {};
   const isPro = currentUser?.isPro || currentUser?.isProTeam;
-  // toast: null | { dataUrl, savedToGallery }
+  // toast: null | { dataUrl, savedToGallery, toTeam }
   const [toast, setToast] = useState(null);
   const [busy, setBusy] = useState(false);
   const timeoutRef = useRef(null);
@@ -40,7 +42,11 @@ export const ViewerSnapshot = () => {
     setBusy(true);
     try {
       const { dataUrl, width, height } = await captureScreenshotAsJpeg(isPro);
-      setToast({ dataUrl, savedToGallery: !!currentUser?.uid });
+      setToast({
+        dataUrl,
+        savedToGallery: !!currentUser?.uid,
+        toTeam: !!currentUser?.uid && !!snapshotLibraryOrgId(currentUser)
+      });
       clearTimeout(timeoutRef.current);
       timeoutRef.current = setTimeout(() => setToast(null), TOAST_MS);
 
@@ -61,7 +67,7 @@ export const ViewerSnapshot = () => {
             height,
             isPro
           },
-          currentUser.uid
+          currentUser
         ).catch((error) => {
           console.error('Failed to save snapshot to gallery:', error);
         });
@@ -123,7 +129,12 @@ export const ViewerSnapshot = () => {
             onClick={handleDownload}
           />
           <span className={styles.caption}>
-            {toast.savedToGallery ? (
+            {toast.toTeam ? (
+              <FormattedMessage
+                id="viewer.snapshotSavedTeam"
+                defaultMessage="Saved to the team library — click to download"
+              />
+            ) : toast.savedToGallery ? (
               <FormattedMessage
                 id="viewer.snapshotSaved"
                 defaultMessage="Saved to your gallery — click to download"

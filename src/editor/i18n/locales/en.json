@@ -3644,6 +3644,9 @@
   "viewer.snapshotSaved": {
     "defaultMessage": "Saved to your gallery — click to download"
   },
+  "viewer.snapshotSavedTeam": {
+    "defaultMessage": "Saved to the team library — click to download"
+  },
   "viewer.snapshotThumbAlt": {
     "defaultMessage": "Captured image — click to download"
   },

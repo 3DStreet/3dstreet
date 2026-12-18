@@ -84,6 +84,13 @@ function ScreenshotModal() {
   // ProTeam (team membership). Analytics fields elsewhere intentionally use
   // currentUser.isPro alone to distinguish the two.
   const isPro = currentUser?.isPro || currentUser?.isProTeam;
+  // The latest user for the capture effect, which runs once per opening
+  // (keyed on the uid): its teams pick where the snapshot is saved. Kept
+  // current by an effect declared before that one, so it runs first.
+  const currentUserRef = useRef(currentUser);
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  }, [currentUser]);
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [originalImageUrl, setOriginalImageUrl] = useState(null);
   // Pixel size of the capture the AI render will use (#1887).
@@ -1078,10 +1085,12 @@ function ScreenshotModal() {
               height,
               isPro
             },
-            currentUser.uid
+            currentUserRef.current
           )
-            .then((assetId) => {
-              console.log(`Screenshot saved to gallery with ID: ${assetId}`);
+            .then(({ assetId, orgId }) => {
+              console.log(
+                `Screenshot saved to ${orgId ? `team ${orgId}` : 'My assets'}: ${assetId}`
+              );
             })
             .catch((error) => {
               console.error('Failed to save screenshot to gallery:', error);

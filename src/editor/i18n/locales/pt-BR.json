@@ -1214,6 +1214,7 @@
   "viewer.snapshotDownloadHint": "Clique para baixar — faça login para salvar na sua galeria",
   "viewer.snapshotFailed": "Falha na captura. Tente novamente.",
   "viewer.snapshotSaved": "Salva na sua galeria — clique para baixar",
+  "viewer.snapshotSavedTeam": "Salva na biblioteca da equipe — clique para baixar",
   "viewer.snapshotThumbAlt": "Captura realizada — clique para baixar",
   "viewer.snapshotTitle": "Capturar uma imagem desta vista",
   "viewer.stop": "Parar",

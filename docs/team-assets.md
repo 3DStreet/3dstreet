@@ -73,7 +73,11 @@ team switcher), when they hold a seat there
   generator's "Open in 3DStreet" and the completion email link with it.
 - A team splat is converted by `onTeamSplatAssetCreated`, like an upload.
 
-Not covered: editor snapshots (not AI) are still saved to My assets.
+Snapshots (the editor's capture and the viewer's snapshot button) follow
+the same rule: `snapshotLibraryOrgId` in `src/editor/api/snapshot.js` picks
+the open scene's team, else the active team, where the user holds a seat.
+They upload straight into the library (`addAsset` with `orgId`), and a
+refused upload falls back to My assets so the snapshot is kept.
 
 ## A team scene uses only its team's assets
 
