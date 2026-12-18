@@ -44,7 +44,8 @@ const sceneData = () => [
         'data-asset-owner-uid': 'ana',
         components: {
           geometry: 'primitive: plane; height: 1; width: 2',
-          material: 'shader: flat; src: https://personal/photo.jpg; side: double'
+          material:
+            'shader: flat; src: https://personal/photo.jpg; side: double'
         }
       }
     ]
@@ -98,14 +99,20 @@ describe('team scene assets', () => {
       photo.components.material,
       'shader: flat; src: https://team/photo.jpg; side: double'
     );
-    assert.strictEqual(photo.components.geometry, 'primitive: plane; height: 1; width: 2');
+    assert.strictEqual(
+      photo.components.geometry,
+      'primitive: plane; height: 1; width: 2'
+    );
     assert.deepStrictEqual(out[2], mesh('lamp', 'org:team1'));
     // The input is left as it was.
     assert.deepStrictEqual(data, sceneData());
   });
 
   it('serves the optimized variant when there is one', () => {
-    assert.strictEqual(servedUrlOf({ storageUrl: 'a', optimizedSourceUrl: 'b' }), 'b');
+    assert.strictEqual(
+      servedUrlOf({ storageUrl: 'a', optimizedSourceUrl: 'b' }),
+      'b'
+    );
     assert.strictEqual(servedUrlOf({ storageUrl: 'a' }), 'a');
   });
 });

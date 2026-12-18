@@ -97,8 +97,9 @@ const AssetInfoPanel = ({ entity }) => {
           asset.fromAssetId === state.assetId &&
           asset.fromOwnerUid === state.ownerUid
       );
-      if (!covered)
+      if (!covered) {
         STREET.notify.warningMessage(t('teamSceneAssetNotCreators'));
+      }
       posthog.capture('team_scene_assets_copied', {
         org_id: result.orgId,
         copied: result.copied,
