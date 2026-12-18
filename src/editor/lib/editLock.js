@@ -3,8 +3,9 @@
  *
  * The scene doc's editLock is { uid, name (@username), expiresAt }. This tab takes it
  * when a team editor opens the scene in the editor, renews it every 30
- * seconds (it lasts 2 minutes, so a closed tab frees it within 2 minutes),
- * and releases it when leaving the scene or the editor. Firestore rules
+ * seconds (it lasts 2 minutes, so a closed tab frees it within 2 minutes
+ * at most), and releases it when leaving the scene or the editor, or when
+ * the tab closes (sendReleaseOnClose). Firestore rules
  * refuse saves without it. While someone else holds it, this tab retries
  * every 30 seconds and takes it as soon as it's free. Owners and admins can
  * take it over.
@@ -21,7 +22,13 @@
  * true when getting the lock reloaded the scene.
  */
 import { doc, runTransaction, Timestamp, updateDoc } from 'firebase/firestore';
-import { db } from '@shared/services/firebase';
+import {
+  auth,
+  currentAppCheckToken,
+  db,
+  firebaseConfig
+} from '@shared/services/firebase';
+import { isEmulatorMode } from '@shared/utils/emulators';
 import useStore from '@/store';
 import { createElementsForScenesFromJSON } from '@/editor/lib/SceneUtils';
 import { formatSharedMessage } from '@shared/i18n/sharedMessages';
@@ -129,6 +136,61 @@ function apply(sceneId, next) {
   setState({ ...state, reloaded });
 }
 
+/*
+ * Releasing on tab close. A Firestore SDK write in `pagehide` rarely lands:
+ * the SDK sends it asynchronously over a stream the browser tears down with
+ * the page, so the lock lingered its full 2 minutes. A keepalive fetch is
+ * the one request the browser finishes after the page is gone, so the
+ * release also goes that way, straight to Firestore's REST API (the same
+ * rules apply: only the holder may clear it). There's no time to get tokens
+ * during unload, so each renewal caches them: a Firebase ID token lasts an
+ * hour, an App Check token at least as long, and renewals run every 30 s.
+ */
+let closeCredentials = null; // { idToken, appCheckToken }
+
+async function cacheCloseCredentials() {
+  // The emulators live elsewhere: the SDK release reaches them as is.
+  if (isEmulatorMode()) {
+    closeCredentials = null;
+    return;
+  }
+  try {
+    const idToken = await auth.currentUser?.getIdToken();
+    closeCredentials = idToken
+      ? { idToken, appCheckToken: await currentAppCheckToken() }
+      : null;
+  } catch {
+    closeCredentials = null;
+  }
+}
+
+/** Clear `sceneId`'s lock with a request that outlives the page. */
+export function sendReleaseOnClose(sceneId, credentials = closeCredentials) {
+  if (!credentials?.idToken || !firebaseConfig?.projectId) return false;
+  const url =
+    `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}` +
+    `/databases/(default)/documents/scenes/${encodeURIComponent(sceneId)}` +
+    '?updateMask.fieldPaths=editLock';
+  try {
+    fetch(url, {
+      method: 'PATCH',
+      keepalive: true,
+      headers: {
+        Authorization: `Bearer ${credentials.idToken}`,
+        'Content-Type': 'application/json',
+        ...(credentials.appCheckToken && {
+          'X-Firebase-AppCheck': credentials.appCheckToken
+        })
+      },
+      body: JSON.stringify({ fields: { editLock: { nullValue: null } } })
+    }).catch(() => {});
+    return true;
+  } catch {
+    // A browser without keepalive: the SDK release and the expiry remain.
+    return false;
+  }
+}
+
 async function tick() {
   if (!current) return;
   const { sceneId, user } = current;
@@ -136,6 +198,7 @@ async function tick() {
     const next = await claim(sceneId, user);
     if (current?.sceneId !== sceneId) return; // left meanwhile
     apply(sceneId, next);
+    if (next.status === 'mine') cacheCloseCredentials();
   } catch (error) {
     // e.g. offline: keep the last state; the lock expires on its own if
     // this tab can't renew it.
@@ -157,6 +220,8 @@ export function stopEditLock() {
   if (!current) return;
   const { sceneId, timer } = current;
   clearInterval(timer);
+  // Never kept past the lock (a sign-out, another user in this tab).
+  closeCredentials = null;
   const held = useStore.getState().editLock.status === 'mine';
   current = null;
   setState(NONE);
@@ -178,6 +243,17 @@ export async function takeOverEditLock() {
 /** Try right away instead of waiting for the next 30-second retry. */
 export const retryEditLock = () => tick();
 
-// Best-effort release when the tab goes away; the 2-minute expiry covers a
-// release that doesn't reach Firestore.
-window.addEventListener('pagehide', stopEditLock);
+/**
+ * The tab is going away: release with a keepalive request (see
+ * sendReleaseOnClose), and through the SDK as before. Whichever lands
+ * first clears the lock; the other is then refused by the rules, harmlessly.
+ * The 2-minute expiry still covers a release that reaches neither.
+ */
+export function releaseOnPageHide() {
+  if (current && useStore.getState().editLock.status === 'mine') {
+    sendReleaseOnClose(current.sceneId);
+  }
+  stopEditLock();
+}
+
+window.addEventListener('pagehide', releaseOnPageHide);
