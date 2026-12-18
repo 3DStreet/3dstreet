@@ -155,6 +155,13 @@ export default class NumberWidget extends React.Component {
     // Untouched field (still showing the rendered value): a click-and-blur
     // must not re-commit the rounded display over the precise stored value.
     if (this.input.current.value === this.toDisplay(this.props.value)) return;
+    // A cleared field commits 0 (clamped to min/max by setValue), the way a
+    // user who deleted the number expects (#2188). Without this the empty
+    // string parsed to NaN and silently reverted to the previous value.
+    if (this.input.current.value.trim() === '') {
+      this.setValue(0);
+      return;
+    }
     this.setValue(parseFloat(this.input.current.value));
   };
 

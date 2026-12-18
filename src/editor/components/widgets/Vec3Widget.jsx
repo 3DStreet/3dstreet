@@ -7,8 +7,8 @@ import { areVectorsEqual } from '../../lib/utils.js';
 import {
   isUniformScale,
   linkedScaleUpdate,
-  readScaleLinked,
-  writeScaleLinked
+  isScaleLinked,
+  setScaleLinked
 } from '../../lib/linkedScale.js';
 
 export default class Vec3Widget extends React.Component {
@@ -20,6 +20,9 @@ export default class Vec3Widget extends React.Component {
     // by default so position/rotation and other vec3 props keep independent
     // axes.
     linkable: PropTypes.bool,
+    // What the link belongs to (the entity whose scale this is): each entity
+    // opens linked unless it was unlinked itself this session (#2188).
+    linkKey: PropTypes.object,
     linkTitle: PropTypes.string,
     unlinkTitle: PropTypes.string,
     // Tooltip while the link is unavailable because the axes differ.
@@ -32,7 +35,7 @@ export default class Vec3Widget extends React.Component {
       x: props.value.x,
       y: props.value.y,
       z: props.value.z,
-      linked: props.linkable ? readScaleLinked() : false
+      linked: props.linkable ? isScaleLinked(props.linkKey) : false
     };
   }
 
@@ -59,12 +62,22 @@ export default class Vec3Widget extends React.Component {
 
   toggleLinked = () => {
     const linked = !this.state.linked;
-    writeScaleLinked(linked);
+    setScaleLinked(this.props.linkKey, linked);
     this.setState({ linked });
   };
 
-  componentDidUpdate() {
+  componentDidUpdate(prevProps) {
     const props = this.props;
+    // The row can stay mounted while the selection moves to another entity:
+    // take that entity's own link state rather than carrying this one's over.
+    if (
+      props.linkKey !== prevProps.linkKey ||
+      props.linkable !== prevProps.linkable
+    ) {
+      this.setState({
+        linked: props.linkable ? isScaleLinked(props.linkKey) : false
+      });
+    }
     if (!areVectorsEqual(props.value, this.state)) {
       this.setState({
         x: props.value.x,

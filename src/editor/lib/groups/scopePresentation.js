@@ -19,6 +19,10 @@ import { projectBoxSilhouette } from './projectBox.js';
 import { ScopeScrim } from './scopeScrim.js';
 
 const OUTLINE_COLOR = 0xffffff;
+// In the editor-overlay band with the selection box (viewport.js). At the
+// default 0 the outline drew before the transparent shape fills (1-3) and
+// translucent map layers (0.5), which painted over it (#2188).
+const OUTLINE_RENDER_ORDER = 100;
 // Corner pairs of a box's twelve edges; corner i has max x when i & 1, max y
 // when i & 2 and max z when i & 4.
 const BOX_EDGES = [
@@ -261,6 +265,7 @@ export class ScopePresentation {
       outline.name = 'group-scope-outline';
       outline.matrixAutoUpdate = false;
       outline.raycast = noRaycast;
+      outline.renderOrder = OUTLINE_RENDER_ORDER;
       outline.visible = false;
       this.inspector.sceneHelpers.add(outline);
       this.outline = outline;
