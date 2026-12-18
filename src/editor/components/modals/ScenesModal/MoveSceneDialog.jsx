@@ -15,7 +15,11 @@ import { listProjects, orgErrorReason } from '../../../api/orgs';
 import { orgErrorMessage } from '@shared/settings/team/orgMessages';
 import { mayPublishTeamScene } from '@shared/utils/teamPermissions';
 import { isTeamEditorRole } from '../../../lib/sceneAccess';
-import { moveSceneTo } from '../../../lib/moveScene';
+import {
+  assetsNoteMessage,
+  moveSceneTo,
+  notifyCarriedAssets
+} from '../../../lib/moveScene';
 import ScenePlaceholder from '../../../../../ui_assets/ScenePlaceholder.svg';
 import styles from './MoveSceneDialog.module.scss';
 
@@ -68,7 +72,7 @@ export function MoveSceneDialog({ scene, currentUser, onMoved, onClose }) {
     setBusy(true);
     setError(null);
     try {
-      await moveSceneTo({
+      const moved = await moveSceneTo({
         sceneId: scene.id,
         fromOrgId,
         toOrgId,
@@ -88,6 +92,7 @@ export function MoveSceneDialog({ scene, currentUser, onMoved, onClose }) {
           }
         )
       );
+      notifyCarriedAssets(intl, moved);
       onMoved(scene.id);
     } catch (e) {
       console.error('Error moving the scene:', e);
@@ -195,7 +200,8 @@ export function MoveSceneDialog({ scene, currentUser, onMoved, onClose }) {
                 id="shareTeam.confirmMessageTeamOnly"
                 defaultMessage="The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team."
               />
-            )}
+            )}{' '}
+            <FormattedMessage {...assetsNoteMessage} />
           </p>
         )}
         {error && (

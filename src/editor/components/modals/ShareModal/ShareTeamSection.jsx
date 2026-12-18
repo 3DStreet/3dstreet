@@ -10,7 +10,11 @@ import { useEffect, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import posthog from 'posthog-js';
 import { dialog } from '@shared/dialog';
-import { confirmMoveIntoTeam, moveSceneTo } from '@/editor/lib/moveScene';
+import {
+  confirmMoveIntoTeam,
+  moveSceneTo,
+  notifyCarriedAssets
+} from '@/editor/lib/moveScene';
 import { Button } from '../../elements';
 import {
   listProjects,
@@ -92,6 +96,7 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
             { team: team?.name }
           )
         );
+        notifyCarriedAssets(intl, moved);
         await refreshMembershipStatus(setCurrentUser);
       }
     } catch (error) {

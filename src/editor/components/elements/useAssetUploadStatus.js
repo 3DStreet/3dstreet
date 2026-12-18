@@ -19,6 +19,7 @@ export const STATUS_LABELS = {
   local: { color: '#7f7f7f', text: 'Temporary local preview' },
   local_error: { color: '#e0473d', text: "Local only: won't sync" },
   cloud_missing: { color: '#e0473d', text: 'Cloud asset unavailable' },
+  cloud_private: { color: '#f4a01a', text: 'Private asset' },
   waiting: { color: '#f4a01a', text: 'Waiting for connection…' }
 };
 
@@ -39,7 +40,9 @@ export const REASON_TEXT = {
   asset_deleted:
     'Marked for deletion: will be permanently purged on the next cleanup pass.',
   asset_not_found:
-    'Not found on the server: it may never have existed, or it was already purged.'
+    'Not found on the server: it may never have existed, or it was already purged.',
+  asset_private:
+    "In another user's personal library and private to them, so its details can't be shown here. It still loads in the scene unless they delete it."
 };
 
 const PERSISTENT_ATTRS = ['data-asset-id', 'data-asset-owner-uid'];
@@ -153,6 +156,9 @@ export default function useAssetUploadStatus(entity) {
     if (remoteData?.deleted) {
       status = 'cloud_missing';
       reason = 'asset_deleted';
+    } else if (cachedAsset.fetchedAt && !remoteData && cachedAsset.denied) {
+      status = 'cloud_private';
+      reason = 'asset_private';
     } else if (cachedAsset.fetchedAt && !remoteData) {
       status = 'cloud_missing';
       reason = 'asset_not_found';

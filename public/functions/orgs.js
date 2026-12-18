@@ -1006,9 +1006,9 @@ const requireStaff = (context) => {
   return uid;
 };
 
-const callable = (handler, { secrets = [] } = {}) =>
+const callable = (handler, { secrets = [], timeoutSeconds } = {}) =>
   functions
-    .runWith({ secrets })
+    .runWith({ secrets, ...(timeoutSeconds && { timeoutSeconds }) })
     .https.onCall(async (data, context) => {
       try {
         return await handler(data || {}, context);

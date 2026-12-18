@@ -88,6 +88,10 @@ const useAssetUploadStore = create((set, get) => ({
     }));
 
     let data = null;
+    // Refused, not missing: another user's private asset (or one of theirs
+    // that no longer exists: the rules refuse both). Kept apart so the
+    // panel doesn't call a private asset purged.
+    let denied = false;
     try {
       data = await assetsService.getAsset(assetId, ownerUid);
     } catch (err) {
@@ -95,7 +99,8 @@ const useAssetUploadStore = create((set, get) => ({
       // visibility rule. Permission-denied here is expected for private
       // assets (post privacy-toggle), so swallow it. Surface anything else
       // (transient, internal, rules regression) to Sentry.
-      if (err?.code !== 'permission-denied') {
+      if (err?.code === 'permission-denied') denied = true;
+      else {
         Sentry.captureException(err, {
           tags: { feature: 'asset_metadata_fetch' },
           extra: { assetId, ownerUid, code: err?.code }
@@ -105,7 +110,12 @@ const useAssetUploadStore = create((set, get) => ({
     set((state) => ({
       assets: {
         ...state.assets,
-        [key]: { data: data || null, fetching: false, fetchedAt: Date.now() }
+        [key]: {
+          data: data || null,
+          fetching: false,
+          fetchedAt: Date.now(),
+          denied
+        }
       }
     }));
   },
