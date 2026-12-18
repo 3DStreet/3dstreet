@@ -4,7 +4,10 @@ import { IntlProvider } from 'react-intl';
 import * as THREE from 'three';
 import { groupMessage } from '@/editor/lib/groups/groupMessages.js';
 import { dialog } from '@shared/dialog';
-import { AddLayerPanel } from '@/editor/components/elements/AddLayerPanel/AddLayerPanel.component.jsx';
+import {
+  AddLayerCatalog,
+  SceneDropTarget
+} from '@/editor/components/elements/AddLayerPanel/AddLayerPanel.component.jsx';
 import useCurrentUploadStore from '@shared/assets/state/currentUploadStore.js';
 import {
   captureFileInputs,
@@ -44,7 +47,10 @@ afterEach(() => {
 function renderPanel() {
   return render(
     <IntlProvider locale="en">
-      <AddLayerPanel />
+      {/* The editor mounts the drop target once (Main.jsx) and the catalog
+          in the Assets tab. */}
+      <SceneDropTarget />
+      <AddLayerCatalog />
     </IntlProvider>
   );
 }

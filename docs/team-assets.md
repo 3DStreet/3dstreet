@@ -151,7 +151,10 @@ quota); the add and replace callables refuse past the limit
 
 - Assets panel (editor and generator): a "My assets / {team}'s library"
   switch when the user is in a team; a team scene opens its team's library
-  first. Upload goes into the library shown (seats only for a team).
+  first. In the editor the switch is the library pill of the Assets tab's
+  source switch (3DStreet | library); the generator keeps the body's own
+  select. Upload is the grid's first tile and goes into the library shown
+  (seats only for a team); count and storage sit in the panel footer.
 - Asset details (`TeamLibraryActions`, in `MeshDetailsModal` and
   `AssetsModal`): "Add to team library" on one's own assets; "Added by",
   "Replace file" and "Remove from library" on a team asset, by role.

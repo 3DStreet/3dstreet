@@ -3,8 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import * as THREE from 'three';
-import { AddLayerPanel } from '@/editor/components/elements/AddLayerPanel/AddLayerPanel.component.jsx';
+import {
+  AddLayerCatalog,
+  SceneDropTarget
+} from '@/editor/components/elements/AddLayerPanel/AddLayerPanel.component.jsx';
 import AssetsPanel from '@/editor/components/scenegraph/AssetsPanel.jsx';
+import useStore from '@/store';
 import AssetDeepLinkModal from '@/editor/components/AssetDeepLinkModal.jsx';
 import AppMenu from '@/editor/components/scenegraph/AppMenu.jsx';
 import { dispatchToolCall } from '@/editor/lib/commands/registry.js';
@@ -78,6 +82,8 @@ let root;
 
 beforeEach(() => {
   executed = [];
+  // The Assets tab on the library, where the panel body is.
+  useStore.getState().setAssetsSource('library');
   const sceneEl = document.createElement('a-scene');
   sceneEl.isScene = true;
   sceneEl.object3D = new THREE.Scene();
@@ -164,7 +170,10 @@ function expectAt(position, point) {
 function panel() {
   return render(
     <IntlProvider locale="en">
-      <AddLayerPanel />
+      {/* The editor mounts the drop target once (Main.jsx) and the catalog
+          in the Assets tab. */}
+      <SceneDropTarget />
+      <AddLayerCatalog />
     </IntlProvider>
   );
 }

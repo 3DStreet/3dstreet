@@ -1216,6 +1216,44 @@ const SHARED_MESSAGES = {
     'pt-BR': 'Enviar um recurso',
     fr: 'Téléverser un actif'
   },
+  uploadTileHint: {
+    en: 'Model, splat, image or video',
+    es: 'Modelo, splat, imagen o video',
+    'pt-BR': 'Modelo, splat, imagem ou vídeo',
+    fr: 'Modèle, splat, image ou vidéo'
+  },
+  uploadTileHintScene: {
+    en: 'or drop a file on the scene',
+    es: 'o suelta un archivo en la escena',
+    'pt-BR': 'ou solte um arquivo na cena',
+    fr: 'ou déposez un fichier sur la scène'
+  },
+  // Editor Assets panel source switch: the shared 3DStreet catalog (brand
+  // name, never translated) or the user's / team's own library.
+  assetSourceSwitch: {
+    en: 'Asset source',
+    es: 'Origen de los recursos',
+    'pt-BR': 'Origem dos recursos',
+    fr: 'Source des actifs'
+  },
+  assetSourceCatalog: {
+    en: '3DStreet',
+    es: '3DStreet',
+    'pt-BR': '3DStreet',
+    fr: '3DStreet'
+  },
+  assetSourceCatalogHint: {
+    en: 'Click to place, or drag onto the scene',
+    es: 'Haz clic para colocar o arrastra a la escena',
+    'pt-BR': 'Clique para posicionar ou arraste para a cena',
+    fr: 'Cliquez pour placer ou faites glisser sur la scène'
+  },
+  assetSourceUploadOwn: {
+    en: 'Upload your own',
+    es: 'Sube el tuyo',
+    'pt-BR': 'Envie o seu',
+    fr: 'Importer le vôtre'
+  },
   uploadInProgress: {
     en: 'An upload is already in progress',
     es: 'Ya hay una subida en curso',

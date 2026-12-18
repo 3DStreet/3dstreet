@@ -131,7 +131,9 @@ tool integration**, including callers outside `src/editor/`.
 
 **catalog.json structure:** `{ id, name, src, img, category, attribution, ... }` - loaded on-demand
 
-**UI usage:** Add Layer Panel (cards) + Model Dropdown (properties panel) query mixins via `getGroupedMixinOptions()`
+**UI usage:** the 3DStreet catalog (cards) + Model Dropdown (properties panel) query mixins via `getGroupedMixinOptions()`
+
+**Assets tab = Add Layer:** there is no bottom Add Layer panel. The left panel's Assets tab has a source switch (`assetsSource` in the store): **3DStreet** shows the catalog (`AddLayerCatalog`, `src/editor/components/elements/AddLayerPanel/`), the other pill shows the user's or a team's library (shared `AssetsPanelBody`) and is also the team library switch. The cyan + opens the tab on the catalog; an upload opens it on the library. Scene drops (catalog card drags, files, asset cards) are handled by the always-mounted `SceneDropTarget` (Main.jsx), never by the catalog, so they work from any tab.
 
 **Global access:** `STREET.catalog` array
 

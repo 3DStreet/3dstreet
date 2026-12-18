@@ -804,14 +804,18 @@ class SceneGraph extends React.Component {
     this.setState({ activeTab: tab });
   };
 
-  // Reveal the Assets tab when an asset upload starts elsewhere (e.g. the Add
-  // Layer Panel's upload cards) so the user sees their upload progress.
+  // Reveal the Assets tab on its library when an asset upload starts
+  // elsewhere (a catalog upload card, a file dropped on the scene) so the
+  // user sees their upload progress.
   showAssetsPanel = () => {
+    useStore.getState().setAssetsSource('library');
     this.setActiveTab('assets');
   };
 
+  // Add Layer is the Assets tab on the 3DStreet catalog.
   openAddLayer = () => {
-    useStore.getState().setModal('addlayer');
+    useStore.getState().setAssetsSource('catalog');
+    this.setActiveTab('assets');
     posthog.capture('add_layer_panel_opened', { source: 'left_panel_plus' });
   };
 

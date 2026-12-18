@@ -1,0 +1,89 @@
+// The left panel's Assets tab: source switch over the catalog or a library.
+.panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sourceSwitch {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  flex-shrink: 0;
+}
+
+.pill {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 32px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #dbdbdb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible,
+  &:focus-within {
+    border-color: #8965ef;
+    color: #fff;
+  }
+
+  &.pillActive {
+    background: #6a4ac3;
+    border-color: #6a4ac3;
+    color: #fff;
+  }
+
+  // The catalog's pill is a short brand name; the library pill takes the
+  // rest of the row for a team's name.
+  &:last-child {
+    flex-grow: 1.6;
+  }
+}
+
+.pillLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex-shrink: 0;
+}
+
+// The native select sits invisibly over the pill, so the pill reads as one
+// control and the OS draws the menu.
+.pillSelect {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.linkButton {
+  all: unset;
+  cursor: pointer;
+  color: #c9b8ff;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &:hover,
+  &:focus-visible {
+    color: #fff;
+    text-decoration: underline;
+  }
+}

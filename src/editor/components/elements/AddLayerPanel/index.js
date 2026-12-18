@@ -1,1 +1,4 @@
-export { AddLayerPanel } from './AddLayerPanel.component.jsx';
+export {
+  AddLayerCatalog,
+  SceneDropTarget
+} from './AddLayerPanel.component.jsx';

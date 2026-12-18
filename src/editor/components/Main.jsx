@@ -16,7 +16,7 @@ import EditorUpgradeModal from './EditorUpgradeModal.jsx';
 import EditorBuyTokensModal from './EditorBuyTokensModal.jsx';
 import EditorProjectPassModal from './EditorProjectPassModal.jsx';
 import EditorRedeemPassModal from './EditorRedeemPassModal.jsx';
-import { AddLayerPanel } from './elements/AddLayerPanel';
+import { SceneDropTarget } from './elements/AddLayerPanel';
 import { NewModal } from './modals/NewModal';
 import { LoadingSceneModal } from './modals/LoadingSceneModal';
 import { ExportingSceneModal } from './modals/ExportingSceneModal';
@@ -261,7 +261,7 @@ export default function Main() {
 
       {isInspectorEnabled && (
         <div className="clickable">
-          <AddLayerPanel />
+          <SceneDropTarget />
         </div>
       )}
     </div>
