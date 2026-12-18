@@ -10,6 +10,7 @@ const { refundToWallet, memberAvailableAfterRefund } = require('./team-wallet.js
 const { AI_MODEL_NAMES, DEFAULT_MODEL_VERSION, REPLICATE_MODELS } = require('./replicate-models.js');
 const { buildReplicateImageInput, resolveOutputTier } = require('./image-model-inputs.js');
 const { assertAppCheck } = require('./app-check.js');
+const { resolveLibraryOrg, generationDestination, jobAssetOwner } = require('./generation-library.js');
 // Pure .ply sanity check — gates degenerate (failed-SfM) reconstructions out of
 // the success/charge/save path. See issue #1745.
 const { inspectPlyGeometry } = require('./ply-sanity.js');
@@ -213,7 +214,7 @@ const generateReplicateImage = functions
     assertAppCheck(context);
 
     const userId = context.auth.uid;
-    const { prompt, input_image, guidance = 2.5, num_inference_steps = 30, model_version, model_id, scene_id, source = 'editor', notify, gallery_metadata, resolution } = data;
+    const { prompt, input_image, guidance = 2.5, num_inference_steps = 30, model_version, model_id, scene_id, source = 'editor', notify, gallery_metadata, resolution, library_org_id } = data;
 
     // Opt-in completion email, same job-doc contract as the other kinds — but
     // unlike video/splat the default is OFF: most image renders finish in
@@ -369,6 +370,7 @@ const generateReplicateImage = functions
         refunded: false,
         tempFilePath: tempFilePath || null,
         webhookSecret,
+        libraryOrgId: await resolveLibraryOrg(userId, library_org_id),
         originalFilename,
         assetName,
         // Everything the terminal processor needs to finish the job without a
@@ -610,7 +612,7 @@ const generateReplicateVideo = functions
     assertAppCheck(context);
 
     const userId = context.auth.uid;
-    const { prompt, input_image, model_name: requestedModel = 'lightricks/ltx-2.5-fast', aspect_ratio = '16:9', duration_seconds = 5, scene_id, source = 'generator', notify } = data;
+    const { prompt, input_image, model_name: requestedModel = 'lightricks/ltx-2.5-fast', aspect_ratio = '16:9', duration_seconds = 5, scene_id, source = 'generator', notify, library_org_id } = data;
 
     // Opt-in completion email, same contract as the splat submit: `pending:
     // true` is the flag the notify sweep queries on; it clears when the email
@@ -828,6 +830,7 @@ const generateReplicateVideo = functions
         refunded: false,
         tempFilePath: tempFilePath || null,
         webhookSecret,
+        libraryOrgId: await resolveLibraryOrg(userId, library_org_id),
         originalFilename,
         assetName,
         // Everything the terminal processor needs to finish the job without a
@@ -990,7 +993,7 @@ const generateReplicateSplat = functions
     assertAppCheck(context);
 
     const userId = context.auth.uid;
-    const { input_image, input_video, model_id = 'sharp-ml', source = 'generator', notify } = data;
+    const { input_image, input_video, model_id = 'sharp-ml', source = 'generator', notify, library_org_id } = data;
 
     // Opt-in completion email. `pending: true` is the flag the notify sweep
     // (generation-job-reconcile.js) queries on; it clears when the email is
@@ -1150,6 +1153,7 @@ const generateReplicateSplat = functions
         refunded: false,
         tempFilePath: tempFilePath || null,
         webhookSecret,
+        libraryOrgId: await resolveLibraryOrg(userId, library_org_id),
         originalFilename,
         assetName,
         // Attribution surfaced on the saved asset's generationMetadata. Stored on
@@ -1514,7 +1518,8 @@ async function saveSplatToGallery(userId, plyUrl, job) {
   // Falls back to a random id only if a caller somehow omits predictionId.
   const assetId = deterministicAssetId(job.predictionId || crypto.randomUUID());
   const filename = `${assetId}.ply`;
-  const storagePath = `users/${userId}/assets/splats/${filename}`;
+  const dest = await generationDestination({ userId, assetId, folder: 'splats', job });
+  const storagePath = dest.pathFor(filename);
   const downloadToken = crypto.randomUUID();
 
   const bucket = admin.storage().bucket();
@@ -1577,13 +1582,10 @@ async function saveSplatToGallery(userId, plyUrl, job) {
     lastDot > 0 ? originalFilename.slice(0, lastDot) : originalFilename;
   const now = FieldValue.serverTimestamp();
 
-  await admin
-    .firestore()
-    .collection('users').doc(userId)
-    .collection('assets').doc(assetId)
+  await dest.ref
     .set({
       assetId,
-      userId,
+      ...dest.ownerFields,
       type: 'splat',
       category: 'splat-output',
       storagePath,
@@ -1621,13 +1623,12 @@ async function saveSplatToGallery(userId, plyUrl, job) {
       updatedAt: now,
       uploadedAt: now,
       publishedAt: now,
-      visibility: 'unlisted',
       tags: [],
       collections: [],
       deleted: false
     });
 
-  return { assetId, storageUrl };
+  return { assetId, storageUrl, orgId: dest.orgId };
 }
 
 // Copy the finished video from Replicate's (short-lived) CDN URL into the
@@ -1645,7 +1646,8 @@ async function saveVideoToGallery(userId, videoUrl, job) {
 
   const assetId = deterministicAssetId(job.predictionId || crypto.randomUUID());
   const filename = `${assetId}.mp4`;
-  const storagePath = `users/${userId}/assets/videos/${filename}`;
+  const dest = await generationDestination({ userId, assetId, folder: 'videos', job });
+  const storagePath = dest.pathFor(filename);
   const downloadToken = crypto.randomUUID();
 
   const bucket = admin.storage().bucket();
@@ -1683,13 +1685,10 @@ async function saveVideoToGallery(userId, videoUrl, job) {
   const now = FieldValue.serverTimestamp();
   const params = job.generationParams || {};
 
-  await admin
-    .firestore()
-    .collection('users').doc(userId)
-    .collection('assets').doc(assetId)
+  await dest.ref
     .set({
       assetId,
-      userId,
+      ...dest.ownerFields,
       type: 'video',
       category: 'ai-render',
       storagePath,
@@ -1715,13 +1714,12 @@ async function saveVideoToGallery(userId, videoUrl, job) {
       updatedAt: now,
       uploadedAt: now,
       publishedAt: now,
-      visibility: 'unlisted',
       tags: [],
       collections: [],
       deleted: false
     });
 
-  return { assetId, storageUrl };
+  return { assetId, storageUrl, orgId: dest.orgId };
 }
 
 // Copy the finished image from the provider's (short-lived) CDN URL into the
@@ -1765,7 +1763,8 @@ async function saveImageToGallery(userId, imageUrl, job) {
   const extension = EXTENSION_BY_MIME[mimeType];
 
   const filename = `${assetId}.${extension}`;
-  const storagePath = `users/${userId}/assets/images/${filename}`;
+  const dest = await generationDestination({ userId, assetId, folder: 'images', job });
+  const storagePath = dest.pathFor(filename);
   const downloadToken = crypto.randomUUID();
 
   const bucket = admin.storage().bucket();
@@ -1798,13 +1797,10 @@ async function saveImageToGallery(userId, imageUrl, job) {
   const now = FieldValue.serverTimestamp();
   const params = job.generationParams || {};
 
-  await admin
-    .firestore()
-    .collection('users').doc(userId)
-    .collection('assets').doc(assetId)
+  await dest.ref
     .set({
       assetId,
-      userId,
+      ...dest.ownerFields,
       type: 'image',
       category: 'ai-render',
       storagePath,
@@ -1840,13 +1836,12 @@ async function saveImageToGallery(userId, imageUrl, job) {
       updatedAt: now,
       uploadedAt: now,
       publishedAt: now,
-      visibility: 'unlisted',
       tags: [],
       collections: [],
       deleted: false
     });
 
-  return { assetId, storageUrl };
+  return { assetId, storageUrl, orgId: dest.orgId };
 }
 
 // Guard a uid before using it in a Storage/Firestore path. Mirrors the client's
@@ -1947,15 +1942,15 @@ async function processTerminalPrediction(db, userId, jobRef, prediction) {
       // (video_url vs splat_url) so each client keys off its own terminal.
       if (j.status === 'succeeded') {
         if ((j.kind || 'splat') === 'video') {
-          return { status: 'succeeded', video_url: j.videoUrl, assetId: j.assetId };
+          return { status: 'succeeded', video_url: j.videoUrl, assetId: j.assetId, assetOwner: jobAssetOwner(userId, j) };
         }
         if ((j.kind || 'splat') === 'mesh') {
-          return { status: 'succeeded', mesh_url: j.meshUrl, assetId: j.assetId };
+          return { status: 'succeeded', mesh_url: j.meshUrl, assetId: j.assetId, assetOwner: jobAssetOwner(userId, j) };
         }
         if ((j.kind || 'splat') === 'image') {
-          return { status: 'succeeded', image_url: j.imageUrl, assetId: j.assetId };
+          return { status: 'succeeded', image_url: j.imageUrl, assetId: j.assetId, assetOwner: jobAssetOwner(userId, j) };
         }
-        return { status: 'succeeded', splat_url: j.splatUrl, assetId: j.assetId };
+        return { status: 'succeeded', splat_url: j.splatUrl, assetId: j.assetId, assetOwner: jobAssetOwner(userId, j) };
       }
       // Already finalized as failed/canceled (e.g. the reconciler gave up and
       // refunded) — surface the terminal status so the client stops polling
@@ -1995,7 +1990,7 @@ async function processTerminalPrediction(db, userId, jobRef, prediction) {
     // reconciler all reach terminal.
     if ((job.kind || 'splat') === 'video') {
       try {
-        const { assetId, storageUrl } = await saveVideoToGallery(userId, splatUrl, {
+        const { assetId, storageUrl, orgId } = await saveVideoToGallery(userId, splatUrl, {
           ...job,
           predictionId: job.providerJobId || jobRef.id
         });
@@ -2003,6 +1998,7 @@ async function processTerminalPrediction(db, userId, jobRef, prediction) {
         await jobRef.update({
           status: 'succeeded',
           assetId,
+          libraryOrgId: orgId, // where it was saved
           videoUrl: storageUrl,
           completedAt: FieldValue.serverTimestamp()
         });
@@ -2040,7 +2036,7 @@ async function processTerminalPrediction(db, userId, jobRef, prediction) {
           )
         });
 
-        return { status: 'succeeded', video_url: storageUrl, assetId };
+        return { status: 'succeeded', video_url: storageUrl, assetId, assetOwner: jobAssetOwner(userId, { libraryOrgId: orgId }) };
       } catch (saveError) {
         console.error('Failed to save video to gallery:', saveError);
         // Release the claim so a webhook retry / next poll can re-attempt.
@@ -2055,7 +2051,7 @@ async function processTerminalPrediction(db, userId, jobRef, prediction) {
     // converge on one asset.
     if ((job.kind || 'splat') === 'mesh') {
       try {
-        const { assetId, storageUrl } = await saveMeshToGallery(userId, splatUrl, {
+        const { assetId, storageUrl, orgId } = await saveMeshToGallery(userId, splatUrl, {
           ...job,
           predictionId: job.providerJobId || jobRef.id,
           thumbnailSrcUrl: prediction.thumbnail || null
@@ -2064,6 +2060,7 @@ async function processTerminalPrediction(db, userId, jobRef, prediction) {
         await jobRef.update({
           status: 'succeeded',
           assetId,
+          libraryOrgId: orgId, // where it was saved
           meshUrl: storageUrl,
           completedAt: FieldValue.serverTimestamp()
         });
@@ -2084,7 +2081,7 @@ async function processTerminalPrediction(db, userId, jobRef, prediction) {
           source: job.source,
           createdAt: FieldValue.serverTimestamp()
         }).catch(err => console.error('Failed to write generationLog:', err));
-        return { status: 'succeeded', mesh_url: storageUrl, assetId };
+        return { status: 'succeeded', mesh_url: storageUrl, assetId, assetOwner: jobAssetOwner(userId, { libraryOrgId: orgId }) };
       } catch (saveError) {
         console.error('Failed to save mesh to gallery:', saveError);
         // Release the claim so the next poll / reconciler can re-attempt.
@@ -2099,7 +2096,7 @@ async function processTerminalPrediction(db, userId, jobRef, prediction) {
     // durable Storage URL instead of the ephemeral provider URL.
     if ((job.kind || 'splat') === 'image') {
       try {
-        const { assetId, storageUrl } = await saveImageToGallery(userId, splatUrl, {
+        const { assetId, storageUrl, orgId } = await saveImageToGallery(userId, splatUrl, {
           ...job,
           predictionId: job.providerJobId || jobRef.id
         });
@@ -2107,6 +2104,7 @@ async function processTerminalPrediction(db, userId, jobRef, prediction) {
         await jobRef.update({
           status: 'succeeded',
           assetId,
+          libraryOrgId: orgId, // where it was saved
           imageUrl: storageUrl,
           completedAt: FieldValue.serverTimestamp()
         });
@@ -2147,7 +2145,7 @@ async function processTerminalPrediction(db, userId, jobRef, prediction) {
           )
         });
 
-        return { status: 'succeeded', image_url: storageUrl, assetId };
+        return { status: 'succeeded', image_url: storageUrl, assetId, assetOwner: jobAssetOwner(userId, { libraryOrgId: orgId }) };
       } catch (saveError) {
         console.error('Failed to save image to gallery:', saveError);
         // Release the claim so a webhook retry / next poll can re-attempt.
@@ -2214,7 +2212,7 @@ async function processTerminalPrediction(db, userId, jobRef, prediction) {
     }
 
     try {
-      const { assetId, storageUrl } = await saveSplatToGallery(userId, splatUrl, {
+      const { assetId, storageUrl, orgId } = await saveSplatToGallery(userId, splatUrl, {
         ...job,
         predictionId: job.providerJobId || jobRef.id
       });
@@ -2222,6 +2220,7 @@ async function processTerminalPrediction(db, userId, jobRef, prediction) {
       await jobRef.update({
         status: 'succeeded',
         assetId,
+        libraryOrgId: orgId, // where it was saved
         splatUrl: storageUrl,
         completedAt: FieldValue.serverTimestamp()
       });
@@ -2252,7 +2251,7 @@ async function processTerminalPrediction(db, userId, jobRef, prediction) {
         source: job.source,
         createdAt: FieldValue.serverTimestamp()
       }).catch(err => console.error('Failed to write generationLog:', err));
-      return { status: 'succeeded', splat_url: storageUrl, assetId };
+      return { status: 'succeeded', splat_url: storageUrl, assetId, assetOwner: jobAssetOwner(userId, { libraryOrgId: orgId }) };
     } catch (saveError) {
       console.error('Failed to save splat to gallery:', saveError);
       // Release the claim so a webhook retry / next poll can re-attempt.
@@ -2396,19 +2395,19 @@ const getGenerationJobStatus = functions
     // result field is kind-specific: video jobs carry videoUrl, splats splatUrl.
     if (job.status === 'succeeded' && (job.kind || 'splat') === 'video' && job.videoUrl) {
       await ackClientSeen(jobRef, job);
-      return { status: 'succeeded', video_url: job.videoUrl, assetId: job.assetId };
+      return { status: 'succeeded', video_url: job.videoUrl, assetId: job.assetId, assetOwner: jobAssetOwner(userId, job) };
     }
     if (job.status === 'succeeded' && (job.kind || 'splat') === 'mesh' && job.meshUrl) {
       await ackClientSeen(jobRef, job);
-      return { status: 'succeeded', mesh_url: job.meshUrl, assetId: job.assetId };
+      return { status: 'succeeded', mesh_url: job.meshUrl, assetId: job.assetId, assetOwner: jobAssetOwner(userId, job) };
     }
     if (job.status === 'succeeded' && (job.kind || 'splat') === 'image' && job.imageUrl) {
       await ackClientSeen(jobRef, job);
-      return { status: 'succeeded', image_url: job.imageUrl, assetId: job.assetId };
+      return { status: 'succeeded', image_url: job.imageUrl, assetId: job.assetId, assetOwner: jobAssetOwner(userId, job) };
     }
     if (job.status === 'succeeded' && job.splatUrl) {
       await ackClientSeen(jobRef, job);
-      return { status: 'succeeded', splat_url: job.splatUrl, assetId: job.assetId };
+      return { status: 'succeeded', splat_url: job.splatUrl, assetId: job.assetId, assetOwner: jobAssetOwner(userId, job) };
     }
     if (job.status === 'failed' || job.status === 'canceled') {
       // A live poll seeing the failure means the tab showed the error toast —

@@ -8,6 +8,7 @@ const { checkAndRefillImageTokensInternal, chargeGenerationTokens, spendableGenT
 const { refundToWallet } = require('./team-wallet.js');
 const { REPLICATE_MODELS } = require('./replicate-models.js');
 const { assertAppCheck } = require('./app-check.js');
+const { resolveLibraryOrg, generationDestination } = require('./generation-library.js');
 
 // Guard a uid before using it in a Storage/Firestore path. Mirrors the splat
 // path's validateSplatUserId so a bad uid can't escape the user subtree.
@@ -26,14 +27,14 @@ function validateMeshUserId(userId) {
  * thumbnail, at the path the client's thumbnail capture uses. Best-effort: a
  * missing preview just leaves the details modal to capture one on first view.
  */
-async function saveMeshThumbnail(bucket, userId, assetId, srcUrl) {
+async function saveMeshThumbnail(bucket, dest, assetId, srcUrl) {
   if (!srcUrl) return null;
   try {
     const res = await fetch(srcUrl);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const contentType = res.headers.get('content-type') || 'image/png';
     const ext = contentType.includes('jpeg') ? 'jpg' : 'png';
-    const path = `users/${userId}/assets/meshes/${assetId}-thumb.${ext}`;
+    const path = dest.pathFor(`${assetId}-thumb.${ext}`);
     const token = crypto.randomUUID();
     await bucket.file(path).save(Buffer.from(await res.arrayBuffer()), {
       metadata: {
@@ -65,7 +66,8 @@ async function saveMeshToGallery(userId, glbUrl, job) {
     ? `fal3d-${job.predictionId}`
     : crypto.randomUUID();
   const filename = `${assetId}.glb`;
-  const storagePath = `users/${userId}/assets/meshes/${filename}`;
+  const dest = await generationDestination({ userId, assetId, folder: 'meshes', job });
+  const storagePath = dest.pathFor(filename);
   const downloadToken = crypto.randomUUID();
 
   const bucket = admin.storage().bucket();
@@ -100,7 +102,7 @@ async function saveMeshToGallery(userId, glbUrl, job) {
 
   const thumbnail = await saveMeshThumbnail(
     bucket,
-    userId,
+    dest,
     assetId,
     job.thumbnailSrcUrl
   );
@@ -109,15 +111,10 @@ async function saveMeshToGallery(userId, glbUrl, job) {
 
   const now = FieldValue.serverTimestamp();
 
-  await admin
-    .firestore()
-    .collection('users')
-    .doc(userId)
-    .collection('assets')
-    .doc(assetId)
+  await dest.ref
     .set({
       assetId,
-      userId,
+      ...dest.ownerFields,
       type: 'mesh',
       category: 'ai-render',
       storagePath,
@@ -148,13 +145,17 @@ async function saveMeshToGallery(userId, glbUrl, job) {
       updatedAt: now,
       uploadedAt: now,
       publishedAt: now,
-      visibility: 'unlisted',
       tags: [],
       collections: [],
       deleted: false
     });
 
-  return { assetId, storageUrl, name: job.assetName || 'Generated 3D Model' };
+  return {
+    assetId,
+    storageUrl,
+    orgId: dest.orgId,
+    name: job.assetName || 'Generated 3D Model'
+  };
 }
 
 // Authoritative fal status fetch, shared by every finalize path (client poll,
@@ -438,7 +439,7 @@ const generateFalMesh = functions
     assertAppCheck(context);
 
     const userId = context.auth.uid;
-    const { input_image, model_id, scene_id, source = 'generator', notify } = data;
+    const { input_image, model_id, scene_id, source = 'generator', notify, library_org_id } = data;
     // Opt-in completion email. `pending: true` is the flag the notify sweep
     // queries on; it clears when the email sends or an open tab acks the result.
     const wantsEmail = notify?.email === true;
@@ -560,6 +561,7 @@ const generateFalMesh = functions
         refunded: false,
         tempFilePath: tempImagePath || null,
         webhookSecret,
+        libraryOrgId: await resolveLibraryOrg(userId, library_org_id),
         originalFilename,
         assetName,
         attribution: modelConfig.attribution || {

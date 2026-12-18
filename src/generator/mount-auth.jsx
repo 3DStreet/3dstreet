@@ -15,7 +15,9 @@ window.authState = {
   currentUser: null,
   isAuthenticated: false,
   isPro: false,
-  tokenProfile: null
+  tokenProfile: null,
+  // The team library generations are saved to, or null (TokenSync).
+  libraryOrgId: null
 };
 
 /**

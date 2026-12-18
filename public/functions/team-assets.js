@@ -267,6 +267,7 @@ const orgRemoveAsset = callable((data, context) =>
 );
 
 module.exports = {
+  requireTeamRole,
   copyFiles,
   addAssetToTeam,
   replaceTeamAssetFile,

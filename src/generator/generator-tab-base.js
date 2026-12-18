@@ -1486,6 +1486,7 @@ class GeneratorTabBase {
         ...(outputTier && { resolution: outputTier }),
         scene_id: null,
         source: 'generator',
+        library_org_id: window.authState?.libraryOrgId || null,
         // The gallery save happens server-side (#1835); ride the style label
         // on the job doc so it lands in the saved asset's metadata.
         gallery_metadata: { renderStyle: promptStyle },
@@ -1547,6 +1548,7 @@ class GeneratorTabBase {
         num_inference_steps: 28,
         scene_id: null,
         source: 'generator',
+        library_org_id: window.authState?.libraryOrgId || null,
         // The gallery save happens server-side (#1835); ride the style label
         // on the job doc so it lands in the saved asset's metadata.
         gallery_metadata: { renderStyle: promptStyle },

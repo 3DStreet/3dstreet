@@ -396,6 +396,7 @@ const Model3DTab = {
         input_image: this.imageData,
         scene_id: null,
         source: 'generator',
+        library_org_id: window.authState?.libraryOrgId || null,
         // Opt-in completion email, recorded on the job doc. The server only
         // sends it if this tab isn't around to ack the result (i.e. closed).
         notify: { email: !!this.elements.notifyEmail?.checked }
@@ -448,7 +449,7 @@ const Model3DTab = {
         // closed). Reflect it in the UI and refresh the gallery island.
         this.stopTimer();
         this.toggleLoading(false);
-        this.showResult(data.mesh_url, data.assetId);
+        this.showResult(data.mesh_url, data.assetId, data.assetOwner);
         window.dispatchEvent(new Event('assets:refresh'));
         FluxUI.showNotification(t('model3d.generatedSuccess'), 'success');
       })
@@ -512,7 +513,7 @@ const Model3DTab = {
     return t('model3d.errorFailed');
   },
 
-  showResult(meshUrl, assetId) {
+  showResult(meshUrl, assetId, assetOwner) {
     this.currentModelUrl = meshUrl || '';
     this.elements.placeholder.classList.add('hidden');
     this.elements.loading.classList.add('hidden');
@@ -527,10 +528,10 @@ const Model3DTab = {
     // "Open in 3DStreet" deep-links to the editor with the asset's detail modal
     // already open (#asset:OWNER/ID, same shape as the splat result). Falls
     // back to the raw GLB if we somehow lack an assetId/uid.
-    const uid = auth.currentUser?.uid;
+    const owner = assetOwner || auth.currentUser?.uid;
     this.elements.openBtn.href =
-      assetId && uid
-        ? `${window.location.origin}/?utm_source=generator&utm_medium=mesh_result&utm_campaign=open_in_editor#asset:${uid}/${assetId}`
+      assetId && owner
+        ? `${window.location.origin}/?utm_source=generator&utm_medium=mesh_result&utm_campaign=open_in_editor#asset:${owner}/${assetId}`
         : this.currentModelUrl;
   },
 

@@ -1,11 +1,18 @@
 /**
- * TokenSync - Syncs token profile to window.authState for vanilla JS access
+ * TokenSync - Syncs the token profile and the team library generations are
+ * saved to into window.authState for vanilla JS access
  */
 import { useEffect } from 'react';
 import { useAuthContext } from '../../editor/contexts';
+import { generationLibraryOrgId } from '@shared/utils/generationLibrary';
 
 const TokenSync = () => {
-  const { tokenProfile } = useAuthContext();
+  const { currentUser, tokenProfile } = useAuthContext();
+  const libraryOrgId = generationLibraryOrgId(currentUser);
+
+  useEffect(() => {
+    if (window.authState) window.authState.libraryOrgId = libraryOrgId;
+  }, [libraryOrgId]);
 
   useEffect(() => {
     // Update window.authState with tokenProfile

@@ -6,6 +6,7 @@ import posthog from 'posthog-js';
 import { dialog } from '@shared/dialog';
 import useStore from '@/store';
 import { canSaveInPlace } from '@/editor/lib/sceneAccess';
+import { generationLibraryOrgId } from '@shared/utils/generationLibrary';
 import { Button } from '../../elements';
 import { DownloadIcon } from '@shared/icons';
 import { getCurrentCameraState } from '../../../lib/cameraUtils';
@@ -584,6 +585,10 @@ function ScreenshotModal() {
       // submit-and-return: they charge tokens, create the provider job, and
       // hand back a jobId; the render is finished (and saved to the gallery)
       // server-side even if this modal or tab closes mid-render.
+      const libraryOrgId = generationLibraryOrgId(
+        currentUser,
+        useStore.getState().sceneOrgId
+      );
       let result;
       if (selectedModelConfig.type === 'fal') {
         const generateFalImage = httpsCallable(functions, 'generateFalImage', {
@@ -596,6 +601,7 @@ function ScreenshotModal() {
           scene_id: sceneId || null,
           source: 'editor',
           gallery_metadata: galleryMetadata,
+          library_org_id: libraryOrgId,
           notify
         });
       } else {
@@ -613,6 +619,7 @@ function ScreenshotModal() {
           model_id: baseModelKey,
           scene_id: sceneId || null,
           gallery_metadata: galleryMetadata,
+          library_org_id: libraryOrgId,
           ...(requestedTier && { resolution: requestedTier }),
           notify
         });
