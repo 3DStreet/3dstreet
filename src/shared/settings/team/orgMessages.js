@@ -116,6 +116,12 @@ export const orgErrorMessages = defineMessages({
     id: 'orgs.error.notAuthor',
     defaultMessage: 'Only the author of a personal scene can move it.'
   },
+  // Moving a scene copies its assets into the team's library.
+  'team-storage-full': {
+    id: 'orgs.error.teamStorageFull',
+    defaultMessage:
+      "The team library doesn't have room for this scene's assets. Free up space in it, then move the scene again."
+  },
   'project-not-found': {
     id: 'orgs.error.projectNotFound',
     defaultMessage: 'This project does not exist.'

@@ -28,6 +28,13 @@ import useStore from '@/store.js';
 import { assetsService, teamAssetOwner, teamIdOfOwner } from '@shared/assets';
 import { useAuthContext } from '@shared/contexts';
 import { assetAllowedInScene } from '@/editor/lib/asset-upload/teamSceneAssets.js';
+import { copySceneAssets } from '@/editor/api/orgs';
+import { teamLibraryErrorKey } from '@shared/assets/teamLibrary.js';
+import { isTeamEditorRole } from '@/editor/lib/sceneAccess';
+import {
+  applyTeamCopiesInScene,
+  notifyCarriedAssets
+} from '@/editor/lib/moveScene';
 import { Button } from './Button';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { formatNumber } from '@shared/utils/format';
@@ -49,6 +56,7 @@ const AssetInfoPanel = ({ entity }) => {
   const state = useAssetUploadStatus(entity);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [copyingToTeam, setCopyingToTeam] = useState(false);
   const sceneOrgId = useStore((s) => s.sceneOrgId) || null;
   const { currentUser } = useAuthContext();
   if (!state) return null;
@@ -66,6 +74,44 @@ const AssetInfoPanel = ({ entity }) => {
     !!sceneOrgId &&
     !!state.ownerUid &&
     !assetAllowedInScene(state.ownerUid, sceneOrgId);
+  // Another member's personal asset in a team scene, typically one moved in
+  // before moves carried assets: the owner can't be asked to fix it, so any
+  // of the team's editors copies the scene creator's assets
+  // (orgCopySceneAssets) and the team's copies take their place.
+  const canCopyToTeam =
+    notTeamAsset &&
+    !state.isOwned &&
+    isTeamEditorRole(
+      (currentUser?.orgs || []).find((org) => org.orgId === sceneOrgId)?.role
+    );
+  const copyToTeam = async () => {
+    const sceneId = STREET.utils.getCurrentSceneId();
+    if (!sceneId || copyingToTeam) return;
+    setCopyingToTeam(true);
+    try {
+      const result = await copySceneAssets(sceneId);
+      applyTeamCopiesInScene(result.orgId, result.assets);
+      notifyCarriedAssets(intl, result);
+      const covered = (result.assets || []).some(
+        (asset) =>
+          asset.fromAssetId === state.assetId &&
+          asset.fromOwnerUid === state.ownerUid
+      );
+      if (!covered)
+        STREET.notify.warningMessage(t('teamSceneAssetNotCreators'));
+      posthog.capture('team_scene_assets_copied', {
+        org_id: result.orgId,
+        copied: result.copied,
+        reused: result.reused,
+        skipped: result.skipped?.length || 0
+      });
+    } catch (error) {
+      console.warn('Copying the scene assets to the team failed:', error);
+      STREET.notify.errorMessage(t(teamLibraryErrorKey(error)));
+    } finally {
+      setCopyingToTeam(false);
+    }
+  };
 
   // Upload blocked by the plan's storage quota (#1644). The upload slot
   // keeps the original File, so after a Pro upgrade the same Retry button
@@ -109,7 +155,8 @@ const AssetInfoPanel = ({ entity }) => {
   // user's own library — the way out for a missing asset (deleted, purged, or
   // from another project after a JSON import) or one owned by someone else.
   // The type comes from the entity, since a missing asset has no doc.
-  const isCloudMissing = state.status === 'cloud_missing';
+  const isCloudMissing =
+    state.status === 'cloud_missing' || state.status === 'cloud_private';
   const replaceType = getEntityAssetType(entity);
   const canReplace =
     !!state.assetId &&
@@ -324,7 +371,32 @@ const AssetInfoPanel = ({ entity }) => {
       )}
       {notTeamAsset && (
         <div style={{ marginTop: 6, color: '#f0b429', fontSize: 11 }}>
-          {t('teamSceneAssetNotInLibrary')}
+          {state.isOwned
+            ? t('teamSceneAssetNotInLibrary')
+            : t('teamSceneAssetOfMember')}
+          {canCopyToTeam && (
+            <div style={{ marginTop: 4 }}>
+              <button
+                type="button"
+                onClick={copyToTeam}
+                disabled={copyingToTeam}
+                style={{
+                  background: 'transparent',
+                  border: '1px solid currentColor',
+                  color: 'currentColor',
+                  borderRadius: 3,
+                  padding: '2px 6px',
+                  fontSize: 11,
+                  cursor: copyingToTeam ? 'default' : 'pointer',
+                  opacity: copyingToTeam ? 0.6 : 1
+                }}
+              >
+                {copyingToTeam
+                  ? t('teamSceneCopyingAssets')
+                  : t('teamSceneCopyAssets')}
+              </button>
+            </div>
+          )}
         </div>
       )}
       {pickerOpen && (

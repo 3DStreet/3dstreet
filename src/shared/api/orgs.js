@@ -16,8 +16,13 @@ import { httpsCallable } from 'firebase/functions';
 import { auth, db, functions } from '@shared/services/firebase';
 import { isUserPro } from '@shared/auth/api/user';
 
-const call = async (name, data) =>
-  (await httpsCallable(functions, name)(data)).data;
+const call = async (name, data, options) =>
+  (await httpsCallable(functions, name, options)(data)).data;
+
+// Moving a scene into a team, or copying its assets there, copies files on
+// the server (orgMoveScene / orgCopySceneAssets run up to 300 s): wait as
+// long, not the SDK's default 70 s.
+const ASSET_COPY_TIMEOUT = { timeout: 300 * 1000 };
 
 /** The refusal reason of an org callable error (see orgs.js), or null. */
 export const orgErrorReason = (error) => error?.details?.reason || null;
@@ -119,9 +124,21 @@ export const renameProject = (orgId, projectId, name) =>
 /** Delete an empty project (refused with 'project-not-empty' otherwise). */
 export const deleteProject = (orgId, projectId) =>
   call('orgDeleteProject', { orgId, projectId });
-/** Move a scene into a team project, or between its team's projects. */
+/**
+ * Move a scene into a team project, or between its team's projects. Into a
+ * team, the author's assets in it are copied to the team's library: the
+ * result's `assets` ([{ fromAssetId, fromOwnerUid, assetId, url, type }]),
+ * `copied`, `reused` and `skipped` say which.
+ */
 export const moveScene = (sceneId, orgId, projectId = null) =>
-  call('orgMoveScene', { sceneId, orgId, projectId });
+  call('orgMoveScene', { sceneId, orgId, projectId }, ASSET_COPY_TIMEOUT);
+/**
+ * A team scene still placing its creator's personal assets (moved in
+ * before moves carried them): copy those to the team's library. Same
+ * result fields as moveScene; the scene itself is left to the caller.
+ */
+export const copySceneAssets = (sceneId) =>
+  call('orgCopySceneAssets', { sceneId }, ASSET_COPY_TIMEOUT);
 
 /**
  * Copy a team scene the user created to their own scenes; the team keeps

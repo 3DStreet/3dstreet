@@ -37,7 +37,7 @@ const {
   orgChangeRole,
   orgRemoveMember
 } = require('./orgs.js');
-const { orgCreateProject, orgRenameProject, orgDeleteProject, orgMoveScene, orgCopySceneToPersonal } = require('./team-scenes.js');
+const { orgCreateProject, orgRenameProject, orgDeleteProject, orgMoveScene, orgCopySceneAssets, orgCopySceneToPersonal } = require('./team-scenes.js');
 const { orgSetActive, orgSetMemberCap, orgUpdateWallet } = require('./team-wallet.js');
 const { orgUpdateContract, orgListTeams } = require('./org-contracts.js');
 const { orgBulkTransfer, orgUndoTransfer, orgListTransfers } = require('./org-transfers.js');
@@ -155,6 +155,7 @@ exports.orgCreateProject = orgCreateProject;
 exports.orgRenameProject = orgRenameProject;
 exports.orgDeleteProject = orgDeleteProject;
 exports.orgMoveScene = orgMoveScene;
+exports.orgCopySceneAssets = orgCopySceneAssets;
 exports.orgCopySceneToPersonal = orgCopySceneToPersonal;
 
 // Team AI token wallets (#1267 Phase 3, docs/team-wallet.md).

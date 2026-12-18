@@ -2000,6 +2000,15 @@
   "modalTextures.title": {
     "defaultMessage": "Textures"
   },
+  "moveScene.assetsCopied": {
+    "defaultMessage": "{count,plural,one{# asset in this scene now uses the team's library.} other{# assets in this scene now use the team's library.}}"
+  },
+  "moveScene.assetsNote": {
+    "defaultMessage": "Models and images you uploaded to it are copied to the team's library."
+  },
+  "moveScene.assetsSkipped": {
+    "defaultMessage": "{count,plural,one{# asset couldn't be copied to the team's library (deleted, or still processing). Replace it from its object's panel.} other{# assets couldn't be copied to the team's library (deleted, or still processing). Replace them from their objects' panels.}}"
+  },
   "moveScene.moved": {
     "defaultMessage": "Moved \"{title}\" to {place}."
   },
@@ -2116,6 +2125,9 @@
   },
   "orgs.error.projectNotFound": {
     "defaultMessage": "This project does not exist."
+  },
+  "orgs.error.teamStorageFull": {
+    "defaultMessage": "The team library doesn't have room for this scene's assets. Free up space in it, then move the scene again."
   },
   "orgs.error.wrongAccount": {
     "defaultMessage": "This invitation was sent to another email address. Sign in with that address to accept it."

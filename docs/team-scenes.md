@@ -33,7 +33,9 @@ publish (`membersCanPublish`, off by default).
 - The author of a team scene is only who created it: leaving the team ends
   their access like anyone else's.
 - A personal scene moves into a team (by its author, an editor of that team,
-  `orgMoveScene`); a private personal scene becomes team-only. A team scene
+  `orgMoveScene`); a private personal scene becomes team-only. The author's
+  assets in it are copied to the team's library and the scene uses the
+  copies (docs/team-assets.md). A team scene
   never moves back out or to another team.
 - **An inactive team is read-only:** its members open and view its scenes; no
   editing, sharing changes, deleting, new scenes or AI (`team-inactive` in

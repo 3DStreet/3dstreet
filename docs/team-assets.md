@@ -69,9 +69,40 @@ read it and it would leave with the member. So in a team scene
 - `placeCloudAsset` and `replaceCloudAssetInScene` refuse any other asset,
   with a message;
 - Replace in an object's info panel picks from the team's library;
-- a personal asset already in the scene (e.g. a scene moved into the team)
-  is flagged in its info panel; "Add to team library" from its Details puts
-  the team's copy in its place.
+- a personal asset already in the scene is flagged in its info panel. Its
+  owner can use "Add to team library" from its Details to put the team's copy
+  in its place. Any other team editor gets "Copy scene's assets to team
+  library" (below). An asset the rules won't let the viewer read is shown as
+  "Private asset", not as purged: the rules refuse another user's private
+  asset and a missing one alike.
+
+## A scene's assets follow it into a team
+
+Moving a personal scene into a team (`orgMoveScene`) copies the author's
+assets that the scene places into the team's library, the same way "Add to
+team library" does, and points the scene's saved data at the copies
+(`repointSceneAssets` in `team-assets-utils.js`: id, owner key and served
+URL; placement and size never change). If the scene is open, the editor
+repoints it too, so its next save keeps the copies.
+
+- Checked before anything is copied: a refused move copies nothing.
+- The copies are made before the move's transaction. A failed copy leaves the
+  scene where it was, and a retry reuses what was already copied: the team's
+  live copy of an asset (`addedFrom`) is reused, never duplicated.
+- The batch must fit the team's storage, or the move is refused
+  (`team-storage-full`).
+- Assets that can't be copied (deleted, a splat still converting, files
+  missing) stay as they are and are listed in the result's `skipped`. The
+  editor says how many.
+- Only the author's assets are copied. Another member's personal asset in the
+  scene is never copied.
+
+Scenes moved in before this keep their personal assets. Any editor of such a
+scene can run `orgCopySceneAssets` (the info panel's "Copy scene's assets to
+team library"): it copies the scene creator's assets the saved scene places,
+and leaves the scene to the editor holding its lock, which repoints and saves
+it. The creator brought the scene into the team, so its assets follow it.
+Each copy records `addedBy` (who ran it) and `addedWithScene`.
 
 ## Scenes reference team assets by an owner key
 

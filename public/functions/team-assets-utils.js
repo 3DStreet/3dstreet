@@ -115,6 +115,74 @@ function downloadUrl(bucketName, path, token) {
   return `${host}/v0/b/${bucketName}/o/${encodeURIComponent(path)}?alt=media&token=${token}`;
 }
 
+/** The owner key scenes use for a team's library (src/shared/assets/assetOwner.js). */
+const teamOwnerKey = (orgId) => `org:${orgId}`;
+
+/** The URL a scene loads for an asset doc (src/shared/assets/utils.js getServedUrl). */
+const servedUrlOf = (asset) => asset?.optimizedSourceUrl ?? asset?.storageUrl;
+
+/** Each saved entity of a scene's `data` (entities and their `children`). */
+function forEachSceneEntity(data, visit) {
+  if (!Array.isArray(data)) return;
+  for (const entity of data) {
+    if (!entity || typeof entity !== 'object') continue;
+    visit(entity);
+    forEachSceneEntity(entity.children, visit);
+  }
+}
+
+/**
+ * The ids of `ownerUid`'s personal assets a scene's saved data places
+ * (data-asset-id with data-asset-owner-uid === ownerUid), each once.
+ */
+function sceneAssetIdsOf(data, ownerUid) {
+  const ids = new Set();
+  forEachSceneEntity(data, (entity) => {
+    const assetId = entity['data-asset-id'];
+    if (entity['data-asset-owner-uid'] === ownerUid && typeof assetId === 'string' && assetId) {
+      ids.add(assetId);
+    }
+  });
+  return [...ids];
+}
+
+// A `src: <url>` property in an A-Frame component string ("a: 1; src: x").
+const SRC_PROPERTY = /(^|;)(\s*)src:\s*[^;]*/;
+const withSrc = (value, url) =>
+  typeof value === 'string' && SRC_PROPERTY.test(value)
+    ? value.replace(SRC_PROPERTY, (_, start, space) => `${start}${space}src: ${url}`)
+    : `src: ${url}`;
+
+/**
+ * A copy of a scene's saved data with each entity placing one of
+ * `ownerUid`'s assets in `replacements` (Map assetId -> { assetId, url })
+ * pointed at the team's copy: its id, the team's owner key and the copy's
+ * served URL, the way replaceCloudAssetInScene does it in the editor (only
+ * the source changes, never placement or size). Returns { data, count }.
+ */
+function repointSceneAssets(data, { ownerUid, orgId, replacements }) {
+  const copy = JSON.parse(JSON.stringify(data ?? []));
+  let count = 0;
+  forEachSceneEntity(copy, (entity) => {
+    if (entity['data-asset-owner-uid'] !== ownerUid) return;
+    const target = replacements.get(entity['data-asset-id']);
+    if (!target) return;
+    entity['data-asset-id'] = target.assetId;
+    entity['data-asset-owner-uid'] = teamOwnerKey(orgId);
+    const components = entity.components || {};
+    // Same order as getEntityAssetType (swapCloudAsset.js).
+    if (components.splat !== undefined) {
+      components.splat = withSrc(components.splat, target.url);
+    } else if (components['gltf-model'] !== undefined) {
+      components['gltf-model'] = `url(${target.url})`;
+    } else if (components.material !== undefined) {
+      components.material = withSrc(components.material, target.url);
+    }
+    count += 1;
+  });
+  return { data: copy, count };
+}
+
 module.exports = {
   STORAGE_PER_SEAT,
   teamStorageLimit,
@@ -122,5 +190,9 @@ module.exports = {
   teamAssetCopies,
   contentFieldsOf,
   teamAssetRefusal,
-  downloadUrl
+  downloadUrl,
+  teamOwnerKey,
+  servedUrlOf,
+  sceneAssetIdsOf,
+  repointSceneAssets
 };

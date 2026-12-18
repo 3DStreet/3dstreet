@@ -2143,6 +2143,36 @@ const SHARED_MESSAGES = {
     fr: "Cette ressource n'est pas dans la bibliothèque de l'équipe, d'autres membres risquent de ne pas la voir. Ouvrez Détails et ajoutez-la à la bibliothèque de l'équipe : la copie de l'équipe prendra sa place."
   },
 
+  // Another member's personal asset in a team scene (a scene moved into the
+  // team before moves copied its assets): any team editor copies the scene
+  // creator's assets to the team library (orgCopySceneAssets).
+  teamSceneAssetOfMember: {
+    en: "This asset is in another member's personal library, not the team's, so it breaks for everyone if they delete it. Copy the scene's assets to the team library and the team's copies take their place.",
+    es: 'Este recurso está en la biblioteca personal de otro miembro, no en la del equipo, así que dejará de funcionar para todos si lo elimina. Copia los recursos de la escena a la biblioteca del equipo y las copias del equipo ocuparán su lugar.',
+    'pt-BR':
+      'Este recurso está na biblioteca pessoal de outro membro, não na da equipe, então deixa de funcionar para todos se ele o excluir. Copie os recursos da cena para a biblioteca da equipe e as cópias da equipe vão substituí-los.',
+    fr: "Cette ressource est dans la bibliothèque personnelle d'un autre membre, pas dans celle de l'équipe : elle ne fonctionnera plus pour personne s'il la supprime. Copiez les ressources de la scène dans la bibliothèque de l'équipe et les copies de l'équipe prendront leur place."
+  },
+  teamSceneCopyAssets: {
+    en: "Copy scene's assets to team library",
+    es: 'Copiar los recursos de la escena a la biblioteca del equipo',
+    'pt-BR': 'Copiar os recursos da cena para a biblioteca da equipe',
+    fr: "Copier les ressources de la scène dans la bibliothèque de l'équipe"
+  },
+  teamSceneCopyingAssets: {
+    en: 'Copying…',
+    es: 'Copiando…',
+    'pt-BR': 'Copiando…',
+    fr: 'Copie en cours…'
+  },
+  teamSceneAssetNotCreators: {
+    en: "This asset belongs to a member other than the scene's creator, so it wasn't copied. Only they can add it to the team library, or you can replace it.",
+    es: 'Este recurso pertenece a un miembro distinto del creador de la escena, así que no se copió. Solo esa persona puede añadirlo a la biblioteca del equipo, o puedes reemplazarlo.',
+    'pt-BR':
+      'Este recurso pertence a um membro diferente do criador da cena, então não foi copiado. Só essa pessoa pode adicioná-lo à biblioteca da equipe, ou você pode substituí-lo.',
+    fr: "Cette ressource appartient à un membre autre que le créateur de la scène : elle n'a pas été copiée. Seule cette personne peut l'ajouter à la bibliothèque de l'équipe, ou vous pouvez la remplacer."
+  },
+
   // Team AI token wallets (#1267 Phase 3), in the token card.
   teamTokensPaidBy: {
     en: 'Paid by {team}',

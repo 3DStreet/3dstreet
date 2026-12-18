@@ -33,7 +33,9 @@ const {
   teamAssetCopies,
   contentFieldsOf,
   teamAssetRefusal,
-  downloadUrl
+  downloadUrl,
+  servedUrlOf,
+  sceneAssetIdsOf
 } = require('./team-assets-utils.js');
 
 const db = () => admin.firestore();
@@ -128,26 +130,122 @@ async function copyFiles({ source, uid, orgId, assetId }) {
   return fields;
 }
 
+/**
+ * Create a team asset from `ownerUid`'s asset `source` (already read and
+ * checked): copy its files, write the doc. Returns the doc.
+ */
+async function createTeamAssetFrom({ orgId, ownerUid, sourceAssetId, source, addedBy, extra = {} }) {
+  const assetId = crypto.randomUUID();
+  const files = await copyFiles({ source, uid: ownerUid, orgId, assetId });
+  const doc = {
+    ...contentFieldsOf(source),
+    ...files,
+    assetId,
+    orgId,
+    addedBy,
+    addedByName: await publicNameOf(addedBy),
+    addedFrom: { assetId: sourceAssetId, ownerUid },
+    deleted: false,
+    ...extra
+  };
+  await teamAssetRef(orgId, assetId).set({
+    ...doc,
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp()
+  });
+  return doc;
+}
+
 /** Add one of the caller's assets to a team's library. */
 async function addAssetToTeam({ uid, orgId, assetId: sourceAssetId }) {
   const { org } = await requireTeamRole({ uid, orgId, action: 'add' });
   const source = await readSourceAsset(uid, sourceAssetId);
   await checkStorage({ org, orgId, addedBytes: Number(source.size) || 0 });
-  const assetId = crypto.randomUUID();
-  const files = await copyFiles({ source, uid, orgId, assetId });
-  await teamAssetRef(orgId, assetId).set({
-    ...contentFieldsOf(source),
-    ...files,
-    assetId,
+  const { assetId } = await createTeamAssetFrom({
     orgId,
-    addedBy: uid,
-    addedByName: await publicNameOf(uid),
-    addedFrom: { assetId: sourceAssetId, ownerUid: uid },
-    deleted: false,
-    createdAt: FieldValue.serverTimestamp(),
-    updatedAt: FieldValue.serverTimestamp()
+    ownerUid: uid,
+    sourceAssetId,
+    source,
+    addedBy: uid
   });
   return { orgId, assetId };
+}
+
+/** The team's live copy of `ownerUid`'s asset `sourceAssetId`, if any. */
+async function existingTeamCopy(orgId, ownerUid, sourceAssetId) {
+  const found = await orgRef(orgId)
+    .collection('assets')
+    .where('addedFrom.assetId', '==', sourceAssetId)
+    .where('addedFrom.ownerUid', '==', ownerUid)
+    .where('deleted', '==', false)
+    .limit(1)
+    .get();
+  return found.empty ? null : found.docs[0].data();
+}
+
+/**
+ * Put every personal asset of `ownerUid` that a scene's saved `data` places
+ * into team `orgId`'s library (docs/team-assets.md, "A scene's assets
+ * follow it into a team"). An asset the team already has a live copy of is
+ * reused, so running this again (a retry, a second scene) copies nothing
+ * twice. Assets that can't be copied (deleted, never finished, a splat
+ * still converting) are left as they are and listed in `skipped`. The
+ * whole batch must fit the team's storage, or nothing is copied
+ * ('team-storage-full').
+ *
+ * The caller has checked who may do this. Returns
+ * { replacements: Map(sourceAssetId -> { assetId, url, type }), copied,
+ *   reused, skipped: [{ assetId, reason }] }.
+ */
+async function copySceneAssetsToTeam({ org, orgId, ownerUid, data, addedBy, sceneId }) {
+  const replacements = new Map();
+  const skipped = [];
+  const toCopy = [];
+  let reused = 0;
+  for (const sourceAssetId of sceneAssetIdsOf(data, ownerUid)) {
+    const existing = await existingTeamCopy(orgId, ownerUid, sourceAssetId);
+    if (existing && servedUrlOf(existing)) {
+      replacements.set(sourceAssetId, {
+        assetId: existing.assetId,
+        url: servedUrlOf(existing),
+        type: existing.type
+      });
+      reused += 1;
+      continue;
+    }
+    try {
+      toCopy.push({ sourceAssetId, source: await readSourceAsset(ownerUid, sourceAssetId) });
+    } catch (error) {
+      if (!(error instanceof OrgError)) throw error;
+      skipped.push({ assetId: sourceAssetId, reason: error.reason });
+    }
+  }
+  const addedBytes = toCopy.reduce((sum, { source }) => sum + (Number(source.size) || 0), 0);
+  await checkStorage({ org, orgId, addedBytes });
+  let copied = 0;
+  for (const { sourceAssetId, source } of toCopy) {
+    try {
+      const doc = await createTeamAssetFrom({
+        orgId,
+        ownerUid,
+        sourceAssetId,
+        source,
+        addedBy,
+        extra: sceneId ? { addedWithScene: sceneId } : {}
+      });
+      replacements.set(sourceAssetId, {
+        assetId: doc.assetId,
+        url: servedUrlOf(doc),
+        type: doc.type
+      });
+      copied += 1;
+    } catch (error) {
+      // A file missing from Storage (copyFiles): skip it, keep the rest.
+      if (!(error instanceof OrgError)) throw error;
+      skipped.push({ assetId: sourceAssetId, reason: error.reason });
+    }
+  }
+  return { replacements, copied, reused, skipped };
 }
 
 /**
@@ -269,6 +367,7 @@ const orgRemoveAsset = callable((data, context) =>
 module.exports = {
   copyFiles,
   addAssetToTeam,
+  copySceneAssetsToTeam,
   replaceTeamAssetFile,
   removeTeamAsset,
   onTeamAssetWritten,

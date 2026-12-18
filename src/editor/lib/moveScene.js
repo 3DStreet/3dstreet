@@ -4,10 +4,65 @@
  * (orgMoveScene) decides; this keeps the open scene's editor state in step.
  */
 import posthog from 'posthog-js';
+import { defineMessage } from 'react-intl';
 import useStore from '@/store';
 import { dialog } from '@shared/dialog';
 import { mayPublishTeamScene } from '@shared/utils/teamPermissions';
 import { moveScene } from '@/editor/api/orgs';
+import { teamAssetOwner } from '@shared/assets';
+import { replaceCloudAssetInScene } from './asset-upload/swapCloudAsset.js';
+
+/**
+ * Point the open scene at the team's copies of its assets (`assets` from
+ * orgMoveScene or orgCopySceneAssets), one undo step each. Returns how many
+ * entities changed.
+ */
+export function applyTeamCopiesInScene(orgId, assets = []) {
+  const owner = teamAssetOwner(orgId);
+  let count = 0;
+  for (const { fromAssetId, fromOwnerUid, assetId, url, type } of assets) {
+    count += replaceCloudAssetInScene(
+      { assetId: fromAssetId, ownerUid: fromOwnerUid },
+      { assetId, userId: owner, type, storageUrl: url },
+      { label: 'Use team library copy' }
+    );
+  }
+  return count;
+}
+
+/**
+ * The note after a move or a copy into the team's library: how many
+ * assets were copied, and any that couldn't be. Nothing when none were in
+ * the scene.
+ */
+export function notifyCarriedAssets(intl, result) {
+  const carried = (result?.copied || 0) + (result?.reused || 0);
+  if (carried) {
+    STREET.notify.successMessage(
+      intl.formatMessage(
+        {
+          id: 'moveScene.assetsCopied',
+          defaultMessage:
+            "{count, plural, one {# asset in this scene now uses the team's library.} other {# assets in this scene now use the team's library.}}"
+        },
+        { count: carried }
+      )
+    );
+  }
+  const skipped = result?.skipped?.length || 0;
+  if (skipped) {
+    STREET.notify.warningMessage(
+      intl.formatMessage(
+        {
+          id: 'moveScene.assetsSkipped',
+          defaultMessage:
+            "{count, plural, one {# asset couldn't be copied to the team's library (deleted, or still processing). Replace it from its object's panel.} other {# assets couldn't be copied to the team's library (deleted, or still processing). Replace them from their objects' panels.}}"
+        },
+        { count: skipped }
+      )
+    );
+  }
+}
 
 /** Resolves once no cloud save is running (store.isSavingScene). */
 const waitForSaveToFinish = () =>
@@ -58,6 +113,9 @@ export async function moveSceneTo({
       // A member moving into a team that keeps publishing to its managers:
       // the scene became team-only.
       if (moved?.visibility) store.setSceneVisibility(moved.visibility);
+      // The server pointed the saved scene at the team's copies of its
+      // assets; so does the editor, or its next save would undo that.
+      if (moved?.assets?.length) applyTeamCopiesInScene(toOrgId, moved.assets);
     }
     return moved;
   } finally {
@@ -77,19 +135,29 @@ export const confirmMoveIntoTeam = (intl, team) =>
     ),
     // A member moving into a team that keeps publishing to its managers:
     // the scene becomes team-only whatever its sharing.
-    message: mayPublishTeamScene(team)
-      ? intl.formatMessage({
-          id: 'shareTeam.confirmMessage',
-          defaultMessage:
-            "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. If it's private, it becomes team-only."
-        })
-      : intl.formatMessage({
-          id: 'shareTeam.confirmMessageTeamOnly',
-          defaultMessage:
-            "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team."
-        }),
+    message: `${moveIntoTeamMessage(intl, team)} ${intl.formatMessage(assetsNoteMessage)}`,
     confirmLabel: intl.formatMessage({
       id: 'shareTeam.move',
       defaultMessage: 'Move'
     })
   });
+
+/** What becomes of the scene's own uploads (said in both move dialogs). */
+export const assetsNoteMessage = defineMessage({
+  id: 'moveScene.assetsNote',
+  defaultMessage:
+    "Models and images you uploaded to it are copied to the team's library."
+});
+
+const moveIntoTeamMessage = (intl, team) =>
+  mayPublishTeamScene(team)
+    ? intl.formatMessage({
+        id: 'shareTeam.confirmMessage',
+        defaultMessage:
+          "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. If it's private, it becomes team-only."
+      })
+    : intl.formatMessage({
+        id: 'shareTeam.confirmMessageTeamOnly',
+        defaultMessage:
+          "The scene will belong to the team: its members can open and edit it, and you can't move it back to your scenes. It becomes team-only: links you've shared stop working for people outside the team."
+      });
