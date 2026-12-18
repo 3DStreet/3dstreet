@@ -42,7 +42,6 @@ const firebaseConfig = useEmulators
     };
 
 const app = initializeApp(firebaseConfig);
-let appCheck = null;
 
 // App Check (opt-in). When a reCAPTCHA Enterprise site key is configured we
 // attest this client to Firebase, so backends enforcing App Check accept it.
@@ -53,6 +52,7 @@ let appCheck = null;
 // Initialize before getAuth/getFunctions so early calls carry an App Check token.
 // Skipped in emulator mode: the emulators don't enforce App Check and the
 // reCAPTCHA key isn't registered for the demo project.
+let appCheck = null;
 if (process.env.FIREBASE_APP_CHECK_SITE_KEY && !useEmulators) {
   const debugToken = process.env.FIREBASE_APP_CHECK_DEBUG_TOKEN;
   if (debugToken) {
@@ -437,4 +437,27 @@ window.adminTools = {
   }
 };
 
-export { firebaseConfig, app, auth, storage, db, functions, prepareSignIn };
+/**
+ * The current App Check token, or null when App Check isn't active (emulator
+ * mode, no site key, not yet activated) or the exchange fails. For requests
+ * made outside the Firebase SDKs (editLock.js's release on tab close).
+ */
+const currentAppCheckToken = async () => {
+  if (!appCheck) return null;
+  try {
+    return (await getAppCheckToken(appCheck)).token;
+  } catch {
+    return null;
+  }
+};
+
+export {
+  firebaseConfig,
+  app,
+  auth,
+  storage,
+  db,
+  functions,
+  currentAppCheckToken,
+  prepareSignIn
+};
