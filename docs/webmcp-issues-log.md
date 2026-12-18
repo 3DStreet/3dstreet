@@ -5,16 +5,16 @@ highlights on Capp Street, San Francisco, 2026-12-14. Numbers are the
 reporter's. Nothing here has been reproduced by us yet; "Code" notes come from
 reading the source.
 
-| #   | Issue                                                           | Type         |
-| --- | --------------------------------------------------------------- | ------------ |
-| 07  | Show street names over 3D Tiles (blocked sharing)               | Feature      |
-| 03  | Signed-out location error gives the wrong reason                | Bug, fixed   |
-| 05  | Street hover stays after the pointer leaves the viewport (2.5D) | Bug          |
-| 06  | Street hover appears in captures                                | Bug          |
-| 01  | No signal when map imagery is ready                             | Feature      |
-| 02  | No tool to draw a shape from lat/lon points                     | Feature      |
-| 04  | 2D satellite imagery too soft for tracing                       | Quality      |
-| 08  | Text labels on shapes, or callouts                              | Nice to have |
+| #   | Issue                                                           | Type          |
+| --- | --------------------------------------------------------------- | ------------- |
+| 07  | Show street names over 3D Tiles (blocked sharing)               | Feature       |
+| 03  | Signed-out location error gives the wrong reason                | Bug, fixed    |
+| 05  | Street hover stays after the pointer leaves the viewport (2.5D) | Bug           |
+| 06  | Street hover appears in captures                                | Bug           |
+| 01  | No signal when map imagery is ready                             | Feature       |
+| 02  | No tool to draw a shape from lat/lon points                     | Feature, done |
+| 04  | 2D satellite imagery too soft for tracing                       | Quality       |
+| 08  | Text labels on shapes, or callouts                              | Nice to have  |
 
 ## Details
 
@@ -38,7 +38,8 @@ reading the source.
 - **01 Imagery ready.** Let an agent wait for the visible tiles: loading, ready,
   timeout or failed, reset when the camera moves. `takeSnapshot` should be able
   to wait, with a timeout and a partial-result flag.
-- **02 Geographic shapes.** A tool that takes named lat/lon vertices, width,
+- **02 Geographic shapes (done, #2212).** `shapeCreate` / `shapeCreateBatch`,
+  see webmcp.md "Shapes from coordinates". Originally: a tool that takes named lat/lon vertices, width,
   color and terrain placement, and returns the shape ID and resolved vertices.
 - **04 Satellite imagery.** Compare higher-resolution sources at 16th and Capp
   at the same camera position, after all tiles load.

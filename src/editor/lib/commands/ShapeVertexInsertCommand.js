@@ -61,7 +61,9 @@ export class ShapeVertexInsertCommand extends Command {
     return (this.el && document.getElementById(this.el.id)) ?? this.el;
   }
 
-  execute() {
+  // nextCommandCallback chains the next command of a MultiCommand, as the
+  // other vertex commands do (shapeUpdate replaces a vertex array in one).
+  execute(nextCommandCallback) {
     if (!this.el) {
       const el = document.createElement('a-entity');
       // Every vertex this tool touches carries an id. An id is assigned to an
@@ -82,10 +84,12 @@ export class ShapeVertexInsertCommand extends Command {
       shapeEl.insertBefore(el, reference);
     }
     Events.emit('shapevertexstructurechanged', shapeEl);
+    nextCommandCallback?.(shapeEl);
   }
 
-  undo() {
+  undo(nextCommandCallback) {
     this._vertex().remove();
     Events.emit('shapevertexstructurechanged', this._shape());
+    nextCommandCallback?.(this._shape());
   }
 }

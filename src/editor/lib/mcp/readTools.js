@@ -28,6 +28,8 @@ import {
 import { describeCamera, orientPlanViewZoomed } from '../geo/cameraState.js';
 import { summarizePresets } from '../commands/segmentPresets.js';
 import { describeSaveState } from './sceneTools.js';
+import { shapeReadTools } from '../commands/shapeTools.js';
+import { groupReadTools } from '../commands/groupTools.js';
 
 // Guard for entity-id args: the relay forwards arbitrary strings from
 // Claude. Resolve to an A-Frame entity or throw a clean error so the
@@ -404,5 +406,7 @@ export const mcpReadTools = [
       required: ['entityId']
     },
     handler: focusCameraHandler
-  }
+  },
+  ...shapeReadTools,
+  ...groupReadTools
 ];

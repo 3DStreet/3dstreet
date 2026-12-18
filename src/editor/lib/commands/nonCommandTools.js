@@ -28,6 +28,9 @@ import { applySegmentPreset } from './segmentPresets.js';
 import { GEO_SOURCES } from '@shared/constants/geoSources.js';
 import { TRANSFORM_REFUSED } from '../transformGuard.js';
 import { executePlacedCreate } from '../groups/groupPlacement.js';
+import { shapeCreateTools } from './shapeCreateTool.js';
+import { shapeWriteTools } from './shapeTools.js';
+import { groupTools } from './groupTools.js';
 
 /**
  * Wait for a freshly created managed street to settle — segments mounted
@@ -825,5 +828,8 @@ export const nonCommandTools = [
       required: ['latitude', 'longitude']
     },
     handler: setLatLonHandler
-  }
+  },
+  ...shapeCreateTools,
+  ...shapeWriteTools,
+  ...groupTools
 ];
