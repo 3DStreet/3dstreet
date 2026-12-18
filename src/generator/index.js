@@ -5,6 +5,7 @@
 
 // Import Sentry for error tracking
 import '../editor/instrument.js';
+import '@shared/utils/translateGuard';
 
 // Import Tailwind CSS (bundled via webpack instead of CDN)
 import '../styles/tailwind.css';

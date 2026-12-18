@@ -4,6 +4,7 @@
  */
 
 // Import Tailwind CSS (bundled via webpack)
+import '@shared/utils/translateGuard';
 import '../styles/tailwind.css';
 // Import modal styles for auth components
 import './styles.css';
