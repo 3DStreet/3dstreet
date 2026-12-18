@@ -43,7 +43,7 @@ import {
   latLonToWorld
 } from '../geo/geoFrame.js';
 import { placeDefinition } from '../groups/groupPlacement.js';
-import { STREET_CONTAINER_ID } from '../groups/groupModel.js';
+import { STREET_CONTAINER_ID, isUserGroup } from '../groups/groupModel.js';
 import { TRANSFORM_REFUSED } from '../transformGuard.js';
 
 /** Practical limits, also in the tool copy and docs/webmcp.md. */
@@ -146,10 +146,30 @@ export function parseSharedOptions(args, where = '') {
   if (!isNum(verticalOffset)) {
     errors.push(`${at('verticalOffset')}: expected metres`);
   }
+  const parentId = args.parentId ?? null;
+  if (parentId !== null && typeof parentId !== 'string') {
+    errors.push(`${at('parentId')}: expected a group id`);
+  }
   return {
-    options: { coordinateSystem, altitudeMode, verticalOffset },
+    options: { coordinateSystem, altitudeMode, verticalOffset, parentId },
     errors
   };
+}
+
+/**
+ * Why `parentId` cannot hold new shapes, or null when it can (a user group,
+ * or the top level when null).
+ */
+export function parentError(parentId) {
+  if (!parentId || parentId === STREET_CONTAINER_ID) return null;
+  const el = document.getElementById(parentId);
+  if (!el) {
+    return `parentId: no entity "${parentId}" (listGroups lists the groups)`;
+  }
+  if (!isUserGroup(el)) {
+    return `parentId: "${parentId}" is not a group (create one with groupCreate)`;
+  }
+  return null;
 }
 
 /**
@@ -166,7 +186,8 @@ export function parseShapeInput(input, shared, sharedStyle, where) {
   }
   const merged = parseSharedOptions({ ...shared, ...pickShared(input) }, where);
   const errors = [...merged.errors];
-  const { coordinateSystem, altitudeMode, verticalOffset } = merged.options;
+  const { coordinateSystem, altitudeMode, verticalOffset, parentId } =
+    merged.options;
   const styled = parseStyle(input.style, `${where}.style`);
   errors.push(...styled.errors);
 
@@ -223,7 +244,8 @@ export function parseShapeInput(input, shared, sharedStyle, where) {
       vertices,
       coordinateSystem,
       altitudeMode,
-      verticalOffset
+      verticalOffset,
+      parentId
     },
     errors,
     warnings
@@ -232,7 +254,7 @@ export function parseShapeInput(input, shared, sharedStyle, where) {
 
 const pickShared = (input) =>
   Object.fromEntries(
-    ['coordinateSystem', 'altitudeMode', 'verticalOffset']
+    ['coordinateSystem', 'altitudeMode', 'verticalOffset', 'parentId']
       .filter((k) => input[k] !== undefined)
       .map((k) => [k, input[k]])
   );
@@ -432,6 +454,11 @@ export function prepareShapes(inputs, shared, sharedStyle, geo) {
       );
       return entry;
     }
+    const badParent = parentError(shape.parentId);
+    if (badParent) {
+      entry.errors.push(`${where}.${badParent}`);
+      return entry;
+    }
     if (shape.coordinateSystem === 'wgs84' && geo.error) {
       entry.errors.push(geo.error);
       return entry;
@@ -471,15 +498,19 @@ const CREATE_TIMEOUT_MS = 10000;
  * mounts one shape after another (each entitycreate runs once the previous
  * entity has loaded), so this waits for the command's final callback.
  */
-async function createShapes(entries) {
+export async function createShapes(entries) {
   const ids = entries.map(() => newShapeId());
   const definitions = entries.map((entry, i) => {
     const placed = placeDefinition(
       shapeDefinition({ ...entry.shape, id: ids[i], points: entry.points }),
-      { parentId: STREET_CONTAINER_ID }
+      { parentId: entry.shape.parentId || STREET_CONTAINER_ID }
     );
     if (placed.refusal || !placed.definition) {
-      throw new Error('the scene has no top-level container to add shapes to');
+      throw new Error(
+        placed.refusal
+          ? `the group cannot take the shape: ${placed.refusal}`
+          : 'the scene has no top-level container to add shapes to'
+      );
     }
     // Nothing is selected per shape; the last is selected once at the end.
     return i < entries.length - 1
@@ -545,6 +576,7 @@ async function createShapes(entries) {
 const report = (entry, entityId) => ({
   ...(entityId ? { entityId } : {}),
   name: entry.shape.name,
+  parentId: entry.shape.parentId || null,
   closed: entry.shape.closed,
   vertexCount: entry.points.length,
   ...measure(entry.points, entry.shape.closed),
@@ -658,6 +690,11 @@ const coordinateSchema = {
     type: 'number',
     description:
       'Metres added to every vertex height, e.g. 0.02 to layer a surface over another (default 0).'
+  },
+  parentId: {
+    type: 'string',
+    description:
+      "Optional group id (groupCreate / listGroups) to create the shape in. Coordinates stay scene coordinates; the group's own transform does not move them."
   }
 };
 

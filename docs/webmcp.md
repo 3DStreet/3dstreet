@@ -31,7 +31,7 @@ Until then it is a thin pipe over the shared registry and costs little.
 ```
                          ┌── ws://127.0.0.1:51735 ── 3dstreet-mcp relay ── Claude (stdio MCP)
 registry.js ─ dispatch.js┤
- (21 tools)              └── document.modelContext ── browser-embedded agent (WebMCP)
+ (every tool)            └── document.modelContext ── browser-embedded agent (WebMCP)
 ```
 
 - `src/editor/lib/commands/registry.js` — single source of truth for tool
@@ -247,6 +247,128 @@ Open question for a later round: reopening the last scene automatically on
 a bare URL (localStorage last-scene toast). Hash vs path in the URL makes no
 difference to a browser agent — the gap is whether its platform remembers
 the URL between chats.
+
+## Shapes from coordinates (#2212)
+
+An agent translating GIS or CAD geometry (a KML, GeoJSON, survey points) into
+a scene parses the file itself; these tools let it build the result out of
+native shapes and groups. Code: `src/editor/lib/commands/shapeCreateTool.js`
+(create, and the input format the others share), `shapeTools.js` (read,
+update, presets), `groupTools.js`, `oneUndoStep.js`. Tests:
+`test/editor/lib/shapeCreateTool.test.js`, `shapeGroupTools.test.js`.
+
+| Tool                          | What it does                                                       |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `shapeCreate`                 | One shape from coordinates.                                        |
+| `shapeCreateBatch`            | Many shapes, shared defaults, one undo step.                       |
+| `shapeUpdate`                 | Style, name, closed and/or the whole vertex array, in place.       |
+| `getShape`                    | A shape's vertices, style, measurements, group; reusable as input. |
+| `listShapePresets`            | Materials, patterns, style properties, ranges, defaults, limits.   |
+| `groupCreate` / `groupUpdate` | A named user group; rename, show or hide.                          |
+| `groupAddEntities`            | Move entities into a group, keeping their world pose.              |
+| `listGroups`                  | The group tree with ids and entity counts.                         |
+
+`getShape`, `listShapePresets` and `listGroups` are read tools (allowed
+under the read-only gate); the rest change the scene, each call one undo step.
+
+**What a created shape is.** The entity the Shape Tool commits
+(`ShapeDrawAction`'s `commitShape`): a `shape` with one `shape-vertex` child
+per vertex in input order, positioned relative to their centroid, re-posed
+under the top level (or `parentId`'s group) by `placeDefinition`, created by
+`entitycreate`. So it selects, styles, vertex-edits, saves and reloads like a
+drawn one. A batch is one `multi` of `entitycreate`s: nothing is selected per
+shape, the last is selected once.
+
+**Coordinates.**
+
+- `coordinateSystem: "local"` (default): `[x, y, z]` in scene metres.
+- `"wgs84"`: `[lon, lat]` or `[lon, lat, alt]`, the GeoJSON/KML order. The
+  whole array is converted inside the call through `getGeoFrame` /
+  `latLonToWorld`, the frame `getGeoContext` and terrain flattening use. With
+  no location or tiles still loading, the call fails with the reason and what
+  to do. It never sets or changes the location.
+- `altitudeMode: "ground"` (default for wgs84) ignores source heights and puts
+  every vertex at y = 0; `"absolute"` uses them (local y, or wgs84 `alt` as
+  ellipsoidal height). `verticalOffset` metres is added either way, to layer
+  surfaces.
+- Coordinates are always scene coordinates: a `parentId` group's own
+  transform does not move them.
+
+**Validation.** Vertices must be finite, wgs84 ones in range (a swapped
+`[lat, lon]` is caught and the message says longitude comes first). A line
+needs 2 vertices, a closed shape 3. A last vertex repeating the first is
+removed, and closes the shape when `closed` is not given (with a warning).
+Consecutive vertices under 1 cm apart are merged (a warning). A closed outline
+that crosses itself is refused. Style keys are the `shape` component's own
+names; an unknown key or value is refused naming the valid ones. Omitted style
+keys take the Shape Tool defaults, not the user's sticky style, so a call
+makes the same shapes for everyone.
+
+**Batches.** `atomic` (default true) creates nothing unless every shape is
+valid; `atomic: false` creates the valid ones. `dryRun` validates and
+measures only. `results[]` is by input index, with `entityId`, `vertexCount`,
+`lengthM`, `areaM2` (closed), `bounds` (scene metres), errors and warnings. If
+creating fails part way, the batch is undone and removed from history,
+including shapes still queued behind the failure.
+
+**Limits** (also in `listShapePresets`): 200 shapes and 10 000 vertices per
+call, 2 000 vertices per shape. Keep one call's arguments under about 1 MB,
+about 5 000 wgs84 vertices at full precision, and chunk larger imports. The
+issue's central island (four rings of 185 or 186 vertices) is one call.
+
+**Updating.** `shapeUpdate` uses the editor's own commands as one undo step:
+`entityupdate` for each changed style property, `closed` and the name, and
+for a new vertex array the vertex commands (move each existing vertex, then
+insert the extra ones or remove the surplus at the end). The entity, its id,
+its group and its other components (Flatten Terrain, visibility) are kept, and
+a style-only update never moves the geometry. `ShapeVertexInsertCommand` now
+calls the next command of a batch, as the other vertex commands already did.
+
+**Groups** are the layer panel's own user groups (`docs/groups.md`):
+`groupCreate` writes the New group button's definition, `groupAddEntities`
+moves with `entityreparent` (world pose kept) and is refused where the panel's
+drag would be. Pass a group's id as `parentId` to create shapes straight into
+it. Hiding a group (`groupUpdate { visible: false }`) hides everything in it,
+e.g. reference CAD geometry beside the proposed design.
+
+**Example: the central island from the KML, in its own group.**
+
+```json
+{ "name": "Central Island" }
+```
+
+`groupCreate` returns `{ "groupId": "group-…" }`, then:
+
+```json
+{
+  "coordinateSystem": "wgs84",
+  "parentId": "group-…",
+  "style": { "lineColor": "#ffffff", "lineWidth": 0.15 },
+  "shapes": [
+    {
+      "name": "Island edge",
+      "closed": true,
+      "vertices": [
+        [-120.62527, 35.2238],
+        [-120.62515, 35.22369],
+        [-120.62527, 35.22358],
+        [-120.62539, 35.22369]
+      ],
+      "style": { "fillMaterial": "grass", "fillOpacity": 100 }
+    },
+    {
+      "name": "Curb line",
+      "vertices": [
+        [-120.62527, 35.2238],
+        [-120.62515, 35.22369]
+      ]
+    }
+  ]
+}
+```
+
+to `shapeCreateBatch`; then `takeSnapshot { "type": "plan" }` to check it
+against the map.
 
 ## Notes / future
 
