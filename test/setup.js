@@ -35,7 +35,8 @@ vi.mock('@shared/services/firebase.js', () => ({
     })
   },
   db: {},
-  storage: {}
+  storage: {},
+  prepareSignIn: () => Promise.resolve()
 }));
 
 // The editor's cloud-scene API (src/editor/api/scene.js) builds a collection

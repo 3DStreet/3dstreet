@@ -195,16 +195,23 @@ export class OrientedBoxHelper extends THREE.BoxHelper {
 
   getConformingSourceMeshes() {
     const el = this.object?.el;
+    // A ribbon whose street has no curve (yet) is an empty BufferGeometry
+    // with no position attribute (see street-path.js): nothing to outline,
+    // and EdgesGeometry throws on it.
+    const ribbonMesh = (ribbonEl) => {
+      const mesh = ribbonEl.getObject3D('mesh');
+      return mesh?.geometry?.attributes.position?.count > 0 ? mesh : null;
+    };
     if (!el || typeof el.getAttribute !== 'function') return null;
     if (el.getAttribute('geometry')?.primitive === 'street-ribbon') {
-      const mesh = el.getObject3D('mesh');
+      const mesh = ribbonMesh(el);
       return mesh ? [mesh] : null;
     }
     if (el.components?.['managed-street']?.streetCurve) {
       const meshes = [];
       el.querySelectorAll(':scope > [street-segment]').forEach((segEl) => {
         if (segEl.getAttribute('geometry')?.primitive === 'street-ribbon') {
-          const mesh = segEl.getObject3D('mesh');
+          const mesh = ribbonMesh(segEl);
           if (mesh) meshes.push(mesh);
         }
       });

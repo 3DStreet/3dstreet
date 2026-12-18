@@ -103,6 +103,30 @@ describe('selection bounds transform preservation', () => {
     helper.dispose();
   });
 
+  it('shows the box for a ribbon with no geometry yet, then outlines it once built', () => {
+    const scene = new THREE.Scene();
+    const object = new THREE.Group();
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry());
+    object.add(mesh);
+    scene.add(object);
+    object.el = {
+      getAttribute: (name) =>
+        name === 'geometry' ? { primitive: 'street-ribbon' } : null,
+      hasAttribute: () => false,
+      getObject3D: () => mesh
+    };
+    const helper = new OrientedBoxHelper();
+
+    expect(() => helper.setFromObject(object)).not.toThrow();
+    expect(helper.fatBox.visible).toBe(true);
+
+    mesh.geometry = new THREE.BoxGeometry(2, 1, 5);
+    helper.setFromObject(object);
+    expect(helper.fatBox.visible).toBe(false);
+    expect(helper.conformGroup.visible).toBe(true);
+    helper.dispose();
+  });
+
   it('leaves nested mesh world matrices ready for rendering after moving a group', () => {
     const scene = new THREE.Scene();
     const parent = new THREE.Group();

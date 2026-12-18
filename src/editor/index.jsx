@@ -1,4 +1,5 @@
 import './instrument';
+import '@shared/utils/translateGuard';
 import '../styles/tailwind.css';
 import posthog from 'posthog-js';
 import { createRoot } from 'react-dom/client';

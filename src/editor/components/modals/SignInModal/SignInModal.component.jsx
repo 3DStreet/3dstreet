@@ -7,7 +7,7 @@ import { useIntl } from 'react-intl';
 import { SignInModal as SharedSignInModal } from '@/shared/auth/components';
 import useStore from '@/store';
 import { saveSceneWithScreenshot } from '@/editor/lib/SceneUtils';
-import { auth } from '@shared/services/firebase';
+import { auth, prepareSignIn } from '@shared/services/firebase';
 import { SavingModal } from '../SavingModal';
 import posthog from 'posthog-js';
 
@@ -74,6 +74,7 @@ const SignInModal = () => {
               })
       }
       firebaseAuth={auth}
+      prepareSignIn={prepareSignIn}
       onAnalytics={handleAnalytics}
       onNotification={handleNotification}
       onSuccess={handleSuccess}

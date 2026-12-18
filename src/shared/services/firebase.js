@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import {
+  getToken as getAppCheckToken,
   initializeAppCheck,
   ReCaptchaEnterpriseProvider
 } from 'firebase/app-check';
@@ -41,6 +42,7 @@ const firebaseConfig = useEmulators
     };
 
 const app = initializeApp(firebaseConfig);
+let appCheck = null;
 
 // App Check (opt-in). When a reCAPTCHA Enterprise site key is configured we
 // attest this client to Firebase, so backends enforcing App Check accept it.
@@ -63,7 +65,7 @@ if (process.env.FIREBASE_APP_CHECK_SITE_KEY && !useEmulators) {
   // body is available — App Check registers on the app and is consulted at
   // request time, so this still attaches tokens to later auth/functions calls.
   const activateAppCheck = () => {
-    initializeAppCheck(app, {
+    appCheck = initializeAppCheck(app, {
       provider: new ReCaptchaEnterpriseProvider(
         process.env.FIREBASE_APP_CHECK_SITE_KEY
       ),
@@ -78,6 +80,28 @@ if (process.env.FIREBASE_APP_CHECK_SITE_KEY && !useEmulators) {
     });
   }
 }
+
+const SIGN_IN_PREPARE_TIMEOUT_MS = 8000;
+
+/**
+ * Get the App Check token into the SDK's cache before the user clicks a
+ * sign-in button. signInWithPopup waits for that token before it calls
+ * window.open; a slow reCAPTCHA exchange at that point outlives the click's
+ * user activation and the browser blocks the popup (auth/popup-blocked).
+ * Never rejects, and gives up waiting after a timeout: sign-in can still work
+ * without a token.
+ */
+const prepareSignIn = async () => {
+  if (!appCheck) return;
+  let timer;
+  await Promise.race([
+    getAppCheckToken(appCheck).catch(() => {}),
+    new Promise((resolve) => {
+      timer = setTimeout(resolve, SIGN_IN_PREPARE_TIMEOUT_MS);
+    })
+  ]);
+  clearTimeout(timer);
+};
 
 const auth = getAuth(app);
 const storage = getStorage(app);
@@ -413,4 +437,4 @@ window.adminTools = {
   }
 };
 
-export { firebaseConfig, app, auth, storage, db, functions };
+export { firebaseConfig, app, auth, storage, db, functions, prepareSignIn };
