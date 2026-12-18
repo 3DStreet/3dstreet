@@ -7,6 +7,8 @@ import { assetsService } from '@shared/assets';
 import useStore from '@/store';
 import { getCurrentCameraState } from '../lib/cameraUtils';
 import { takeScreenshotWithOptions } from './scene';
+import { generationLibraryOrgId } from '@shared/utils/generationLibrary';
+import { publicNameOf } from '@shared/utils/username';
 import posthog from 'posthog-js';
 
 /**
@@ -51,37 +53,62 @@ export async function captureScreenshotAsJpeg(isPro, quality = 0.95) {
 }
 
 /**
- * Save a captured screenshot to the user's gallery. One metadata
- * contract for every capture surface — the gallery's planned "focus"
- * action (#1605) reads cameraState back from it, so the shape must not
- * drift between callers.
- * @returns {Promise<string>} the new asset id
+ * The team library a snapshot is saved to, or null for My assets: the same
+ * rule as AI generations (docs/team-assets.md): the open scene's team, else
+ * the active team, only where the user holds a seat.
+ */
+export const snapshotLibraryOrgId = (currentUser) =>
+  generationLibraryOrgId(currentUser, useStore.getState().sceneOrgId);
+
+/**
+ * Save a captured screenshot to the gallery: the team library
+ * (snapshotLibraryOrgId) or the user's own assets. One metadata contract for
+ * every capture surface: the gallery's planned "focus" action (#1605) reads
+ * cameraState back from it, so the shape must not drift between callers.
+ * A refused team upload (the seat or team changed since sign-in) falls back
+ * to My assets, so a snapshot is never lost.
+ * @returns {Promise<{assetId: string, orgId: string|null}>}
  */
 export async function saveScreenshotToGallery(
   dataUrl,
   { source, model, width, height, isPro },
-  userId
+  currentUser
 ) {
+  const userId = currentUser?.uid;
   await assetsService.init();
-  return assetsService.addAsset(
-    dataUrl,
-    {
-      timestamp: new Date().toISOString(),
-      sceneId: STREET.utils.getCurrentSceneId(),
-      sceneTitle: useStore.getState().sceneTitle || 'Untitled',
-      source,
-      model,
-      width,
-      height,
-      // Persist the capture pose so the gallery can offer a "focus"
-      // button that returns the camera here (#1605).
-      cameraState: getCurrentCameraState(),
-      isPro: !!isPro
-    },
-    'image',
-    'screenshot',
-    userId
-  );
+  const metadata = {
+    timestamp: new Date().toISOString(),
+    sceneId: STREET.utils.getCurrentSceneId(),
+    sceneTitle: useStore.getState().sceneTitle || 'Untitled',
+    source,
+    model,
+    width,
+    height,
+    // Persist the capture pose so the gallery can offer a "focus"
+    // button that returns the camera here (#1605).
+    cameraState: getCurrentCameraState(),
+    isPro: !!isPro
+  };
+  const save = (options) =>
+    assetsService.addAsset(
+      dataUrl,
+      metadata,
+      'image',
+      'screenshot',
+      userId,
+      options
+    );
+
+  const orgId = snapshotLibraryOrgId(currentUser);
+  if (orgId) {
+    try {
+      const addedByName = await publicNameOf(userId).catch(() => null);
+      return { assetId: await save({ orgId, addedByName }), orgId };
+    } catch (error) {
+      console.warn('Team snapshot save refused; saving to My assets', error);
+    }
+  }
+  return { assetId: await save(), orgId: null };
 }
 
 /**
