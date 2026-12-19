@@ -112,14 +112,13 @@ export function updateShot(shots, id, { name, cameraState }) {
 /** The copy goes right after its source. */
 export function duplicateShot(shots, id, newId) {
   const index = indexOfShot(shots, id);
-  const { name, poses } = shots[index];
   if (!newId || shots.some((s) => s.id === newId)) {
     throw new Error('The copy needs a new id');
   }
   return shots.toSpliced(index + 1, 0, {
+    ...structuredClone(shots[index]),
     id: newId,
-    name: `${name} copy`,
-    poses: structuredClone(poses)
+    name: `${shots[index].name} copy`
   });
 }
 
