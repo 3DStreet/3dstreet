@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import * as Sentry from '@sentry/react';
 import { saveSceneWithScreenshot } from '@/editor/lib/SceneUtils';
@@ -48,6 +48,7 @@ const TooltipWrapper = ({ children, content, side = 'bottom', ...props }) => {
 export const Save = ({ currentUser }) => {
   const intl = useIntl();
   const [savedScene, setSavedScene] = useState(false);
+  const editedWhileSaving = useRef(false);
   const {
     isSavingScene,
     doSaveAs,
@@ -70,7 +71,10 @@ export const Save = ({ currentUser }) => {
       if (cmd) {
         // Your personal scene, or a team scene this tab holds the lock of.
         if (currentUser && canSaveInPlace(currentUser)) {
-          saveScene(false);
+          // The running save doesn't have this edit: save again after it.
+          if (useStore.getState().isSavingScene)
+            {editedWhileSaving.current = true;}
+          else saveScene(false);
         }
       }
     }, 1000);
@@ -86,6 +90,7 @@ export const Save = ({ currentUser }) => {
   useStore((state) => state.sceneOrgId);
   useStore((state) => state.sceneVisibility);
   useStore((state) => state.sceneAllowRemix);
+  const saveFailure = useStore((state) => state.saveFailure);
   const saveMode = currentUser ? sceneSaveMode(currentUser) : null;
   const isAuthor = () => saveMode === 'own' || saveMode === 'team';
   // Nothing to save here: a team scene someone else is editing, one the
@@ -95,6 +100,8 @@ export const Save = ({ currentUser }) => {
     (saveMode === 'copy' && !canCopyScene(currentUser));
 
   const handleSave = async (saveAs, doPromptTitle) => {
+    // As the save started: the lock or scene may be gone once it fails.
+    const saveModeAtStart = sceneSaveMode(currentUser);
     try {
       await saveSceneWithScreenshot(currentUser, saveAs, doPromptTitle);
     } catch (error) {
@@ -102,23 +109,36 @@ export const Save = ({ currentUser }) => {
       const orgId =
         sceneOrgId || newSceneTarget?.orgId || currentUser?.activeOrgId;
       const team = (currentUser?.orgs || []).find((o) => o.orgId === orgId);
+      const errorCode = error?.code || error?.cause?.code;
       Sentry.captureException(error, {
+        // One issue per cause, not one for every failed save.
+        fingerprint: ['{{ default }}', String(errorCode)],
         tags: {
           action: 'save_scene',
-          error_code: error?.code || error?.cause?.code,
-          save_mode: sceneSaveMode(currentUser),
+          error_code: errorCode,
+          save_mode: saveModeAtStart,
           team_role: team?.role || 'none',
           team_status: team?.status || 'none'
         },
         extra: { orgId, saveAs: !!saveAs }
       });
-      STREET.notify.errorMessage(
-        `Error trying to save 3DStreet scene to cloud. Error: ${error}`
-      );
+      // A failed save shows in SaveStatusBanner until one succeeds.
+      if (!useStore.getState().saveFailure) {
+        STREET.notify.errorMessage(
+          `Error trying to save 3DStreet scene to cloud. Error: ${error}`
+        );
+      }
       console.error(error);
     } finally {
       postSaveScene();
       setSavedScene(true);
+      if (editedWhileSaving.current) {
+        editedWhileSaving.current = false;
+        // Next tick: isSavingScene must be seen going false first.
+        setTimeout(() => {
+          if (canSaveInPlace(currentUser)) saveScene(false);
+        });
+      }
     }
   };
 
@@ -174,6 +194,22 @@ export const Save = ({ currentUser }) => {
                     <Button
                       onClick={() => {
                         saveScene(true, true);
+                      }}
+                      variant="save"
+                    >
+                      <CloudNotSavedIcon />
+                    </Button>
+                  </TooltipWrapper>
+                ) : saveFailure ? (
+                  <TooltipWrapper
+                    content={intl.formatMessage({
+                      id: 'save.failedRetry',
+                      defaultMessage: 'Not saved, press to try again'
+                    })}
+                  >
+                    <Button
+                      onClick={() => {
+                        saveScene(false);
                       }}
                       variant="save"
                     >
