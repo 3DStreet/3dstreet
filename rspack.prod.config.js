@@ -20,18 +20,21 @@ function buildVersion() {
 
 module.exports = {
   performance: {
-    // 4.75 MiB — raised from 4.5 MiB for user groups (the branch built to
-    // 4.52 MiB; the groups code threads through viewport, raycaster and the
-    // gizmos, so it cannot be split out cheaply).
-    // Earlier bumps: 4.25 → 4.5 for the OSM streets layer + managed
+    // 5.0 MiB — raised from 4.75 MiB for the WebMCP agent tools (#2224,
+    // #2225, #2226: save state, editor notices, map readiness, flattening,
+    // camera poses and diagnostic captures; the branch built to 4.79 MiB).
+    // Loading the tool handlers on first agent use would win most of it back.
+    // Earlier bumps: 4.5 → 4.75 for user groups (the groups code threads
+    // through viewport, raycaster and the gizmos, so it cannot be split out
+    // cheaply), 4.25 → 4.5 for the OSM streets layer + managed
     // intersections (#1974), 4.0 → 4.25 for the custom street/segment side panels
     // (#1960), 3.8 → 4.0 for the experimental nav-controls system.
     // When the budget trips, look for illustration-grade SVGs inlined in JS
     // first (the ~100 KiB icon move to ui_assets, and the lazy SVGLoader in
     // svg-extruder, bought the earlier headroom); the durable fix is
     // code-splitting the editor app + Firebase — tracked in #1624/#1628.
-    maxAssetSize: 4980736, // 4.75 MiB
-    maxEntrypointSize: 4980736, // 4.75 MiB
+    maxAssetSize: 5242880, // 5.0 MiB
+    maxEntrypointSize: 5242880, // 5.0 MiB
     hints: 'error',
     assetFilter: function (assetFilename) {
       // Only check named entry point bundles, not async-loaded chunks.
