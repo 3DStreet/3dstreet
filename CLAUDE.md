@@ -100,19 +100,17 @@ scene opens and where Start/Reset glide. Both are play-mode features: read the
 [play mode and viewer guidance](docs/agent-context/play-mode.md) before
 touching them. Entry point: `docs/focus-hotspots.md`.
 
-**Shots (#2230):** ordered, named camera views saved as JSON in the `shots`
-component on `#street-container`, edited only through
-`src/editor/lib/shots/shotActions.js` (panel and WebMCP tools alike). The
-`viewer-start` entity stays the one start pose; a shot only links to it. Who
-gets the camera on Start (shots, car, helicopter, visitor) is one saved scene
-choice, `mode-manager.getStartAction()`; never infer it from entities. Read
-[docs/shots.md](docs/shots.md) before touching shots, their thumbnails or
-markers, or what sets the Starting View.
-**Agreed redesign, being built:** shot 1 is where the scene opens (no
-Starting View), Start plays the shots then an ending (explore, drive or fly),
-and the shots move to a left-panel Story tab. Read
-[docs/design/start-and-shots/DECISION.md](docs/design/start-and-shots/DECISION.md)
-before any shots, Start or Starting View work; it wins over the lines above.
+**Shots (#2230, in progress):** ordered, named camera views saved as JSON in
+the `shots` component on `#street-container`, edited only through
+`src/editor/lib/shots/shotActions.js` (UI and WebMCP tools alike). Agreed
+design, being built: shot 1 is where the scene opens (no Starting View), Start
+steps through the shots (each waits for Next; no time by default) then an
+ending (explore, drive or fly), and shots live in a left-panel Story tab. An old
+scene's `viewer-start` is converted only by its first Story edit, never at load.
+The branch still has the earlier prototype. Read
+[docs/shots.md](docs/shots.md), the single source of truth for the design, its
+open gaps and the current code, before touching shots, Start or the Starting
+View.
 
 ## Play Mode & Viewer
 

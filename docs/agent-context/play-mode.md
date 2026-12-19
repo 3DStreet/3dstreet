@@ -9,7 +9,7 @@ Unified Viewer presentation with a Start/Stop play lifecycle. Playing needs no e
 
 **Mode arbitration:** `mode-manager` system arbitrates control modes (`editor` / `viewer` / `drive`) and aggregates per-feature "playable checks" that light up the Play UI. Edit and View share the editor's camera + controls (ExperimentalControls, the only viewport control class since the legacy THREE.EditorControls / `?nav=classic` scheme was retired in #1956) (#1848) — there is no separate viewer control scheme; drive mode (and WebXR) borrow the scene's `#cameraRig` camera via `activateSceneCamera()`/`activateEditorCamera()` and give it back.
 
-**Start action (#2230):** what Start does with the camera (`explore` / `shots` / `drive` / `fly`) is one scene-wide choice, resolved by `mode-manager.getStartAction()` and fixed per session as `play-mode.action`; a feature that takes the camera checks that, never its own entities. `shot-player` plays the scene's shots. Read [docs/shots.md](../shots.md#playing-shots).
+**Start action (#2230):** what Start does with the camera (`explore` / `shots` / `drive` / `fly`) is one scene-wide choice, resolved by `mode-manager.getStartAction()` and fixed per session as `play-mode.action`; a feature that takes the camera checks that, never its own entities. `shot-player` plays the scene's shots. Read [docs/shots.md](../shots.md).
 
 **Features (all play-mode subscribers, unaware of each other):**
 
