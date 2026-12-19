@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import * as THREE from 'three';
 import AssetsPanel from '@/editor/components/scenegraph/AssetsPanel.jsx';
+import useStore from '@/store';
 import AssetDeepLinkModal from '@/editor/components/AssetDeepLinkModal.jsx';
 import AppMenu from '@/editor/components/scenegraph/AppMenu.jsx';
 import useCurrentUploadStore from '@shared/assets/state/currentUploadStore.js';
@@ -47,6 +48,8 @@ let scene;
 
 beforeEach(() => {
   scene = mountPlacementScene();
+  // The Assets tab on the library, where the panel body is.
+  useStore.getState().setAssetsSource('library');
 });
 
 afterEach(() => {
