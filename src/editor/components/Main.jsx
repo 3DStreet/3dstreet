@@ -28,6 +28,7 @@ import AdminPages from './admin/AdminPages.jsx';
 import { ToolbarWrapper } from './scenegraph/ToolbarWrapper.jsx';
 import { ActionBar } from './elements/ActionBar';
 import { PrimaryToolbar } from './elements/PrimaryToolbar';
+import { ShotsPanel } from './elements/ShotsPanel';
 import { Compass } from './elements/Compass';
 import { ContextViewButton } from './elements/ContextViewButton';
 import { OsmUpgradeChip } from './elements/OsmUpgradeChip';
@@ -117,6 +118,7 @@ export default function Main() {
     );
     useStore.getState().setSceneLinkError(false);
   }, [sceneLinkError, intl]);
+  const shotsPanelOpen = useStore((state) => state.shotsPanelOpen);
   const { isPedestalMode } = useNavMode();
   const dockClass = (base) =>
     isPedestalMode ? `${base} ${styles.pedestalMode}` : base;
@@ -163,7 +165,7 @@ export default function Main() {
         BAR_BOTTOM + bar.offsetHeight / 2 - COMPASS_SIZE / 2;
       // Compass — just to the right of the centred toolbar.
       compassDock.style.transform = `translateX(${bar.offsetWidth / 2 + GAP}px)`;
-      compassDock.style.bottom = `${compassBottom}px`;
+      compassDock.style.bottom = `calc(${compassBottom}px + var(--shots-panel-height, 0px))`;
       if (contextDock) {
         // Context button (44px = compass body) — a GAP to the right of the
         // compass's visible BODY right edge, bottom-aligned with the body.
@@ -176,7 +178,7 @@ export default function Main() {
         // Bottom-aligned with the compass body (compass body bottom edge sits
         // COMPASS_BODY_INSET above the container bottom). Same-size button + same
         // bottom ⇒ the button occupies the compass body's exact vertical band.
-        contextDock.style.bottom = `${compassBottom + COMPASS_BODY_INSET}px`;
+        contextDock.style.bottom = `calc(${compassBottom + COMPASS_BODY_INSET}px + var(--shots-panel-height, 0px))`;
       }
     };
     place();
@@ -203,7 +205,8 @@ export default function Main() {
       {!isInspectorEnabled && <FocusHotspotPanel />}
       {!isInspectorEnabled && <BuildPalette />}
       {isInspectorEnabled && (
-        <div>
+        <div className={shotsPanelOpen ? styles.withShotsPanel : undefined}>
+          {shotsPanelOpen && <ShotsPanel />}
           <SceneGraph scene={scene} selectedEntity={state.entity} />
           <RightPanel entity={state.entity} />
           <div className={dockClass(`clickable ${styles.primaryToolbarDock}`)}>

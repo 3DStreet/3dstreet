@@ -466,6 +466,18 @@ const useStore = create(
         geoModalFromActivationGate: false,
         setGeoModalFromActivationGate: (value) =>
           set({ geoModalFromActivationGate: value }),
+        // Shots (#2230, docs/shots.md): the scene's saved camera views and
+        // the assets captured from each, mirrored from the `shots` component.
+        // Never set directly; edits go through lib/shots/shotActions.js.
+        shots: [],
+        shotCaptures: {},
+        // The shot last activated, added or picked in this session.
+        activeShotId: null,
+        shotsPanelOpen: false,
+        setShotsPanelOpen: (shotsPanelOpen) => set({ shotsPanelOpen }),
+        shotLocationsVisible: false,
+        setShotLocationsVisible: (shotLocationsVisible) =>
+          set({ shotLocationsVisible }),
         isGridVisible: true,
         setIsGridVisible: (newIsGridVisible) => {
           Events.emit('gridvisibilitychanged', newIsGridVisible);

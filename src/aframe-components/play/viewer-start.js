@@ -1,6 +1,7 @@
 /* global AFRAME, THREE, STREET */
 import useStore from '../../store.js';
 import { DEFAULT_FOV_DEGREES } from '../../tested/scene-camera-pose.js';
+import { viewerStartCameraState } from './viewer-start-pose.js';
 
 /**
  * `viewer-start`, the scene's explicit starting vantage for a visitor.
@@ -46,7 +47,11 @@ AFRAME.registerComponent('viewer-start', {
     // the de facto "everything finished loading" gate the deterministic
     // sim relies on (see docs/focus-hotspots.md). Drive/fly never
     // auto-start regardless (they take the camera).
-    autoStart: { default: false }
+    autoStart: { default: false },
+    // The shot this pose was set from (#2230), or ''. Only a link: this
+    // entity stays the one start pose, and a shot counts as the start only
+    // while the two poses still match (startingShotId, lib/shots).
+    shotId: { default: '' }
   },
 
   init() {
@@ -83,29 +88,6 @@ AFRAME.registerComponent('viewer-start', {
     this.system?.applyInputLock();
   }
 });
-
-/**
- * World-space camera state ({ position, rotation, zoom } in the snapshot
- * cameraState shape ExperimentalControls.focusCameraState consumes) for a
- * viewer-start entity: the entity's world transform, camera looking down
- * its local -Z. Only meaningful once the entity has loaded: until then
- * A-Frame's default position/rotation components report zeros (callers on
- * the scene-load path go through the system's `whenReady`).
- */
-export function viewerStartCameraState(el) {
-  const obj = el.object3D;
-  obj.updateMatrixWorld(true);
-  const position = new THREE.Vector3();
-  const quaternion = new THREE.Quaternion();
-  const scale = new THREE.Vector3();
-  obj.matrixWorld.decompose(position, quaternion, scale);
-  const rotation = new THREE.Euler().setFromQuaternion(quaternion, 'XYZ');
-  return {
-    position: { x: position.x, y: position.y, z: position.z },
-    rotation: { x: rotation.x, y: rotation.y, z: rotation.z },
-    zoom: el.components?.['viewer-start']?.data?.fov || DEFAULT_FOV_DEGREES
-  };
-}
 
 function editorCameraState() {
   const camera = window.AFRAME?.INSPECTOR?.camera;

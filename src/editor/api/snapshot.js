@@ -71,7 +71,7 @@ export const snapshotLibraryOrgId = (currentUser) =>
  */
 export async function saveScreenshotToGallery(
   dataUrl,
-  { source, model, width, height, isPro },
+  { source, model, width, height, isPro, shotId = null },
   currentUser
 ) {
   const userId = currentUser?.uid;
@@ -87,6 +87,8 @@ export async function saveScreenshotToGallery(
     // Persist the capture pose so the gallery can offer a "focus"
     // button that returns the camera here (#1605).
     cameraState: getCurrentCameraState(),
+    // The shot the picture was taken from (#2230), if any.
+    ...(shotId && { shotId }),
     isPro: !!isPro
   };
   const save = (options) =>

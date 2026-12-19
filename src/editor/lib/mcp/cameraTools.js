@@ -174,7 +174,7 @@ async function captureViewHandler(args) {
   return { ...result, caption, poseSource };
 }
 
-const poseSchema = {
+export const poseSchema = {
   type: 'object',
   description:
     'A camera pose. Scene axes: +Y up, north = +X, east = +Z (in a geospatial scene north/east are measured from the live WGS84 frame at the target). Units: metres and degrees. Reuse the `pose` a result returns to get the identical view again.',

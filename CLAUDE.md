@@ -100,6 +100,13 @@ scene opens and where Start/Reset glide. Both are play-mode features: read the
 [play mode and viewer guidance](docs/agent-context/play-mode.md) before
 touching them. Entry point: `docs/focus-hotspots.md`.
 
+**Shots (#2230):** ordered, named camera views saved as JSON in the `shots`
+component on `#street-container`, edited only through
+`src/editor/lib/shots/shotActions.js` (panel and WebMCP tools alike). The
+`viewer-start` entity stays the one start pose; a shot only links to it. Read
+[docs/shots.md](docs/shots.md) before touching shots, their thumbnails or
+markers, or what sets the Starting View.
+
 ## Play Mode & Viewer
 
 Playing needs no edit permission and persists nothing: play may change the

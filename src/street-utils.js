@@ -71,6 +71,10 @@ export function newScene(clearMetaData = true, clearUrlHash = true) {
     streetContainer.setAttribute('visible', true);
   }
 
+  // The reused container also carries the scene's shots (#2230).
+  streetContainer.removeAttribute('shots');
+  useStore.setState({ activeShotId: null });
+
   // clear metadata
   if (clearMetaData) {
     useStore.getState().newScene();

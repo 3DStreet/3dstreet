@@ -1,3 +1,8 @@
+// The Shots panel (its $height) sits under the bottom docks.
+.withShotsPanel {
+  --shots-panel-height: 168px;
+}
+
 .primaryToolbarDock {
   position: absolute;
   top: 12px;
@@ -9,7 +14,7 @@
 
 .actionBarDock {
   position: absolute;
-  bottom: 16px;
+  bottom: calc(16px + var(--shots-panel-height, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
@@ -35,7 +40,7 @@
 }
 
 .pedestalMode.actionBarDock {
-  bottom: 0;
+  bottom: var(--shots-panel-height, 0);
   left: 0;
   right: 0;
   transform: none;
@@ -56,7 +61,7 @@
 // of how many buttons the bar shows.
 .compassDock {
   position: absolute;
-  bottom: 16px;
+  bottom: calc(16px + var(--shots-panel-height, 0px));
   left: 50%;
   z-index: 10;
 }
@@ -81,7 +86,7 @@
 // bottom-aligned with the compass, regardless of how many buttons the bar shows.
 .contextButtonDock {
   position: absolute;
-  bottom: 16px;
+  bottom: calc(16px + var(--shots-panel-height, 0px));
   left: 50%;
   z-index: 10;
 }
