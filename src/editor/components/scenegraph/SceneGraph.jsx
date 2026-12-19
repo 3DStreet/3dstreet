@@ -804,15 +804,19 @@ class SceneGraph extends React.Component {
     this.setState({ activeTab: tab });
   };
 
-  // Reveal the Assets tab when an asset upload starts elsewhere (e.g. the Add
-  // Layer Panel's upload cards) so the user sees their upload progress.
+  // Reveal the Assets tab on its library when an asset upload starts
+  // elsewhere (a catalog upload card, a file dropped on the scene) so the
+  // user sees their upload progress.
   showAssetsPanel = () => {
+    useStore.getState().setAssetsSource('library');
     this.setActiveTab('assets');
   };
 
-  openAddLayer = () => {
-    useStore.getState().setModal('addlayer');
-    posthog.capture('add_layer_panel_opened', { source: 'left_panel_plus' });
+  // Add Layer is the Assets tab on the 3DStreet catalog.
+  openAddLayer = (source) => {
+    useStore.getState().setAssetsSource('catalog');
+    this.setActiveTab('assets');
+    posthog.capture('add_layer_panel_opened', { source });
   };
 
   createGroup = () => {
@@ -1019,7 +1023,7 @@ class SceneGraph extends React.Component {
                   <button
                     type="button"
                     className="left-panel-add-layer"
-                    onClick={this.openAddLayer}
+                    onClick={() => this.openAddLayer('left_panel_plus')}
                     aria-label={intl.formatMessage(commonMessages.addLayer)}
                     title={intl.formatMessage(commonMessages.addLayer)}
                   >
@@ -1053,7 +1057,7 @@ class SceneGraph extends React.Component {
                       <button
                         type="button"
                         className="layers-empty-state-button"
-                        onClick={this.openAddLayer}
+                        onClick={() => this.openAddLayer('layers_empty_state')}
                       >
                         <Plus20Circle />
                         <span>

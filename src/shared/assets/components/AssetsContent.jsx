@@ -42,7 +42,10 @@ const AssetsContent = ({
   // a "Place in scene" CTA. The callback receives the same payload shape
   // as the drag-from-card flow:
   //   { assetId, ownerUid, storageUrl, name, type }
-  onPlaceAsset
+  onPlaceAsset,
+  // A tile shown first in the grid, even when the library is empty (the
+  // Assets panel's Upload tile). The empty state then shows under it.
+  leadingTile = null
 }) => {
   const {
     items,
@@ -123,11 +126,15 @@ const AssetsContent = ({
     <>
       {isLoading ? (
         (loadingState ?? defaultLoading)
-      ) : visibleItems.length === 0 && !hasPendingUpload && !hasPendingJob ? (
+      ) : visibleItems.length === 0 &&
+        !hasPendingUpload &&
+        !hasPendingJob &&
+        !leadingTile ? (
         (emptyState ?? defaultEmpty)
       ) : (
         <>
           <div className={gridClassName}>
+            {leadingTile}
             {/* A fresh upload is the most-recent action, so it takes the
                 upper-left slot; in-flight generation jobs sit just after it,
                 ahead of finished assets. Both clear into a real asset card. */}
@@ -149,6 +156,11 @@ const AssetsContent = ({
               />
             ))}
           </div>
+          {leadingTile &&
+            visibleItems.length === 0 &&
+            !hasPendingUpload &&
+            !hasPendingJob &&
+            (emptyState ?? defaultEmpty)}
           <div ref={sentinelRef} aria-hidden="true" style={{ height: 1 }} />
         </>
       )}

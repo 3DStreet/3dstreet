@@ -13,7 +13,6 @@ import posthog from 'posthog-js';
 import {
   useAssets,
   useTeamAssets,
-  libraryTeams,
   AssetsContent,
   formatBytes,
   useStorageUsage,
@@ -27,8 +26,7 @@ import {
   FILE_PICKER_ACCEPT
 } from '@shared/asset-upload';
 import { useSharedMessages } from '@shared/i18n/sharedMessages';
-import { useAuthContext } from '@shared/contexts';
-import { getUploadStageLabel } from '../uploadStageLabels.js';
+import useAssetLibraryChoice from '../hooks/useAssetLibraryChoice.js';
 import styles from './AssetsPanelBody.module.scss';
 
 // Each tab but All is an asset type, queried server-side (useAssets) so
@@ -82,25 +80,35 @@ const AssetsPanelBody = ({
   defaultLibrary = null,
   // Editor: the open scene's team (null = personal scene). A team scene uses
   // only its team's assets, so other libraries aren't placeable there.
-  sceneOrgId = null
+  sceneOrgId = null,
+  // A host that draws its own library switch (the editor's Assets panel,
+  // in its source pill) passes the library here, from its own
+  // useAssetLibraryChoice, and hides the body's switch. Undefined = the
+  // body picks the library itself and shows its switch.
+  library: controlledLibrary,
+  showLibrarySwitch = true,
+  // Second line of the Upload tile; the editor adds that a file can also be
+  // dropped on the scene.
+  uploadHint,
+  // A line at the foot of the panel saying what a card does (the editor:
+  // click opens, drag places). None by default.
+  footerHint
 }) => {
   const [filter, setFilter] = useState('all');
   const type = filter === 'all' ? null : filter;
   // Own assets: the type is queried server-side (useAssets).
   const personalState = useAssets({ type });
   const t = useSharedMessages();
-  const { currentUser } = useAuthContext();
 
   // Which library: the user's own assets (null) or a team's (orgId).
-  const teams = libraryTeams(currentUser?.orgs);
-  const [chosenLibrary, setChosenLibrary] = useState(undefined);
-  // First shown: the given library (a team scene's), else the user's active
-  // team's (the team switcher, docs/settings.md), else their own.
-  const wanted =
-    chosenLibrary === undefined
-      ? (defaultLibrary ?? currentUser?.activeOrgId ?? null)
-      : chosenLibrary;
-  const library = teams.some((org) => org.orgId === wanted) ? wanted : null;
+  const ownChoice = useAssetLibraryChoice(defaultLibrary);
+  const { teams } = ownChoice;
+  const library =
+    controlledLibrary === undefined
+      ? ownChoice.library
+      : teams.some((org) => org.orgId === controlledLibrary)
+        ? controlledLibrary
+        : null;
   const teamState = useTeamAssets(library);
   const isTeamLibrary = !!library;
   const libraryTeam = teams.find((org) => org.orgId === library) || null;
@@ -268,16 +276,11 @@ const AssetsPanelBody = ({
     onUpgrade();
   };
 
-  const librarySwitch = teams.length > 0 && (
+  const librarySwitch = showLibrarySwitch && teams.length > 0 && (
     <select
       className={styles.librarySelect}
       value={library || ''}
-      onChange={(e) => {
-        setChosenLibrary(e.target.value || null);
-        posthog.capture('assets_library_switched', {
-          library: e.target.value ? 'team' : 'personal'
-        });
-      }}
+      onChange={(e) => ownChoice.chooseLibrary(e.target.value || null)}
       aria-label={t('assetLibrary')}
     >
       <option value="">{t('assetLibraryMine')}</option>
@@ -289,56 +292,101 @@ const AssetsPanelBody = ({
     </select>
   );
 
+  // Upload is the grid's first tile (into the library on screen). While an
+  // upload runs its pending card takes that slot instead, so the tile
+  // hides rather than offer a second upload the pipeline can't run.
+  const uploadTile = canUploadHere && !isUploading && (
+    <button
+      type="button"
+      className={styles.uploadTile}
+      onClick={triggerUploadPicker}
+      title={t('uploadAnAsset')}
+    >
+      <svg
+        className={styles.uploadTileIcon}
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 16V4M6 10l6-6 6 6M4 20h16" />
+      </svg>
+      <span className={styles.uploadTileTitle}>{t('upload')}</span>
+      <span className={styles.uploadTileHint}>
+        {uploadHint || t('uploadTileHint')}
+      </span>
+    </button>
+  );
+
+  // Count, refresh and storage, out of the way at the foot of the panel.
+  const footer = (
+    <div
+      className={`${styles.footer} ${
+        !isTeamLibrary && (isNearFull || isFull) ? styles.usageRowWarn : ''
+      }`}
+    >
+      {footerHint && <span className={styles.footerHint}>{footerHint}</span>}
+      <span className={styles.count}>
+        {items.length}
+        {hasMore ? '+' : ''}{' '}
+        {items.length === 1 ? t('itemSingular') : t('itemPlural')}
+      </span>
+      {/* A team library updates live. */}
+      {!isTeamLibrary && (
+        <button
+          type="button"
+          className={styles.refreshButton}
+          onClick={() => reloadItems()}
+          aria-label={t('refreshAssets')}
+          title={t('refreshAssets')}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2" />
+          </svg>
+        </button>
+      )}
+      <span className={styles.footerUsage}>
+        {isTeamLibrary ? (
+          t('teamLibraryUsage', {
+            used: formatBytes(teamState.bytesUsed || 0)
+          })
+        ) : (
+          <>
+            {planKnown
+              ? `${formatBytes(usage.bytesUsed)} / ${formatBytes(usage.planLimit)}`
+              : formatBytes(usage.bytesUsed)}
+            {planKnown && (
+              <span className={styles.usageBar} aria-hidden="true">
+                <span
+                  className={`${styles.usageFill} ${isFull ? styles.full : ''} ${isNearFull ? styles.warn : ''}`}
+                  style={{ width: `${Math.round(usageRatio * 100)}%` }}
+                />
+              </span>
+            )}
+          </>
+        )}
+      </span>
+    </div>
+  );
+
   return (
     <div className={styles.body}>
       {librarySwitch}
-      <div className={styles.toolbar}>
-        <span className={styles.count}>
-          {items.length}
-          {hasMore ? '+' : ''}{' '}
-          {items.length === 1 ? t('itemSingular') : t('itemPlural')}
-        </span>
-        {canUploadHere && (
-          <div className={styles.toolbarActions}>
-            <button
-              type="button"
-              className={styles.uploadButton}
-              onClick={triggerUploadPicker}
-              disabled={isUploading}
-              title={isUploading ? t('uploadInProgress') : t('uploadAnAsset')}
-            >
-              {isUploading
-                ? // Stage only, no percentage: a button label should not tick.
-                  getUploadStageLabel(t, uploadStatus) || t('uploading')
-                : t('upload')}
-            </button>
-            {/* A team library updates live. */}
-            {!isTeamLibrary && (
-              <button
-                type="button"
-                className={styles.refreshButton}
-                onClick={() => reloadItems()}
-                aria-label={t('refreshAssets')}
-                title={t('refreshAssets')}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2" />
-                </svg>
-              </button>
-            )}
-          </div>
-        )}
-      </div>
       <div className={styles.filterTabs} role="tablist">
         {FILTERS.map((f) => (
           <button
@@ -353,32 +401,6 @@ const AssetsPanelBody = ({
           </button>
         ))}
       </div>
-      {isTeamLibrary ? (
-        <div className={styles.usageRow}>
-          {t('teamLibraryUsage', {
-            used: formatBytes(teamState.bytesUsed || 0)
-          })}
-        </div>
-      ) : (
-        <div
-          className={`${styles.usageRow} ${isNearFull || isFull ? styles.usageRowWarn : ''}`}
-        >
-          {planKnown ? (
-            <>
-              Uploads: {formatBytes(usage.bytesUsed)} /{' '}
-              {formatBytes(usage.planLimit)} ({usage.planName})
-            </>
-          ) : (
-            <>Uploads: {formatBytes(usage.bytesUsed)}</>
-          )}
-          <div className={styles.usageBar}>
-            <div
-              className={`${styles.usageFill} ${isFull ? styles.full : ''} ${isNearFull ? styles.warn : ''}`}
-              style={{ width: `${Math.round(usageRatio * 100)}%` }}
-            />
-          </div>
-        </div>
-      )}
       {!isTeamLibrary &&
         showStorageUpsell &&
         (isNearFull || isFull) &&
@@ -464,6 +486,7 @@ const AssetsPanelBody = ({
           onNotification={onNotification}
           placeable={placeableHere}
           onPlaceAsset={onPlaceAsset}
+          leadingTile={uploadTile}
         />
         {isLoadingMore && (
           <div className={styles.loadingMore}>
@@ -471,6 +494,7 @@ const AssetsPanelBody = ({
           </div>
         )}
       </div>
+      {footer}
     </div>
   );
 };

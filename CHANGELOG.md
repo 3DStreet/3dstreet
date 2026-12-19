@@ -7,6 +7,14 @@ cut. Write PR numbers as full markdown links; GitHub does not autolink bare
 PR numbers in rendered .md files. Versions are CalVer (YYYY.M.patch); the
 build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
+## Unreleased
+
+- **Add everything from the Assets tab.** The Add Layer panel has moved into
+  the Assets tab on the left. Pick the 3DStreet Library, your own assets, or
+  your team's library from one menu, and browse the 3DStreet Library by
+  folder. The + button in Layers takes you straight there
+  ([#2216](https://github.com/3DStreet/3dstreet/pull/2216)).
+
 ## 2026.12.0
 
 Thanks to **Vincent Fretin** (Teams, private scenes, sign-in fixes) and

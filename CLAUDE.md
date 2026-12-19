@@ -84,7 +84,10 @@ terrain flattening span components, pure utilities and workers. **Read
 [streets and geospatial guidance](docs/agent-context/streets-and-geospatial.md)
 before planning, changing or reviewing those features**, including scene-load
 migrations. OSM worker code must never import `three`; never raycast a street's
-real meshes for terrain flattening.
+real meshes for terrain flattening. Research notes on external projects
+(prior art) live in a separate repo,
+[kfarr/3d-geospatial-prior-art](https://github.com/kfarr/3d-geospatial-prior-art),
+not here.
 
 **Environment:** `street-environment`, `viewer-mode`, `ocean`
 
@@ -134,7 +137,9 @@ tracker sees it.
 
 **catalog.json structure:** `{ id, name, src, img, category, attribution, ... }` - loaded on-demand
 
-**UI usage:** Add Layer Panel (cards) + Model Dropdown (properties panel) query mixins via `getGroupedMixinOptions()`
+**UI usage:** the 3DStreet catalog (cards) + Model Dropdown (properties panel) query mixins via `getGroupedMixinOptions()`
+
+**Assets tab = Add Layer:** there is no bottom Add Layer panel. The left panel's Assets tab has one library picker (`assetsSource` in the store): **3DStreet Library** shows the catalog (`AddLayerCatalog`, `src/editor/components/elements/AddLayerPanel/`) as folders (one per category, with a back button and path; the open folder is `catalogCategory`), and the other entries show the user's own assets or a team's library (shared `AssetsPanelBody`). The cyan + opens the tab on the catalog; an upload opens it on the library. Card behaviour goes by library, never by file type: a 3DStreet Library card places on click (hover shows the placement arrow); a card in the user's or a team's library opens its details on click and places on drag, and each footer says so. Scene drops (catalog card drags, files, asset cards) are handled by the always-mounted `SceneDropTarget` (Main.jsx), never by the catalog, so they work from any tab.
 
 **Global access:** `STREET.catalog` array
 

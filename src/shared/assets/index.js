@@ -21,6 +21,7 @@ export { default as assetsService } from './services/assetsService';
 export { default as useAssets, assetToDisplayItem } from './hooks/useAssets';
 export { default as useStorageUsage } from './hooks/useStorageUsage';
 export { default as useTeamAssets } from './hooks/useTeamAssets';
+export { default as useAssetLibraryChoice } from './hooks/useAssetLibraryChoice';
 
 // Team asset library (#1267 Phase 4)
 export {

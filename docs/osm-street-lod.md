@@ -214,7 +214,7 @@ filtered. Real lane data arrives with the Overpass-backed hydrator
   `docs/curved-street-path.md`, `docs/geospatial-2d-25d-upgrade-plan.md`
   §5 (shared OSM fetch service; no architectural dependency between the
   LOD0 layer and the node-graph pillars).
-- Prior art: [`docs/prior-art/`](prior-art/README.md), including
+- Prior art: the [3d-geospatial-prior-art](https://github.com/kfarr/3d-geospatial-prior-art) notes, including
   procedural-tokyo's road graph, vertical (bridge/ramp) rules, measured
   carriageway and right-of-way split
-  ([notes](prior-art/procedural-tokyo.md)).
+  ([notes](https://github.com/kfarr/3d-geospatial-prior-art/blob/main/procedural-tokyo.md)).

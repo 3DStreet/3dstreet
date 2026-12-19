@@ -1,12 +1,12 @@
 const LayersOptions = [
   {
     value: 'Streets and Intersections',
-    label: '🚦 Streets',
+    label: 'Streets',
     onClick: () => {}
   },
   {
     value: 'Traffic Control',
-    label: '🚧 Control',
+    label: '🚧 Traffic Control',
     mixinGroups: ['dividers', 'traffic-control'],
     onClick: () => {}
   },

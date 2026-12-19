@@ -33,11 +33,11 @@ import { defineMessages } from 'react-intl';
 export const layerTabMessages = defineMessages({
   'Streets and Intersections': {
     id: 'addLayer.tab.streets',
-    defaultMessage: '🚦 Streets'
+    defaultMessage: 'Streets'
   },
   'Traffic Control': {
     id: 'addLayer.tab.trafficControl',
-    defaultMessage: '🚧 Control'
+    defaultMessage: '🚧 Traffic Control'
   },
   Signs: { id: 'addLayer.tab.signs', defaultMessage: '🚸 Signs' },
   Plants: { id: 'addLayer.tab.plants', defaultMessage: '🌿 Plants' },
@@ -353,6 +353,14 @@ export function localizeCard(intl, card) {
  * Resolves the localized tab label for a LayersOptions entry, falling back to
  * the hardcoded English label if no message is defined for its value.
  */
+// A tab label's emoji and word apart ("🌿 Plants" -> ["🌿", "Plants"]), for
+// the folder cards, which show the emoji large. A label without an emoji
+// (Streets, which has its own icon) gives ["", label].
+export function splitTabLabel(label) {
+  const [, emoji = '', name = label] = label.match(/^([^\p{L}]+) (.+)$/u) || [];
+  return [emoji, name];
+}
+
 export function localizeTabLabel(intl, option) {
   const message = layerTabMessages[option.value];
   return message ? intl.formatMessage(message) : option.label;

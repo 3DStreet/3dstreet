@@ -15,16 +15,6 @@ const card = (nameMsg, descMsg, rest) => ({
 });
 
 export const streetLayersData = [
-  card(m.createIntersectionName, m.createIntersectionDesc, {
-    img: '',
-    icon: '/ui_assets/cards/icons/3dst24.png',
-    handlerFunction: createFunctions.createIntersection
-  }),
-  card(m.managedIntersectionName, m.managedIntersectionDesc, {
-    img: '',
-    icon: '/ui_assets/cards/icons/3dst24.png',
-    handlerFunction: createFunctions.createManagedIntersection
-  }),
   card(m.streetmixStreetName, m.streetmixStreetDesc, {
     img: '/ui_assets/cards/streetmix.jpg',
     icon: '/ui_assets/cards/icons/streetmix24.png',
@@ -65,6 +55,16 @@ export const streetLayersData = [
     requiresPro: true,
     icon: '',
     handlerFunction: createFunctions.createManagedStreetFromStreetplanURLPrompt
+  }),
+  card(m.createIntersectionName, m.createIntersectionDesc, {
+    img: '',
+    icon: '/ui_assets/cards/icons/3dst24.png',
+    handlerFunction: createFunctions.createIntersection
+  }),
+  card(m.managedIntersectionName, m.managedIntersectionDesc, {
+    img: '',
+    icon: '/ui_assets/cards/icons/3dst24.png',
+    handlerFunction: createFunctions.createManagedIntersection
   })
 ].map((layer, index) => ({ ...layer, id: index + 1 }));
 

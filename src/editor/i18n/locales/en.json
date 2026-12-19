@@ -234,10 +234,10 @@
     "defaultMessage": "🚸 Signs"
   },
   "addLayer.tab.streets": {
-    "defaultMessage": "🚦 Streets"
+    "defaultMessage": "Streets"
   },
   "addLayer.tab.trafficControl": {
-    "defaultMessage": "🚧 Control"
+    "defaultMessage": "🚧 Traffic Control"
   },
   "addLayer.tab.vehicles": {
     "defaultMessage": "🚗 Vehicles"

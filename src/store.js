@@ -343,6 +343,21 @@ const useStore = create(
           posthog.register({ locale: newLocale });
           set({ locale: newLocale });
         },
+        // Which source the left panel's Assets tab shows: the shared
+        // 3DStreet catalog ('catalog') or the user's / team's own library
+        // ('library'). Session only.
+        assetsSource: 'catalog',
+        setAssetsSource: (assetsSource) => set({ assetsSource }),
+        // The library picked in the Assets tab, kept while the tab is closed:
+        // { sceneOrgId, orgId } (orgId null = the user's own), or null when
+        // nothing was picked. It holds for scenes of the same team only, so
+        // opening a team scene still starts on that team's library.
+        assetsLibraryPick: null,
+        setAssetsLibraryPick: (assetsLibraryPick) => set({ assetsLibraryPick }),
+        // The catalog category last shown (a LayersOptions value), kept
+        // while the Assets tab is closed. null = the first.
+        catalogCategory: null,
+        setCatalogCategory: (catalogCategory) => set({ catalogCategory }),
         modal: firstModal(),
         previousModal: null,
         setModal: (newModal, rememberPrevious = false) => {

@@ -1,11 +1,21 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+/**
+ * The 3DStreet catalog (formerly the bottom Add Layer panel), now shown in
+ * the left panel's Assets tab when its source switch is on 3DStreet
+ * (AssetsPanel.jsx), plus the scene's drop target.
+ *
+ * - AddLayerCatalog: category chips and catalog cards. Click places at the
+ *   preview arrow, drag places at the drop point.
+ * - SceneDropTarget: always mounted (Main.jsx). Owns the drop overlay used
+ *   by catalog card drags and the window-wide file / asset-card drop that
+ *   uploads and places, so dropping on the scene works whichever left tab
+ *   is open.
+ */
+import { useEffect, useMemo } from 'react';
 import { useIntl } from 'react-intl';
-import { Cross24Icon } from '@shared/icons';
 import { createPortal } from 'react-dom';
 import { useAuthContext } from '../../../contexts/index.js';
-import { Button, Tabs } from '../../elements';
+import { useSharedMessages } from '@shared/i18n/sharedMessages';
 import styles from './AddLayerPanel.module.scss';
-import classNames from 'classnames';
 import CardPlaceholder from '../../../../../ui_assets/card-placeholder.svg';
 import LockedCard from '../../../../../ui_assets/locked-card.svg';
 import posthog from 'posthog-js';
@@ -21,10 +31,15 @@ import {
   streetLayersData
 } from './layersData.js';
 import { LayersOptions } from './LayersOptions.js';
-import { localizeCard, localizeTabLabel } from './addLayerMessages.js';
+import {
+  localizeCard,
+  localizeTabLabel,
+  splitTabLabel
+} from './addLayerMessages.js';
 import Events from '../../../lib/Events.js';
 import useStore from '@/store.js';
 import { getGroupedMixinOptions } from '../../../lib/mixinUtils';
+import { ManagedStreetIcon } from '@shared/icons';
 import { getEmptyDragImage } from '@shared/utils/dragImage.js';
 import {
   beginPlacement,
@@ -265,89 +280,70 @@ const cardMouseLeave = (mixinId) => {
   }
 };
 
-const AddLayerPanel = () => {
+// Categories shown with one of our icons: no emoji says "street" without
+// saying "highway". The rest have an emoji in their label.
+const CATEGORY_ICONS = {
+  'Streets and Intersections': ManagedStreetIcon
+};
+
+const DROP_OVERLAY_ID = 'add-layer-drop-overlay';
+
+// The static card lists by category; mixin categories are built from the
+// catalog (getSelectedMixinCards). Card ids repeat across lists, so a drag
+// carries its category with the id.
+const staticCardsFor = (option) => {
+  switch (option) {
+    case 'Custom Layers':
+      return customLayersData;
+    case 'Shapes':
+      return shapeLayersData;
+    case 'Streets and Intersections':
+      return streetLayersData;
+    default:
+      return null;
+  }
+};
+
+// The translucent ground plane and the DOM overlay that catches a catalog
+// card's drop over the viewport.
+function fadeInDropPlane() {
+  let planeEl = document.getElementById('dropPlane');
+  if (!planeEl) {
+    planeEl = document.createElement('a-plane');
+    planeEl.setAttribute('id', 'dropPlane');
+    planeEl.setAttribute('position', '0 0.001 0');
+    planeEl.setAttribute('rotation', '-90 0 0');
+    planeEl.setAttribute('width', '200');
+    planeEl.setAttribute('height', '200');
+    planeEl.setAttribute('material', 'color: #1faaf2; opacity: 0.5');
+    planeEl.setAttribute('data-ignore-raycaster', '');
+    AFRAME.scenes[0].appendChild(planeEl);
+  }
+  planeEl.setAttribute('visible', 'true');
+  const overlay = document.getElementById(DROP_OVERLAY_ID);
+  if (overlay) {
+    overlay.style.display = 'block';
+    overlay.style.opacity = '0';
+  }
+}
+
+function fadeOutDropPlane() {
+  const planeEl = document.getElementById('dropPlane');
+  if (planeEl) {
+    planeEl.setAttribute('visible', 'false');
+  }
+  const overlay = document.getElementById(DROP_OVERLAY_ID);
+  if (overlay) {
+    overlay.style.display = 'none';
+    overlay.style.opacity = '0';
+  }
+}
+
+const SceneDropTarget = () => {
   const intl = useIntl();
-  const setModal = useStore((state) => state.setModal);
-  const isOpen = useStore((state) => state.modal === 'addlayer');
-  const startCheckout = useStore((state) => state.startCheckout);
-  // set the first Layers option when opening the panel
-  const [selectedOption, setSelectedOption] = useState(LayersOptions[0].value);
-  const [groupedMixins, setGroupedMixins] = useState([]);
-  const [isDragging, setIsDragging] = useState(false);
-  const panelRef = useRef(null);
-  const { currentUser } = useAuthContext();
-  const isProUser = currentUser && currentUser.isPro;
 
-  const handleDoubleClick = () => {
-    onClose();
-  };
-
-  const handleDragStart = (e) => {
-    if (!isOpen) {
-      return;
-    }
-
-    e.preventDefault();
-    const rect = panelRef.current.getBoundingClientRect();
-
-    const startHeight = rect.height;
-    const startY = e.clientY;
-
-    setIsDragging(true);
-
-    const handleMove = (moveEvent) => {
-      if (!panelRef.current) return;
-      const deltaY = startY - moveEvent.clientY;
-      const newHeight = startHeight + deltaY;
-
-      // Constrain height between min and max values
-      const minHeight = 200;
-      const maxHeight = window.innerHeight * 0.8;
-      const constrainedHeight = Math.max(
-        minHeight,
-        Math.min(maxHeight, newHeight)
-      );
-      panelRef.current.style.height = `${constrainedHeight}px`;
-    };
-
-    const handleUp = () => {
-      setIsDragging(false);
-      document.removeEventListener('mousemove', handleMove);
-      document.removeEventListener('mouseup', handleUp);
-    };
-
-    document.addEventListener('mousemove', handleMove);
-    document.addEventListener('mouseup', handleUp);
-  };
-
-  const handleDrag = () => {}; // Keep empty function for cleanup
-
-  const handleDragEnd = () => {
-    setIsDragging(false);
-    document.removeEventListener('mousemove', handleDrag);
-    document.removeEventListener('mouseup', handleDragEnd);
-  };
-
-  useEffect(() => {
-    return () => {
-      // Cleanup event listeners
-      document.removeEventListener('mousemove', handleDrag);
-      document.removeEventListener('mouseup', handleDragEnd);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const onClose = () => {
-    setModal(null);
-  };
-
-  useEffect(() => {
-    // call getGroupedMixinOptions once time for getting mixinGroups
-    const data = getGroupedMixinOptions(true);
-    setGroupedMixins(data);
-  }, []);
-
-  // Add global file drop handlers for the entire scene
+  // Window-wide file and asset-card drops: upload + place, or place an
+  // existing cloud asset.
   useEffect(() => {
     const handleGlobalDragOver = (e) => {
       const types = e.dataTransfer?.types || [];
@@ -357,12 +353,10 @@ const AddLayerPanel = () => {
 
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
-      if (dropPlaneEl.current) {
-        fadeInDropPlane();
-      }
+      fadeInDropPlane();
 
       // Track the placement point with the same yellow-arrow + pulsating-ring
-      // cursor the AddLayer panel uses on card hover.
+      // cursor the catalog uses on card hover.
       const previewEntity = ensureDropCursor();
       const position = pickPointOnGroundPlane({
         x: e.clientX,
@@ -397,7 +391,7 @@ const AddLayerPanel = () => {
         } catch (err) {
           console.warn('[AddLayerPanel] bad asset drag payload', err);
         }
-        if (dropPlaneEl.current) fadeOutDropPlane();
+        fadeOutDropPlane();
         removeDropCursor();
         return;
       }
@@ -445,7 +439,7 @@ const AddLayerPanel = () => {
           );
         }
 
-        if (dropPlaneEl.current) fadeOutDropPlane();
+        fadeOutDropPlane();
         removeDropCursor();
         return;
       }
@@ -454,9 +448,7 @@ const AddLayerPanel = () => {
     const handleGlobalDragLeave = (e) => {
       // Only hide if leaving the window
       if (e.target === document.body || e.relatedTarget === null) {
-        if (dropPlaneEl.current) {
-          fadeOutDropPlane();
-        }
+        fadeOutDropPlane();
         removeDropCursor();
       }
     };
@@ -474,73 +466,6 @@ const AddLayerPanel = () => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const selectedCards = useMemo(() => {
-    switch (selectedOption) {
-      case 'Custom Layers':
-        return customLayersData;
-      case 'Shapes':
-        return shapeLayersData;
-      case 'Streets and Intersections':
-        return streetLayersData;
-      default:
-        return getSelectedMixinCards(groupedMixins, selectedOption);
-    }
-  }, [groupedMixins, selectedOption]);
-
-  const handleSelect = (value) => {
-    posthog.capture('select_layer_option', {
-      layer_option: value
-    });
-    setSelectedOption(value);
-  };
-
-  const cardClick = (card, isProUser) => {
-    posthog.capture('add_layer', {
-      layer: card.name,
-      requiresPro: card.requiresPro,
-      isProUser: isProUser
-    });
-    if (card.requiresPro && !isProUser) {
-      startCheckout('addlayer');
-    } else if (card.mixinId) {
-      createEntity(card.mixinId, card.name);
-    } else if (card.handlerFunction) {
-      // Place the new layer where the hover preview arrow points, the same
-      // spot a drag-and-drop would use, instead of the handler's origin
-      // default (#2026).
-      card.handlerFunction(getPreviewPosition());
-    }
-  };
-
-  const dropPlaneEl = useRef(null);
-
-  function fadeInDropPlane() {
-    let planeEl = document.getElementById('dropPlane');
-    if (!planeEl) {
-      planeEl = document.createElement('a-plane');
-      planeEl.setAttribute('id', 'dropPlane');
-      planeEl.setAttribute('position', '0 0.001 0');
-      planeEl.setAttribute('rotation', '-90 0 0');
-      planeEl.setAttribute('width', '200');
-      planeEl.setAttribute('height', '200');
-      planeEl.setAttribute('material', 'color: #1faaf2; opacity: 0.5');
-      planeEl.setAttribute('data-ignore-raycaster', '');
-      AFRAME.scenes[0].appendChild(planeEl);
-    }
-    planeEl.setAttribute('visible', 'true');
-    dropPlaneEl.current.style.display = 'block';
-    dropPlaneEl.current.style.opacity = '0';
-  }
-
-  function fadeOutDropPlane() {
-    const planeEl = document.getElementById('dropPlane');
-    if (planeEl) {
-      planeEl.setAttribute('visible', 'false');
-    }
-    dropPlaneEl.current.style.display = 'none';
-    dropPlaneEl.current.style.opacity = '0';
-  }
 
   const onItemDragOver = (e) => {
     if (e.preventDefault) e.preventDefault(); // Necessary. Allows us to drop.
@@ -579,7 +504,6 @@ const AddLayerPanel = () => {
     e.preventDefault();
     e.stopPropagation();
 
-    // hide dropPlaneEl
     fadeOutDropPlane();
 
     // get picking point
@@ -590,7 +514,7 @@ const AddLayerPanel = () => {
       camera: AFRAME.INSPECTOR.camera
     });
 
-    // get item data (existing layer card drag and drop)
+    // get item data (catalog card drag and drop)
     if (e.dataTransfer) {
       const transferredData = e.dataTransfer.getData('application/json');
       if (transferredData) {
@@ -602,8 +526,8 @@ const AddLayerPanel = () => {
             parsedData.mixinName
           );
         } else if (parsedData.layerCardId) {
-          selectedCards
-            .find((card) => card.id === parsedData.layerCardId)
+          staticCardsFor(parsedData.layerOption)
+            ?.find((card) => card.id === parsedData.layerCardId)
             ?.handlerFunction(position);
         }
       }
@@ -612,52 +536,160 @@ const AddLayerPanel = () => {
     return false;
   };
 
-  return (
-    <>
-      <div
-        ref={panelRef}
-        className={classNames(styles.panel, {
-          [styles.open]: isOpen,
-          [styles.dragging]: isDragging
-        })}
-        onDoubleClick={handleDoubleClick}
-      >
-        <div className={styles.dragHandle} onMouseDown={handleDragStart} />
-        {createPortal(
-          <div
-            ref={dropPlaneEl}
-            onDragOver={onItemDragOver}
-            onDrop={onItemDrop}
-            style={{
-              display: 'none',
-              position: 'absolute',
-              inset: '0px',
-              userSelect: 'none',
-              pointerEvents: 'auto'
-            }}
-          ></div>,
-          document.body
-        )}
-        <div className={styles.header}>
-          <div className={styles.categories}>
-            <Tabs
-              tabs={LayersOptions.map((option) => ({
-                label: localizeTabLabel(intl, option),
-                value: option.value,
-                isSelected: selectedOption === option.value,
-                onClick: () => handleSelect(option.value)
-              }))}
-            />
-          </div>
-          <Button
-            onClick={onClose}
-            variant="custom"
-            className={styles.closeButton}
-          >
-            <Cross24Icon />
-          </Button>
-        </div>
+  return createPortal(
+    <div
+      id={DROP_OVERLAY_ID}
+      onDragOver={onItemDragOver}
+      onDrop={onItemDrop}
+      style={{
+        display: 'none',
+        position: 'absolute',
+        inset: '0px',
+        userSelect: 'none',
+        pointerEvents: 'auto'
+      }}
+    ></div>,
+    document.body
+  );
+};
 
+const AddLayerCatalog = ({ footerAction = null }) => {
+  const intl = useIntl();
+  const t = useSharedMessages();
+  const startCheckout = useStore((state) => state.startCheckout);
+  // The open folder (a LayersOptions value), or null for the folder list.
+  // Kept in the store: the Assets tab unmounts its content when another tab
+  // opens, and the catalog should reopen where the user left it.
+  const selectedOption = useStore((state) => state.catalogCategory);
+  const setSelectedOption = useStore((state) => state.setCatalogCategory);
+  // Built once per mount: the catalog's mixins grouped by category.
+  const groupedMixins = useMemo(() => getGroupedMixinOptions(true), []);
+  const { currentUser } = useAuthContext();
+  const isProUser = currentUser && currentUser.isPro;
+
+  const cardsOf = (option) =>
+    staticCardsFor(option) ?? getSelectedMixinCards(groupedMixins, option);
+  const selectedCards = useMemo(
+    () => (selectedOption ? cardsOf(selectedOption) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [groupedMixins, selectedOption]
+  );
+  // One folder per category.
+  const folders = useMemo(
+    () =>
+      LayersOptions.map((option) => ({
+        option,
+        count: cardsOf(option.value).length
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [groupedMixins]
+  );
+  const openFolder = LayersOptions.find((o) => o.value === selectedOption);
+  const OpenFolderIcon = CATEGORY_ICONS[selectedOption];
+
+  const handleSelect = (value) => {
+    posthog.capture('select_layer_option', {
+      layer_option: value
+    });
+    setSelectedOption(value);
+  };
+
+  const cardClick = (card) => {
+    posthog.capture('add_layer', {
+      layer: card.name,
+      requiresPro: card.requiresPro,
+      isProUser: isProUser
+    });
+    if (card.requiresPro && !isProUser) {
+      startCheckout('addlayer');
+    } else if (card.mixinId) {
+      createEntity(card.mixinId, card.name);
+    } else if (card.handlerFunction) {
+      // Place the new layer where the hover preview arrow points, the same
+      // spot a drag-and-drop would use, instead of the handler's origin
+      // default (#2026).
+      card.handlerFunction(getPreviewPosition());
+    }
+  };
+
+  return (
+    <div className={styles.catalog}>
+      {openFolder ? (
+        <div className={styles.breadcrumb}>
+          <button
+            type="button"
+            className={styles.backButton}
+            onClick={() => handleSelect(null)}
+            aria-label={t('catalogBackToFolders')}
+            title={t('catalogBackToFolders')}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+          </button>
+          <nav aria-label={t('catalogBreadcrumb')}>
+            <button
+              type="button"
+              className={styles.crumbLink}
+              onClick={() => handleSelect(null)}
+            >
+              {t('assetSourceCatalog')}
+            </button>
+            <span className={styles.crumbSeparator} aria-hidden="true">
+              /
+            </span>
+            <span className={styles.crumbCurrent} aria-current="page">
+              {OpenFolderIcon && (
+                <span className={styles.crumbIcon} aria-hidden="true">
+                  <OpenFolderIcon />
+                </span>
+              )}
+              {localizeTabLabel(intl, openFolder)}
+            </span>
+          </nav>
+        </div>
+      ) : null}
+
+      {!openFolder && (
+        <div className={styles.contentContainer}>
+          <div className={styles.folders}>
+            {folders.map(({ option, count }) => {
+              const [emoji, name] = splitTabLabel(
+                localizeTabLabel(intl, option)
+              );
+              const Icon = CATEGORY_ICONS[option.value];
+              return (
+                <button
+                  type="button"
+                  key={option.value}
+                  className={styles.folder}
+                  onClick={() => handleSelect(option.value)}
+                >
+                  <span className={styles.folderEmoji} aria-hidden="true">
+                    {Icon ? <Icon /> : emoji}
+                  </span>
+                  <span className={styles.folderName}>{name}</span>
+                  <span className={styles.folderCount}>
+                    {count} {count === 1 ? t('itemSingular') : t('itemPlural')}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {openFolder && (
         <div className={styles.contentContainer}>
           <div className={styles.cards}>
             {selectedCards.map((card) => {
@@ -665,8 +697,12 @@ const AddLayerPanel = () => {
               // pass to createEntity/analytics/drag so data-layer-name and event
               // props stay locale-independent.
               const localized = localizeCard(intl, card);
+              const locked = card.requiresPro && !isProUser;
               return (
+                // A div, not a <button>: Firefox doesn't start drags on buttons.
                 <div
+                  role="button"
+                  tabIndex={0}
                   key={card.id}
                   className={styles.card}
                   onMouseEnter={() => cardMouseEnter(card.mixinId)}
@@ -676,10 +712,13 @@ const AddLayerPanel = () => {
                     const transferData = {
                       mixinName: card.name,
                       mixinId: card.mixinId,
-                      layerCardId: card.handlerFunction ? card.id : undefined
+                      layerCardId: card.handlerFunction ? card.id : undefined,
+                      layerOption: card.handlerFunction
+                        ? selectedOption
+                        : undefined
                     };
                     e.stopPropagation();
-                    if (card.requiresPro && !isProUser) {
+                    if (locked) {
                       startCheckout('addlayer');
                       return;
                     }
@@ -702,30 +741,24 @@ const AddLayerPanel = () => {
                     fadeOutDropPlane();
                     return false;
                   }}
-                  onClick={() => cardClick(card, isProUser)}
+                  onClick={() => cardClick(card)}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    e.preventDefault();
+                    if (!e.repeat) cardClick(card);
+                  }}
                   title={localized.description}
                 >
-                  {card.requiresPro && !isProUser ? (
-                    <div
-                      className={styles.img}
-                      style={{
-                        backgroundImage: `url(${LockedCard})`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center'
-                      }}
-                    />
-                  ) : (
-                    <div
-                      className={styles.img}
-                      style={{
-                        backgroundImage: `url(${card.img || CardPlaceholder})`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center'
-                      }}
-                    />
-                  )}
+                  <div
+                    className={styles.img}
+                    style={{
+                      backgroundImage: `url(${
+                        locked ? LockedCard : card.img || CardPlaceholder
+                      })`
+                    }}
+                  />
                   <div className={styles.body}>
-                    {card.icon ? <img src={card.icon} /> : null}
+                    {card.icon ? <img src={card.icon} alt="" /> : null}
                     <p className={styles.description}>{localized.name}</p>
                   </div>
                 </div>
@@ -733,9 +766,13 @@ const AddLayerPanel = () => {
             })}
           </div>
         </div>
+      )}
+      <div className={styles.footer}>
+        <span>{t('assetSourceCatalogHint')}</span>
+        {footerAction}
       </div>
-    </>
+    </div>
   );
 };
 
-export { AddLayerPanel };
+export { AddLayerCatalog, SceneDropTarget };
