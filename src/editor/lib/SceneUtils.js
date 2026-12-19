@@ -25,6 +25,14 @@ import { formatSharedMessage as t } from '@shared/i18n/sharedMessages';
 import { promptStreetmixURL } from '@/editor/lib/importPrompts.js';
 import { publicNameOf } from '@shared/utils/username';
 import { scenePersistence } from './scenePersistence.js';
+import {
+  MAX_SCENE_BYTES,
+  SceneTooLargeError,
+  WARN_SCENE_BYTES,
+  isTooLargeError,
+  largestLayers,
+  sceneDocBytes
+} from '@/editor/lib/sceneDocSize';
 
 export function createBlankScene() {
   // Order matters, all in one task so nothing renders in between:
@@ -231,16 +239,19 @@ export async function convertToObject() {
       scene_id: STREET.utils.getCurrentSceneId()
     });
 
-    const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
-      await getSceneJsonString()
-    )}`;
+    // A blob, not a data: URL: browsers cap the length of those, and the
+    // scenes too large to save to the cloud are the ones that need this.
+    const url = URL.createObjectURL(
+      new Blob([await getSceneJsonString()], { type: 'application/json' })
+    );
 
     const link = document.createElement('a');
-    link.href = jsonString;
+    link.href = url;
     link.download = `${getExportFilename()}.3dstreet.json`;
 
     link.click();
     link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60 * 1000);
     STREET.notify.successMessage('3DStreet JSON file saved successfully.');
   } catch (error) {
     STREET.notify.errorMessage(
@@ -287,18 +298,72 @@ export async function makeScreenshot(hideOverlays = false) {
 }
 
 /**
+ * Make the serialized scene fit to save: upload its embedded images, then
+ * check its size. Resolves false when another scene was opened during an
+ * upload: the content is still the old scene's, but the editor is not.
+ */
+async function prepareSceneContent(content, title, orgId) {
+  const sceneEl = AFRAME.scenes[0];
+  let sameScene = true;
+  const onNewScene = () => (sameScene = false);
+  sceneEl.addEventListener('newScene', onNewScene);
+  try {
+    // Rarely needed, so loaded on demand. Without it the images stay embedded
+    // and the size check below decides.
+    if (JSON.stringify(content.data).includes('data:image/')) {
+      const inlineImages = await import('@/editor/lib/inlineImages').catch(
+        (error) => console.warn('Could not load the image uploader:', error)
+      );
+      if (inlineImages) {
+        content.data = await inlineImages.externalizeInlineImages(
+          content.data,
+          { orgId }
+        );
+      }
+    }
+  } finally {
+    sceneEl.removeEventListener('newScene', onNewScene);
+  }
+  const bytes = sceneDocBytes({ ...content, title });
+  if (bytes > MAX_SCENE_BYTES) {
+    throw new SceneTooLargeError(bytes, largestLayers(content.data));
+  }
+  if (sameScene) {
+    useStore
+      .getState()
+      .setSceneSizeWarning(
+        bytes > WARN_SCENE_BYTES
+          ? { bytes, layers: largestLayers(content.data) }
+          : null
+      );
+  }
+  return sameScene;
+}
+
+/**
  * Save the open scene (toolbar, autosave, the saveScene tool). Records the
  * write in `scenePersistence` (#2224) so agents can tell a confirmed write
- * from a pending, refused or failed one.
+ * from a pending, refused or failed one. A failure is also kept in the store
+ * (saveFailure) until a save succeeds or another scene opens, and rethrown.
  */
 export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
+  const startedOn = STREET.utils.getCurrentSceneId();
   const token = scenePersistence.beginSave();
   try {
     const sceneId = await writeScene(currentUser, doSaveAs, doPromptTitle);
     scenePersistence.endSave(token, { sceneId });
+    if (sceneId) useStore.getState().setSaveFailure(null);
     return sceneId;
   } catch (error) {
     scenePersistence.endSave(token, { error });
+    // Not about the open scene when the user moved on meanwhile.
+    if (STREET.utils.getCurrentSceneId() === startedOn) {
+      useStore.getState().setSaveFailure({
+        saveAs: !!doSaveAs,
+        tooLarge: isTooLargeError(error),
+        layers: error.layers || null
+      });
+    }
     throw error;
   }
 }
@@ -446,6 +511,14 @@ async function writeScene(currentUser, doSaveAs, doPromptTitle) {
           isTeamEditorRole(teamRoleOf(currentUser, store.sceneOrgId))
         ? { orgId: store.sceneOrgId, projectId: store.sceneProjectId }
         : null;
+    if (
+      !(await prepareSceneContent(filteredData, title, team?.orgId || null))
+    ) {
+      STREET.notify.warningMessage(
+        formatSharedMessage('sceneChangedBeforeSave')
+      );
+      return;
+    }
     if (team) {
       // A team scene: team-only when new, the source's sharing when a copy
       // (the team's plan covers private), unless the user may not publish
@@ -511,6 +584,11 @@ async function writeScene(currentUser, doSaveAs, doPromptTitle) {
     useStore.getState().setSceneAllowRemix(true);
   } else {
     const isTeamScene = !!store.sceneOrgId;
+    const isStillOpen = await prepareSceneContent(
+      filteredData,
+      sceneTitle,
+      store.sceneOrgId || null
+    );
     await updateScene(
       sceneId,
       filteredData.data,
@@ -519,6 +597,8 @@ async function writeScene(currentUser, doSaveAs, doPromptTitle) {
       filteredData.memory,
       { bumpRevision: isTeamScene }
     );
+    // Saved, but the editor has moved to another scene: leave its state be.
+    if (!isStillOpen) return;
     if (isTeamScene) {
       store.setSceneRevision(useStore.getState().sceneRevision + 1);
     }
