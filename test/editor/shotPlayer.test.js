@@ -107,6 +107,20 @@ describe('shot-player', () => {
     expect(tour().index).toBe(0);
   });
 
+  it('shows Start for any saved choice, not for shots alone', () => {
+    const checks = {};
+    player.sceneEl.systems['mode-manager'] = {
+      registerPlayableCheck: (name, check) => (checks[name] = check)
+    };
+    player.init();
+    useStore.setState({ startAction: '' });
+    expect(checks.shots()).toBe(false);
+    useStore.setState({ startAction: 'explore' });
+    expect(checks.shots()).toBe(true);
+    useStore.setState({ shots: [] });
+    expect(checks.shots()).toBe(false);
+  });
+
   it('does nothing in a session with another start action', () => {
     player.sceneEl.dispatchEvent(new Event('play-mode-stop'));
     playMode.action = 'drive';

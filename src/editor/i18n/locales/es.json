@@ -738,6 +738,7 @@
   "playControls.wall": "Real",
   "primaryToolbar.captureRender": "Capturar y renderizar",
   "primaryToolbar.hidePanels": "Ocultar paneles",
+  "primaryToolbar.play": "Iniciar",
   "primaryToolbar.playTitle": "Entrar al modo de vista y ejecutar la simulación",
   "primaryToolbar.showPanels": "Mostrar paneles",
   "profileModal.loadingUsername": "Cargando nombre de usuario...",

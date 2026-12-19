@@ -35,10 +35,12 @@ AFRAME.registerSystem('shot-player', {
     this.sceneEl.addEventListener('play-mode-stop', () => this.end());
     const register = () => {
       const manager = this.sceneEl.systems['mode-manager'];
-      manager?.registerPlayableCheck(
-        'shots',
-        () => manager.getStartAction() === 'shots'
-      );
+      // Any saved choice shows Start, "explore" included: the author has said
+      // what it does. One shot alone, made for a capture say, does not.
+      manager?.registerPlayableCheck('shots', () => {
+        const { shots, startAction } = useStore.getState();
+        return shots.length > 0 && startAction !== '';
+      });
     };
     if (this.sceneEl.hasLoaded) register();
     else this.sceneEl.addEventListener('loaded', register, { once: true });
