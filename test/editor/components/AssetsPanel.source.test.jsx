@@ -76,6 +76,10 @@ describe('the Assets tab library picker', () => {
     expect(given.body.showLibrarySwitch).toBe(false);
     expect(given.body.library).toBeNull();
     expect(useStore.getState().assetsSource).toBe('library');
+    // A library card opens on click and places on drag; the footer says so.
+    expect(given.body.footerHint).toBe(
+      'Click to open · drag onto the scene to place'
+    );
 
     pick('3dstreet');
     expect(screen.getByTestId('catalog')).toBeTruthy();

@@ -1260,6 +1260,14 @@ const SHARED_MESSAGES = {
     'pt-BR': 'Clique para posicionar ou arraste para a cena',
     fr: 'Cliquez pour placer ou faites glisser sur la scène'
   },
+  // What a card does in the user's / a team's library (the 3DStreet
+  // Library's cards place on click instead: assetSourceCatalogHint).
+  assetLibraryHint: {
+    en: 'Click to open · drag onto the scene to place',
+    es: 'Haz clic para abrir · arrastra a la escena para colocar',
+    'pt-BR': 'Clique para abrir · arraste para a cena para posicionar',
+    fr: 'Cliquez pour ouvrir · faites glisser sur la scène pour placer'
+  },
   assetSourceUploadOwn: {
     en: 'Upload your own',
     es: 'Sube el tuyo',

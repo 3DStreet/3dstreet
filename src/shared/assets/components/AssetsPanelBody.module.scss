@@ -331,6 +331,7 @@
 // Count, refresh and storage at the foot of the panel.
 .footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 6px 12px 8px;
@@ -338,6 +339,11 @@
   font-size: 11px;
   color: #bbb;
   flex-shrink: 0;
+}
+
+.footerHint {
+  flex: 1 0 100%;
+  color: #bbb;
 }
 
 .footerUsage {

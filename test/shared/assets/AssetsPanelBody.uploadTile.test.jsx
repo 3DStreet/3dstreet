@@ -93,3 +93,13 @@ describe('AssetsPanelBody upload tile', () => {
     expect(screen.queryByLabelText('assetLibrary')).toBeNull();
   });
 });
+
+describe('AssetsPanelBody footer hint', () => {
+  it('shows the host hint, and none by default', () => {
+    const { unmount } = render(<AssetsPanelBody />);
+    expect(screen.queryByText('assetLibraryHint')).toBeNull();
+    unmount();
+    render(<AssetsPanelBody footerHint="Click to open" />);
+    expect(screen.getByText('Click to open')).toBeTruthy();
+  });
+});

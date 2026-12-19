@@ -89,7 +89,10 @@ const AssetsPanelBody = ({
   showLibrarySwitch = true,
   // Second line of the Upload tile; the editor adds that a file can also be
   // dropped on the scene.
-  uploadHint
+  uploadHint,
+  // A line at the foot of the panel saying what a card does (the editor:
+  // click opens, drag places). None by default.
+  footerHint
 }) => {
   const [filter, setFilter] = useState('all');
   const type = filter === 'all' ? null : filter;
@@ -327,6 +330,7 @@ const AssetsPanelBody = ({
         !isTeamLibrary && (isNearFull || isFull) ? styles.usageRowWarn : ''
       }`}
     >
+      {footerHint && <span className={styles.footerHint}>{footerHint}</span>}
       <span className={styles.count}>
         {items.length}
         {hasMore ? '+' : ''}{' '}

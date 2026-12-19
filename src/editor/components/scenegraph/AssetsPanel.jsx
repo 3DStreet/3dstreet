@@ -155,6 +155,10 @@ const AssetsPanel = () => {
           library={library}
           showLibrarySwitch={false}
           uploadHint={t('uploadTileHintScene')}
+          // By library, not by file type: here a click opens the asset
+          // (preview, earlier renders, download, Place in scene) and a drag
+          // places it; in the 3DStreet Library a click places.
+          footerHint={t('assetLibraryHint')}
           sceneOrgId={sceneOrgId || null}
           placeable
           onPlaceAsset={handlePlaceAsset}
