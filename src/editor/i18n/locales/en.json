@@ -2354,6 +2354,9 @@
   "rightPanel.tabProperties": {
     "defaultMessage": "Properties"
   },
+  "save.failedRetry": {
+    "defaultMessage": "Not saved, press to try again"
+  },
   "save.notSavedSaveAs": {
     "defaultMessage": "Scene not saved, press to save as..."
   },
@@ -2368,6 +2371,27 @@
   },
   "save.teamSceneNotEditable": {
     "defaultMessage": "Not saved: you can't edit this team scene right now"
+  },
+  "saveStatus.dismiss": {
+    "defaultMessage": "Dismiss"
+  },
+  "saveStatus.download": {
+    "defaultMessage": "Download JSON"
+  },
+  "saveStatus.failed": {
+    "defaultMessage": "Not saved: your latest changes could not be saved. Try again, or download a copy to keep your work."
+  },
+  "saveStatus.nearLimit": {
+    "defaultMessage": "This scene is at {percent}% of the size that can be saved. Largest layers: {layers}."
+  },
+  "saveStatus.retry": {
+    "defaultMessage": "Try again"
+  },
+  "saveStatus.tooLarge": {
+    "defaultMessage": "Not saved: this scene is too large to save. Remove some layers, or download a copy to keep your work."
+  },
+  "saveStatus.tooLargeLayers": {
+    "defaultMessage": "Not saved: this scene is too large to save. Remove or simplify its largest layers ({layers}), or download a copy to keep your work."
   },
   "savingModal.saving": {
     "defaultMessage": "Saving"
