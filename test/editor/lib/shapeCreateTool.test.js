@@ -492,4 +492,24 @@ describe('creating shapes in the scene', () => {
     ).rejects.toThrow(/never sets the location/);
     expect(shapeEls()).toHaveLength(0);
   });
+
+  it('recomputes default altitudeMode when a batch shape overrides coordinateSystem', async () => {
+    geo.frame = frameAt(ORIGIN);
+    const result = await shapeCreateBatchHandler({
+      coordinateSystem: 'wgs84',
+      shapes: [
+        {
+          name: 'Local elevated',
+          coordinateSystem: 'local',
+          vertices: [
+            [0, 5, 0],
+            [10, 5, 0]
+          ]
+        }
+      ]
+    });
+    expect(result.created).toBe(1);
+    expect(result.results[0].bounds.min.y).toBeCloseTo(5, 3);
+    expect(result.results[0].bounds.max.y).toBeCloseTo(5, 3);
+  });
 });

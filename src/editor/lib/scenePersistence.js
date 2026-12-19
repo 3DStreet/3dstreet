@@ -39,6 +39,7 @@ export function createPersistenceTracker({ now = () => Date.now() } = {}) {
   let edits = 0; // edits since the scene was opened or cleared
   let confirmedEdits = 0; // edits the last confirmed write included
   let inFlight = 0;
+  let generation = 0; // bumped on reset() so an earlier scene's save never poisons the new one
   let lastSavedAt = null;
   let lastError = null;
   let lastAttempt = null; // 'saved' | 'failed' | 'skipped'
@@ -49,16 +50,22 @@ export function createPersistenceTracker({ now = () => Date.now() } = {}) {
     },
     /** A cleared history: a new or freshly loaded scene, nothing unsaved. */
     reset() {
+      generation++;
       edits = 0;
       confirmedEdits = 0;
+      inFlight = 0;
       lastError = null;
       lastAttempt = null;
     },
     beginSave() {
       inFlight++;
-      return { editsAtStart: edits };
+      return { editsAtStart: edits, generation };
     },
     endSave(token, { sceneId = null, error = null } = {}) {
+      // Ignore completions from a scene that was replaced while the save ran.
+      if (token?.generation !== undefined && token.generation !== generation) {
+        return;
+      }
       inFlight = Math.max(0, inFlight - 1);
       if (error) {
         lastError = { message: errorText(error), at: new Date(now()) };
@@ -69,7 +76,9 @@ export function createPersistenceTracker({ now = () => Date.now() } = {}) {
         lastSavedAt = new Date(now());
         lastError = null;
         lastAttempt = 'saved';
-      } else {
+      } else if (lastAttempt !== 'failed') {
+        // A cancelled/skipped save changes nothing confirmed, and must not
+        // mask a previous failed save.
         lastAttempt = 'skipped';
       }
     },

@@ -88,8 +88,12 @@ export class ShapeVertexInsertCommand extends Command {
   }
 
   undo(nextCommandCallback) {
-    this._vertex().remove();
-    Events.emit('shapevertexstructurechanged', this._shape());
-    nextCommandCallback?.(this._shape());
+    const shapeEl = this._shape();
+    const vertexEl = this.el ? this._vertex() : null;
+    if (vertexEl) {
+      vertexEl.remove();
+      Events.emit('shapevertexstructurechanged', shapeEl);
+    }
+    nextCommandCallback?.(shapeEl);
   }
 }

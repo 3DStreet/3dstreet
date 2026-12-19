@@ -147,6 +147,7 @@ function apply(sceneId, next) {
  * hour, an App Check token at least as long, and renewals run every 30 s.
  */
 let closeCredentials = null; // { idToken, appCheckToken }
+let pausedOnPageHide = null; // { sceneId, user } for bfcache restore
 
 async function cacheCloseCredentials() {
   // The emulators live elsewhere: the SDK release reaches them as is.
@@ -154,13 +155,16 @@ async function cacheCloseCredentials() {
     closeCredentials = null;
     return;
   }
+  const owner = current;
+  if (!owner) return;
   try {
     const idToken = await auth.currentUser?.getIdToken();
-    closeCredentials = idToken
-      ? { idToken, appCheckToken: await currentAppCheckToken() }
-      : null;
+    const appCheckToken = idToken ? await currentAppCheckToken() : null;
+    // Discard if stopEditLock or another lock superseded this one mid-await.
+    if (current !== owner) return;
+    closeCredentials = idToken ? { idToken, appCheckToken } : null;
   } catch {
-    closeCredentials = null;
+    if (current === owner) closeCredentials = null;
   }
 }
 
@@ -208,6 +212,7 @@ async function tick() {
 
 /** Start editing `sceneId` as `user` (a team editor). Idempotent. */
 export function startEditLock(sceneId, user) {
+  pausedOnPageHide = null;
   if (current?.sceneId === sceneId && current.user.uid === user.uid) return;
   stopEditLock();
   current = { sceneId, user, timer: setInterval(tick, RENEW_MS) };
@@ -217,6 +222,7 @@ export function startEditLock(sceneId, user) {
 
 /** Stop editing: release the lock if this tab holds it. */
 export function stopEditLock() {
+  pausedOnPageHide = null;
   if (!current) return;
   const { sceneId, timer } = current;
   clearInterval(timer);
@@ -237,7 +243,10 @@ export async function takeOverEditLock() {
   if (!current) return;
   const { sceneId, user } = current;
   const next = await claim(sceneId, user, { force: true });
-  if (current?.sceneId === sceneId) apply(sceneId, next);
+  if (current?.sceneId === sceneId) {
+    apply(sceneId, next);
+    if (next.status === 'mine') cacheCloseCredentials();
+  }
 }
 
 /** Try right away instead of waiting for the next 30-second retry. */
@@ -248,12 +257,27 @@ export const retryEditLock = () => tick();
  * sendReleaseOnClose), and through the SDK as before. Whichever lands
  * first clears the lock; the other is then refused by the rules, harmlessly.
  * The 2-minute expiry still covers a release that reaches neither.
+ * If the browser puts the page in bfcache (`event.persisted`), remember the
+ * active session so `resumeOnPageShow` re-acquires the lock on Back/Forward.
  */
-export function releaseOnPageHide() {
+export function releaseOnPageHide(event) {
+  const resumeTarget =
+    event?.persisted && current
+      ? { sceneId: current.sceneId, user: current.user }
+      : null;
   if (current && useStore.getState().editLock.status === 'mine') {
     sendReleaseOnClose(current.sceneId);
   }
   stopEditLock();
+  pausedOnPageHide = resumeTarget;
+}
+
+export function resumeOnPageShow(event) {
+  if (!event?.persisted || !pausedOnPageHide) return;
+  const { sceneId, user } = pausedOnPageHide;
+  pausedOnPageHide = null;
+  if (!current) startEditLock(sceneId, user);
 }
 
 window.addEventListener('pagehide', releaseOnPageHide);
+window.addEventListener('pageshow', resumeOnPageShow);

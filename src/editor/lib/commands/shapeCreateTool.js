@@ -491,10 +491,25 @@ export function prepareShapes(inputs, shared, sharedStyle, geo) {
 function rollBack(ids, historyLengthBefore) {
   const history = AFRAME.INSPECTOR.history;
   if (history?.undos && history.undos.length > historyLengthBefore) {
-    history.undo();
-    history.redos.pop();
+    if (history.historyDisabled) {
+      // Play mode: history.undo() is a no-op; never pop an unrelated redo entry.
+      history.undos.length = historyLengthBefore;
+    } else {
+      history.undo();
+      history.redos.pop();
+    }
   }
-  for (const id of ids) document.getElementById(id)?.remove();
+  const selected = AFRAME.INSPECTOR?.selectedEntity;
+  for (const id of ids) {
+    const el = document.getElementById(id);
+    if (el) {
+      if (selected === el) AFRAME.INSPECTOR.selectEntity?.(null);
+      el.remove();
+    }
+  }
+  if (selected && !selected.isConnected && ids.includes(selected.id)) {
+    AFRAME.INSPECTOR.selectEntity?.(null);
+  }
 }
 
 // How long a batch may take to mount before it is treated as failed.
@@ -534,8 +549,14 @@ export async function createShapes(entries) {
   const done = new Promise((resolve) => (finish = resolve));
   const timer = setTimeout(() => finish('timeout'), CREATE_TIMEOUT_MS);
   const mounted = (i) => (entity) => {
-    if (aborted) entity?.remove();
-    else if (i === ids.length - 1) finish('done');
+    if (aborted) {
+      if (entity && AFRAME.INSPECTOR?.selectedEntity === entity) {
+        AFRAME.INSPECTOR.selectEntity?.(null);
+      }
+      entity?.remove();
+    } else if (i === ids.length - 1) {
+      finish('done');
+    }
   };
   const abort = () => {
     aborted = true;
@@ -597,8 +618,7 @@ const report = (entry, entityId) => ({
  * went to the top level (no parentId), so they are outside the group the
  * person is looking at (#2224). Null when nothing needs saying.
  */
-export function openGroupNote(entries) {
-  const group = innermostOpenGroup();
+export function openGroupNote(entries, group = innermostOpenGroup()) {
   if (!group || !entries.some((e) => !e.shape.parentId)) return null;
   const name = group.getAttribute('data-layer-name') || group.id;
   return `The group "${name}" (${group.id}) is open in the editor; shapes without parentId were created at the top level, outside it. Pass parentId "${group.id}" to create into it, or move them with groupAddEntities.`;
@@ -622,8 +642,11 @@ export async function shapeCreateHandler(args = {}) {
     );
   }
   if (args.dryRun) return { dryRun: true, ...report(entry) };
+  // Capture before createShapes: selecting the new top-level shape causes
+  // GroupScopeController.followSelection() to close the open group.
+  const openGroupBefore = innermostOpenGroup();
   const [entityId] = await createShapes([entry]);
-  const groupNote = openGroupNote([entry]);
+  const groupNote = openGroupNote([entry], openGroupBefore);
   return {
     ...report(entry, entityId),
     ...(groupNote ? { placementNote: groupNote } : {}),
@@ -657,11 +680,18 @@ export async function shapeCreateBatchHandler(args = {}) {
     (s) => (s?.coordinateSystem ?? shared.options.coordinateSystem) === 'wgs84'
   );
   const geo = needsGeo ? geoConverter() : {};
-  const entries = prepareShapes(inputs, shared.options, styled.style, geo);
+  // Keep omitted top-level altitudeMode undefined so a per-shape
+  // coordinateSystem override picks its own default (ground vs absolute).
+  const batchShared =
+    args.altitudeMode === undefined
+      ? { ...shared.options, altitudeMode: undefined }
+      : shared.options;
+  const entries = prepareShapes(inputs, batchShared, styled.style, geo);
   const valid = entries.filter((e) => !e.errors.length);
   const invalidCount = entries.length - valid.length;
 
   const blocked = atomic && invalidCount > 0;
+  const openGroupBefore = innermostOpenGroup();
   let ids = [];
   if (!dryRun && !blocked && valid.length) ids = await createShapes(valid);
   const idByIndex = new Map(valid.map((e, i) => [e.index, ids[i]]));
@@ -681,7 +711,7 @@ export async function shapeCreateBatchHandler(args = {}) {
         }
   );
   const created = ids.length;
-  const groupNote = created ? openGroupNote(valid) : null;
+  const groupNote = created ? openGroupNote(valid, openGroupBefore) : null;
   return {
     message: dryRun
       ? `Dry run: ${valid.length} of ${entries.length} shapes valid; nothing created`

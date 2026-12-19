@@ -49,8 +49,13 @@ export const Save = ({ currentUser }) => {
   const intl = useIntl();
   const [savedScene, setSavedScene] = useState(false);
   const editedWhileSaving = useRef(false);
+  const currentUserRef = useRef(currentUser);
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  }, [currentUser]);
   const {
     isSavingScene,
+    isAutoSave,
     doSaveAs,
     doPromptTitle,
     openSignInToSave,
@@ -72,15 +77,36 @@ export const Save = ({ currentUser }) => {
         // Your personal scene, or a team scene this tab holds the lock of.
         if (currentUser && canSaveInPlace(currentUser)) {
           // The running save doesn't have this edit: save again after it.
-          if (useStore.getState().isSavingScene)
-            {editedWhileSaving.current = true;}
-          else saveScene(false);
+          if (useStore.getState().isSavingScene) {
+            editedWhileSaving.current = true;
+          } else {
+            saveScene(false, false, { autoSave: true });
+          }
         }
+      } else {
+        // History cleared (new/loaded scene): drop any queued follow-up save.
+        editedWhileSaving.current = false;
       }
     }, 1000);
-    Events.on('historychanged', autoSaveScene);
+    const onHistoryChanged = (cmd) => {
+      if (!cmd) {
+        autoSaveScene.cancel();
+        editedWhileSaving.current = false;
+        return;
+      }
+      autoSaveScene(cmd);
+    };
+    const sceneEl = document.querySelector('a-scene');
+    const clearPending = () => {
+      autoSaveScene.cancel();
+      editedWhileSaving.current = false;
+    };
+    Events.on('historychanged', onHistoryChanged);
+    sceneEl?.addEventListener('newScene', clearPending);
     return () => {
-      Events.off('historychanged', autoSaveScene);
+      autoSaveScene.cancel();
+      Events.off('historychanged', onHistoryChanged);
+      sceneEl?.removeEventListener('newScene', clearPending);
     };
   }, [currentUser]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -99,11 +125,13 @@ export const Save = ({ currentUser }) => {
     ['team-locked', 'team-viewer', 'team-inactive'].includes(saveMode) ||
     (saveMode === 'copy' && !canCopyScene(currentUser));
 
-  const handleSave = async (saveAs, doPromptTitle) => {
+  const handleSave = async (saveAs, doPromptTitle, autoSave) => {
     // As the save started: the lock or scene may be gone once it fails.
     const saveModeAtStart = sceneSaveMode(currentUser);
     try {
-      await saveSceneWithScreenshot(currentUser, saveAs, doPromptTitle);
+      await saveSceneWithScreenshot(currentUser, saveAs, doPromptTitle, {
+        autoSave
+      });
     } catch (error) {
       const { sceneOrgId, newSceneTarget } = useStore.getState();
       const orgId =
@@ -135,8 +163,12 @@ export const Save = ({ currentUser }) => {
       if (editedWhileSaving.current) {
         editedWhileSaving.current = false;
         // Next tick: isSavingScene must be seen going false first.
+        // Read live currentUserRef so signing out mid-save never pops SignInModal.
         setTimeout(() => {
-          if (canSaveInPlace(currentUser)) saveScene(false);
+          const liveUser = currentUserRef.current;
+          if (liveUser && canSaveInPlace(liveUser)) {
+            saveScene(false, false, { autoSave: true });
+          }
         });
       }
     }
@@ -144,7 +176,7 @@ export const Save = ({ currentUser }) => {
 
   useEffect(() => {
     if (isSavingScene) {
-      handleSave(doSaveAs, doPromptTitle);
+      handleSave(doSaveAs, doPromptTitle, isAutoSave);
     }
   }, [isSavingScene]); // eslint-disable-line react-hooks/exhaustive-deps
 

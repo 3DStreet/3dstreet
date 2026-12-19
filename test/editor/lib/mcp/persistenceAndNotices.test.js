@@ -97,6 +97,27 @@ describe('the persistence tracker', () => {
       status: 'pending',
       lastAttempt: 'skipped'
     });
+    // A skipped save must not mask a previous failed save.
+    t.endSave(t.beginSave(), { error: new Error('network') });
+    t.endSave(t.beginSave(), {});
+    expect(t.describe(ctx)).toMatchObject({
+      status: 'failed',
+      lastError: 'network'
+    });
+    // Stale saves started before reset() must not pollute the newly loaded scene.
+    t.noteEdit();
+    t.noteEdit();
+    const staleSuccess = t.beginSave();
+    const staleFailure = t.beginSave();
+    t.reset();
+    t.endSave(staleFailure, { error: new Error('old-scene-err') });
+    t.endSave(staleSuccess, { sceneId: 'scene-old' });
+    t.noteEdit();
+    expect(t.describe(ctx)).toMatchObject({
+      status: 'pending',
+      unsavedEdits: 1,
+      lastError: null
+    });
     t.reset();
     expect(t.describe(ctx)).toMatchObject({
       status: 'confirmed',

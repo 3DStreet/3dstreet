@@ -216,12 +216,13 @@ async function moveScene({ actorUid, sceneId, orgId, projectId = null }) {
 }
 
 /**
- * For a team scene that still places its creator's personal assets (moved
- * in before moves carried them): copy those into the team's library. Any
- * editor of the scene may, since its creator brought it into the team; a
- * personal asset of anyone else is never copied. Doesn't change the scene:
- * the caller's editor, which holds the edit lock, points it at the copies
- * and saves (carriedAssetsOf's `assets`).
+ * For a team scene that still places personal assets of the caller (moved in
+ * before moves carried them): copy the caller's own personal assets that the
+ * saved scene places into the team's library. Never copies another user's
+ * personal assets: `scene.data` is writable by any editor of the scene, so
+ * copying another member's assets from it would bypass private asset rules.
+ * Doesn't change the scene: the caller's editor, which holds the edit lock,
+ * points it at the copies and saves (carriedAssetsOf's `assets`).
  */
 async function copySceneAssets({ actorUid, sceneId }) {
   if (typeof sceneId !== 'string' || !sceneId) throw new OrgError('invalid-argument');
@@ -239,12 +240,12 @@ async function copySceneAssets({ actorUid, sceneId }) {
   const carried = await copySceneAssetsToTeam({
     org,
     orgId: scene.orgId,
-    ownerUid: scene.author,
+    ownerUid: actorUid,
     data: scene.data,
     addedBy: actorUid,
     sceneId
   });
-  return { sceneId, orgId: scene.orgId, ...carriedAssetsOf(carried, scene.author) };
+  return { sceneId, orgId: scene.orgId, ...carriedAssetsOf(carried, actorUid) };
 }
 
 /**

@@ -86,6 +86,29 @@ function hiddenAncestor(el) {
 }
 
 /**
+ * Flush any deferred rAF `shape.rederive()` so freshly created or freshly
+ * closed shapes have an up-to-date flatten ring before we check it.
+ */
+function shapeRingStatus(el) {
+  const shapeComp = el.components?.shape;
+  if (!shapeComp) return { hasComponent: false, vertexCount: null, ring: null };
+  if (shapeComp.rafId !== null && typeof shapeComp.rederive === 'function') {
+    cancelAnimationFrame(shapeComp.rafId);
+    shapeComp.rafId = null;
+    shapeComp.rederive();
+  }
+  const vertexCount =
+    typeof shapeComp.getVertexEls === 'function'
+      ? shapeComp.getVertexEls().length
+      : el.querySelectorAll(':scope > [shape-vertex]').length;
+  return {
+    hasComponent: true,
+    vertexCount,
+    ring: shapeComp.getFlattenRing?.() ?? null
+  };
+}
+
+/**
  * The flattening state of shape `el`: configured (the component is on) and
  * effective (it flattens the tiles right now), with why not.
  */
@@ -103,12 +126,14 @@ export function describeShapeFlattening(el) {
   }
   const shape = shapeData(el);
   const component = el.components?.['geo-flatten'];
-  const ring = el.components?.shape?.getFlattenRing?.();
+  const ringStatus = shapeRingStatus(el);
   if (!shape.closed) {
     reasons.push('the shape is open: only closed shapes flatten');
-  } else if (el.components?.shape && !ring) {
+  } else if (ringStatus.hasComponent && !ringStatus.ring) {
     reasons.push(
-      'the outline crosses itself, so it has no interior to flatten'
+      ringStatus.vertexCount !== null && ringStatus.vertexCount < 3
+        ? 'the shape needs at least 3 vertices to have an interior to flatten'
+        : 'the outline crosses itself, so it has no interior to flatten'
     );
   }
   if (component?.suspensionOwners?.size) {
@@ -180,11 +205,13 @@ export async function setShapeFlatteningHandler(args = {}) {
       `"${el.id}" is an open path: only a closed shape has an interior to flatten. Close it first (shapeUpdate { "closed": true }), or draw the footprint as a closed shape.`
     );
   }
-  if (
-    args.enabled &&
-    el.components?.shape &&
-    !el.components.shape.getFlattenRing?.()
-  ) {
+  const ringStatus = args.enabled ? shapeRingStatus(el) : null;
+  if (args.enabled && ringStatus?.hasComponent && !ringStatus.ring) {
+    if (ringStatus.vertexCount !== null && ringStatus.vertexCount < 3) {
+      throw new Error(
+        `"${el.id}" has fewer than 3 vertices, so it has no interior to flatten. Add vertices with shapeUpdate first.`
+      );
+    }
     throw new Error(
       `"${el.id}" crosses itself, so it has no interior to flatten. Fix its vertices with shapeUpdate first.`
     );

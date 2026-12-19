@@ -564,6 +564,10 @@ const AddLayerCatalog = ({ footerAction = null }) => {
   const setSelectedOption = useStore((state) => state.setCatalogCategory);
   // Built once per mount: the catalog's mixins grouped by category.
   const groupedMixins = useMemo(() => getGroupedMixinOptions(true), []);
+  // Clear any hover preview cursor if the catalog unmounts before mouseleave
+  // fires (e.g. a Custom upload card opens the file picker and switches the
+  // Assets tab to the library).
+  useEffect(() => () => removeDropCursor(), []);
   const { currentUser } = useAuthContext();
   const isProUser = currentUser && currentUser.isPro;
 

@@ -22,7 +22,17 @@ export function installTranslateGuard(NodeClass = globalThis.Node) {
 
   const originalInsertBefore = proto.insertBefore;
   proto.insertBefore = function (newNode, referenceNode) {
-    if (referenceNode && referenceNode.parentNode !== this) return newNode;
+    if (referenceNode && referenceNode.parentNode !== this) {
+      // Browser page translators wrap React's text nodes in <font> tags.
+      // Walk up to the wrapper that is still a direct child of `this` so
+      // `newNode` lands in the right spot instead of being dropped (or
+      // append if the reference node is no longer inside `this`).
+      let ref = referenceNode.parentNode;
+      while (ref && ref.parentNode !== this) {
+        ref = ref.parentNode;
+      }
+      return originalInsertBefore.call(this, newNode, ref || null);
+    }
     return originalInsertBefore.apply(this, arguments);
   };
 }

@@ -30,7 +30,11 @@ import { summarizePresets } from '../commands/segmentPresets.js';
 import { describeSaveState } from './sceneTools.js';
 import { shapeReadTools } from '../commands/shapeTools.js';
 import { groupReadTools } from '../commands/groupTools.js';
-import { readMapReadiness, waitForMapReady } from '../geo/mapReadiness.js';
+import {
+  DEFAULT_SETTLE_MS,
+  readMapReadiness,
+  waitForMapReady
+} from '../geo/mapReadiness.js';
 import { innermostOpenGroup } from '../groups/groupPlacement.js';
 import { mapLayerReadTools } from '../commands/mapLayerTools.js';
 
@@ -248,9 +252,9 @@ async function getMapReadinessHandler(args) {
     return waitForMapReady({ timeoutMs });
   }
   // One sample cannot tell a camera that just moved from one that settled
-  // long ago; a second one a moment later can.
+  // long ago; wait just past DEFAULT_SETTLE_MS so a stationary camera settles.
   readMapReadiness();
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  await new Promise((resolve) => setTimeout(resolve, DEFAULT_SETTLE_MS + 20));
   return readMapReadiness();
 }
 

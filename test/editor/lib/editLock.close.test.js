@@ -48,7 +48,7 @@ const state = {
 };
 vi.mock('@/store', () => ({ default: { getState: () => state } }));
 
-const { startEditLock, stopEditLock, sendReleaseOnClose } =
+const { startEditLock, stopEditLock, sendReleaseOnClose, takeOverEditLock } =
   await import('@/editor/lib/editLock');
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -125,5 +125,43 @@ describe('releasing the edit lock when the tab closes', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     // The SDK release (which the emulators do get) still runs.
     expect(updateDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-acquires the lock when restored from bfcache (persisted pagehide/pageshow)', async () => {
+    startEditLock('scene-bf', { uid: 'ana' });
+    await flush();
+    await flush();
+    expect(state.editLock.status).toBe('mine');
+
+    const hide = new Event('pagehide');
+    Object.defineProperty(hide, 'persisted', { value: true });
+    window.dispatchEvent(hide);
+    expect(state.editLock.status).toBe('none');
+
+    const show = new Event('pageshow');
+    Object.defineProperty(show, 'persisted', { value: true });
+    window.dispatchEvent(show);
+    await flush();
+    await flush();
+    expect(state.editLock.status).toBe('mine');
+  });
+
+  it('caches close credentials after takeOverEditLock so immediate tab close releases it', async () => {
+    lockInDoc = {
+      uid: 'ben',
+      name: '@ben',
+      expiresAt: { toMillis: () => Date.now() + 60_000 }
+    };
+    startEditLock('scene-takeover', { uid: 'ana' });
+    await flush();
+    await flush();
+    expect(state.editLock.status).toBe('other');
+
+    await takeOverEditLock();
+    await flush();
+    expect(state.editLock.status).toBe('mine');
+
+    window.dispatchEvent(new Event('pagehide'));
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });

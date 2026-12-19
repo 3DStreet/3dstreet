@@ -160,8 +160,9 @@ export class EntityCreateCommand extends Command {
       if (!this.noSelectEntity || this.editor.selectedEntity === entity) {
         this.editor.selectEntity(null);
       }
-      nextCommandCallback?.(entity);
     }
+    // Always advance MultiCommand.undo even if this entity was never mounted.
+    nextCommandCallback?.(entity || null);
   }
 }
 

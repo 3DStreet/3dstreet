@@ -27,13 +27,35 @@ export function runAsOneUndoStep(
   { name = undefined, timeoutMs = 10000 } = {}
 ) {
   if (!tuples.length) return Promise.resolve('done');
+  const history = AFRAME.INSPECTOR?.history;
+  const undosBefore = history?.undos?.length ?? 0;
   let finish;
   const done = new Promise((resolve) => (finish = resolve));
   const timer = setTimeout(() => finish('timeout'), timeoutMs);
   // `name` labels the undo step in the history (default "Multiple changes").
-  const result = AFRAME.INSPECTOR.execute('multi', tuples, name, () =>
-    finish('done')
-  );
+  let result;
+  try {
+    result = AFRAME.INSPECTOR.execute('multi', tuples, name, () =>
+      finish('done')
+    );
+  } catch (error) {
+    clearTimeout(timer);
+    // History.execute pushes the MultiCommand onto undos before running it:
+    // roll back the partial batch so it doesn't corrupt subsequent undos.
+    if (history?.undos && history.undos.length > undosBefore) {
+      if (history.historyDisabled) {
+        history.undos.length = undosBefore;
+      } else {
+        try {
+          history.undo();
+        } catch {
+          history.undos.length = undosBefore;
+        }
+        history.redos?.pop?.();
+      }
+    }
+    throw error;
+  }
   if (result === TRANSFORM_REFUSED) {
     clearTimeout(timer);
     throw new RefusedError('the editor refused the change');

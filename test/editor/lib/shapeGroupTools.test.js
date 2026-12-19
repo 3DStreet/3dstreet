@@ -386,4 +386,46 @@ describe('groups', () => {
     expect(atomic.moved).toEqual([]);
     expect(atomic.refused[0].reason).toMatch(/itself/);
   });
+
+  it('refuses moving both a child and its ancestor group to avoid duplicate DOM IDs, and preserves insertion order', async () => {
+    const g1 = await groupCreateHandler({ name: 'Source' });
+    const g2 = await groupCreateHandler({ name: 'Dest' });
+    const c1 = await shapeCreateHandler({
+      parentId: g1.groupId,
+      vertices: [
+        [0, 0, 0],
+        [5, 0, 0]
+      ]
+    });
+    const conflict = await groupAddEntitiesHandler({
+      groupId: g2.groupId,
+      entityIds: [c1.entityId, g1.groupId]
+    });
+    expect(conflict.moved).toEqual([]);
+    expect(conflict.refused).toHaveLength(1);
+    expect(conflict.refused[0].entityId).toBe(c1.entityId);
+    expect(document.querySelectorAll(`[id="${c1.entityId}"]`)).toHaveLength(1);
+
+    const a = await shapeCreateHandler({
+      vertices: [
+        [0, 0, 0],
+        [2, 0, 0]
+      ]
+    });
+    const b = await shapeCreateHandler({
+      vertices: [
+        [0, 0, 5],
+        [2, 0, 5]
+      ]
+    });
+    await groupAddEntitiesHandler({
+      groupId: g2.groupId,
+      entityIds: [a.entityId, b.entityId]
+    });
+    await settle();
+    const idsInDest = [...document.getElementById(g2.groupId).children].map(
+      (el) => el.id
+    );
+    expect(idsInDest).toEqual([a.entityId, b.entityId]);
+  });
 });

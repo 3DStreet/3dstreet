@@ -302,33 +302,31 @@ export async function makeScreenshot(hideOverlays = false) {
  * check its size. Resolves false when another scene was opened during an
  * upload: the content is still the old scene's, but the editor is not.
  */
-async function prepareSceneContent(content, title, orgId) {
-  const sceneEl = AFRAME.scenes[0];
-  let sameScene = true;
-  const onNewScene = () => (sameScene = false);
-  sceneEl.addEventListener('newScene', onNewScene);
-  try {
-    // Rarely needed, so loaded on demand. Without it the images stay embedded
-    // and the size check below decides.
-    if (JSON.stringify(content.data).includes('data:image/')) {
-      const inlineImages = await import('@/editor/lib/inlineImages').catch(
-        (error) => console.warn('Could not load the image uploader:', error)
-      );
-      if (inlineImages) {
-        content.data = await inlineImages.externalizeInlineImages(
-          content.data,
-          { orgId }
-        );
-      }
+async function prepareSceneContent(
+  content,
+  title,
+  orgId,
+  { isSameScene = () => true, retryFailed = true } = {}
+) {
+  // Rarely needed, so loaded on demand. Without it the images stay embedded
+  // and the size check below decides.
+  if (JSON.stringify(content.data).includes('data:image/')) {
+    const inlineImages = await import('@/editor/lib/inlineImages').catch(
+      (error) => console.warn('Could not load the image uploader:', error)
+    );
+    if (inlineImages) {
+      content.data = await inlineImages.externalizeInlineImages(content.data, {
+        orgId,
+        retryFailed
+      });
     }
-  } finally {
-    sceneEl.removeEventListener('newScene', onNewScene);
   }
   const bytes = sceneDocBytes({ ...content, title });
   if (bytes > MAX_SCENE_BYTES) {
     throw new SceneTooLargeError(bytes, largestLayers(content.data));
   }
-  if (sameScene) {
+  const stillSame = isSameScene();
+  if (stillSame) {
     useStore
       .getState()
       .setSceneSizeWarning(
@@ -337,7 +335,7 @@ async function prepareSceneContent(content, title, orgId) {
           : null
       );
   }
-  return sameScene;
+  return stillSame;
 }
 
 /**
@@ -346,18 +344,35 @@ async function prepareSceneContent(content, title, orgId) {
  * from a pending, refused or failed one. A failure is also kept in the store
  * (saveFailure) until a save succeeds or another scene opens, and rethrown.
  */
-export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
+export async function saveScene(
+  currentUser,
+  doSaveAs,
+  doPromptTitle,
+  { autoSave = false } = {}
+) {
   const startedOn = STREET.utils.getCurrentSceneId();
+  const sceneEl = AFRAME.scenes?.[0];
+  let sameScene = true;
+  const onNewScene = () => {
+    sameScene = false;
+  };
+  sceneEl?.addEventListener('newScene', onNewScene);
+  const isStillSameScene = () =>
+    sameScene && STREET.utils.getCurrentSceneId() === startedOn;
   const token = scenePersistence.beginSave();
   try {
-    const sceneId = await writeScene(currentUser, doSaveAs, doPromptTitle);
-    scenePersistence.endSave(token, { sceneId });
-    if (sceneId) useStore.getState().setSaveFailure(null);
+    const sceneId = await writeScene(currentUser, doSaveAs, doPromptTitle, {
+      isSameScene: () => sameScene,
+      retryFailed: !autoSave
+    });
+    if (sameScene) {
+      scenePersistence.endSave(token, { sceneId });
+      if (sceneId) useStore.getState().setSaveFailure(null);
+    }
     return sceneId;
   } catch (error) {
-    scenePersistence.endSave(token, { error });
-    // Not about the open scene when the user moved on meanwhile.
-    if (STREET.utils.getCurrentSceneId() === startedOn) {
+    if (isStillSameScene()) {
+      scenePersistence.endSave(token, { error });
       useStore.getState().setSaveFailure({
         saveAs: !!doSaveAs,
         tooLarge: isTooLargeError(error),
@@ -365,10 +380,17 @@ export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
       });
     }
     throw error;
+  } finally {
+    sceneEl?.removeEventListener('newScene', onNewScene);
   }
 }
 
-async function writeScene(currentUser, doSaveAs, doPromptTitle) {
+async function writeScene(
+  currentUser,
+  doSaveAs,
+  doPromptTitle,
+  { isSameScene = () => true, retryFailed = true } = {}
+) {
   const sceneTitle = useStore.getState().sceneTitle;
   let sceneId = STREET.utils.getCurrentSceneId();
   const store = useStore.getState();
@@ -512,7 +534,10 @@ async function writeScene(currentUser, doSaveAs, doPromptTitle) {
         ? { orgId: store.sceneOrgId, projectId: store.sceneProjectId }
         : null;
     if (
-      !(await prepareSceneContent(filteredData, title, team?.orgId || null))
+      !(await prepareSceneContent(filteredData, title, team?.orgId || null, {
+        isSameScene,
+        retryFailed
+      }))
     ) {
       STREET.notify.warningMessage(
         formatSharedMessage('sceneChangedBeforeSave')
@@ -541,6 +566,7 @@ async function writeScene(currentUser, doSaveAs, doPromptTitle) {
         // Anyone who can open the scene reads the lock: the @username only.
         { ...team, lockName: await publicNameOf(currentUser.uid) }
       );
+      if (!isSameScene()) return;
       store.setNewSceneTarget(null);
       store.setSceneTeam(team);
       store.setSceneVisibility(visibility);
@@ -573,21 +599,23 @@ async function writeScene(currentUser, doSaveAs, doPromptTitle) {
       );
     } catch (error) {
       if (error?.details?.reason !== 'pro-required') throw error;
-      store.setSceneTitle(sceneTitle);
+      if (isSameScene()) store.setSceneTitle(sceneTitle);
       STREET.notify.warningMessage(
         formatSharedMessage('restrictedSceneCopyNeedsPro')
       );
       return;
     }
+    if (!isSameScene()) return;
     store.setSceneTeam(null);
     useStore.getState().setSceneVisibility(visibility);
     useStore.getState().setSceneAllowRemix(true);
   } else {
     const isTeamScene = !!store.sceneOrgId;
-    const isStillOpen = await prepareSceneContent(
+    await prepareSceneContent(
       filteredData,
       sceneTitle,
-      store.sceneOrgId || null
+      store.sceneOrgId || null,
+      { isSameScene, retryFailed }
     );
     await updateScene(
       sceneId,
@@ -598,7 +626,7 @@ async function writeScene(currentUser, doSaveAs, doPromptTitle) {
       { bumpRevision: isTeamScene }
     );
     // Saved, but the editor has moved to another scene: leave its state be.
-    if (!isStillOpen) return;
+    if (!isSameScene()) return;
     if (isTeamScene) {
       store.setSceneRevision(useStore.getState().sceneRevision + 1);
     }
@@ -633,9 +661,15 @@ function finishSave(sceneId, currentUser, { created }) {
 export async function saveSceneWithScreenshot(
   currentUser,
   doSaveAs,
-  doPromptTitle
+  doPromptTitle,
+  options
 ) {
-  const currentSceneId = await saveScene(currentUser, doSaveAs, doPromptTitle);
+  const currentSceneId = await saveScene(
+    currentUser,
+    doSaveAs,
+    doPromptTitle,
+    options
+  );
   // if currentSceneId AND the screenshot modal is NOT open
   if (currentSceneId && useStore.getState().modal !== 'screenshot') {
     // Check if the scene has a locked thumbnail (manual snapshot set)

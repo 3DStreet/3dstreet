@@ -138,14 +138,29 @@ function flatteningState(geo, aerial, doc) {
   const applied = entries ? entries.size : 0;
   let pending = 0;
   entries?.forEach((entry) => entry.pendingUpdate && pending++);
+  // An active geo-flatten component with no mesh (e.g. an open or self-crossing
+  // shape) can never be added to flattenEntries and keeps flattenRegistryDirty
+  // true on every tick. Wait for every applicable volume rather than hanging.
+  const applicable = active.filter(
+    (c) => typeof c.getFlattenMesh !== 'function' || !!c.getFlattenMesh()
+  );
+  const unapplicableCount = active.length - applicable.length;
+  const allApplicableIn =
+    !!entries &&
+    entries.size === applicable.length &&
+    applicable.every((c) => entries.has(c));
   const ready =
-    !aerial.flattenRegistryDirty && pending === 0 && applied === active.length;
+    pending === 0 &&
+    (unapplicableCount === 0
+      ? !aerial.flattenRegistryDirty && applied === active.length
+      : allApplicableIn);
   return {
     enabled: true,
     ready,
     activeVolumes: active.length,
     appliedVolumes: applied,
-    pendingUpdates: pending
+    pendingUpdates: pending,
+    ...(unapplicableCount > 0 ? { unapplicableVolumes: unapplicableCount } : {})
   };
 }
 

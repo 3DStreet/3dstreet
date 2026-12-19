@@ -55,13 +55,18 @@ async function uploadImage(uri, orgId) {
   return asset.storageUrl;
 }
 
+const isConcurrentUploadError = (error) =>
+  /already in progress/i.test(error?.message || '');
+
 /**
  * `data` with its embedded images replaced by URLs. An image that can't be
  * uploaded stays embedded: the scene still saves when it fits.
+ * Explicit user saves (`retryFailed: true`) bypass the autosave failure
+ * backoff so clicking Save / "Try again" always retries immediately.
  */
 export async function externalizeInlineImages(
   data,
-  { orgId = null, upload = uploadImage } = {}
+  { orgId = null, upload = uploadImage, retryFailed = false } = {}
 ) {
   const json = JSON.stringify(data);
   const images = findInlineImages(json);
@@ -71,12 +76,21 @@ export async function externalizeInlineImages(
   for (const uri of images) {
     const key = keyOf(uri, orgId);
     if (uploaded.has(key)) continue;
-    if (Date.now() - (failedAt.get(key) ?? -Infinity) < RETRY_MS) continue;
+    if (
+      !retryFailed &&
+      Date.now() - (failedAt.get(key) ?? -Infinity) < RETRY_MS
+    ) {
+      continue;
+    }
     try {
       uploaded.set(key, await upload(uri, orgId));
       failedAt.delete(key);
     } catch (error) {
-      failedAt.set(key, Date.now());
+      // Transient contention with another user upload shouldn't trigger the
+      // 60-second cooldown.
+      if (!isConcurrentUploadError(error)) {
+        failedAt.set(key, Date.now());
+      }
       console.warn('Could not upload an image embedded in the scene:', error);
     }
   }

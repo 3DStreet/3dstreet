@@ -311,3 +311,46 @@ it('lists the new tools, the reads as read-only (fails if a write is marked read
     false
   );
 });
+
+describe('flattening readiness & deferred shape rederive regressions', () => {
+  it('flushes deferred shape.rederive() before setShapeFlattening checks getFlattenRing', async () => {
+    mountGeo();
+    const el = shape('fresh-pad', { closed: true });
+    let derived = false;
+    el.components = {
+      shape: {
+        rafId: 42,
+        rederive() {
+          derived = true;
+        },
+        getVertexEls: () => [{}, {}, {}, {}],
+        getFlattenRing: () => (derived ? [{ x: 0, z: 0 }] : null)
+      }
+    };
+
+    const res = await setShapeFlatteningHandler({
+      entityId: 'fresh-pad',
+      enabled: true
+    });
+    expect(derived).toBe(true);
+    expect(res.flattening.configured).toBe(true);
+  });
+
+  it('does not hang flattening readiness when an active geo-flatten has no mesh', () => {
+    mountGeo();
+    const good = { getFlattenMesh: () => ({ id: 'mesh-1' }) };
+    const open = { getFlattenMesh: () => null };
+    flattenSystem.active = [good, open];
+    aerial.flattenEntries = new Map([[good, { pendingUpdate: false }]]);
+    aerial.flattenRegistryDirty = true;
+
+    const r = readMapReadiness({
+      doc: document,
+      now: 1000,
+      camera: scene.camera
+    });
+    expect(r.flattening.ready).toBe(true);
+    expect(r.flattening.appliedVolumes).toBe(1);
+    expect(r.flattening.unapplicableVolumes).toBe(1);
+  });
+});

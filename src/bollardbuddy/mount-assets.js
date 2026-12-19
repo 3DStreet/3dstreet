@@ -3,8 +3,10 @@
  * Also saves AR screenshots to the cloud asset library when photos are captured.
  */
 
+import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Assets, assetsService } from '@shared/assets';
+import { AuthProvider } from '@shared/contexts';
 import { signInWithGoogle } from '@shared/auth/api/auth';
 import { auth } from '@shared/services/firebase';
 import { formatSharedMessage } from '@shared/i18n/sharedMessages';
@@ -145,16 +147,21 @@ export const mountAssets = async () => {
   assetsRoot.id = 'assets-root';
   document.body.appendChild(assetsRoot);
 
-  // Mount the React component (uses window.authState from mount-auth.js)
+  // Wrap in AuthProvider so the Assets sidebar sees the user's teams and
+  // TeamLibraryActions receives currentUser.
   const root = createRoot(assetsRoot);
   root.render(
-    <Assets
-      mode="sidebar"
-      onUseForGenerator={(item) => openInGenerator(item, 'modify')}
-      onUseForVideo={(item) => openInGenerator(item, 'video')}
-      onNotification={(message, type) => showNotification(message, type)}
-      onSignIn={handleSignIn}
-    />
+    createElement(
+      AuthProvider,
+      null,
+      createElement(Assets, {
+        mode: 'sidebar',
+        onUseForGenerator: (item) => openInGenerator(item, 'modify'),
+        onUseForVideo: (item) => openInGenerator(item, 'video'),
+        onNotification: (message, type) => showNotification(message, type),
+        onSignIn: handleSignIn
+      })
+    )
   );
 
   // Listen for photo captures from xrextras and save to gallery

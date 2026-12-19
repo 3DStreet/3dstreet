@@ -88,13 +88,16 @@ const useStore = create(
         sceneId: null, // not used anywhere yet, we still use the metadata component
         setSceneId: (newSceneId) => set({ sceneId: newSceneId }), // not used anywhere yet
         isSavingScene: false,
-        saveScene: (newDoSaveAs, newDoPromptTitle) =>
+        isAutoSave: false,
+        saveScene: (newDoSaveAs, newDoPromptTitle, { autoSave = false } = {}) =>
           set({
             isSavingScene: true,
             doSaveAs: newDoSaveAs,
-            doPromptTitle: newDoPromptTitle
+            doPromptTitle: newDoPromptTitle,
+            isAutoSave: !!autoSave
           }),
-        postSaveScene: () => set({ isSavingScene: false, doSaveAs: false }),
+        postSaveScene: () =>
+          set({ isSavingScene: false, doSaveAs: false, isAutoSave: false }),
         // The open scene's last save failed: { saveAs, tooLarge, layers }
         // (SaveStatusBanner, and the warning before leaving the page).
         saveFailure: null,
