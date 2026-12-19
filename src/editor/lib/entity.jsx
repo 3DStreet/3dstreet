@@ -1049,22 +1049,27 @@ export function exportEntityToObject(entity) {
   return entityObj;
 }
 
-/**
- * Write the current editor camera's world pose into a viewer-start entity's
- * position/rotation (expressed in its parent's space), so "where I'm looking
- * now" becomes where Start begins. Two entityupdate commands, both undoable.
- */
-// Current editor camera pose expressed in `parent`'s space, as the
-// position/rotation/fov component values a viewer-start entity stores.
-function viewerStartValuesFromCamera(parent) {
-  const camera = AFRAME.INSPECTOR.camera;
-  camera.updateMatrixWorld();
-  parent.updateMatrixWorld(true);
+// The editor camera's world pose, or `cameraState` (the snapshot / shot
+// shape), expressed in `parent`'s space as the component values a viewer-start
+// entity stores, plus the shot it belongs to ('' for none).
+function viewerStartValues(parent, { cameraState, shotId } = {}) {
   const worldPos = new THREE.Vector3();
   const worldQuat = new THREE.Quaternion();
-  camera.getWorldPosition(worldPos);
-  camera.getWorldQuaternion(worldQuat);
-  const localPos = parent.worldToLocal(worldPos.clone());
+  let fov;
+  if (cameraState) {
+    const { position: p, rotation: r } = cameraState;
+    worldPos.set(p.x, p.y, p.z);
+    worldQuat.setFromEuler(new THREE.Euler(r.x, r.y, r.z, 'XYZ'));
+    fov = cameraState.zoom;
+  } else {
+    const camera = AFRAME.INSPECTOR.camera;
+    camera.updateMatrixWorld();
+    camera.getWorldPosition(worldPos);
+    camera.getWorldQuaternion(worldQuat);
+    fov = camera.fov;
+  }
+  parent.updateMatrixWorld(true);
+  const localPos = parent.worldToLocal(worldPos);
   const parentQuat = new THREE.Quaternion();
   parent.getWorldQuaternion(parentQuat);
   const localQuat = parentQuat.invert().multiply(worldQuat);
@@ -1073,42 +1078,46 @@ function viewerStartValuesFromCamera(parent) {
   return {
     position: { x: localPos.x, y: localPos.y, z: localPos.z },
     rotation: { x: deg(euler.x), y: deg(euler.y), z: deg(euler.z) },
-    fov: camera.fov || DEFAULT_FOV_DEGREES
+    fov: fov || DEFAULT_FOV_DEGREES,
+    shotId: shotId ?? ''
   };
+}
+
+/**
+ * The commands that move a viewer-start entity to the current editor view, or
+ * to `options.cameraState`, for one `multi` undo step.
+ */
+export function viewerStartUpdates(entity, options) {
+  const values = viewerStartValues(entity.object3D.parent, options);
+  // An update selects its entity when another is selected, which would close
+  // an open group around that selection; the Starting View is not the user's
+  // to select there (nor when the move is undone). Nor is it when a shot edit
+  // moves it along.
+  const noSelectEntity =
+    !!options?.cameraState || innermostOpenGroup() !== null;
+  const update = (component, value, property) => [
+    'entityupdate',
+    { entity, component, value, noSelectEntity, ...(property && { property }) }
+  ];
+  return [
+    update('position', values.position),
+    update('rotation', values.rotation),
+    update('viewer-start', values.fov, 'fov'),
+    update('viewer-start', values.shotId, 'shotId')
+  ];
 }
 
 /**
  * Write the current editor camera's world pose into a viewer-start entity's
  * position/rotation/fov (expressed in its parent's space), so "where I'm
  * looking now" becomes the scene's start pose. Undoable entityupdates.
+ * `options` (`cameraState`, `shotId`) sets it from a shot instead.
  */
-export function setViewerStartToCurrentView(entity, { notify = true } = {}) {
-  const values = viewerStartValuesFromCamera(entity.object3D.parent);
-  // An update selects its entity when another is selected, which would close
-  // an open group around that selection; the Starting View is not the user's
-  // to select there (nor when the move is undone).
-  const noSelectEntity = innermostOpenGroup() !== null;
-  // One undo step for the whole pose.
-  AFRAME.INSPECTOR.execute('multi', [
-    [
-      'entityupdate',
-      { entity, component: 'position', value: values.position, noSelectEntity }
-    ],
-    [
-      'entityupdate',
-      { entity, component: 'rotation', value: values.rotation, noSelectEntity }
-    ],
-    [
-      'entityupdate',
-      {
-        entity,
-        component: 'viewer-start',
-        property: 'fov',
-        value: values.fov,
-        noSelectEntity
-      }
-    ]
-  ]);
+export function setViewerStartToCurrentView(
+  entity,
+  { notify = true, ...options } = {}
+) {
+  AFRAME.INSPECTOR.execute('multi', viewerStartUpdates(entity, options));
   if (notify) {
     STREET.notify.successMessage('Starting View set to current camera view');
   }
@@ -1127,21 +1136,24 @@ export function getViewerStartEntity() {
  * open: the Starting View is a system item, and selecting it would close the
  * group the user is working in.
  */
-export function ensureViewerStartAtCurrentView({ select = false } = {}) {
+export function ensureViewerStartAtCurrentView({
+  select = false,
+  ...options
+} = {}) {
   const groupOpen = innermostOpenGroup() !== null;
   const existing = getViewerStartEntity();
   if (existing) {
-    setViewerStartToCurrentView(existing, { notify: false });
+    setViewerStartToCurrentView(existing, { notify: false, ...options });
     if (select && !groupOpen) AFRAME.INSPECTOR.selectEntity(existing);
     return existing;
   }
   const parent = document.querySelector(AFRAME.INSPECTOR.config.defaultParent);
-  const values = viewerStartValuesFromCamera(parent.object3D);
+  const values = viewerStartValues(parent.object3D, options);
   const definition = {
     components: {
       position: values.position,
       rotation: values.rotation,
-      'viewer-start': { fov: values.fov },
+      'viewer-start': { fov: values.fov, shotId: values.shotId },
       'data-layer-name': 'Starting View'
     }
   };

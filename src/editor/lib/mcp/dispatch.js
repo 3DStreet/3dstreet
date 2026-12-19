@@ -22,6 +22,7 @@ import { getToolDefinitions, dispatchToolCall } from '../commands/registry.js';
 import { mcpReadTools } from './readTools.js';
 import { mcpSceneTools, persistenceLines } from './sceneTools.js';
 import { mcpCameraTools } from './cameraTools.js';
+import { mcpShotTools } from './shotTools.js';
 import { noticesText, withEditorNotices } from './editorNotices.js';
 import useStore from '@/store';
 
@@ -64,7 +65,12 @@ function buildToolIndex() {
   for (const tool of getToolDefinitions()) {
     index.set(tool.name, { source: 'registry', definition: tool });
   }
-  for (const tool of [...mcpReadTools, ...mcpSceneTools, ...mcpCameraTools]) {
+  for (const tool of [
+    ...mcpReadTools,
+    ...mcpSceneTools,
+    ...mcpCameraTools,
+    ...mcpShotTools
+  ]) {
     if (index.has(tool.name)) {
       throw new Error(
         `MCP read tool name collides with registry tool: ${tool.name}`

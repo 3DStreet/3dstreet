@@ -28,6 +28,7 @@ import {
   removeSelectedEntity,
   ensureViewerStartAtCurrentView
 } from '../../lib/entity.jsx';
+import { shotIdOfCurrentView } from '../../lib/shots/shotActions.js';
 import { editShortcuts } from '../../lib/editShortcuts.js';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { SUPPORTED_LOCALES } from '@/editor/i18n/config';
@@ -93,6 +94,8 @@ const AppMenu = ({ currentUser }) => {
     setIsGridVisible,
     panelsVisible,
     setPanelsVisible,
+    shotsPanelOpen,
+    setShotsPanelOpen,
     saveScene,
     setGeojsonImportData,
     setRightPanelTab,
@@ -685,6 +688,16 @@ const AppMenu = ({ currentUser }) => {
               />
               <div className="RightSlot">`</div>
             </Menubar.CheckboxItem>
+            <Menubar.CheckboxItem
+              className="MenubarCheckboxItem"
+              checked={shotsPanelOpen}
+              onCheckedChange={setShotsPanelOpen}
+            >
+              <Menubar.ItemIndicator className="MenubarItemIndicator">
+                <AwesomeIcon icon={faCheck} size={14} />
+              </Menubar.ItemIndicator>
+              <FormattedMessage id="shots.title" defaultMessage="Shots" />
+            </Menubar.CheckboxItem>
             <Menubar.Separator className="MenubarSeparator" />
             <Menubar.Sub>
               <Menubar.SubTrigger className="MenubarItem">
@@ -774,7 +787,10 @@ const AppMenu = ({ currentUser }) => {
                 // open the scene and where Start flies. Creates it on first
                 // use, moves it after, and selects it either way unless a
                 // group is open.
-                ensureViewerStartAtCurrentView({ select: true });
+                ensureViewerStartAtCurrentView({
+                  select: true,
+                  shotId: shotIdOfCurrentView()
+                });
                 STREET.notify.successMessage(
                   'Starting View set to current camera view'
                 );

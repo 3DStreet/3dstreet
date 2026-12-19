@@ -51,9 +51,10 @@ metadata: its position/rotation/`fov` _is_ the camera pose, so it is
 selectable, movable with the gizmo, undoable, and shows up in the layers
 list. One per scene: it is pinned to the top of the layers list, is not
 draggable, cloning it is refused, and there is no Add Layer card. It is
-created by exactly two actions, both of which move it if it exists:
-**Set as thumbnail** in the capture modal and **View › Set as Starting
-View** (which also selects it). Opt-in: nothing shows until one of those
+created by exactly three actions, all of which move it if it exists:
+**Set as thumbnail** in the capture modal, **View › Set as Starting
+View** (which also selects it), and **Set as Starting View** on a shot, which
+also records the shot in `shotId` ([shots.md](shots.md)). Opt-in: nothing shows until one of those
 happens. Deleting the layer is the off switch (no enabled toggle): once a
 scene has had one, saving writes `memory.viewerStartMigrated: true`, so the
 legacy default-snapshot pose is never migrated back into an entity on a

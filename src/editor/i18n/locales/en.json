@@ -3197,6 +3197,51 @@
   "shareTeam.team": {
     "defaultMessage": "Team"
   },
+  "shots.add": {
+    "defaultMessage": "Add Shot"
+  },
+  "shots.captures": {
+    "defaultMessage": "Captures ({count})"
+  },
+  "shots.close": {
+    "defaultMessage": "Close Shots"
+  },
+  "shots.delete": {
+    "defaultMessage": "Delete"
+  },
+  "shots.duplicate": {
+    "defaultMessage": "Duplicate"
+  },
+  "shots.empty": {
+    "defaultMessage": "Frame a view, then add it as a shot. Click a shot to return to it."
+  },
+  "shots.moveLeft": {
+    "defaultMessage": "Move Left"
+  },
+  "shots.moveRight": {
+    "defaultMessage": "Move Right"
+  },
+  "shots.options": {
+    "defaultMessage": "Shot options"
+  },
+  "shots.rename": {
+    "defaultMessage": "Rename"
+  },
+  "shots.showLocations": {
+    "defaultMessage": "Show shot locations"
+  },
+  "shots.startBadge": {
+    "defaultMessage": "Start"
+  },
+  "shots.title": {
+    "defaultMessage": "Shots"
+  },
+  "shots.update": {
+    "defaultMessage": "Update to Current View"
+  },
+  "shots.updateShort": {
+    "defaultMessage": "Update"
+  },
   "sidebar.cloneEditHint": {
     "defaultMessage": "Editing this object detaches it from the generator. Undo puts it back."
   },

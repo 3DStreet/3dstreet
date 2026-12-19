@@ -1,3 +1,4 @@
+import { faFilm } from '@fortawesome/free-solid-svg-icons';
 import { faHand } from '@fortawesome/free-regular-svg-icons';
 import { AwesomeIcon } from '../AwesomeIcon';
 import classNames from 'classnames';
@@ -8,6 +9,7 @@ import { Button, UnitsPreference, UndoRedo } from '../../elements';
 import { useState, useEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import posthog from 'posthog-js';
+import useStore from '@/store';
 import {
   ShapeDraw24Icon,
   ZoomIn24Icon,
@@ -34,6 +36,12 @@ const ActionBar = ({ selectedEntity }) => {
   // Read by the `m` cycle, which needs the mode as of the latest event rather
   // than as of the last render.
   const modeRef = useRef(initialMode);
+
+  const shotsPanelOpen = useStore((s) => s.shotsPanelOpen);
+  const shotsLabel = intl.formatMessage({
+    id: 'shots.title',
+    defaultMessage: 'Shots'
+  });
 
   const changeTransformMode = (mode) => {
     Events.emit('showcursor');
@@ -177,6 +185,16 @@ const ActionBar = ({ selectedEntity }) => {
         title={intl.formatMessage(commonMessages.resetCameraView)}
       >
         <CameraReset24Icon />
+      </Button>
+      <Button
+        variant="toolbtn"
+        className={classNames({ [styles.active]: shotsPanelOpen })}
+        onClick={() => useStore.getState().setShotsPanelOpen(!shotsPanelOpen)}
+        title={shotsLabel}
+        aria-label={shotsLabel}
+        aria-pressed={shotsPanelOpen}
+      >
+        <AwesomeIcon icon={faFilm} />
       </Button>
     </div>
   );

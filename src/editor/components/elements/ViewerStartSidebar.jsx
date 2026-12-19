@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from './Button';
 import { setViewerStartToCurrentView } from '../../lib/entity';
+import { shotIdOfCurrentView } from '../../lib/shots/shotActions.js';
 
 /**
  * Body of the viewer-start component bar (rendered by FeaturedComponents
@@ -32,7 +33,11 @@ export const ViewerStartSectionControls = ({ entity }) => {
         </Button>
         <Button
           variant="toolbtn"
-          onClick={() => setViewerStartToCurrentView(entity)}
+          onClick={() =>
+            setViewerStartToCurrentView(entity, {
+              shotId: shotIdOfCurrentView()
+            })
+          }
           title={intl.formatMessage({
             id: 'viewerStart.setToCurrentViewTitle',
             defaultMessage:

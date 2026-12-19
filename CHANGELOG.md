@@ -9,6 +9,11 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Shots.** Save the camera views you use in a scene as a row of named shots
+  along the bottom of the editor. Click a shot to return to it, reorder and
+  rename shots, pick the one your scene opens with, and find the images you
+  captured from each. Open it from the film button in the toolbar or View ›
+  Shots ([#2230](https://github.com/3DStreet/3dstreet/issues/2230)).
 - **Add everything from the Assets tab.** The Add Layer panel has moved into
   the Assets tab on the left. Pick the 3DStreet Library, your own assets, or
   your team's library from one menu, and browse the 3DStreet Library by
