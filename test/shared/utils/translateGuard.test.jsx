@@ -41,6 +41,37 @@ describe('translateGuard', () => {
     container.remove();
   });
 
+  it('inserts new siblings before translated text wrappers instead of dropping them', () => {
+    installTranslateGuard();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const beforeText = (showFirst, showSecond) => (
+      <div>
+        {showSecond ? <span data-testid="second">Second</span> : null}
+        {showFirst ? <span data-testid="first">First</span> : null}
+        Account
+      </div>
+    );
+    act(() => root.render(beforeText(false, false)));
+
+    translatePage(container);
+
+    act(() => root.render(beforeText(true, false)));
+    const first = container.querySelector('[data-testid="first"]');
+    expect(first).not.toBeNull();
+    expect(first.isConnected).toBe(true);
+    expect(container.textContent).toBe('FirstAccount');
+
+    act(() => root.render(beforeText(true, true)));
+    const second = container.querySelector('[data-testid="second"]');
+    expect(second).not.toBeNull();
+    expect(container.textContent).toBe('SecondFirstAccount');
+
+    act(() => root.unmount());
+    container.remove();
+  });
+
   it('leaves ordinary DOM calls unchanged', () => {
     installTranslateGuard();
     const parent = document.createElement('div');
