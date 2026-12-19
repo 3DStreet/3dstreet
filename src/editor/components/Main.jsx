@@ -22,6 +22,7 @@ import { LoadingSceneModal } from './modals/LoadingSceneModal';
 import { ExportingSceneModal } from './modals/ExportingSceneModal';
 import { ConfirmModal } from './modals/ConfirmModal';
 import { EditLockBanner } from './elements/EditLockBanner';
+import { SaveStatusBanner } from './elements/SaveStatusBanner';
 import AssetDeepLinkModal from './AssetDeepLinkModal.jsx';
 import AdminPages from './admin/AdminPages.jsx';
 import { ToolbarWrapper } from './scenegraph/ToolbarWrapper.jsx';
@@ -194,6 +195,7 @@ export default function Main() {
       <UnofficialDeploymentBanner />
       {/* One editor at a time on team scenes (#1267) */}
       <EditLockBanner />
+      <SaveStatusBanner />
       <ToolbarWrapper />
       {!isInspectorEnabled && <PlayModeControls />}
       {!isInspectorEnabled && <FlyModeControls />}

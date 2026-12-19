@@ -2377,6 +2377,13 @@ const SHARED_MESSAGES = {
     'pt-BR': 'Esta cena é privada e não pode ser incorporada.',
     fr: 'Cette scène est privée et ne peut pas être intégrée.'
   },
+  // A new scene's save was still uploading its images (SceneUtils).
+  sceneChangedBeforeSave: {
+    en: 'The previous scene was not saved: another scene was opened first.',
+    es: 'La escena anterior no se guardó: se abrió otra escena antes.',
+    'pt-BR': 'A cena anterior não foi salva: outra cena foi aberta antes.',
+    fr: "La scène précédente n'a pas été enregistrée : une autre scène a été ouverte avant."
+  },
   // After a new scene or a copy is saved (SceneUtils saveScene).
   sceneSavedToMine: {
     en: 'Saved “{title}” to My Scenes.',

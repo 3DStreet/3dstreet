@@ -95,6 +95,28 @@ const useStore = create(
             doPromptTitle: newDoPromptTitle
           }),
         postSaveScene: () => set({ isSavingScene: false, doSaveAs: false }),
+        // The open scene's last save failed: { saveAs, tooLarge, layers }
+        // (SaveStatusBanner, and the warning before leaving the page).
+        saveFailure: null,
+        setSaveFailure: (saveFailure) => set({ saveFailure }),
+        // The open scene nears the size limit: { bytes, layers, dismissed }.
+        sceneSizeWarning: null,
+        setSceneSizeWarning: (warning) =>
+          set((state) => ({
+            sceneSizeWarning: warning && {
+              ...warning,
+              dismissed: state.sceneSizeWarning?.dismissed || false
+            }
+          })),
+        dismissSceneSizeWarning: () =>
+          set((state) => ({
+            sceneSizeWarning: state.sceneSizeWarning && {
+              ...state.sceneSizeWarning,
+              dismissed: true
+            }
+          })),
+        clearSaveStatus: () =>
+          set({ saveFailure: null, sceneSizeWarning: null }),
         // A personal scene moving into a team (Share): until the move
         // returns the editor still thinks it's personal, and a save landing
         // after the server moved it would be refused. Saves wait it out.
@@ -554,11 +576,12 @@ window.addEventListener('beforeunload', (event) => {
   // 1. No scene ID (new unsaved scene)
   // 2. Edits don't reach it: someone else's scene, or a team scene this tab
   //    doesn't hold the edit lock of (#1267)
-  const { sceneOrgId, editLock } = useStore.getState();
+  // 3. The last save failed
+  const { sceneOrgId, editLock, saveFailure } = useStore.getState();
   const savesInPlace = sceneOrgId
     ? editLock.status === 'mine'
     : !currentUser || currentUser.uid === authorId;
-  const isUnsaved = !sceneId || !savesInPlace;
+  const isUnsaved = !sceneId || !savesInPlace || !!saveFailure;
 
   // Only show warning if there are actual changes (undo button would be enabled) AND is unsaved
   const hasChanges = AFRAME.INSPECTOR?.history?.undos?.length > 0;
