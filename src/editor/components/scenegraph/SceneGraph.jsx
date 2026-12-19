@@ -813,10 +813,10 @@ class SceneGraph extends React.Component {
   };
 
   // Add Layer is the Assets tab on the 3DStreet catalog.
-  openAddLayer = () => {
+  openAddLayer = (source) => {
     useStore.getState().setAssetsSource('catalog');
     this.setActiveTab('assets');
-    posthog.capture('add_layer_panel_opened', { source: 'left_panel_plus' });
+    posthog.capture('add_layer_panel_opened', { source });
   };
 
   createGroup = () => {
@@ -1023,7 +1023,7 @@ class SceneGraph extends React.Component {
                   <button
                     type="button"
                     className="left-panel-add-layer"
-                    onClick={this.openAddLayer}
+                    onClick={() => this.openAddLayer('left_panel_plus')}
                     aria-label={intl.formatMessage(commonMessages.addLayer)}
                     title={intl.formatMessage(commonMessages.addLayer)}
                   >
@@ -1057,7 +1057,7 @@ class SceneGraph extends React.Component {
                       <button
                         type="button"
                         className="layers-empty-state-button"
-                        onClick={this.openAddLayer}
+                        onClick={() => this.openAddLayer('layers_empty_state')}
                       >
                         <Plus20Circle />
                         <span>
