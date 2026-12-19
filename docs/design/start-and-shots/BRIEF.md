@@ -1,5 +1,8 @@
 # Design brief: Start, shots and the starting view
 
+> **Decided:** see [DECISION.md](DECISION.md), which settles the open questions
+> below and wins where the two disagree.
+
 Written 2026-12-19 as the handoff from building #2230 (branch
 `feat/shots-panel-2230`, PR #2233) to a design session. Everything described
 here as "today" works on that branch. Screenshots in this folder show it.

@@ -1,5 +1,10 @@
 # Shots (#2230)
 
+> **Being redesigned.** [design/start-and-shots/DECISION.md](design/start-and-shots/DECISION.md)
+> records the agreed model (shot 1 opens the scene, no Starting View, Start
+> plays the shots then an ending, a Story tab instead of the bottom panel) and
+> wins where this file disagrees. Update this file as the code changes.
+
 An ordered list of named camera views saved with a scene, shown in the Shots
 panel at the bottom of the editor (action bar or View › Shots) and edited by
 agents through the same actions (tools in [webmcp.md](webmcp.md)).

@@ -108,6 +108,11 @@ gets the camera on Start (shots, car, helicopter, visitor) is one saved scene
 choice, `mode-manager.getStartAction()`; never infer it from entities. Read
 [docs/shots.md](docs/shots.md) before touching shots, their thumbnails or
 markers, or what sets the Starting View.
+**Agreed redesign, being built:** shot 1 is where the scene opens (no
+Starting View), Start plays the shots then an ending (explore, drive or fly),
+and the shots move to a left-panel Story tab. Read
+[docs/design/start-and-shots/DECISION.md](docs/design/start-and-shots/DECISION.md)
+before any shots, Start or Starting View work; it wins over the lines above.
 
 ## Play Mode & Viewer
 
