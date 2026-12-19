@@ -1,7 +1,7 @@
 /**
  * Terrain flattening and map layer visibility over WebMCP (#2225).
  *
- * In the Los Ranchos test, real terrain and trees in the Google 3D Tiles hid
+ * In a field test, real terrain and trees in the Google 3D Tiles hid
  * the proposed pavement; the agent could not tell a missing shape from an
  * occluded one, nor use the flattening the editor already has (browser
  * review declined a generic componentAdd).

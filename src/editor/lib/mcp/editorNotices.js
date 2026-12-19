@@ -2,7 +2,7 @@
  * Editor notices raised during a tool call (#2224).
  *
  * The editor tells a person about warnings, partial successes and refusals
- * with toasts (`STREET.notify`). An agent never sees them: in the Los Ranchos
+ * with toasts (`STREET.notify`). An agent never sees them: in a field
  * test a user saw a blue notice the agent did not acknowledge — the group
  * placement notice ("This was added at the top level of the scene, not
  * inside the open group…", groupPlacement.js), raised because shapes were

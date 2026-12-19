@@ -374,7 +374,7 @@ against the map.
 
 ## Persistence, notices and map readiness (#2224)
 
-In the SR 227 / Los Ranchos test the agent made 24 shapes before its first
+In a field test the agent made 24 shapes before its first
 cloud save (closing the tab would have lost them), and the user saw a blue
 editor notice the agent never knew about.
 
@@ -398,7 +398,7 @@ cancelled prompt declines is `skipped` and changes nothing.
 component announces every toast as a `street-notify` window event;
 `callToolAsMCPContent` collects the ones shown during a call and returns them
 as an `editorNotices` block, or appended to the error (a refusal's toast and
-its thrown reason arrive together). The Los Ranchos notice was the group
+its thrown reason arrive together). The notice in that test was the group
 placement one: selecting a shape inside a group opens that group
 (`groupScopeController.followSelection`), so the agent's next top-level
 `groupCreate` read as "added at the top level, not inside the open group".
@@ -455,8 +455,8 @@ Code: `src/editor/lib/commands/mapLayerTools.js`.
 
 Verified in the editor (fake WebMCP host): flattening on with an invisible
 footprint, one undo reverts both, redo reapplies, an open path is refused.
-Not yet checked against live Google 3D Tiles here (no API key in CI): the
-Los Ranchos pavement/apron/island footprint, save/reload of a flattened
+Not yet checked against live Google 3D Tiles here (no API key in CI): a
+pavement/apron/island footprint, save/reload of a flattened
 shape, capture during tile loading and a failed cloud write.
 
 ## Deterministic camera and diagnostic captures (#2226)
@@ -554,13 +554,13 @@ camera position, lat/lon, ortho height and metres per pixel or horizontal
 FOV), `output`, per-pass `layers` / `cameraMatrixHash` / `controlPoints`,
 `mapReadiness` (as `takeSnapshot`), `viewport`, `warnings`.
 
-**Example: the Los Ranchos comparison.** A 150 m north-up orthographic view,
+**Example: comparing design and map.** A 150 m north-up orthographic view,
 three passes, two fixed points:
 
 ```json
 {
   "pose": {
-    "target": { "latitude": 35.1567, "longitude": -106.6461 },
+    "target": { "latitude": 40.0123, "longitude": -100.0456 },
     "bearingDeg": 0,
     "pitchDeg": 90,
     "projection": "orthographic",
@@ -570,7 +570,7 @@ three passes, two fixed points:
   "width": 1200,
   "height": 1200,
   "controlPoints": [
-    { "id": "A", "latitude": 35.1567, "longitude": -106.6461 },
+    { "id": "A", "latitude": 40.0123, "longitude": -100.0456 },
     { "id": "B", "point": { "x": 50, "y": 0, "z": 0 } }
   ]
 }

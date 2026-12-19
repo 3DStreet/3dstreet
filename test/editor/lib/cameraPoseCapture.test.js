@@ -4,7 +4,7 @@ import { WGS84_ELLIPSOID } from '3d-tiles-renderer';
 
 // #2226 deterministic camera poses and diagnostic captures: pose math,
 // layer passes from one frozen camera, restore on errors and timeouts, and
-// the Los Ranchos regression (150 m north-up orthographic view, then an
+// a regression (150 m north-up orthographic view, then an
 // oblique view from the saved pose) against a real WGS84 frame.
 
 const { mountPlacementScene, entityIn } =
@@ -28,10 +28,10 @@ const { captureView, resolveOutputSize } =
 const { listMCPTools, getWebMCPAnnotations } =
   await import('@/editor/lib/mcp/dispatch.js');
 
-const LOS_RANCHOS = {
+const TEST_SITE = {
   maps: 'google3d',
-  latitude: 35.1567,
-  longitude: -106.6461,
+  latitude: 40.0123,
+  longitude: -100.0456,
   ellipsoidalHeight: 1480,
   enableFlattening: true,
   opacity: 100
@@ -47,10 +47,10 @@ let tiles;
  * the location, legacy azimuth: +X north, +Z east, +Y up) with the
  * ellipsoidal-height offset: ECEF → scene.
  */
-function losRanchosGroupMatrix() {
+function testSiteGroupMatrix() {
   const enu = WGS84_ELLIPSOID.getEastNorthUpFrame(
-    LOS_RANCHOS.latitude * DEG2RAD,
-    LOS_RANCHOS.longitude * DEG2RAD,
+    TEST_SITE.latitude * DEG2RAD,
+    TEST_SITE.longitude * DEG2RAD,
     0,
     new THREE.Matrix4()
   );
@@ -60,7 +60,7 @@ function losRanchosGroupMatrix() {
     new THREE.Vector3(0, 1, 0) // up → +Y
   );
   return new THREE.Matrix4()
-    .makeTranslation(0, -LOS_RANCHOS.ellipsoidalHeight, 0)
+    .makeTranslation(0, -TEST_SITE.ellipsoidalHeight, 0)
     .multiply(axes)
     .multiply(enu.invert());
 }
@@ -68,7 +68,7 @@ function losRanchosGroupMatrix() {
 function fakeTiles() {
   const group = new THREE.Group();
   group.matrixAutoUpdate = false;
-  group.matrix.copy(losRanchosGroupMatrix());
+  group.matrix.copy(testSiteGroupMatrix());
   const cameras = new Set();
   return {
     root: {},
@@ -93,7 +93,7 @@ function mountGeo() {
     entityIn(scene.sceneEl, { id: 'reference-layers' }),
     ['street-geo']
   );
-  geo.setAttribute('street-geo', { ...LOS_RANCHOS });
+  geo.setAttribute('street-geo', { ...TEST_SITE });
   const aerialEl = entityIn(geo, { id: 'google3d' });
   aerialEl.setAttribute('google-maps-aerial', '');
   tiles = fakeTiles();
@@ -167,10 +167,10 @@ function env(renderer, extra = {}) {
   };
 }
 
-// Control points at known offsets from the Los Ranchos origin, in metres
+// Control points at known offsets from the test site origin, in metres
 // (scene +X north, +Z east), plus the origin given as lat/lon.
 const CONTROL_POINTS = [
-  { id: 'origin-wgs84', latitude: 35.1567, longitude: -106.6461 },
+  { id: 'origin-wgs84', latitude: 40.0123, longitude: -100.0456 },
   { id: 'north-50m', point: { x: 50, y: 0, z: 0 } },
   { id: 'east-30m', point: { x: 0, y: 0, z: 30 } },
   { id: 'sw-corner', point: { x: -40, y: 0, z: -60 } }
@@ -290,7 +290,7 @@ describe('pose math', () => {
   });
 });
 
-describe('captureView: Los Ranchos regression', () => {
+describe('captureView: regression', () => {
   it('a 150 m north-up orthographic view puts fixed control points on the same pixels in design, map and composite passes, never re-fitted, restoring everything (fails if any pass re-frames)', async () => {
     mountGeo();
     const renderer = fakeRenderer();
@@ -298,7 +298,7 @@ describe('captureView: Los Ranchos regression', () => {
     const result = await captureView(
       {
         pose: {
-          target: { latitude: 35.1567, longitude: -106.6461 },
+          target: { latitude: 40.0123, longitude: -100.0456 },
           bearingDeg: 0,
           pitchDeg: 90,
           projection: 'orthographic',

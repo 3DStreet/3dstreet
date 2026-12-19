@@ -211,7 +211,7 @@ describe('a tool call through the MCP executor', () => {
     );
   });
 
-  it('makes a top-level group without telling the user it missed the open group (the Los Ranchos blue notice; fails if groupCreate is placed by the open group)', async () => {
+  it('makes a top-level group without telling the user it missed the open group (the blue notice from #2224; fails if groupCreate is placed by the open group)', async () => {
     entityIn(scene.root, { id: 'existing', cls: 'user-group' });
     // Selecting a shape inside a group opens that group.
     scene.openGroups('existing');

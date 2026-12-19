@@ -108,7 +108,7 @@ export async function groupCreateHandler(args = {}) {
     // requireParent a top-level group made while the user had a group open
     // (selecting a shape in a group opens it) showed the user "added at the
     // top level, not inside the open group" for a placement the agent meant
-    // (#2224, Los Ranchos).
+    // (#2224).
     parentEl: parent || document.getElementById(STREET_CONTAINER_ID),
     requireParent: true
   };

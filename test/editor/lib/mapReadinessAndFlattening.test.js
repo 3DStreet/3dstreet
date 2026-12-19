@@ -21,10 +21,10 @@ const { getShapeHandler } = await import('@/editor/lib/commands/shapeTools.js');
 const { listMCPTools, getWebMCPAnnotations } =
   await import('@/editor/lib/mcp/dispatch.js');
 
-const LOS_RANCHOS = {
+const TEST_SITE = {
   maps: 'google3d',
-  latitude: 35.1567,
-  longitude: -106.6461,
+  latitude: 40.0123,
+  longitude: -100.0456,
   ellipsoidalHeight: 1480,
   enableFlattening: true,
   opacity: 100
@@ -47,7 +47,7 @@ function fakeTiles(overrides = {}) {
   };
 }
 
-function mountGeo(data = LOS_RANCHOS) {
+function mountGeo(data = TEST_SITE) {
   geo = withJsonComponents(
     entityIn(scene.sceneEl, { id: 'reference-layers' }),
     ['street-geo']
@@ -99,7 +99,7 @@ describe('map readiness', () => {
       coordinateFrame: { ready: false, reason: 'no-location' },
       visual: { ready: true }
     });
-    mountGeo({ ...LOS_RANCHOS, ellipsoidalHeight: null });
+    mountGeo({ ...TEST_SITE, ellipsoidalHeight: null });
     const located = readMapReadiness({ now: 0 });
     expect(located.elevation).toEqual({
       ready: false,
@@ -245,7 +245,7 @@ describe('setShapeFlattening', () => {
   });
 
   it('says why configured flattening is not effective: off for the scene, map hidden, hidden shape still flattening', () => {
-    mountGeo({ ...LOS_RANCHOS, enableFlattening: false, opacity: 0 });
+    mountGeo({ ...TEST_SITE, enableFlattening: false, opacity: 0 });
     const el = shape('island');
     el.setAttribute('geo-flatten', '');
     el.setAttribute('visible', false);
@@ -261,13 +261,13 @@ describe('setShapeFlattening', () => {
 
 describe('setMapLayerVisibility', () => {
   it('hides and restores the map keeping the location, as undoable commands (fails if hiding changes geolocation)', async () => {
-    mountGeo({ ...LOS_RANCHOS, opacity: 70 });
+    mountGeo({ ...TEST_SITE, opacity: 70 });
     const hidden = await setMapLayerVisibilityHandler({ visible: false });
     expect(hidden).toMatchObject({
       visible: false,
       opacityPercent: 0,
       locationPreserved: true,
-      location: { latitude: 35.1567, longitude: -106.6461 }
+      location: { latitude: 40.0123, longitude: -100.0456 }
     });
     const shown = await setMapLayerVisibilityHandler({ visible: true });
     expect(shown).toMatchObject({ visible: true, opacityPercent: 70 });
@@ -276,7 +276,7 @@ describe('setMapLayerVisibility', () => {
     scene.inspector.history.undo();
     expect(geo.getAttribute('street-geo')).toMatchObject({
       opacity: 70,
-      latitude: 35.1567
+      latitude: 40.0123
     });
   });
 
