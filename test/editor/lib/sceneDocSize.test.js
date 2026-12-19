@@ -46,6 +46,15 @@ describe('sceneDocSize', () => {
     expect(layers).toEqual([{ name: 'Group', bytes: expect.any(Number) }]);
   });
 
+  it('leaves out layers that are tiny next to the largest', () => {
+    const layer = (id, size) => ({ id, components: { x: 'y'.repeat(size) } });
+    const children = [layer('a', 10), layer('b', 5000), layer('c', 4000)];
+    expect(
+      largestLayers([{ id: 'street-container', children }]).map((l) => l.name)
+    ).toEqual(['b', 'c']);
+    expect(largestLayers([{ id: 'street-container' }])).toEqual([]);
+  });
+
   it("recognizes our own refusal and Firestore's", () => {
     expect(isTooLargeError(new SceneTooLargeError(2e6, []))).toBe(true);
     const refused = new Error('its size exceeds the maximum allowed size of');

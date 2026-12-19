@@ -34,16 +34,20 @@ export const sceneDocBytes = ({ data, memory, title }) =>
   DOC_OVERHEAD_BYTES +
   firestoreBytes({ data, memory: memory ?? null, title: title ?? null });
 
-/** The layers (as the scene graph lists them) that take the most space. */
+/**
+ * The layers (as the scene graph lists them) that take the most space,
+ * leaving out those too small to be worth removing.
+ */
 export function largestLayers(data, count = 3) {
   const root = (data || []).find((entity) => entity.id === 'street-container');
-  return (root?.children || [])
+  const layers = (root?.children || [])
     .map((layer) => ({
       name: layer['data-layer-name'] || layer.id || layer.element || 'entity',
       bytes: firestoreBytes(layer)
     }))
     .sort((a, b) => b.bytes - a.bytes)
     .slice(0, count);
+  return layers.filter(({ bytes }) => bytes >= layers[0].bytes / 10);
 }
 
 export class SceneTooLargeError extends Error {

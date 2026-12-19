@@ -21,6 +21,7 @@ import {
   migrateShowBuildingsFlag
 } from './tested/street-segment-utils';
 import { isStreetmixURL } from './tested/streetmix-utils.js';
+import { wrapDataUris } from './tested/wrap-data-uris.js';
 import { migrateMeasureLinesToShapes } from './tested/migrate-measure-lines';
 import { migrateImplicitStreetAlign } from './tested/migrate-street-align';
 import { migrateLegacyStreetmixLoader } from './tested/migrate-legacy-streetmix-loader';
@@ -822,7 +823,7 @@ function createEntityFromObj(entityData, parentEl, beforeEl) {
   // load this attributes in advance in right order to correctly apply other specific components
   for (const attr of ['geometry', 'material']) {
     if (entityData.components?.[attr]) {
-      entity.setAttribute(attr, entityData.components[attr]);
+      entity.setAttribute(attr, wrapDataUris(entityData.components[attr]));
       delete entityData.components[attr];
     }
   }
@@ -883,7 +884,7 @@ function createEntityFromObj(entityData, parentEl, beforeEl) {
   }
 
   for (const attr in entityData.components) {
-    entity.setAttribute(attr, entityData.components[attr]);
+    entity.setAttribute(attr, wrapDataUris(entityData.components[attr]));
   }
 
   if (entityData.mixin) {
