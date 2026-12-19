@@ -9,6 +9,8 @@ const { parseStoryboard } = await import('@/tested/shot-model.js');
 const actions = await import('@/editor/lib/shots/shotActions.js');
 const { mcpShotTools } = await import('@/editor/lib/mcp/shotTools.js');
 const { getWebMCPAnnotations } = await import('@/editor/lib/mcp/dispatch.js');
+const { showShotLocations } =
+  await import('@/editor/lib/shots/shotLocations.js');
 const { ShotThumbnails } = await import('@/editor/lib/shots/shotThumbnails.js');
 
 let scene;
@@ -240,5 +242,38 @@ describe('thumbnails', () => {
     thumbs.setShots(useStore.getState().shots);
     await vi.waitFor(() => expect(thumbs.running).toBe(false));
     expect(draw).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('shot markers', () => {
+  it('can be clicked, but never block the navigation raycasts', () => {
+    const { id } = actions.createShot();
+    look(0);
+    scene.camera.position.z = 10;
+    scene.camera.updateMatrixWorld();
+    const helpers = new THREE.Scene();
+    scene.inspector.sceneHelpers = helpers;
+    Object.assign(scene.inspector.controls, {
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn()
+    });
+    const hide = showShotLocations();
+
+    // As nav's wall probe does: everything in the scene, visible or not.
+    const probe = new THREE.Raycaster();
+    for (const z of [10, 0]) {
+      probe.set(new THREE.Vector3(0, 1.5, z), new THREE.Vector3(0, 0, -1));
+      expect(probe.intersectObject(helpers, true)).toEqual([]);
+    }
+
+    useStore.setState({ activeShotId: null });
+    const { canvas } = scene.sceneEl;
+    document.body.append(canvas);
+    const at = { clientX: 600, clientY: 400, button: 0, bubbles: true };
+    canvas.dispatchEvent(new MouseEvent('mousedown', at));
+    canvas.dispatchEvent(new MouseEvent('mouseup', at));
+    expect(useStore.getState().activeShotId).toBe(id);
+    hide();
+    expect(helpers.children).toEqual([]);
   });
 });

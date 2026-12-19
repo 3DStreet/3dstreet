@@ -247,6 +247,10 @@ $side-panel-width: 370px;
 }
 
 .menuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
   padding: 6px 10px;
   border-radius: 4px;
   outline: none;

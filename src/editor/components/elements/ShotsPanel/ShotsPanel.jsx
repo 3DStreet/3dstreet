@@ -5,6 +5,7 @@ import posthog from 'posthog-js';
 import { DropdownMenu } from 'radix-ui';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
+  faChevronRight,
   faEllipsisVertical,
   faPlus,
   faXmark
@@ -155,6 +156,7 @@ const ShotMenu = ({ shot, index, count, isStart, onGo, onRename }) => {
                   defaultMessage="Captures ({count})"
                   values={{ count: captures.length }}
                 />
+                <AwesomeIcon icon={faChevronRight} size={12} />
               </DropdownMenu.SubTrigger>
               <DropdownMenu.Portal>
                 <DropdownMenu.SubContent className={styles.menu}>
@@ -166,8 +168,7 @@ const ShotMenu = ({ shot, index, count, isStart, onGo, onRename }) => {
                         window.location.hash = `asset:${encodeURIComponent(c.owner)}/${c.assetId}`;
                       }}
                     >
-                      {c.label} · {intl.formatDate(c.capturedAt)}{' '}
-                      {intl.formatTime(c.capturedAt)}
+                      {`${c.label} · ${intl.formatDate(c.capturedAt)} ${intl.formatTime(c.capturedAt)}`}
                     </MenuItem>
                   ))}
                 </DropdownMenu.SubContent>
@@ -387,7 +388,11 @@ export const ShotsPanel = () => {
           <input
             type="checkbox"
             checked={locationsVisible}
-            onChange={(event) => setShotLocationsVisible(event.target.checked)}
+            onChange={(event) => {
+              setShotLocationsVisible(event.target.checked);
+              // A focused input keeps the keys that move the camera.
+              event.target.blur();
+            }}
           />
           <FormattedMessage
             id="shots.showLocations"

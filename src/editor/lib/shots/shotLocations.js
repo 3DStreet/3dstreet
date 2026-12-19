@@ -61,6 +61,10 @@ function buildMarker(shot, active) {
     new THREE.LineBasicMaterial({ color })
   );
   marker.add(body, face, lines);
+  // sceneHelpers is part of the scene that the navigation probes for walls and
+  // floors, and raycasts ignore `visible`: going to a shot puts the camera
+  // inside its marker, which must not wall it in. Only shotAt picks these.
+  marker.children.forEach((node) => (node.raycast = () => {}));
   marker.updateMatrixWorld(true);
   return marker;
 }
@@ -121,11 +125,17 @@ export function showShotLocations() {
       1 - ((event.clientY - rect.top) / rect.height) * 2
     );
     raycaster.setFromCamera(pointer, inspector.camera);
-    const meshes = root.children
-      .filter((marker) => marker.visible)
-      .flatMap((marker) => marker.children.filter((node) => node.isMesh));
-    const hit = raycaster.intersectObjects(meshes, false)[0];
-    return hit ? hit.object.parent.userData.shotId : null;
+    const hits = [];
+    for (const marker of root.children) {
+      if (!marker.visible) continue;
+      for (const node of marker.children) {
+        if (node.isMesh) {
+          THREE.Mesh.prototype.raycast.call(node, raycaster, hits);
+        }
+      }
+    }
+    hits.sort((a, b) => a.distance - b.distance);
+    return hits[0]?.object.parent.userData.shotId ?? null;
   };
   const onMouseDown = (event) => {
     const id = shotAt(event);
