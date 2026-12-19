@@ -43,15 +43,30 @@ export function cameraSignature(camera) {
   return parts.join(',');
 }
 
-// The camera pose the previous sample saw, and since when it has not
-// changed: a pose an agent has not been told about is never "ready".
-let lastSignature = null;
-let signatureSince = 0;
+// Per camera: the pose the previous sample saw, and since when it has not
+// changed (a pose an agent has not been told about is never "ready"). Kept
+// per camera so sampling a diagnostic capture camera (#2226) does not reset
+// the editor camera's settle time, or the other way round.
+let signatures = new WeakMap();
+let noCameraState = { signature: null, since: 0 };
 
-/** Test hook: forget the previous sample. */
+/** Test hook: forget the previous samples. */
 export function resetMapReadinessState() {
-  lastSignature = null;
-  signatureSince = 0;
+  signatures = new WeakMap();
+  noCameraState = { signature: null, since: 0 };
+}
+
+function stillSince(camera, signature, now) {
+  let state = camera ? signatures.get(camera) : noCameraState;
+  if (!state) {
+    state = { signature: null, since: 0 };
+    signatures.set(camera, state);
+  }
+  if (state.signature !== signature) {
+    state.signature = signature;
+    state.since = now;
+  }
+  return now - state.since;
 }
 
 function geoElement(doc) {
@@ -143,12 +158,7 @@ export function readMapReadiness({
   camera = doc.querySelector('a-scene')?.camera,
   settleMs = DEFAULT_SETTLE_MS
 } = {}) {
-  const signature = cameraSignature(camera);
-  if (signature !== lastSignature) {
-    lastSignature = signature;
-    signatureSince = now;
-  }
-  const cameraStillMs = now - signatureSince;
+  const cameraStillMs = stillSince(camera, cameraSignature(camera), now);
 
   const geoEl = geoElement(doc);
   const geo = geoEl?.getAttribute('street-geo');
@@ -247,14 +257,17 @@ export function readMapReadiness({
 export async function waitForMapReady({
   timeoutMs = 10000,
   settleMs = DEFAULT_SETTLE_MS,
-  doc = document
+  doc = document,
+  camera
 } = {}) {
   const limit = Math.min(Math.max(0, timeoutMs), MAX_WAIT_MS);
   const t0 = Date.now();
-  let sample = readMapReadiness({ doc, settleMs });
+  // `camera` omitted = the scene's active camera at each sample.
+  const opts = () => (camera ? { doc, settleMs, camera } : { doc, settleMs });
+  let sample = readMapReadiness(opts());
   while (!sample.visual.ready && Date.now() - t0 < limit) {
     await sleep(POLL_MS);
-    sample = readMapReadiness({ doc, settleMs });
+    sample = readMapReadiness(opts());
   }
   return {
     ...sample,

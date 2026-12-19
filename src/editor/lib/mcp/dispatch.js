@@ -21,6 +21,7 @@
 import { getToolDefinitions, dispatchToolCall } from '../commands/registry.js';
 import { mcpReadTools } from './readTools.js';
 import { mcpSceneTools, persistenceLines } from './sceneTools.js';
+import { mcpCameraTools } from './cameraTools.js';
 import { noticesText, withEditorNotices } from './editorNotices.js';
 import useStore from '@/store';
 
@@ -63,7 +64,7 @@ function buildToolIndex() {
   for (const tool of getToolDefinitions()) {
     index.set(tool.name, { source: 'registry', definition: tool });
   }
-  for (const tool of [...mcpReadTools, ...mcpSceneTools]) {
+  for (const tool of [...mcpReadTools, ...mcpSceneTools, ...mcpCameraTools]) {
     if (index.has(tool.name)) {
       throw new Error(
         `MCP read tool name collides with registry tool: ${tool.name}`
@@ -123,7 +124,46 @@ export function getWebMCPAnnotations(toolName) {
  * non-string returns; takeSnapshot's image gets a dedicated content type
  * so Claude can see the picture instead of a base64 wall of text.
  */
+function imageBlock(dataUrl) {
+  const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/.exec(
+    dataUrl || ''
+  );
+  return match
+    ? { type: 'image', data: match[2], mimeType: match[1] }
+    : { type: 'text', text: '[image data unavailable]' };
+}
+
+/**
+ * captureView: one labelled image block per pass, then every other field
+ * (pose, output, readiness, per-pass control points) as one JSON block.
+ */
+function captureContent(value) {
+  const content = [];
+  if (value.caption) content.push({ type: 'text', text: value.caption });
+  const passes = value.passes.map((pass, index) => {
+    content.push({
+      type: 'text',
+      text: `pass ${index + 1}/${value.passes.length}: ${pass.layers}`
+    });
+    content.push(imageBlock(pass.imageData));
+    const { imageData, ...rest } = pass;
+    return {
+      ...rest,
+      approxBytes: Math.round(((imageData || '').length - 23) * 0.75)
+    };
+  });
+  const { caption, ...metadata } = value;
+  content.push({
+    type: 'text',
+    text: JSON.stringify({ ...metadata, passes }, null, 2)
+  });
+  return content;
+}
+
 function toMCPContent(toolName, value) {
+  if (toolName === 'captureView' && value && Array.isArray(value.passes)) {
+    return captureContent(value);
+  }
   if (toolName === 'takeSnapshot' && value && value.imageData) {
     const dataUrl = value.imageData;
     const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/.exec(dataUrl);

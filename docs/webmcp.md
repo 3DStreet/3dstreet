@@ -459,6 +459,134 @@ Not yet checked against live Google 3D Tiles here (no API key in CI): the
 Los Ranchos pavement/apron/island footprint, save/reload of a flattened
 shape, capture during tile loading and a failed cloud write.
 
+## Deterministic camera and diagnostic captures (#2226)
+
+Agents comparing engineering exhibits with the scene need the same view every
+time, with and without the map. `takeSnapshot` cannot give that: its plan view
+is perspective and fits the scene bounds, and `focusCamera` picks its own
+orientation. Code: `src/editor/lib/geo/cameraPose.js` (pose math and
+resolution), `src/editor/lib/geo/diagnosticCapture.js` (the capture),
+`src/editor/lib/mcp/cameraTools.js` (the tools). Tests:
+`test/editor/lib/cameraPoseCapture.test.js`.
+
+| Tool            | What it does                                                         |
+| --------------- | -------------------------------------------------------------------- |
+| `getCameraPose` | The viewport camera as a reusable pose. Moves nothing.               |
+| `setCameraPose` | Glide the (perspective) viewport to a pose, via `focusCameraState`.  |
+| `captureView`   | Render a pose in composite / design / map passes. Moves no viewport. |
+
+All three are read tools (allowed under the read-only gate).
+
+**Pose.** `{ target, bearingDeg, pitchDeg, distance, projection, fovDeg |
+orthoWidthMeters, northReference }`:
+
+- **Axes and units.** Scene metres, +Y up, north = +X, east = +Z (the compass
+  widget's convention, and the geospatial frame by construction). Degrees.
+- **target**: `{ point: { x, y, z } }` (y defaults to 0), `{ latitude,
+longitude, height? }` (ellipsoidal height, default the scene ground) or
+  `{ entityId, anchor }` (`bounds-center`, the default, or `origin`). The
+  result always returns it frozen as a point, so the pose survives the entity
+  moving.
+- **bearingDeg**: compass bearing of the view direction, clockwise from
+  north. For pitch 90 it is the bearing at the top of the image: 0 is
+  north-up.
+- **pitchDeg**: below the horizon. 90 is straight down, 0 level, -89 the
+  limit looking up. Roll is always 0 (the image horizon is level).
+- **distance**: camera to target along the view ray, 0.1 to 20 000 m.
+  Required for perspective. Orthographic default 1000 m: it only places the
+  camera, the scale comes from the width.
+- **projection**: `perspective` with `fovDeg` (VERTICAL field of view, 5 to
+  120, default 50; `resolved.horizontalFovDeg` follows the output aspect), or
+  `orthographic` with `orthoWidthMeters` (ground metres across the full output
+  width; height follows the aspect; `resolved.metersPerPixel`).
+- **North.** `northReference: "auto"` (default) measures north and east from
+  the live WGS84 frame at the target in a geospatial scene (`true-north`) and
+  uses the scene convention elsewhere (`scene`). In a geospatial scene whose
+  frame is not ready it fails, naming `northReference: "scene"`, rather than
+  switching conventions between two calls. `getCameraPose` falls back to
+  `scene` with a warning instead, and its pose says so.
+
+A result's `pose` is the input format, rounded (target 0.1 mm, angles
+1e-6°) and rebuilt from the rounded values, so passing it back gives the
+same camera matrices (`cameraMatrixHash`) and the same control-point pixels.
+`getCameraPose` reads the viewport the same way: the target is where the
+view ray meets y = 0 (else the controls' centre distance along the ray), so
+`target - forward x distance` is the camera position, plus `rollDeg`.
+
+**captureView.** `pose` (omit it to capture the current view), `layers`
+(`composite` = as shown, `design` = map layers hidden, `map` = design
+hidden; one image each, in order), `width` / `height` (default
+min(1280, viewport) at the viewport aspect), `controlPoints` (same shapes as a
+target, up to 50, each projected to pixels per pass, origin top-left,
+`inFrame`, `depthMeters`), `waitForReady`, `readyTimeoutMs`, `requireReady`,
+`format` (`jpeg` 0.9 or `png`).
+
+- **No viewport movement.** The pose becomes a separate camera. It is drawn
+  into the bottom-left of the editor canvas with the renderer's own pipeline
+  (same tone mapping and colour space as the viewport), copied out, and the
+  editor view is redrawn in the same task. `viewport.moved` reports whether
+  the editor camera changed during the call (only user input or another tool
+  can move it). Outputs larger than the drawing buffer are refused, not
+  scaled, so one request always gives one image.
+- **One frozen camera.** All passes render in one synchronous block from the
+  same camera, so no tick, tile update or input lands between them and
+  nothing is re-fitted. Every pass reports the same `cameraMatrixHash`.
+- **Temporary visibility.** A pass hides `#reference-layers` or
+  `#street-container` (which also holds the batched meshes) by its
+  `object3D.visible` for that one render and restores it before returning:
+  no attribute, command, history entry or autosave sees it. That is why the
+  `setAttribute('visible')` rule does not apply here. A map the user has
+  hidden (opacity 0) stays hidden in the map pass; the metadata reports
+  `layerOpacity`.
+- **Map readiness for the capture view.** When a pass shows the map in a
+  geospatial scene, the capture camera is registered with every tile layer
+  at the output resolution (3d-tiles-renderer refines for all registered
+  cameras) and the call waits, bounded, for `waitForMapReady({ camera })`.
+  Readiness settle time is tracked per camera, so this never resets the
+  viewport's own readiness. Then the camera is unregistered. A timeout
+  returns flagged images, or with `requireReady` fails and captures nothing.
+- **Restore.** Layer visibility, scene helpers, the renderer viewport and
+  scissor, and the tile cameras are restored in `finally`, on errors and
+  timeouts too.
+
+Metadata: `pose`, `resolved` (target source, entity, north reference,
+camera position, lat/lon, ortho height and metres per pixel or horizontal
+FOV), `output`, per-pass `layers` / `cameraMatrixHash` / `controlPoints`,
+`mapReadiness` (as `takeSnapshot`), `viewport`, `warnings`.
+
+**Example: the Los Ranchos comparison.** A 150 m north-up orthographic view,
+three passes, two fixed points:
+
+```json
+{
+  "pose": {
+    "target": { "latitude": 35.1567, "longitude": -106.6461 },
+    "bearingDeg": 0,
+    "pitchDeg": 90,
+    "projection": "orthographic",
+    "orthoWidthMeters": 150
+  },
+  "layers": ["design", "map", "composite"],
+  "width": 1200,
+  "height": 1200,
+  "controlPoints": [
+    { "id": "A", "latitude": 35.1567, "longitude": -106.6461 },
+    { "id": "B", "point": { "x": 50, "y": 0, "z": 0 } }
+  ]
+}
+```
+
+At 0.125 m per pixel, A is at (600, 600) and B (50 m north) at (600, 200) in
+every pass. Then an oblique view: change `pitchDeg` to 40, `bearingDeg` to
+30, set `projection: "perspective"` and `distance: 220`, and capture again
+with the `pose` that call returns to repeat it.
+
+Not covered yet: depth passes, animation and vehicle placement. Spark
+splats sort for the editor camera, so a splat seen from a very different
+capture pose may show sorting artifacts. Verified with unit tests against a
+real WGS84 frame and a recording renderer; not yet against live Google 3D
+Tiles here (no API key in CI).
+
 ## Notes / future
 
 - The relay is the fallback for headless or out-of-browser clients (Claude
