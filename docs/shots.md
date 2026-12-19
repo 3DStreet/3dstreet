@@ -10,6 +10,7 @@ agents through the same actions (tools in [webmcp.md](webmcp.md)).
 | `shots` component, mirrored into the store           | `src/aframe-components/shots.js`                                     |
 | Every edit, activation, starting shot, capture links | `src/editor/lib/shots/shotActions.js` + `commands/ShotsCommand.js`   |
 | Thumbnails, camera markers                           | `src/editor/lib/shots/shotThumbnails.js`, `shotLocations.js`         |
+| Playing the shots, start action                      | `play/shot-player.js`, `src/tested/start-action.js`                  |
 | Panel, WebMCP tools                                  | `src/editor/components/elements/ShotsPanel/`, `lib/mcp/shotTools.js` |
 
 ## What already exists
@@ -28,7 +29,7 @@ agents through the same actions (tools in [webmcp.md](webmcp.md)).
 ## Decisions
 
 - **Storage: a `shots` component on `#street-container`**, holding the list as
-  JSON (`{ shots, captures }`). A shot is `{ id, name, poses: [{ t: 0,
+  JSON (`{ shots, captures, startAction }`). A shot is `{ id, name, poses: [{ t: 0,
 cameraState }] }`: one pose today, room for timed ones. Not `memory`: `api/snapshot.js` rewrites all of `memory` from its own
   read, so a thumbnail save could drop shots, and the JSON export lets the
   cloud copy of `memory` win. Not entities under `#environment` as #2052
@@ -63,6 +64,33 @@ cameraState }] }`: one pose today, room for timed ones. Not `memory`: `api/snaps
   the record. A render whose dialog is closed before it finishes is linked only
   from the asset's metadata.
 
+## Playing shots
+
+Playing the shots is an ordinary play session (the scene is live: traffic,
+hotspots) in which the shots own the camera. `shot-player`
+(`src/aframe-components/play/shot-player.js`) glides to each shot, holds it 4 s
+of `scene-timer.simulationTime` (so Pause pauses both), and goes on.
+
+- **One owner of the camera.** Features that add up (traffic, replay, hotspots)
+  stay automatic. Who gets the camera is the scene's **start action**:
+  `explore`, `shots`, `drive` or `fly` (`src/tested/start-action.js`), resolved
+  by `mode-manager.getStartAction()` and fixed for a session as
+  `play-mode.action`. A feature that takes the camera must check that on
+  `play-mode-start`, not look for its own entities.
+- **Chosen, not inferred.** The choice is `startAction` in the `shots`
+  component. Scenes without one keep the old rules (car, helicopter, explore);
+  do not add to those. The editor suggests `shots` when a second shot is added
+  to a scene with no choice and no vehicle, inside that undo step.
+- **Taking over:** anything else that moves the camera (a drag, a hotspot)
+  stops the shots; the scene stays live and the viewer's shot bar offers
+  Resume. After the last shot the camera is the visitor's, with Replay. No loop.
+- The Shots panel's Play previews the shots whatever the start action is, from
+  the editor, and Stop returns there.
+- Hold and glide are defaults. When shots get their own timing, save a value
+  only where the author changed it.
+
 ## Deferred
 
-Movement, interpolation, playback, video export, per-shot layer visibility.
+Per-shot duration and transition (glide or cut; a glide is a straight line and
+can cross a building), movement within a shot, video export, per-shot layer
+visibility.

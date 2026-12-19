@@ -6,6 +6,8 @@ import { mountPlacementScene } from './groups/_placementHarness.js';
 // attribute is mirrored into the store as the component does.
 const { default: useStore } = await import('@/store');
 const { parseStoryboard } = await import('@/tested/shot-model.js');
+const { resolveStartAction, startActionOptions } =
+  await import('@/tested/start-action.js');
 const actions = await import('@/editor/lib/shots/shotActions.js');
 const { mcpShotTools } = await import('@/editor/lib/mcp/shotTools.js');
 const { getWebMCPAnnotations } = await import('@/editor/lib/mcp/dispatch.js');
@@ -15,6 +17,7 @@ const { ShotThumbnails } = await import('@/editor/lib/shots/shotThumbnails.js');
 
 let scene;
 let start;
+let vehicles;
 const names = () => useStore.getState().shots.map((s) => s.name);
 const undo = () => scene.inspector.history.undo();
 const look = (x, pitch = 0) => {
@@ -63,8 +66,8 @@ beforeEach(() => {
     }
   };
   const mirror = (value) => {
-    const { shots, captures } = parseStoryboard(value);
-    useStore.setState({ shots, shotCaptures: captures });
+    const { shots, captures, startAction } = parseStoryboard(value);
+    useStore.setState({ shots, shotCaptures: captures, startAction });
   };
   const set = scene.root.setAttribute.bind(scene.root);
   scene.root.setAttribute = (name, value) =>
@@ -72,7 +75,21 @@ beforeEach(() => {
   const remove = scene.root.removeAttribute.bind(scene.root);
   scene.root.removeAttribute = (name) =>
     name === 'shots' ? mirror('') : remove(name);
-  useStore.setState({ shots: [], shotCaptures: {}, activeShotId: null });
+  useStore.setState({
+    shots: [],
+    shotCaptures: {},
+    startAction: '',
+    activeShotId: null
+  });
+  const has = () => ({ ...vehicles, shots: useStore.getState().shots.length });
+  vehicles = {};
+  scene.sceneEl.systems = {
+    'mode-manager': {
+      getStartAction: () =>
+        resolveStartAction(useStore.getState().startAction, has()),
+      getStartActionOptions: () => startActionOptions(has())
+    }
+  };
   look(0);
 });
 
@@ -169,6 +186,34 @@ describe('the starting shot', () => {
     expect(start.getAttribute('viewer-start').shotId).toBe('');
     undo();
     expect(actions.startingShotId()).toBe(id);
+  });
+});
+
+describe('the start action', () => {
+  const choice = () => useStore.getState().startAction;
+
+  it('is suggested with the second shot, in its undo step', () => {
+    const { id } = actions.createShot();
+    expect(choice()).toBe('');
+    actions.copyShot(id);
+    expect(choice()).toBe('shots');
+    undo();
+    expect(choice()).toBe('');
+    expect(names()).toHaveLength(1);
+  });
+
+  it('is not changed by shots once chosen, or where there is a car', () => {
+    const { id } = actions.createShot();
+    actions.setStartAction('explore');
+    actions.copyShot(id);
+    expect(choice()).toBe('explore');
+    undo();
+    undo();
+    expect(choice()).toBe('');
+    vehicles = { drive: true };
+    actions.copyShot(id);
+    expect(choice()).toBe('');
+    expect(() => actions.setStartAction('fly')).toThrow(/Options/);
   });
 });
 

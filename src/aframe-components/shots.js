@@ -19,10 +19,14 @@ AFRAME.registerComponent('shots', {
       this.loadedOnce = true;
       board.captures = pruneCaptures(board);
     }
-    useStore.setState({ shots: board.shots, shotCaptures: board.captures });
+    useStore.setState({
+      shots: board.shots,
+      shotCaptures: board.captures,
+      startAction: board.startAction
+    });
   },
 
   remove() {
-    useStore.setState({ shots: [], shotCaptures: {} });
+    useStore.setState({ shots: [], shotCaptures: {}, startAction: '' });
   }
 });

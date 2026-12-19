@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from './Button';
+import { StartActionSelect } from './StartAction';
 import { setViewerStartToCurrentView } from '../../lib/entity';
 import { shotIdOfCurrentView } from '../../lib/shots/shotActions.js';
 
@@ -50,10 +51,16 @@ export const ViewerStartSectionControls = ({ entity }) => {
           />
         </Button>
       </div>
+      <StartActionSelect className="startActionRow">
+        <FormattedMessage
+          id="startAction.label"
+          defaultMessage="When someone presses Start"
+        />
+      </StartActionSelect>
       <div className="tip">
         <FormattedMessage
           id="viewerStart.tip"
-          defaultMessage="💡 Visitors open the scene from this view and Start flies here. Setting a scene thumbnail also moves it to the captured view. The marker is only visible while editing; you still edit from wherever you left off."
+          defaultMessage="💡 Visitors open the scene from this view, and Start flies here unless it plays shots or drives. Setting a scene thumbnail also moves it to the captured view. The marker is only visible while editing; you still edit from wherever you left off."
         />
       </div>
     </div>

@@ -1,7 +1,10 @@
-/* global AFRAME, THREE, STREET */
+/* global AFRAME, STREET */
 import useStore from '../../store.js';
 import { DEFAULT_FOV_DEGREES } from '../../tested/scene-camera-pose.js';
-import { viewerStartCameraState } from './viewer-start-pose.js';
+import {
+  editorCameraState,
+  viewerStartCameraState
+} from './viewer-start-pose.js';
 
 /**
  * `viewer-start`, the scene's explicit starting vantage for a visitor.
@@ -88,23 +91,6 @@ AFRAME.registerComponent('viewer-start', {
     this.system?.applyInputLock();
   }
 });
-
-function editorCameraState() {
-  const camera = window.AFRAME?.INSPECTOR?.camera;
-  if (!camera) return null;
-  camera.updateMatrixWorld();
-  const position = new THREE.Vector3();
-  camera.getWorldPosition(position);
-  const rotation = new THREE.Euler().setFromRotationMatrix(
-    camera.matrixWorld,
-    'XYZ'
-  );
-  return {
-    position: { x: position.x, y: position.y, z: position.z },
-    rotation: { x: rotation.x, y: rotation.y, z: rotation.z },
-    zoom: camera.fov
-  };
-}
 
 AFRAME.registerSystem('viewer-start', {
   init() {
@@ -209,14 +195,19 @@ AFRAME.registerSystem('viewer-start', {
     return true;
   },
 
+  // What the current session does, or the next one would, with the camera
+  // (src/tested/start-action.js).
+  _startAction() {
+    const playMode = this.sceneEl.systems['play-mode'];
+    return playMode?.isPlaying
+      ? playMode.action
+      : this.sceneEl.systems['mode-manager']?.getStartAction();
+  },
+
   // Drive/fly borrow the rig camera for the whole session; the start
   // vantage only applies to sessions that keep the shared viewer camera.
-  // Ask the playable registry rather than the DOM so a hidden/disabled
-  // vehicle (which drive-mode itself ignores) doesn't suppress the glide.
   _sessionKeepsViewerCamera() {
-    const caps =
-      this.sceneEl.systems['mode-manager']?.getPlayableCapabilities() || [];
-    return !caps.includes('drive-controls') && !caps.includes('fly-controls');
+    return !['drive', 'fly'].includes(this._startAction());
   },
 
   _tryAutoStart() {
@@ -244,12 +235,14 @@ AFRAME.registerSystem('viewer-start', {
     // Any Start (manual or auto) consumes the arm for this scene load.
     this._autoStartPending = false;
     if (this._autoStarting) return;
-    if (!this.getStartCameraState() || !this._sessionKeepsViewerCamera()) {
-      return;
-    }
+    if (!this._sessionKeepsViewerCamera()) return;
+    // Playing the shots moves the camera itself (shot-player), from its first
+    // tick; only the way back is kept here.
+    const playsShots = this._startAction() === 'shots';
+    if (!playsShots && !this.getStartCameraState()) return;
     const origin = useStore.getState().playEntryOrigin;
     if (origin === 'editor') this._restoreState = editorCameraState();
-    this.goToStart();
+    if (!playsShots) this.goToStart();
   },
 
   // Reset = a fresh run from the start pose (the same "put actors back at
@@ -257,6 +250,7 @@ AFRAME.registerSystem('viewer-start', {
   // focus/overview state on the same event; this only moves the camera.
   _onPlayReset() {
     if (!this._sessionKeepsViewerCamera()) return;
+    if (this._startAction() === 'shots') return;
     this.goToStart();
   },
 

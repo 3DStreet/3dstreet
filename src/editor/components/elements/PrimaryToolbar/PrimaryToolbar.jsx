@@ -7,6 +7,7 @@ import { useAuthContext } from '@/editor/contexts';
 import { useHasPlayable } from '@/editor/hooks';
 import { Button } from '../Button';
 import { AwesomeIcon } from '../AwesomeIcon';
+import { StartActionLabel } from '../StartAction';
 import { CameraSparkleIcon, PanelsIcon } from '@shared/icons';
 import { makeScreenshot } from '@/editor/lib/SceneUtils';
 import styles from './PrimaryToolbar.module.scss';
@@ -41,8 +42,8 @@ export const PrimaryToolbar = () => {
   // traffic replay layer, ...) — a static scene gets no button, since a
   // bare "View" presentation confused users more than it helped. "Start"
   // avoids the media-player baggage "Play" carries ("Reproducir"/
-  // "Lecture") for a lay audience. (A future per-capability label can
-  // say "Drive" etc.)
+  // "Lecture") for a lay audience; a scene that plays shots, drives or
+  // flies says so instead (StartActionLabel).
   const handlePlay = () => {
     useStore.getState().enterViewerMode();
     document
@@ -99,10 +100,7 @@ export const PrimaryToolbar = () => {
                 onClick={handlePlay}
                 leadingIcon={<AwesomeIcon icon={faPlay} size={16} />}
               >
-                <FormattedMessage
-                  id="primaryToolbar.play"
-                  defaultMessage="Start"
-                />
+                <StartActionLabel />
               </Button>
             </ToolTip>
           </>

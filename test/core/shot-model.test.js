@@ -55,7 +55,7 @@ describe('shot-model', () => {
   it('round-trips through JSON and drops malformed shots', () => {
     const shots = three();
     const captures = addCapture({}, 'a', { assetId: 'x' });
-    const board = { shots, captures };
+    const board = { shots, captures, startAction: 'shots' };
     assert.deepStrictEqual(parseStoryboard(stringifyStoryboard(board)), board);
     assert.strictEqual(
       ids(
@@ -65,10 +65,15 @@ describe('shot-model', () => {
       ),
       'a'
     );
-    const empty = { shots: [], captures: {} };
+    const empty = { shots: [], captures: {}, startAction: '' };
     assert.deepStrictEqual(parseStoryboard('{oops'), empty);
     assert.deepStrictEqual(parseStoryboard(undefined), empty);
     assert.strictEqual(stringifyStoryboard(empty), '');
+    assert.deepStrictEqual(
+      parseStoryboard(stringifyStoryboard({ ...empty, startAction: 'drive' })),
+      { ...empty, startAction: 'drive' }
+    );
+    assert.strictEqual(parseStoryboard('{"startAction":"x"}').startAction, '');
   });
 
   it('keeps captures newest first, once each, and prunes deleted shots', () => {

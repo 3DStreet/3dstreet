@@ -77,8 +77,25 @@ export function startingShotId() {
     : null;
 }
 
+const modeManager = () => AFRAME.scenes[0]?.systems?.['mode-manager'];
+
+// A second shot makes a sequence: suggest playing it on Start, as a saved and
+// undoable choice the author sees in the panel. Only where Start would
+// otherwise leave the camera to the visitor, and nothing was chosen yet.
+function suggestedStartAction(shots) {
+  return shots.length >= 2 &&
+    !useStore.getState().startAction &&
+    modeManager()?.getStartAction() === 'explore'
+    ? 'shots'
+    : undefined;
+}
+
 function run(name, shots, activeShotId, extra = []) {
-  const commands = [['shots', { shots, activeShotId }], ...extra];
+  const startAction =
+    shots.length > currentShots().length
+      ? suggestedStartAction(shots)
+      : undefined;
+  const commands = [['shots', { shots, activeShotId, startAction }], ...extra];
   AFRAME.INSPECTOR.execute('multi', commands, name);
 }
 
@@ -157,6 +174,26 @@ export function deleteShot(id) {
   );
 }
 
+/** Choose what Start does (src/tested/start-action.js). */
+export function setStartAction(startAction) {
+  const options = modeManager().getStartActionOptions();
+  if (!options.includes(startAction)) {
+    throw new Error(
+      `This scene cannot start with "${startAction}". Options: ${options.join(', ')}.`
+    );
+  }
+  AFRAME.INSPECTOR.execute('shots', { startAction }, 'Change Start Action');
+}
+
+/** Preview the shots as a visitor sees them; Stop returns to the editor. */
+export function playShots() {
+  useStore.getState().enterViewerMode();
+  AFRAME.scenes[0].systems['play-mode'].start({
+    origin: 'editor',
+    action: 'shots'
+  });
+}
+
 /** Move (or create) the scene's Starting View at this shot. */
 export function setStartingShot(id) {
   ensureViewerStartAtCurrentView({
@@ -194,10 +231,7 @@ export async function activateShot(id) {
 export function linkShotCapture(shotId, capture) {
   const { shots, shotCaptures } = useStore.getState();
   if (!shots.some((s) => s.id === shotId)) return;
-  writeStoryboard({
-    shots,
-    captures: addCapture(shotCaptures, shotId, capture)
-  });
+  writeStoryboard({ captures: addCapture(shotCaptures, shotId, capture) });
   // Autosave and the save status listen for edits here.
   Events.emit('historychanged', { type: 'shotcapture', name: 'Link Capture' });
 }

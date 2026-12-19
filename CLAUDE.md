@@ -103,7 +103,9 @@ touching them. Entry point: `docs/focus-hotspots.md`.
 **Shots (#2230):** ordered, named camera views saved as JSON in the `shots`
 component on `#street-container`, edited only through
 `src/editor/lib/shots/shotActions.js` (panel and WebMCP tools alike). The
-`viewer-start` entity stays the one start pose; a shot only links to it. Read
+`viewer-start` entity stays the one start pose; a shot only links to it. Who
+gets the camera on Start (shots, car, helicopter, visitor) is one saved scene
+choice, `mode-manager.getStartAction()`; never infer it from entities. Read
 [docs/shots.md](docs/shots.md) before touching shots, their thumbnails or
 markers, or what sets the Starting View.
 

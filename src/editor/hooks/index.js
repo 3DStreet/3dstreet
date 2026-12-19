@@ -1,2 +1,7 @@
 export { useClickOutside } from './use-click-outside';
-export { useHasPlayable, useHasBuildArea } from './useHasPlayable';
+export {
+  useHasPlayable,
+  useHasBuildArea,
+  useStartAction,
+  useStartActionOptions
+} from './useHasPlayable';

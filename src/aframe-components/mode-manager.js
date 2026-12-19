@@ -36,6 +36,12 @@
  * With no checks registered (the foundation state), hasPlayable() is
  * always false and play controls stay hidden.
  */
+import useStore from '../store.js';
+import {
+  resolveStartAction,
+  startActionOptions
+} from '../tested/start-action.js';
+
 AFRAME.registerSystem('mode-manager', {
   init: function () {
     this.modes = {};
@@ -114,6 +120,29 @@ AFRAME.registerSystem('mode-manager', {
 
   hasPlayable: function () {
     return this.getPlayableCapabilities().length > 0;
+  },
+
+  /* ---------------- start action ----------------
+   * Who gets the camera when Start is pressed (src/tested/start-action.js).
+   */
+
+  _startCandidates: function () {
+    return {
+      shots: useStore.getState().shots.length > 0,
+      drive: !!this.playableChecks['drive-controls']?.(),
+      fly: !!this.playableChecks['fly-controls']?.()
+    };
+  },
+
+  getStartAction: function () {
+    return resolveStartAction(
+      useStore.getState().startAction,
+      this._startCandidates()
+    );
+  },
+
+  getStartActionOptions: function () {
+    return startActionOptions(this._startCandidates());
   },
 
   /* ---------------- render-camera ownership ----------------

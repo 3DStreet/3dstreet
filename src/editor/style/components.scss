@@ -2436,6 +2436,21 @@ a.help-linkhover {
 // Body of a role component's featured bar (focus-hotspot, viewer-start):
 // curated controls that aren't label/value property rows. Even side
 // gutters matching the property rows' left inset; full-width fields.
+.startActionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: variables.$lightgray-300;
+
+  select {
+    height: 28px;
+    border-radius: 6px;
+    // index.scss colours every select from an ID.
+    color: variables.$white !important;
+  }
+}
+
 .roleSectionBody {
   padding: 4px 15px 12px;
   display: flex;

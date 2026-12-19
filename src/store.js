@@ -471,6 +471,12 @@ const useStore = create(
         // Never set directly; edits go through lib/shots/shotActions.js.
         shots: [],
         shotCaptures: {},
+        // What Start does, as chosen by the author ('' = not chosen); ask
+        // mode-manager.getStartAction() for what it will do.
+        startAction: '',
+        // The shots being played, mirrored from the shot-player system.
+        // Never set directly.
+        shotTour: null,
         // The shot last activated, added or picked in this session.
         activeShotId: null,
         shotsPanelOpen: false,

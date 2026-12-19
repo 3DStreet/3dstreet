@@ -9,10 +9,15 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Choose what Start does.** Pick whether your scene plays its shots, starts
+  driving or flying, or lets visitors explore freely. The button now says
+  which ([#2230](https://github.com/3DStreet/3dstreet/issues/2230)).
 - **Shots.** Save the camera views you use in a scene as a row of named shots
   along the bottom of the editor. Click a shot to return to it, reorder and
   rename shots, pick the one your scene opens with, and find the images you
-  captured from each. Open it from the film button in the toolbar or View ›
+  captured from each. Press Play to walk through them, and share the scene:
+  visitors press Play shots to see the same tour, and can take the camera at
+  any time. Open it from the film button in the toolbar or View ›
   Shots ([#2230](https://github.com/3DStreet/3dstreet/issues/2230)).
 - **Add everything from the Assets tab.** The Add Layer panel has moved into
   the Assets tab on the left. Pick the 3DStreet Library, your own assets, or

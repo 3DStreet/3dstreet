@@ -603,6 +603,7 @@ Edits are undoable. Design: [shots.md](shots.md).
 | `reorderShot`     | Move a shot to its final `toIndex`                                             |
 | `deleteShot`      | Delete a shot; a starting view keeps its pose                                  |
 | `setStartingShot` | Make the scene open at a shot                                                  |
+| `setStartAction`  | What the Start button does: `shots`, `explore`, `drive` or `fly`               |
 
 `pose` is the format of `setCameraPose`, perspective only, and the `pose` a shot
 returns can be passed back or given to `captureView`. To work with the user on

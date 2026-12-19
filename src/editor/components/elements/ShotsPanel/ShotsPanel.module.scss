@@ -46,6 +46,7 @@ $side-panel-width: 370px;
   align-items: center;
   gap: 6px;
   font-size: 12px;
+  white-space: nowrap;
   cursor: pointer;
 
   // The editor hides native checkboxes (index.scss): show this one.
@@ -54,6 +55,28 @@ $side-panel-width: 370px;
     margin: 0;
     accent-color: variables.$purple-100;
   }
+}
+
+.startAction {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+
+  select {
+    height: 22px;
+    border-radius: 4px;
+    // index.scss colours every select from an ID.
+    color: variables.$white !important;
+    font-size: 12px !important;
+  }
+}
+
+.playButton {
+  flex-shrink: 0;
+  height: 24px !important;
+  font-size: 12px !important;
 }
 
 .closeButton {

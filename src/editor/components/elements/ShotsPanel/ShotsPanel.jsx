@@ -7,6 +7,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import {
   faChevronRight,
   faEllipsisVertical,
+  faPlay,
   faPlus,
   faXmark
 } from '@fortawesome/free-solid-svg-icons';
@@ -19,6 +20,7 @@ import {
   deleteShot,
   editShot,
   isViewOnActiveShot,
+  playShots,
   reorderShot,
   setStartingShot,
   startingShotId,
@@ -29,6 +31,7 @@ import { ShotThumbnails } from '@/editor/lib/shots/shotThumbnails.js';
 import { AwesomeIcon } from '../AwesomeIcon';
 import { Button } from '../Button';
 import InlineEditInput from '../InlineEditInput.jsx';
+import { StartActionSelect } from '../StartAction';
 import styles from './ShotsPanel.module.scss';
 
 const STATUS_POLL_MS = 300;
@@ -384,6 +387,27 @@ export const ShotsPanel = () => {
         <h2>
           <FormattedMessage id="shots.title" defaultMessage="Shots" />
         </h2>
+        <Button
+          variant="toolbtn"
+          className={styles.playButton}
+          disabled={shots.length === 0}
+          onClick={() => act('play', playShots)}
+          leadingIcon={<AwesomeIcon icon={faPlay} size={10} />}
+          title={intl.formatMessage({
+            id: 'shots.playTitle',
+            defaultMessage: 'Play the shots in order, as visitors see them'
+          })}
+        >
+          <FormattedMessage id="shots.play" defaultMessage="Play" />
+        </Button>
+        {shots.length > 0 && (
+          <StartActionSelect className={styles.startAction}>
+            <FormattedMessage
+              id="shots.startButton"
+              defaultMessage="Start button:"
+            />
+          </StartActionSelect>
+        )}
         <label className={styles.locationsToggle}>
           <input
             type="checkbox"
@@ -438,7 +462,7 @@ export const ShotsPanel = () => {
           <p className={styles.empty}>
             <FormattedMessage
               id="shots.empty"
-              defaultMessage="Frame a view, then add it as a shot. Click a shot to return to it."
+              defaultMessage="Frame a view and add it as a shot. Add a few, put them in order, then press Play to walk visitors through your scene."
             />
           </p>
         )}

@@ -12,6 +12,7 @@ import {
   sameCameraState,
   shotCameraState
 } from '@/tested/shot-model.js';
+import { START_ACTIONS } from '@/tested/start-action.js';
 import { resolvePose } from '../geo/cameraPose.js';
 import {
   activateShot,
@@ -23,6 +24,7 @@ import {
   editShot,
   getShot,
   reorderShot,
+  setStartAction,
   setStartingShot,
   startingShotId
 } from '../shots/shotActions.js';
@@ -30,6 +32,9 @@ import { poseSchema, readViewportPose } from './cameraTools.js';
 
 const ARRIVAL_NOTE =
   'The viewport did not settle on this view (the user may have moved the camera, or Play mode has it). The shot is unchanged.';
+
+const startAction = () =>
+  AFRAME.scenes[0].systems?.['mode-manager']?.getStartAction();
 
 function viewportAspect() {
   const { width, height } = AFRAME.scenes[0].renderer.domElement;
@@ -98,7 +103,7 @@ export const mcpShotTools = [
   {
     name: 'listShots',
     description:
-      "List the scene's shots: the ordered, named camera views in the Shots panel. Each has its shotId, index, resolved reusable `pose`, whether it is the starting view or the active shot, and `captures` (gallery assets made from it, each with the camera state at capture time). `activeShotModified` is true when the user has moved the viewport away from the active shot.",
+      "List the scene's shots: the ordered, named camera views in the Shots panel. Each has its shotId, index, resolved reusable `pose`, whether it is the starting view or the active shot, and `captures` (gallery assets made from it, each with the camera state at capture time). `startAction` is what the Start button does (see setStartAction). `activeShotModified` is true when the user has moved the viewport away from the active shot.",
     inputSchema: schema({}),
     handler: async () => {
       const { shots, activeShotId } = useStore.getState();
@@ -109,7 +114,8 @@ export const mcpShotTools = [
         activeShotModified: active
           ? !sameCameraState(shotCameraState(active), currentView())
           : false,
-        startingShotId: startingShotId()
+        startingShotId: startingShotId(),
+        startAction: startAction()
       };
     }
   },
@@ -253,6 +259,20 @@ export const mcpShotTools = [
         system ? system.whenReady(resolve) : resolve()
       );
       return describeShot(getShot(shotId));
+    }
+  },
+  {
+    name: 'setStartAction',
+    description:
+      'Choose what the Start button does with the camera, for everyone who opens the scene: "shots" plays the shots in order, "explore" leaves the camera to the visitor, "drive" / "fly" put them in the scene\'s vehicle. Adding a second shot to a scene without a choice or a vehicle sets "shots".',
+    inputSchema: schema({ action: { type: 'string', enum: START_ACTIONS } }, [
+      'action'
+    ]),
+    mutating: true,
+    handler: async ({ action }) => {
+      setStartAction(action);
+      reveal();
+      return { startAction: startAction() };
     }
   }
 ];

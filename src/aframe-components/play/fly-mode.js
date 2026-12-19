@@ -145,11 +145,9 @@ AFRAME.registerComponent('fly-mode', {
 
   onPlayModeStart: function () {
     const mgr = this.el.systems['mode-manager'];
-    if (!mgr || !this.el.querySelector('[fly-controls]')) return;
-    // One player rig per session: when a driveable vehicle is also in
-    // the scene, drive-mode claims the play session (camera, gamepad,
-    // contact-listener slot) and the helicopter stays parked scenery.
-    if (this.el.querySelector('[drive-controls]')) return;
+    // One player rig per session: the scene's start action says which
+    // (src/tested/start-action.js); otherwise the helicopter stays parked.
+    if (!mgr || this.el.systems['play-mode'].action !== 'fly') return;
     const cameraEl = document.getElementById('camera');
     this._savedCameraPose = cameraEl
       ? {

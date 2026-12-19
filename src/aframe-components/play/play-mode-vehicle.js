@@ -1344,7 +1344,7 @@ AFRAME.registerComponent('drive-mode', {
 
   onPlayModeStart: function () {
     const mgr = this.el.systems['mode-manager'];
-    if (!mgr || !this.el.querySelector('[drive-controls]')) return;
+    if (!mgr || this.el.systems['play-mode'].action !== 'drive') return;
     // Take the camera for the drive session; restore the rig camera's
     // pose when the session ends (the chase/fpv cameras move #camera
     // inside the rig, and WebXR entry expects its eye-height offset).

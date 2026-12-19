@@ -24,6 +24,7 @@ import { AppSwitcher } from '@shared/navigation/components';
 import { SceneEditTitle } from '../elements/SceneEditTitle';
 import { Button } from '../elements/Button';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
+import { StartActionLabel } from '../elements/StartAction';
 import { ViewerSnapshot } from '../elements/ViewerSnapshot/ViewerSnapshot';
 import { HandoffPrompt } from '../elements/HandoffPrompt';
 import { ToolTip } from '../elements/PrimaryToolbar/PrimaryToolbar';
@@ -488,7 +489,7 @@ function Toolbar() {
                   onClick={() => getPlayModeSystem()?.start()}
                   leadingIcon={<AwesomeIcon icon={faPlay} size={14} />}
                 >
-                  <FormattedMessage id="viewer.play" defaultMessage="Start" />
+                  <StartActionLabel />
                 </Button>
               )}
             </Tooltip.Provider>
@@ -507,7 +508,7 @@ function Toolbar() {
             onClick={() => getPlayModeSystem()?.start()}
           >
             <AwesomeIcon icon={faPlay} size={28} />
-            <FormattedMessage id="viewer.play" defaultMessage="Start" />
+            <StartActionLabel />
           </button>
         </div>
       )}

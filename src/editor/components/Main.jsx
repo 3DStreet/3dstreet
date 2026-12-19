@@ -29,6 +29,7 @@ import { ToolbarWrapper } from './scenegraph/ToolbarWrapper.jsx';
 import { ActionBar } from './elements/ActionBar';
 import { PrimaryToolbar } from './elements/PrimaryToolbar';
 import { ShotsPanel } from './elements/ShotsPanel';
+import { ShotTourBar } from './elements/ShotTourBar';
 import { Compass } from './elements/Compass';
 import { ContextViewButton } from './elements/ContextViewButton';
 import { OsmUpgradeChip } from './elements/OsmUpgradeChip';
@@ -204,6 +205,7 @@ export default function Main() {
       {!isInspectorEnabled && <RaceFinishBanner />}
       {!isInspectorEnabled && <FocusHotspotPanel />}
       {!isInspectorEnabled && <BuildPalette />}
+      {!isInspectorEnabled && <ShotTourBar />}
       {isInspectorEnabled && (
         <div className={shotsPanelOpen ? styles.withShotsPanel : undefined}>
           {shotsPanelOpen && <ShotsPanel />}

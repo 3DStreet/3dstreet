@@ -47,6 +47,8 @@ AFRAME.registerSystem('play-mode', {
   init: function () {
     this.isPlaying = false;
     this.isPaused = false;
+    // The session's start action; meaningful while isPlaying.
+    this.action = null;
     // Wall-clock anchor for the current play session, read by UI that
     // wants to show wall-time alongside simulationTime.
     this.playStartedAt = null;
@@ -165,9 +167,14 @@ AFRAME.registerSystem('play-mode', {
    *   Start button or View-entry autoplay. Stop is entry-aware (#1824
    *   Q1): store.stopPlaying() returns 'editor'-origin sessions to the
    *   editor and 'viewer'-origin sessions to View-idle.
+   * @param {string} [opts.action] — who gets the camera this session
+   *   (src/tested/start-action.js); default: the scene's start action.
+   *   Features that own the camera check `this.action` on play-mode-start.
    */
   start: function (opts) {
     if (this.isPlaying) return;
+    this.action =
+      opts?.action || this.sceneEl.systems['mode-manager'].getStartAction();
     this.isPlaying = true;
     this.isPaused = false;
     this.playStartedAt = performance.now();

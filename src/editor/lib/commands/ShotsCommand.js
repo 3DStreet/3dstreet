@@ -3,11 +3,12 @@ import useStore from '@/store';
 import { writeStoryboard } from '../shots/storyboard.js';
 
 /**
- * Replace the scene's list of shots (#2230). One command for every list edit:
- * it holds the list before and after. Captures are not part of it, so undoing
- * an edit never unlinks an asset made since.
+ * Change the scene's list of shots and / or its start action (#2230). One
+ * command for every such edit: it holds both before and after. Captures are
+ * not part of it, so undoing an edit never unlinks an asset made since.
  *
- * payload: { shots, activeShotId? } (the shot to make current)
+ * payload: { shots?, startAction?, activeShotId? } (the shot to make current);
+ * what is left out stays as it is.
  */
 export class ShotsCommand extends Command {
   constructor(editor, payload) {
@@ -15,26 +16,24 @@ export class ShotsCommand extends Command {
     this.type = 'shots';
     this.name = 'Edit Shots';
     this.updatable = false;
-    const { shots, activeShotId } = useStore.getState();
-    this.oldShots = shots;
-    this.oldActiveShotId = activeShotId;
-    this.newShots = payload.shots;
-    this.newActiveShotId =
-      payload.activeShotId === undefined ? activeShotId : payload.activeShotId;
+    const { shots, startAction, activeShotId } = useStore.getState();
+    this.before = { shots, startAction, activeShotId };
+    const changes = Object.entries(payload).filter(([, v]) => v !== undefined);
+    this.after = { ...this.before, ...Object.fromEntries(changes) };
   }
 
-  apply(shots, activeShotId) {
-    writeStoryboard({ shots, captures: useStore.getState().shotCaptures });
+  apply({ shots, startAction, activeShotId }) {
+    writeStoryboard({ shots, startAction });
     useStore.setState({ activeShotId });
   }
 
   execute(nextCommandCallback) {
-    this.apply(this.newShots, this.newActiveShotId);
+    this.apply(this.after);
     nextCommandCallback?.();
   }
 
   undo(nextCommandCallback) {
-    this.apply(this.oldShots, this.oldActiveShotId);
+    this.apply(this.before);
     nextCommandCallback?.();
   }
 }

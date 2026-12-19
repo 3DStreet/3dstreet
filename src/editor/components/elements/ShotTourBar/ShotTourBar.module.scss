@@ -1,0 +1,51 @@
+// Under the viewer's play controls (Toolbar.module.scss .shuttleDock): the
+// bottom belongs to the hotspot card and the build palette.
+.bar {
+  position: fixed;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 24px);
+  padding: 4px;
+  background-color: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(5px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  color: #fff;
+
+  button {
+    flex-shrink: 0;
+  }
+
+  button:disabled {
+    opacity: 0.35;
+  }
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 120px;
+  padding: 0 8px;
+  overflow: hidden;
+}
+
+.name {
+  max-width: min(320px, 40vw);
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.position {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.7);
+}

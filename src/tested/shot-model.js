@@ -10,6 +10,8 @@
  */
 import { DEFAULT_FOV_DEGREES } from './scene-camera-pose.js';
 
+import { START_ACTIONS } from './start-action.js';
+
 const AXES = ['x', 'y', 'z'];
 
 function vec3(value, name) {
@@ -166,8 +168,9 @@ export function addCapture(captures, shotId, capture) {
 }
 
 /**
- * The `shots` component's value: JSON of `{ shots, captures }`, where
- * `captures` maps a shot id to its linked assets. Anything unreadable is
+ * The `shots` component's value: JSON of `{ shots, captures, startAction }`,
+ * where `captures` maps a shot id to its linked assets and `startAction` is
+ * what Start does (src/tested/start-action.js), '' when not chosen. Anything unreadable is
  * empty rather than an error, so it cannot fail a scene load.
  */
 export function parseStoryboard(value) {
@@ -182,13 +185,23 @@ export function parseStoryboard(value) {
     const valid = Array.isArray(list) ? list.filter((c) => c?.assetId) : [];
     if (valid.length) captures[id] = valid;
   }
-  return { shots: readShots(data?.shots), captures };
+  return {
+    shots: readShots(data?.shots),
+    captures,
+    startAction: START_ACTIONS.includes(data?.startAction)
+      ? data.startAction
+      : ''
+  };
 }
 
 /** The inverse of parseStoryboard; '' when there is nothing to save. */
-export function stringifyStoryboard({ shots, captures }) {
-  if (!shots.length && !Object.keys(captures).length) return '';
-  return JSON.stringify({ shots, captures });
+export function stringifyStoryboard({ shots, captures, startAction }) {
+  if (!shots.length && !Object.keys(captures).length && !startAction) return '';
+  return JSON.stringify({
+    shots,
+    captures,
+    ...(startAction && { startAction })
+  });
 }
 
 /** `captures` without those of shots that no longer exist. */

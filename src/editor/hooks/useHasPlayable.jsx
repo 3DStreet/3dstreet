@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import useStore from '@/store';
 import Events from '../lib/Events';
 
 /**
@@ -31,14 +32,28 @@ export function useHasBuildArea() {
   );
 }
 
+/** What Start will do (src/tested/start-action.js). */
+export function useStartAction() {
+  return usePlayableCheck((modeManager) => modeManager.getStartAction());
+}
+
+/** The start actions the scene supports. */
+export function useStartActionOptions() {
+  const options = usePlayableCheck((modeManager) =>
+    modeManager.getStartActionOptions().join()
+  );
+  return options ? options.split(',') : [];
+}
+
+// `check` returns a primitive, so an unchanged answer does not re-render.
 function usePlayableCheck(check) {
-  const [has, setHas] = useState(false);
+  const [answer, setAnswer] = useState(false);
   useEffect(() => {
     const sceneEl = document.querySelector('a-scene');
     if (!sceneEl) return undefined;
     const runCheck = () => {
       const modeManager = sceneEl.systems?.['mode-manager'];
-      setHas(!!(modeManager && check(modeManager)));
+      setAnswer(modeManager ? check(modeManager) : false);
     };
     // hasPlayable() runs several full-scene querySelectorAll sweeps. A managed
     // street generation inserts hundreds of nodes in one burst, and both the
@@ -62,7 +77,12 @@ function usePlayableCheck(check) {
     // entityupdate.
     Events.on('componentadd', recheck);
     Events.on('componentremove', recheck);
+    // Shots and the start action live in an attribute too.
+    const offShots = useStore.subscribe((s) => s.shots, recheck);
+    const offAction = useStore.subscribe((s) => s.startAction, recheck);
     return () => {
+      offShots();
+      offAction();
       if (scheduled) cancelAnimationFrame(scheduled);
       obs.disconnect();
       Events.off('entityupdate', recheck);
@@ -72,5 +92,5 @@ function usePlayableCheck(check) {
     // `check` is an inline predicate that only reads mode-manager state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return has;
+  return answer;
 }
