@@ -210,19 +210,20 @@ open at the last saved editor view, without their auto start and fixed camera
 settings. If one is then edited in the old app, its shots are lost for good,
 because a save writes only the components the app knows. The same happens if an
 editor tab still running the old app saves a converted scene. The small release
-that comes first in [Order of work](#order-of-work) saves the shots in both cases,
+that comes first ([Order of work](#order-of-work)) saves the shots in both cases,
 except from tabs opened before that release.
 
 ### Code
 
-| Part                                      | Where                                                              |
-| ----------------------------------------- | ------------------------------------------------------------------ |
-| List operations, saved format, conversion | `src/tested/shot-model.js` and new functions beside it             |
-| Component, mirrored into the store        | `src/aframe-components/shots.js`                                   |
-| Every edit, for UI and tools alike        | `src/editor/lib/shots/shotActions.js` + `commands/ShotsCommand.js` |
-| Playing                                   | `src/aframe-components/play/shot-player.js`                        |
-| Thumbnails, markers                       | `src/editor/lib/shots/shotThumbnails.js`, `shotLocations.js`       |
-| WebMCP tools ([webmcp.md](webmcp.md))     | `src/editor/lib/mcp/shotTools.js`                                  |
+| Part                                    | Where                                                              |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| List operations on the shots            | `src/tested/shot-model.js`                                         |
+| Saved format, reading order, conversion | `src/tested/story-model.js` (not used by the app yet)              |
+| Component, mirrored into the store      | `src/aframe-components/shots.js`                                   |
+| Every edit, for UI and tools alike      | `src/editor/lib/shots/shotActions.js` + `commands/ShotsCommand.js` |
+| Playing                                 | `src/aframe-components/play/shot-player.js`                        |
+| Thumbnails, markers                     | `src/editor/lib/shots/shotThumbnails.js`, `shotLocations.js`       |
+| WebMCP tools ([webmcp.md](webmcp.md))   | `src/editor/lib/mcp/shotTools.js`                                  |
 
 - **Camera owner:** visitor, shots, hotspot or vehicle, tracked separately from
   whether the simulation runs. Today `play-mode.action` is fixed for a session;
@@ -323,33 +324,17 @@ saving it. Next phase.
 
 ## Order of work
 
-**First, as its own small PR to production (#2234, merged, not yet deployed):** register `shots` as a plain
-string component and clear it in `newScene()`, with no UI. The deployed app then
-keeps shots it does not understand, so a rollback to it loses no shots, and
-neither does a tab opened since. After a rollback, converted scenes still open at
-the last saved editor view. The longer it is out before the Story tab, the fewer
-older tabs remain.
+The plan and its progress are the checklist in
+[PR #2233](https://github.com/3DStreet/3dstreet/pull/2233). Two rules about order:
 
-PR #2233 should merge only after step 3: stopping earlier would ship a panel and
-a start action that are about to be removed. (Proposed; the earlier plan
-required only the saved format before merging.)
-
-1. Saved format, reading order and conversion as pure functions with tests, not
-   yet wired in.
-2. Route every reader of `viewer-start` (load, Start, auto start, the camera
-   lock) through the reading order above. Set as thumbnail writes shot 1, and
-   the View menu item goes. Build the Story tab and the shot properties, with
-   conversion on the first edit. Remove the bottom panel and Starting View UI.
-3. Start steps through the shots, then the ending. The visitor's bar, Resume and
-   Replay. Update the changelog, [focus-hotspots.md](focus-hotspots.md),
-   [play-mode.md](agent-context/play-mode.md), [webmcp.md](webmcp.md) and
-   `CLAUDE.md`.
-4. Later PR: camera ownership cleanup, no visible change.
-5. Next phase: timing fields, the timeline, recording pins, video export.
-
-Needs a signed-in check by hand: cloud save and reload, an old scene that stays
-unconverted after an unrelated edit, captures appearing under
-a shot, and thumbnails over Google 3D Tiles.
+- **#2234 goes to production well before the Story tab** (merged, not yet
+  deployed). It registers `shots` as a plain string component and clears it in
+  `newScene()`, with no UI, so the app keeps shots it does not understand. A
+  rollback to it loses no shots, and neither does a tab opened since. Converted
+  scenes still open at the last saved editor view after a rollback.
+- **#2233 merges only when both the author's and the visitor's side are done.**
+  Stopping earlier would ship a panel and a start action that are about to be
+  removed.
 
 ## Later: the timeline
 
@@ -393,7 +378,7 @@ scenes at load.
 
 ## The branch today
 
-The prototype, until steps 2 and 3 replace it (screenshots 1 to 7 in
+The prototype, until the Story tab and the new Start replace it (screenshots 1 to 7 in
 `design/start-and-shots/`):
 
 - A bottom Shots panel (`ShotsPanel/`), opened from the film button or View ›
