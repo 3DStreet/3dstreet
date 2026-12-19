@@ -296,7 +296,9 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 96px;
+  // Square, like the asset cards beside it, also when it stands alone in an
+  // empty library.
+  aspect-ratio: 1 / 1;
   padding: 10px;
   border: 1px dashed rgba(255, 255, 255, 0.3);
   border-radius: 8px;

@@ -10,34 +10,117 @@
   overflow: hidden;
 }
 
-.categories {
+.breadcrumb {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 0 12px 8px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 10px;
   flex-shrink: 0;
+  font-size: 13px;
+  min-width: 0;
+
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
 }
 
-.category {
+.backButton {
   all: unset;
-  padding: 4px 9px;
-  font-size: 12px;
-  border-radius: 999px;
-  cursor: pointer;
-  color: #dbdbdb;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
   background: rgba(255, 255, 255, 0.06);
+  color: #dbdbdb;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+}
+
+.crumbLink {
+  all: unset;
+  cursor: pointer;
+  color: #bbb;
   white-space: nowrap;
 
   &:hover,
   &:focus-visible {
     color: #fff;
-    background: rgba(255, 255, 255, 0.12);
+    text-decoration: underline;
   }
+}
 
-  &.categoryActive {
-    color: #fff;
-    background: #6a4ac3;
+.crumbSeparator {
+  color: #777;
+}
+
+.crumbCurrent {
+  color: #fff;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The catalog's first screen: one folder per category.
+.folders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 6px;
+}
+
+.folder {
+  all: unset;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  border-radius: 8px;
+
+  &:hover .folderCover,
+  &:focus-visible .folderCover {
+    outline: 2px solid #8965ef;
   }
+}
+
+.folderCover {
+  width: 100%;
+  aspect-ratio: 206 / 114;
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, 0.06);
+  background-size: cover;
+  background-position: center;
+}
+
+.folderLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.folderName {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f2f2f5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folderCount {
+  font-size: 11px;
+  color: #aaa;
 }
 
 .contentContainer {

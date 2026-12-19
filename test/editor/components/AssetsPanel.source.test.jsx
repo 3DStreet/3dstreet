@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import useStore from '@/store';
 
-// The Assets tab's source switch: the 3DStreet catalog or the user's / a
-// team's library, with the library pill doubling as the team switch. The
+// The Assets tab's library picker: the 3DStreet Library (the catalog), the
+// user's own assets or a team's library. The
 // catalog and the shared panel body are stand-ins that report their props.
 
 const { user, given } = vi.hoisted(() => ({
@@ -58,37 +58,40 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('the Assets tab source switch', () => {
-  it('opens on the 3DStreet catalog and switches to the library and back', () => {
+const picker = () => screen.getByRole('combobox', { name: 'Library' });
+const pick = (value) => fireEvent.change(picker(), { target: { value } });
+
+describe('the Assets tab library picker', () => {
+  it('opens on the 3DStreet Library and switches to my assets and back', () => {
     renderPanel();
     expect(screen.getByTestId('catalog')).toBeTruthy();
     expect(screen.queryByTestId('library')).toBeNull();
+    expect(
+      screen.getByText('3DStreet Library', { selector: 'span' })
+    ).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'My assets' }));
+    pick('mine');
     expect(screen.getByTestId('library')).toBeTruthy();
-    // The pill is the library switch, so the body draws none of its own.
+    // The picker is the library switch, so the body draws none of its own.
     expect(given.body.showLibrarySwitch).toBe(false);
     expect(given.body.library).toBeNull();
     expect(useStore.getState().assetsSource).toBe('library');
 
-    fireEvent.click(screen.getByRole('button', { name: '3DStreet' }));
+    pick('3dstreet');
     expect(screen.getByTestId('catalog')).toBeTruthy();
   });
 
-  it('turns the library pill into the team switch once the library shows', () => {
+  it('lists each team and opens its library', () => {
     user.current = { uid: 'u1', orgs: [TEAM] };
     renderPanel();
-    // Not a select while the catalog shows: one click opens the library.
-    expect(screen.queryByRole('combobox')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /My assets/ }));
-
-    fireEvent.change(screen.getByRole('combobox'), {
-      target: { value: 'team-1' }
-    });
+    pick('team-1');
     expect(given.body.library).toBe('team-1');
     expect(
       screen.getByText("Planners's library", { selector: 'span' })
     ).toBeTruthy();
+    // Back to the user's own assets from the team.
+    pick('mine');
+    expect(given.body.library).toBeNull();
   });
 
   it('opens a team scene on its team library', () => {

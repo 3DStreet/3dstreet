@@ -1228,8 +1228,8 @@ const SHARED_MESSAGES = {
     'pt-BR': 'ou solte um arquivo na cena',
     fr: 'ou déposez un fichier sur la scène'
   },
-  // Editor Assets panel source switch: the shared 3DStreet catalog (brand
-  // name, never translated) or the user's / team's own library.
+  // Editor Assets panel library picker: the shared 3DStreet Library (the
+  // brand name is never translated) or the user's / team's own library.
   assetSourceSwitch: {
     en: 'Asset source',
     es: 'Origen de los recursos',
@@ -1237,10 +1237,22 @@ const SHARED_MESSAGES = {
     fr: 'Source des actifs'
   },
   assetSourceCatalog: {
-    en: '3DStreet',
-    es: '3DStreet',
-    'pt-BR': '3DStreet',
-    fr: '3DStreet'
+    en: '3DStreet Library',
+    es: 'Biblioteca de 3DStreet',
+    'pt-BR': 'Biblioteca do 3DStreet',
+    fr: 'Bibliothèque 3DStreet'
+  },
+  catalogBackToFolders: {
+    en: 'Back to all folders',
+    es: 'Volver a todas las carpetas',
+    'pt-BR': 'Voltar para todas as pastas',
+    fr: 'Retour à tous les dossiers'
+  },
+  catalogBreadcrumb: {
+    en: 'Folder path',
+    es: 'Ruta de la carpeta',
+    'pt-BR': 'Caminho da pasta',
+    fr: 'Chemin du dossier'
   },
   assetSourceCatalogHint: {
     en: 'Click to place, or drag onto the scene',

@@ -9,6 +9,7 @@ import {
   SceneDropTarget
 } from '@/editor/components/elements/AddLayerPanel/AddLayerPanel.component.jsx';
 import useCurrentUploadStore from '@shared/assets/state/currentUploadStore.js';
+import useStore from '@/store';
 import {
   captureFileInputs,
   committedWorldPosition,
@@ -29,6 +30,8 @@ let inspector;
 let notify;
 
 beforeEach(() => {
+  // The catalog opens on its folder list.
+  useStore.setState({ catalogCategory: null });
   scene = mountPlacementScene();
   ({ root, inspector, notify } = scene);
   // A catalog model the Plants tab offers.
@@ -55,7 +58,11 @@ function renderPanel() {
   );
 }
 
+// Open a catalog folder, from the folder list (going back to it first when
+// another folder is open).
 function tab(label) {
+  const back = screen.queryByRole('button', { name: 'Back to all folders' });
+  if (back) fireEvent.click(back);
   fireEvent.click(screen.getByText(label));
 }
 
@@ -412,5 +419,31 @@ describe('placing from the Add Layer panel while a group is open', () => {
     const [[, payload]] = scene.creates();
     expect(payload.parentEl).toBe(inner);
     expect(payload.parentEl).not.toBe(outer);
+  });
+});
+
+describe('browsing the 3DStreet Library', () => {
+  it('opens on folders, shows a folder with its path, and goes back', () => {
+    renderPanel();
+    // Folders first, each with its item count; no cards yet.
+    expect(screen.getByText('🌿 Plants')).toBeTruthy();
+    expect(screen.queryByText('Tree')).toBeNull();
+
+    fireEvent.click(screen.getByText('🌿 Plants'));
+    expect(screen.getByText('Tree')).toBeTruthy();
+    const path = screen.getByRole('navigation', { name: 'Folder path' });
+    expect(path.textContent).toContain('3DStreet Library');
+    expect(path.textContent).toContain('🌿 Plants');
+    // Other folders are out of the way while one is open.
+    expect(screen.queryByText('🔵 Shapes')).toBeNull();
+
+    // The path's first part and the back button both return to the folders.
+    fireEvent.click(screen.getByRole('button', { name: '3DStreet Library' }));
+    expect(screen.getByText('🔵 Shapes')).toBeTruthy();
+    fireEvent.click(screen.getByText('🔵 Shapes'));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Back to all folders' })
+    );
+    expect(screen.getByText('🌿 Plants')).toBeTruthy();
   });
 });

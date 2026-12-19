@@ -82,8 +82,9 @@ let root;
 
 beforeEach(() => {
   executed = [];
-  // The Assets tab on the library, where the panel body is.
-  useStore.getState().setAssetsSource('library');
+  // The Assets tab on the library, where the panel body is; the catalog
+  // opens on its folder list.
+  useStore.setState({ assetsSource: 'library', catalogCategory: null });
   const sceneEl = document.createElement('a-scene');
   sceneEl.isScene = true;
   sceneEl.object3D = new THREE.Scene();
@@ -178,6 +179,12 @@ function panel() {
   );
 }
 const card = (name) => screen.getByText(name).closest('[draggable]');
+// Open a catalog folder from the folder list.
+function openFolder(label) {
+  const back = screen.queryByRole('button', { name: 'Back to all folders' });
+  if (back) fireEvent.click(back);
+  fireEvent.click(screen.getByText(label));
+}
 const creates = () => executed.filter(([type]) => type === 'entitycreate');
 
 // A drag event as the browser sends it, with client coordinates (jsdom has no
@@ -209,7 +216,7 @@ function captureFileInputs() {
 describe('adding an item with no group in the scene', () => {
   it('a catalog card click places the model on the ground at the middle of the view', () => {
     panel();
-    fireEvent.click(screen.getByText('🌿 Plants'));
+    openFolder('🌿 Plants');
     fireEvent.click(card('Tree'));
     const [[, payload]] = creates();
     expect(Object.keys(payload).sort()).toEqual([
@@ -232,7 +239,7 @@ describe('adding an item with no group in the scene', () => {
     street.append(segment);
     AFRAME.INSPECTOR.selectedEntity = segment;
     panel();
-    fireEvent.click(screen.getByText('🌿 Plants'));
+    openFolder('🌿 Plants');
     fireEvent.click(card('Tree'));
     const [[, payload]] = creates();
     const holder = segment.querySelector('.custom-group');
@@ -247,7 +254,7 @@ describe('adding an item with no group in the scene', () => {
 
   it('a card with its own builder places at the previewed point', () => {
     panel();
-    fireEvent.click(screen.getByText('🔵 Shapes'));
+    openFolder('🔵 Shapes');
     fireEvent.mouseEnter(card('Asphalt Circle'));
     fireEvent.click(card('Asphalt Circle'));
     fireEvent.click(card('Building Box'));
@@ -269,7 +276,7 @@ describe('adding an item with no group in the scene', () => {
 
   it('dragging a card places at the dropped point', () => {
     panel();
-    fireEvent.click(screen.getByText('🌿 Plants'));
+    openFolder('🌿 Plants');
     const data = {};
     const dataTransfer = {
       setData: (type, value) => {
@@ -365,7 +372,7 @@ describe('adding an item with no group in the scene', () => {
   it('an upload card places the upload at the previewed point', () => {
     const inputs = captureFileInputs();
     panel();
-    fireEvent.click(screen.getByText('⚙️ Custom'));
+    openFolder('⚙️ Custom');
     fireEvent.click(card('Upload 3D Model'));
     inputs[0].onchange({ target: { files: [new File(['s'], 'c.spz')] } });
     const [[, payload]] = creates();
@@ -375,7 +382,7 @@ describe('adding an item with no group in the scene', () => {
 
   it('a polyline card places a shape at the top level', () => {
     panel();
-    fireEvent.click(screen.getByText('🔵 Shapes'));
+    openFolder('🔵 Shapes');
     fireEvent.click(card('Shape'));
     const [[, payload]] = creates();
     expect(payload.parentEl).toBeUndefined();

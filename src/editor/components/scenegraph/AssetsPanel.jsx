@@ -1,10 +1,10 @@
 /**
  * Editor-side Assets panel: one place to add things to the scene.
  *
- * A source switch at the top picks between the shared 3DStreet catalog
- * (AddLayerCatalog, formerly the bottom Add Layer panel) and the user's own
- * or a team's library (the shared AssetsPanelBody). The library pill is
- * also the team library switch. This wrapper supplies the editor glue:
+ * One library picker at the top: the shared 3DStreet Library
+ * (AddLayerCatalog, formerly the bottom Add Layer panel, browsed as
+ * folders), the user's own assets, or a team's library (the shared
+ * AssetsPanelBody). This wrapper supplies the editor glue:
  * place-in-scene at the view centre and the editor's drop-and-place upload
  * (placeholder entity + scene command).
  */
@@ -54,6 +54,10 @@ const handleUpload = (file, { orgId = null } = {}) => {
   });
 };
 
+// Picker values besides a team's orgId.
+const CATALOG = '3dstreet';
+const MY_ASSETS = 'mine';
+
 const ChevronDown = () => (
   <svg
     className={styles.chevron}
@@ -92,6 +96,16 @@ const AssetsPanel = () => {
     posthog.capture('assets_source_switched', { source: next, how });
   };
 
+  const pickLibrary = (value) => {
+    if (value === CATALOG) {
+      showSource('catalog', 'picker');
+      return;
+    }
+    const orgId = value === MY_ASSETS ? null : value;
+    if (orgId !== library) chooseLibrary(orgId);
+    showSource('library', 'picker');
+  };
+
   // From the catalog: open the library and its file picker, so "upload your
   // own" is one click. Without the right to upload there (signed out, or a
   // team viewer) it just opens the library, which says what to do.
@@ -114,50 +128,28 @@ const AssetsPanel = () => {
 
   return (
     <div className={styles.panel}>
-      <div
-        className={styles.sourceSwitch}
-        role="group"
-        aria-label={t('assetSourceSwitch')}
-      >
-        <button
-          type="button"
-          className={`${styles.pill} ${!showingLibrary ? styles.pillActive : ''}`}
-          aria-pressed={!showingLibrary}
-          onClick={() => showSource('catalog', 'pill')}
+      {/* One picker for every library: the shared 3DStreet Library, the
+          user's own assets and each team's. */}
+      <label className={styles.picker}>
+        <span className={styles.pickerLabel}>
+          {showingLibrary ? libraryLabel : t('assetSourceCatalog')}
+        </span>
+        <ChevronDown />
+        <select
+          className={styles.pickerSelect}
+          value={showingLibrary ? library || MY_ASSETS : CATALOG}
+          onChange={(e) => pickLibrary(e.target.value)}
+          aria-label={t('assetLibrary')}
         >
-          {t('assetSourceCatalog')}
-        </button>
-        {showingLibrary && teams.length > 0 ? (
-          // The library pill is the team switch once it is showing.
-          <label className={`${styles.pill} ${styles.pillActive}`}>
-            <span className={styles.pillLabel}>{libraryLabel}</span>
-            <ChevronDown />
-            <select
-              className={styles.pillSelect}
-              value={library || ''}
-              onChange={(e) => chooseLibrary(e.target.value || null)}
-              aria-label={t('assetLibrary')}
-            >
-              <option value="">{t('assetLibraryMine')}</option>
-              {teams.map((org) => (
-                <option key={org.orgId} value={org.orgId}>
-                  {t('assetLibraryTeam', { team: org.name })}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <button
-            type="button"
-            className={`${styles.pill} ${showingLibrary ? styles.pillActive : ''}`}
-            aria-pressed={showingLibrary}
-            onClick={() => showSource('library', 'pill')}
-          >
-            <span className={styles.pillLabel}>{libraryLabel}</span>
-            {teams.length > 0 && <ChevronDown />}
-          </button>
-        )}
-      </div>
+          <option value={CATALOG}>{t('assetSourceCatalog')}</option>
+          <option value={MY_ASSETS}>{t('assetLibraryMine')}</option>
+          {teams.map((org) => (
+            <option key={org.orgId} value={org.orgId}>
+              {t('assetLibraryTeam', { team: org.name })}
+            </option>
+          ))}
+        </select>
+      </label>
       {showingLibrary ? (
         <AssetsPanelBody
           library={library}

@@ -16,7 +16,6 @@ import { createPortal } from 'react-dom';
 import { useAuthContext } from '../../../contexts/index.js';
 import { useSharedMessages } from '@shared/i18n/sharedMessages';
 import styles from './AddLayerPanel.module.scss';
-import classNames from 'classnames';
 import CardPlaceholder from '../../../../../ui_assets/card-placeholder.svg';
 import LockedCard from '../../../../../ui_assets/locked-card.svg';
 import posthog from 'posthog-js';
@@ -547,23 +546,38 @@ const AddLayerCatalog = ({ footerAction = null }) => {
   const intl = useIntl();
   const t = useSharedMessages();
   const startCheckout = useStore((state) => state.startCheckout);
+  // The open folder (a LayersOptions value), or null for the folder list.
   // Kept in the store: the Assets tab unmounts its content when another tab
   // opens, and the catalog should reopen where the user left it.
-  const selectedOption = useStore(
-    (state) => state.catalogCategory ?? LayersOptions[0].value
-  );
+  const selectedOption = useStore((state) => state.catalogCategory);
   const setSelectedOption = useStore((state) => state.setCatalogCategory);
   // Built once per mount: the catalog's mixins grouped by category.
   const groupedMixins = useMemo(() => getGroupedMixinOptions(true), []);
   const { currentUser } = useAuthContext();
   const isProUser = currentUser && currentUser.isPro;
 
+  const cardsOf = (option) =>
+    staticCardsFor(option) ?? getSelectedMixinCards(groupedMixins, option);
   const selectedCards = useMemo(
-    () =>
-      staticCardsFor(selectedOption) ??
-      getSelectedMixinCards(groupedMixins, selectedOption),
+    () => (selectedOption ? cardsOf(selectedOption) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [groupedMixins, selectedOption]
   );
+  // One folder per category, its cover the first card that has a picture.
+  const folders = useMemo(
+    () =>
+      LayersOptions.map((option) => {
+        const cards = cardsOf(option.value);
+        return {
+          option,
+          count: cards.length,
+          cover: cards.find((card) => card.img)?.img || CardPlaceholder
+        };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [groupedMixins]
+  );
+  const openFolder = LayersOptions.find((o) => o.value === selectedOption);
 
   const handleSelect = (value) => {
     posthog.capture('select_layer_option', {
@@ -592,96 +606,146 @@ const AddLayerCatalog = ({ footerAction = null }) => {
 
   return (
     <div className={styles.catalog}>
-      <div
-        className={styles.categories}
-        role="tablist"
-        aria-label={t('assetSourceCatalog')}
-      >
-        {LayersOptions.map((option) => (
+      {openFolder ? (
+        <div className={styles.breadcrumb}>
           <button
-            key={option.value}
             type="button"
-            role="tab"
-            aria-selected={selectedOption === option.value}
-            className={classNames(styles.category, {
-              [styles.categoryActive]: selectedOption === option.value
-            })}
-            onClick={() => handleSelect(option.value)}
+            className={styles.backButton}
+            onClick={() => handleSelect(null)}
+            aria-label={t('catalogBackToFolders')}
+            title={t('catalogBackToFolders')}
           >
-            {localizeTabLabel(intl, option)}
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
           </button>
-        ))}
-      </div>
+          <nav aria-label={t('catalogBreadcrumb')}>
+            <button
+              type="button"
+              className={styles.crumbLink}
+              onClick={() => handleSelect(null)}
+            >
+              {t('assetSourceCatalog')}
+            </button>
+            <span className={styles.crumbSeparator} aria-hidden="true">
+              /
+            </span>
+            <span className={styles.crumbCurrent} aria-current="page">
+              {localizeTabLabel(intl, openFolder)}
+            </span>
+          </nav>
+        </div>
+      ) : null}
 
-      <div className={styles.contentContainer}>
-        <div className={styles.cards}>
-          {selectedCards.map((card) => {
-            // Display text is localized; card.name (English) is still what we
-            // pass to createEntity/analytics/drag so data-layer-name and event
-            // props stay locale-independent.
-            const localized = localizeCard(intl, card);
-            const locked = card.requiresPro && !isProUser;
-            return (
+      {!openFolder && (
+        <div className={styles.contentContainer}>
+          <div className={styles.folders}>
+            {folders.map(({ option, count, cover }) => (
               <button
                 type="button"
-                key={card.id}
-                className={styles.card}
-                onMouseEnter={() => cardMouseEnter(card.mixinId)}
-                onMouseLeave={() => cardMouseLeave(card.mixinId)}
-                draggable={true}
-                onDragStart={(e) => {
-                  const transferData = {
-                    mixinName: card.name,
-                    mixinId: card.mixinId,
-                    layerCardId: card.handlerFunction ? card.id : undefined,
-                    layerOption: card.handlerFunction
-                      ? selectedOption
-                      : undefined
-                  };
-                  e.stopPropagation();
-                  if (locked) {
-                    startCheckout('addlayer');
-                    return;
-                  }
-                  fadeInDropPlane();
-                  if (e.dataTransfer) {
-                    e.dataTransfer.effectAllowed = 'move';
-                    e.dataTransfer.setData(
-                      'application/json',
-                      JSON.stringify(transferData)
-                    );
-                    // Set the empty image as the drag image (suppress the
-                    // browser's default card ghost). Uses a DOM-attached
-                    // transparent image so Safari honors it — see #1527.
-                    e.dataTransfer.setDragImage(getEmptyDragImage(), 0, 0);
-                  }
-                  return false;
-                }}
-                onDragEnd={(e) => {
-                  e.stopPropagation();
-                  fadeOutDropPlane();
-                  return false;
-                }}
-                onClick={() => cardClick(card)}
-                title={localized.description}
+                key={option.value}
+                className={styles.folder}
+                onClick={() => handleSelect(option.value)}
               >
                 <div
-                  className={styles.img}
-                  style={{
-                    backgroundImage: `url(${
-                      locked ? LockedCard : card.img || CardPlaceholder
-                    })`
-                  }}
+                  className={styles.folderCover}
+                  style={{ backgroundImage: `url(${cover})` }}
                 />
-                <div className={styles.body}>
-                  {card.icon ? <img src={card.icon} alt="" /> : null}
-                  <p className={styles.description}>{localized.name}</p>
+                <div className={styles.folderLabel}>
+                  <span className={styles.folderName}>
+                    {localizeTabLabel(intl, option)}
+                  </span>
+                  <span className={styles.folderCount}>
+                    {count} {count === 1 ? t('itemSingular') : t('itemPlural')}
+                  </span>
                 </div>
               </button>
-            );
-          })}
+            ))}
+          </div>
         </div>
-      </div>
+      )}
+
+      {openFolder && (
+        <div className={styles.contentContainer}>
+          <div className={styles.cards}>
+            {selectedCards.map((card) => {
+              // Display text is localized; card.name (English) is still what we
+              // pass to createEntity/analytics/drag so data-layer-name and event
+              // props stay locale-independent.
+              const localized = localizeCard(intl, card);
+              const locked = card.requiresPro && !isProUser;
+              return (
+                <button
+                  type="button"
+                  key={card.id}
+                  className={styles.card}
+                  onMouseEnter={() => cardMouseEnter(card.mixinId)}
+                  onMouseLeave={() => cardMouseLeave(card.mixinId)}
+                  draggable={true}
+                  onDragStart={(e) => {
+                    const transferData = {
+                      mixinName: card.name,
+                      mixinId: card.mixinId,
+                      layerCardId: card.handlerFunction ? card.id : undefined,
+                      layerOption: card.handlerFunction
+                        ? selectedOption
+                        : undefined
+                    };
+                    e.stopPropagation();
+                    if (locked) {
+                      startCheckout('addlayer');
+                      return;
+                    }
+                    fadeInDropPlane();
+                    if (e.dataTransfer) {
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData(
+                        'application/json',
+                        JSON.stringify(transferData)
+                      );
+                      // Set the empty image as the drag image (suppress the
+                      // browser's default card ghost). Uses a DOM-attached
+                      // transparent image so Safari honors it — see #1527.
+                      e.dataTransfer.setDragImage(getEmptyDragImage(), 0, 0);
+                    }
+                    return false;
+                  }}
+                  onDragEnd={(e) => {
+                    e.stopPropagation();
+                    fadeOutDropPlane();
+                    return false;
+                  }}
+                  onClick={() => cardClick(card)}
+                  title={localized.description}
+                >
+                  <div
+                    className={styles.img}
+                    style={{
+                      backgroundImage: `url(${
+                        locked ? LockedCard : card.img || CardPlaceholder
+                      })`
+                    }}
+                  />
+                  <div className={styles.body}>
+                    {card.icon ? <img src={card.icon} alt="" /> : null}
+                    <p className={styles.description}>{localized.name}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       <div className={styles.footer}>
         <span>{t('assetSourceCatalogHint')}</span>
         {footerAction}
