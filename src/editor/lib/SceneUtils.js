@@ -24,6 +24,7 @@ import { dialog } from '@shared/dialog';
 import { formatSharedMessage as t } from '@shared/i18n/sharedMessages';
 import { promptStreetmixURL } from '@/editor/lib/importPrompts.js';
 import { publicNameOf } from '@shared/utils/username';
+import { scenePersistence } from './scenePersistence.js';
 
 export function createBlankScene() {
   // Order matters, all in one task so nothing renders in between:
@@ -285,7 +286,24 @@ export async function makeScreenshot(hideOverlays = false) {
   });
 }
 
+/**
+ * Save the open scene (toolbar, autosave, the saveScene tool). Records the
+ * write in `scenePersistence` (#2224) so agents can tell a confirmed write
+ * from a pending, refused or failed one.
+ */
 export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
+  const token = scenePersistence.beginSave();
+  try {
+    const sceneId = await writeScene(currentUser, doSaveAs, doPromptTitle);
+    scenePersistence.endSave(token, { sceneId });
+    return sceneId;
+  } catch (error) {
+    scenePersistence.endSave(token, { error });
+    throw error;
+  }
+}
+
+async function writeScene(currentUser, doSaveAs, doPromptTitle) {
   const sceneTitle = useStore.getState().sceneTitle;
   let sceneId = STREET.utils.getCurrentSceneId();
   const store = useStore.getState();

@@ -123,7 +123,10 @@ command-layer transform-capability marker.
 
 **Read [editor guidance](docs/agent-context/editor.md) before planning, changing
 or reviewing editor commands, transforms, layers, shapes, street gizmos or AI
-tool integration**, including callers outside `src/editor/`.
+tool integration**, including callers outside `src/editor/`. AI tool results
+carry the toasts a call raised and the scene's cloud persistence state
+(#2224); every save goes through `saveScene` in `SceneUtils.js` so the
+tracker sees it.
 
 ## Asset System
 

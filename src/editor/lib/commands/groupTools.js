@@ -104,7 +104,13 @@ export async function groupCreateHandler(args = {}) {
       position: '0 0 0',
       ...(args.visible === false ? { visible: false } : {})
     },
-    ...(parent ? { parentEl: parent, requireParent: true } : {})
+    // Always the parent asked for (the top level when none): without
+    // requireParent a top-level group made while the user had a group open
+    // (selecting a shape in a group opens it) showed the user "added at the
+    // top level, not inside the open group" for a placement the agent meant
+    // (#2224, Los Ranchos).
+    parentEl: parent || document.getElementById(STREET_CONTAINER_ID),
+    requireParent: true
   };
   const warnings = await run(
     [['entitycreate', definition]],

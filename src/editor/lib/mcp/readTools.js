@@ -30,6 +30,9 @@ import { summarizePresets } from '../commands/segmentPresets.js';
 import { describeSaveState } from './sceneTools.js';
 import { shapeReadTools } from '../commands/shapeTools.js';
 import { groupReadTools } from '../commands/groupTools.js';
+import { readMapReadiness, waitForMapReady } from '../geo/mapReadiness.js';
+import { innermostOpenGroup } from '../groups/groupPlacement.js';
+import { mapLayerReadTools } from '../commands/mapLayerTools.js';
 
 // Guard for entity-id args: the relay forwards arbitrary strings from
 // Claude. Resolve to an A-Frame entity or throw a clean error so the
@@ -139,7 +142,9 @@ async function getSessionInfoHandler(args, currentUser) {
     }
     user = { uid: currentUser.uid, username };
   }
-  const { sceneId, sceneUrl, saved, isAuthor } = describeSaveState(currentUser);
+  const { sceneId, sceneUrl, saved, isAuthor, persistence } =
+    describeSaveState(currentUser);
+  const openGroup = innermostOpenGroup();
   return {
     // package version + git sha of the running bundle (webpack DefinePlugin),
     // so an agent can tell whether a tab is on a stale deploy.
@@ -151,6 +156,16 @@ async function getSessionInfoHandler(args, currentUser) {
     // is persisting edits. Otherwise call saveScene.
     saved,
     isAuthor,
+    // unsaved / pending / saving / confirmed / failed, with guidance (#2224).
+    persistence,
+    // The group the user has open in the editor: shapes and groups created
+    // without parentId land outside it, and the editor tells the user so.
+    openGroup: openGroup
+      ? {
+          groupId: openGroup.id,
+          name: openGroup.getAttribute('data-layer-name') || null
+        }
+      : null,
     sceneTitle: STREET.store?.getState?.()?.sceneTitle || null,
     viewport: canvas ? { width: canvas.width, height: canvas.height } : null
   };
@@ -225,6 +240,18 @@ async function getGeoContextHandler(args) {
     };
   }
   return out;
+}
+
+async function getMapReadinessHandler(args) {
+  const timeoutMs = Number(args?.waitMs);
+  if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
+    return waitForMapReady({ timeoutMs });
+  }
+  // One sample cannot tell a camera that just moved from one that settled
+  // long ago; a second one a moment later can.
+  readMapReadiness();
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  return readMapReadiness();
 }
 
 async function orientPlanViewHandler(args) {
@@ -313,7 +340,7 @@ export const mcpReadTools = [
   {
     name: 'getSessionInfo',
     description:
-      'Return the running build version, signed-in user, current scene id/url/title, whether edits are being persisted (`saved`: cloud scene exists and the user is its author, so autosave is on — otherwise call saveScene), and viewport size.',
+      'Return the running build version, signed-in user, current scene id/url/title, whether edits are being persisted (`saved`: a cloud scene this user can save in place, so autosave is on — otherwise call saveScene), `persistence` (status unsaved / pending / saving / confirmed / failed, unsavedEdits, lastSavedAt, lastError, guidance: only "confirmed" means every edit is in the cloud), `openGroup` (the group the user has open for editing; items created without parentId land outside it), and viewport size.',
     inputSchema: { type: 'object', properties: {}, required: [] },
     handler: getSessionInfoHandler
   },
@@ -375,6 +402,23 @@ export const mcpReadTools = [
     handler: getGeoContextHandler
   },
   {
+    name: 'getMapReadiness',
+    description:
+      'Report what the map layer is ready for, as separate layers: coordinateFrame (scene <-> lat/lon conversion works; camera-independent), elevation (the location is activated), tiles (per map layer: has what the CURRENT camera sees finished loading; hidden layers are ready), flattening (every geo-flatten volume applied to the tiles), and visual.ready (tiles + flattening ready for this camera pose, with `incomplete` naming what is not). Any camera change invalidates visual readiness until the new view loads. Pass waitMs (max 30000) to wait, bounded, until visual.ready; the result then says timedOut and waitedMs instead of failing. takeSnapshot can wait itself (waitForReady).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        waitMs: {
+          type: 'number',
+          description:
+            'Optional: wait up to this many milliseconds for visual readiness (0 or omitted: report now).'
+        }
+      },
+      required: []
+    },
+    handler: getMapReadinessHandler
+  },
+  {
     name: 'orientPlanView',
     description:
       'Move the editor camera to a top-down, north-up plan view using the same compass action a user clicks (perspective camera, framing the whole scene), optionally pulled back by `zoomOut`. Returns the resulting camera state (tilt, needle angle, isTopDown, isNorthUp, lat/lon, groundExtent in metres). Use before takeSnapshot when judging alignment or orientation; focusCamera reframes around one entity and is NOT a reliable orientation reference. takeSnapshot type "plan" does this for you.',
@@ -408,5 +452,6 @@ export const mcpReadTools = [
     handler: focusCameraHandler
   },
   ...shapeReadTools,
-  ...groupReadTools
+  ...groupReadTools,
+  ...mapLayerReadTools
 ];

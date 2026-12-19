@@ -21,6 +21,8 @@ import {
   saveSceneWithScreenshot
 } from '../SceneUtils.js';
 import { scenePath } from '@/tested/scene-url-utils.js';
+import { sceneSaveMode } from '../sceneAccess.js';
+import { scenePersistence } from '../scenePersistence.js';
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
@@ -31,32 +33,67 @@ export function sceneUrlFor(sceneId) {
 
 /**
  * Whether edits in this tab are being persisted: a cloud scene id exists and
- * the signed-in user is its author (autosave only runs for the author).
+ * the signed-in user can save it in place (`sceneSaveMode`, the one answer
+ * to "can I save this?": their own scene, or a team scene this tab holds the
+ * edit lock of). `persistence` is where the edits stand (scenePersistence).
  */
 export function describeSaveState(currentUser) {
   const sceneId = STREET.utils.getCurrentSceneId?.() || null;
-  const authorId = STREET.utils.getAuthorId?.() || null;
-  const isAuthor = !!currentUser && !!authorId && authorId === currentUser.uid;
+  const saveMode = currentUser ? sceneSaveMode(currentUser) : null;
+  const canSave = saveMode === 'own' || saveMode === 'team';
+  const sceneUrl = sceneId ? sceneUrlFor(sceneId) : null;
   return {
     sceneId,
-    sceneUrl: sceneId ? sceneUrlFor(sceneId) : null,
-    isAuthor,
-    saved: !!sceneId && isAuthor,
-    signedIn: !!currentUser
+    sceneUrl,
+    isAuthor: canSave,
+    saved: !!sceneId && canSave,
+    signedIn: !!currentUser,
+    saveMode,
+    persistence: scenePersistence.describe({
+      sceneId,
+      sceneUrl,
+      canSaveInPlace: canSave,
+      signedIn: !!currentUser,
+      saveMode
+    })
   };
 }
 
-/** One-line nudge appended to mutation results while edits are unsaved. */
-export function saveNudge(currentUser) {
+/**
+ * The trailing lines of a mutating tool result: where the edits stand, and,
+ * while nothing is being autosaved, what to do about it. Agents otherwise
+ * built whole streets that vanished on reload, and 24 shapes before a first
+ * save (#2224).
+ */
+export function persistenceLines(currentUser) {
   const state = describeSaveState(currentUser);
+  const { status, unsavedEdits, sceneUrl, lastError } = state.persistence;
+  const lines = [
+    `persistence: ${JSON.stringify({ status, unsavedEdits, sceneUrl, ...(lastError ? { lastError } : {}) })}`
+  ];
+  const nudge = saveNudge(currentUser, state);
+  if (nudge) lines.push(nudge);
+  else if (status === 'failed') {
+    lines.push(`nextStep: ${state.persistence.guidance}`);
+  }
+  return lines;
+}
+
+/** One-line nudge appended to mutation results while edits are unsaved. */
+export function saveNudge(currentUser, state = describeSaveState(currentUser)) {
   if (state.saved) return null;
   if (!state.signedIn) {
-    return 'nextStep: edits are NOT persisted (signed out). Ask the user to sign in in the 3DStreet tab, then call saveScene; the scene URL it returns is how to reopen this work later.';
+    return 'nextStep: edits are NOT persisted (signed out) and are lost if this tab closes or reloads. Ask the user to sign in in the 3DStreet tab, then call saveScene; the scene URL it returns is how to reopen this work later.';
+  }
+  if (
+    ['team-locked', 'team-viewer', 'team-inactive'].includes(state.saveMode)
+  ) {
+    return `nextStep: edits are NOT persisted. ${state.persistence.guidance}`;
   }
   if (state.sceneId) {
     return "nextStep: edits are NOT persisted — this scene belongs to another user. Call saveScene to save a copy under the user's account (returns the new scene URL).";
   }
-  return 'nextStep: edits are NOT persisted yet. Call saveScene once (autosave takes over afterwards) and give the user the scene URL it returns so this work can be reopened later.';
+  return 'nextStep: edits are NOT persisted yet and are lost if this tab closes or reloads. Call saveScene now (autosave takes over afterwards) and give the user the scene URL it returns, before making more edits.';
 }
 
 async function saveSceneHandler(args, currentUser) {
@@ -72,9 +109,21 @@ async function saveSceneHandler(args, currentUser) {
     useStore.getState().setSceneTitle(String(args.title));
   }
   const before = describeSaveState(currentUser);
-  const sceneId = await saveSceneWithScreenshot(currentUser, false, false);
+  let sceneId;
+  try {
+    sceneId = await saveSceneWithScreenshot(currentUser, false, false);
+  } catch (error) {
+    console.error('saveScene tool: cloud write failed:', error);
+    throw new Error(
+      `Cloud write failed: ${error?.message || error}. Edits exist only in this tab: do not close or reload it. Retry saveScene; if it fails again, tell the user.`
+    );
+  }
   if (!sceneId) {
-    throw new Error('Save did not return a scene id');
+    // A team rule or a cancelled prompt stopped the save; its notice (in
+    // editorNotices below) says which.
+    throw new Error(
+      `Nothing was saved (persistence: ${describeSaveState(currentUser).persistence.status}). The editor declined the save; its notice says why.`
+    );
   }
   return {
     message:
@@ -84,7 +133,8 @@ async function saveSceneHandler(args, currentUser) {
     sceneId,
     title: useStore.getState().sceneTitle || null,
     sceneUrl: sceneUrlFor(sceneId),
-    resume: `To reopen this scene in a future session, open the sceneUrl or call loadScene with sceneId "${sceneId}".`
+    resume: `To reopen this scene in a future session, open the sceneUrl or call loadScene with sceneId "${sceneId}".`,
+    persistence: describeSaveState(currentUser).persistence
   };
 }
 
@@ -150,7 +200,7 @@ export const mcpSceneTools = [
   {
     name: 'saveScene',
     description:
-      "Persist the current scene to the signed-in user's cloud account. Edits are NOT saved until this is called once; afterwards autosave persists every further edit in this tab. Returns sceneId and sceneUrl — always give the user the sceneUrl (or remember the sceneId) so the work can be reopened in a later session with loadScene. Signed out: opens the sign-in modal and errors; ask the user to sign in, then retry. If the open scene belongs to someone else, saves a copy.",
+      "Persist the current scene to the signed-in user's cloud account. Edits are NOT saved until this is called once, and are lost if the tab closes or reloads; afterwards autosave persists every further edit in this tab. Workflow for a new scene: setLatLon (if geographic), then saveScene with a title, BEFORE building anything substantial, so a closed tab loses at most the last few seconds. Do not call it for dry runs or speculative work you may throw away. Returns sceneId, sceneUrl and `persistence` (status confirmed once written) — always give the user the sceneUrl (or remember the sceneId) so the work can be reopened in a later session with loadScene. Every later mutation result carries a `persistence:` line (unsaved / pending / saving / confirmed / failed); getSessionInfo.persistence reports the same. Signed out: opens the sign-in modal and errors; ask the user to sign in, then retry. If the open scene belongs to someone else, saves a copy.",
     inputSchema: {
       type: 'object',
       properties: {

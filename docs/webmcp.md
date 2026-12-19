@@ -238,10 +238,12 @@ the same flag):
 - **Build version.** `getSessionInfo.build` is the bundle's
   `package.json` version + git sha (webpack `VERSION` define). Round 3 was
   run against a stale `3dstreet.app` deploy; the agent could not tell.
-- **Nudge.** Every mutating tool result (except save/load/undo/redo) gets a
-  trailing `nextStep:` line while edits are not being persisted (no cloud
-  scene, signed out, or not the author). `getSessionInfo` reports
-  `saved`, `isAuthor` and `sceneUrl` so an agent can check cheaply.
+- **Nudge.** Every mutating tool result (except save/load/undo/redo and
+  snapshots) gets a `persistence:` line and, while edits are not being
+  persisted (no cloud scene, signed out, someone else's scene, a team scene
+  without the lock), a trailing `nextStep:` line. `getSessionInfo` reports
+  `saved`, `isAuthor` (can save in place, by `sceneSaveMode`), `sceneUrl`
+  and `persistence`; see "Persistence, notices and map readiness" below.
 
 Open question for a later round: reopening the last scene automatically on
 a bare URL (localStorage last-scene toast). Hash vs path in the URL makes no
@@ -369,6 +371,93 @@ e.g. reference CAD geometry beside the proposed design.
 
 to `shapeCreateBatch`; then `takeSnapshot { "type": "plan" }` to check it
 against the map.
+
+## Persistence, notices and map readiness (#2224)
+
+In the SR 227 / Los Ranchos test the agent made 24 shapes before its first
+cloud save (closing the tab would have lost them), and the user saw a blue
+editor notice the agent never knew about.
+
+**Early save.** `saveScene`, `setLatLon` and the unsaved nudge all say the
+same workflow: set the location, then `saveScene` with a title, before
+building; autosave keeps every later edit. Dry runs (`dryRun: true`) get no
+nudge and write nothing.
+
+**Persistence state** (`src/editor/lib/scenePersistence.js`). One tracker,
+fed by History (`historychanged`: an edit; `history.clear()`: a fresh scene)
+and by `saveScene` in `SceneUtils.js` (every save path: toolbar, autosave,
+the tool), reports `unsaved` (no cloud scene this tab can save in place, by
+`sceneSaveMode`), `pending` (edits autosave has not written yet), `saving`,
+`confirmed` and `failed` (the last write threw), with `unsavedEdits`,
+`lastSavedAt`, `lastError` and guidance. `getSessionInfo.persistence` and a
+`persistence:` line on every mutating result carry it, plus the scene URL;
+only `confirmed` means every edit is in the cloud. A save a team rule or a
+cancelled prompt declines is `skipped` and changes nothing.
+
+**Editor notices** (`src/editor/lib/mcp/editorNotices.js`). The notify
+component announces every toast as a `street-notify` window event;
+`callToolAsMCPContent` collects the ones shown during a call and returns them
+as an `editorNotices` block, or appended to the error (a refusal's toast and
+its thrown reason arrive together). The Los Ranchos notice was the group
+placement one: selecting a shape inside a group opens that group
+(`groupScopeController.followSelection`), so the agent's next top-level
+`groupCreate` read as "added at the top level, not inside the open group".
+`groupCreate` now always pins its parent (the top level when none), and
+`shapeCreate` / `shapeCreateBatch` return a `placementNote` when the user has
+a group open and shapes went outside it; `getSessionInfo.openGroup` names it.
+
+**Map readiness** (`src/editor/lib/geo/mapReadiness.js`, tool
+`getMapReadiness`). Separate layers, because they become true at different
+times:
+
+| Layer             | Ready when                                                                 |
+| ----------------- | -------------------------------------------------------------------------- |
+| `coordinateFrame` | `getGeoFrame` works (scene ↔ lat/lon); camera-independent                  |
+| `elevation`       | `street-geo.ellipsoidalHeight` was looked up (geospatial activated)        |
+| `tiles[]`         | per TilesRenderer layer: root loaded, nothing queued/downloading/parsing   |
+| `flattening`      | every active `geo-flatten` volume is applied (or flattening is off)        |
+| `visual`          | tiles + flattening ready **and** the camera unchanged for `settleMs` (400) |
+
+A camera change (matrix or projection) resets `visual` until the new view
+has loaded; a hidden layer (opacity 0) is ready, since it neither loads nor
+draws. `waitForMapReady` polls (100 ms), bounded at 30 s, and returns the
+last sample with `timedOut` / `waitedMs` instead of throwing.
+`takeSnapshot` takes `waitForReady` (default true in geospatial scenes) and
+`readyTimeoutMs` (default 10 s) and reports `metadata.mapReadiness` (waited,
+ready, timedOut, incomplete layers, tile states, flattening); a timed-out
+capture is returned with a warning that missing tiles are not real.
+
+## Terrain flattening and map layer visibility (#2225)
+
+Code: `src/editor/lib/commands/mapLayerTools.js`.
+
+- **`setShapeFlattening { entityId, enabled, invisibleFootprint? }`** — the
+  `geo-flatten` component Add Component → Flatten Terrain adds, on a closed
+  shape: tiles inside the outline drop to its first vertex's height. On adds
+  the component (or sets `enabled: true`); off sets `enabled: false` (the
+  Geo panel's toggle), so the volume stays listed. Open paths and
+  self-crossing outlines are refused with what to do. `invisibleFootprint`
+  also sets `lineWidth 0`, `fillOpacity 0`, `fillPattern none` in the same
+  undo step: the shape flattens and paints nothing.
+- **`getShape.flattening`** — `configured`, `effective` and `reasons` (open,
+  self-crossing, scene-wide `enableFlattening` off, map not Google 3D Tiles,
+  map hidden, tiles not loaded, not applied yet), plus a `note` when the
+  shape or a group above it is hidden. **Hiding does not stop flattening**:
+  `geo-flatten`'s `isActive` ignores visibility, so a hidden shape or group
+  keeps pressing the tiles down; disable it to stop.
+- **`setMapLayerVisibility { visible?, opacity? }`** — `street-geo.opacity`
+  through `entityupdate` (the Geo panel's slider): undoable and saved. Hiding
+  keeps the location, `ellipsoidalHeight`, the geo frame (the tileset stays
+  positioned once its root has loaded) and every coordinate, and the result
+  checks it (`locationPreserved`). `visible: true` restores the opacity it
+  had when hidden in this tab (100 after a reload). **`getMapLayers`** reads
+  the state.
+
+Verified in the editor (fake WebMCP host): flattening on with an invisible
+footprint, one undo reverts both, redo reapplies, an open path is refused.
+Not yet checked against live Google 3D Tiles here (no API key in CI): the
+Los Ranchos pavement/apron/island footprint, save/reload of a flattened
+shape, capture during tile loading and a failed cloud write.
 
 ## Notes / future
 

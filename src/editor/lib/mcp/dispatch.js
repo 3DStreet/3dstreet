@@ -20,7 +20,8 @@
 
 import { getToolDefinitions, dispatchToolCall } from '../commands/registry.js';
 import { mcpReadTools } from './readTools.js';
-import { mcpSceneTools, saveNudge } from './sceneTools.js';
+import { mcpSceneTools, persistenceLines } from './sceneTools.js';
+import { noticesText, withEditorNotices } from './editorNotices.js';
 import useStore from '@/store';
 
 // Modals that merely greet the user and would hide what an agent is doing.
@@ -163,22 +164,41 @@ function toMCPContent(toolName, value) {
  * including the read-only gate. Throws on unknown tool, read-only block,
  * or handler failure; the caller owns the transport-specific error shape.
  */
-const NO_SAVE_NUDGE = new Set(['saveScene', 'loadScene', 'undo', 'redo']);
+const NO_SAVE_NUDGE = new Set([
+  'saveScene',
+  'loadScene',
+  'undo',
+  'redo',
+  'takeSnapshot'
+]);
 
 export async function callToolAsMCPContent(toolName, args, ctx = {}) {
   revealAgentActivity();
-  const value = await callTool(toolName, args, ctx.currentUser, {
-    readOnly: !!ctx.readOnly
-  });
+  let value;
+  let notices;
+  try {
+    ({ value, notices } = await withEditorNotices(() =>
+      callTool(toolName, args, ctx.currentUser, { readOnly: !!ctx.readOnly })
+    ));
+  } catch (error) {
+    // A refusal or failure the editor also told the user about: the agent
+    // gets the same words with the error.
+    const text = noticesText(error?.notices);
+    if (text && error instanceof Error) error.message += `\n${text}`;
+    throw error;
+  }
   const content = toMCPContent(toolName, value);
-  // Unsaved-edits nudge: a mutation that is not itself persistence gets one
-  // trailing line pointing at saveScene while nothing is being autosaved.
-  // Agents otherwise built whole streets that vanished on reload.
+  const noticeBlock = noticesText(notices);
+  if (noticeBlock) content.push({ type: 'text', text: noticeBlock });
+  // Where the edits stand with the cloud, on every mutation that is not
+  // itself persistence, plus a save nudge while nothing is being autosaved
+  // (#2224). A dry run changes nothing, so it gets neither.
   const entry = ensureIndex().get(toolName);
   const isMutating = entry.source === 'registry' || entry.mutating;
-  if (isMutating && !NO_SAVE_NUDGE.has(toolName)) {
-    const nudge = saveNudge(ctx.currentUser);
-    if (nudge) content.push({ type: 'text', text: nudge });
+  if (isMutating && !NO_SAVE_NUDGE.has(toolName) && !args?.dryRun) {
+    for (const text of persistenceLines(ctx.currentUser)) {
+      content.push({ type: 'text', text });
+    }
   }
   return content;
 }

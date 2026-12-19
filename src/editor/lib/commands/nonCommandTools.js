@@ -20,6 +20,7 @@ import {
   planViewGroundExtent
 } from '../geo/cameraState.js';
 import { isGeospatialActive } from '../geo/geoFrame.js';
+import { readMapReadiness, waitForMapReady } from '../geo/mapReadiness.js';
 import {
   readSegmentEnums,
   validateSegments
@@ -31,6 +32,7 @@ import { executePlacedCreate } from '../groups/groupPlacement.js';
 import { shapeCreateTools } from './shapeCreateTool.js';
 import { shapeWriteTools } from './shapeTools.js';
 import { groupTools } from './groupTools.js';
+import { mapLayerWriteTools } from './mapLayerTools.js';
 
 /**
  * Wait for a freshly created managed street to settle — segments mounted
@@ -407,6 +409,19 @@ async function takeSnapshotHandler(args) {
     }
   }
 
+  // Map readiness for the pose just set (#2224): wait, bounded, for the
+  // tiles of this view and the flattening, so a capture during tile loading
+  // says so rather than passing for the finished view. Default on in
+  // geospatial scenes; `waitForReady: false` captures at once.
+  const waitForReady = args.waitForReady ?? isGeospatialActive();
+  let mapReadiness = null;
+  if (waitForReady) {
+    const timeoutMs = Number.isFinite(Number(args.readyTimeoutMs))
+      ? Number(args.readyTimeoutMs)
+      : 10000;
+    mapReadiness = await waitForMapReady({ timeoutMs });
+  }
+
   return new Promise((resolve, reject) => {
     const takeActualSnapshot = () => {
       try {
@@ -509,6 +524,31 @@ async function takeSnapshotHandler(args) {
           height: outHeight,
           approxBytes: Math.round((imageData.length - 23) * 0.75)
         };
+        // What the picture shows of the map: complete, or which layers were
+        // still loading (a timeout returns the picture anyway, flagged).
+        const ready = mapReadiness || readMapReadiness();
+        metadata.mapReadiness = {
+          waited: !!mapReadiness,
+          ready: ready.visual.ready,
+          incomplete: ready.visual.incomplete || [],
+          ...(mapReadiness
+            ? {
+                timedOut: mapReadiness.timedOut,
+                waitedMs: mapReadiness.waitedMs
+              }
+            : {}),
+          tiles: ready.tiles.map((t) => ({
+            layer: t.layer,
+            state: t.state,
+            ...(t.loadProgress !== undefined
+              ? { loadProgress: t.loadProgress }
+              : {})
+          })),
+          flattening: ready.flattening
+        };
+        if (!ready.visual.ready && ready.geospatial) {
+          metadata.mapReadiness.warning = `Captured before the map finished loading (${(ready.visual.incomplete || []).join(', ')}): missing or blurry tiles in this image are not real. Retry with a longer readyTimeoutMs, or check getMapReadiness.`;
+        }
         if (snapshotType === 'plan') {
           metadata.zoomOut = zoomOut;
           try {
@@ -562,7 +602,12 @@ async function setLatLonHandler(args, currentUser) {
     data.ellipsoidalHeight != null
       ? `ellipsoidal height ${data.ellipsoidalHeight}m, orthometric height ${data.orthometricHeight}m`
       : 'elevation lookup unavailable (location still set)';
-  return `Successfully set location to latitude: ${data.lat}, longitude: ${data.lon} — ${elevation}`;
+  // Early save (#2224): a location is the first thing an agent sets, and
+  // everything built after it is lost with the tab until the scene is saved.
+  const saveFirst = STREET.utils?.getCurrentSceneId?.()
+    ? ''
+    : ' nextStep: call saveScene now (with a title) before building anything, so a closed tab cannot lose the work; autosave keeps it afterwards.';
+  return `Successfully set location to latitude: ${data.lat}, longitude: ${data.lon} — ${elevation}.${saveFirst}`;
 }
 
 const segmentSchema = {
@@ -780,7 +825,7 @@ export const nonCommandTools = [
   {
     name: 'takeSnapshot',
     description:
-      'Render a snapshot of the scene and return it as a JPEG image (max 1280 px wide) plus `metadata.camera` (tilt, isTopDown, isNorthUp, screenUpBearingDeg, lat/lon). To VERIFY placement or alignment use type "plan": top-down, north-up, whole scene — the only view with absolute orientation. One plan snapshot beats several angled ones; do not take multiple perspective shots to check position. In a geospatial scene "plan" is the default when type is omitted.',
+      'Render a snapshot of the scene and return it as a JPEG image (max 1280 px wide) plus `metadata.camera` (tilt, isTopDown, isNorthUp, screenUpBearingDeg, lat/lon) and `metadata.mapReadiness` (whether the map tiles and flattening were complete for this view; in geospatial scenes it waits for them first, bounded). To VERIFY placement or alignment use type "plan": top-down, north-up, whole scene — the only view with absolute orientation. One plan snapshot beats several angled ones; do not take multiple perspective shots to check position. In a geospatial scene "plan" is the default when type is omitted.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -798,6 +843,16 @@ export const nonCommandTools = [
           description:
             'View to render. "plan": top-down, north-up, whole scene — use this to judge orientation and alignment (default in geospatial scenes). "focus": current view, or framed on focusEntityId (default otherwise). "birdseye", "straightOn", "closeup": presentation shots of the first managed street — not orientation references; use them only when the user asks for a picture, not to verify.',
           enum: ['focus', 'plan', 'birdseye', 'straightOn', 'closeup']
+        },
+        waitForReady: {
+          type: 'boolean',
+          description:
+            'Wait (bounded by readyTimeoutMs) for the map tiles of this view and terrain flattening to finish before capturing. Default true in geospatial scenes. The result reports metadata.mapReadiness (ready, timedOut, incomplete layers); a timed-out capture is still returned, flagged.'
+        },
+        readyTimeoutMs: {
+          type: 'number',
+          description:
+            'Longest wait for waitForReady, in milliseconds (default 10000, max 30000).'
         },
         zoomOut: {
           type: 'number',
@@ -831,5 +886,6 @@ export const nonCommandTools = [
   },
   ...shapeCreateTools,
   ...shapeWriteTools,
-  ...groupTools
+  ...groupTools,
+  ...mapLayerWriteTools
 ];
