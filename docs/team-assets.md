@@ -92,11 +92,11 @@ read it and it would leave with the member. So in a team scene
   with a message;
 - Replace in an object's info panel picks from the team's library;
 - a personal asset already in the scene is flagged in its info panel. Its
-  owner can use "Add to team library" from its Details to put the team's copy
-  in its place. Any other team editor gets "Copy scene's assets to team
-  library" (below). An asset the rules won't let the viewer read is shown as
-  "Private asset", not as purged: the rules refuse another user's private
-  asset and a missing one alike.
+  owner can use "Copy scene's assets to team library" (below) or "Add to
+  team library" from its Details to put the team's copy in its place. Other
+  editors can replace it with a team asset. An asset the rules won't let the
+  viewer read is shown as "Private asset", not as purged: the rules refuse
+  another user's private asset and a missing one alike.
 
 ## A scene's assets follow it into a team
 
@@ -119,12 +119,12 @@ repoints it too, so its next save keeps the copies.
 - Only the author's assets are copied. Another member's personal asset in the
   scene is never copied.
 
-Scenes moved in before this keep their personal assets. Any editor of such a
-scene can run `orgCopySceneAssets` (the info panel's "Copy scene's assets to
-team library"): it copies the scene creator's assets the saved scene places,
-and leaves the scene to the editor holding its lock, which repoints and saves
-it. The creator brought the scene into the team, so its assets follow it.
-Each copy records `addedBy` (who ran it) and `addedWithScene`.
+Scenes moved in before this keep their personal assets. An editor holding
+the scene's lock can run `orgCopySceneAssets` (the info panel's "Copy
+scene's assets to team library"): it copies only the caller's own personal
+assets that the saved scene places (never another member's, since any editor
+can write `scene.data`), and leaves the scene to the caller's editor to
+repoint and save. Each copy records `addedBy` and `addedWithScene`.
 
 ## Scenes reference team assets by an owner key
 

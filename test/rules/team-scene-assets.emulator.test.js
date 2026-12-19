@@ -240,44 +240,69 @@ describe('team scene assets (emulator)', () => {
     expect(await teamAssets(orgId)).toHaveLength(0);
   });
 
-  it("copies an already-moved scene's creator assets for any of its editors", async () => {
+  it("copies an already-moved scene's personal assets only for their owner, never another member's", async () => {
     const { orgId, owner, member, viewer } = await setupOrg();
-    const bench = await personalAsset(member);
+    const memberBench = await personalAsset(member);
+    const ownerSign = await personalAsset(owner);
     const sceneId = await scene({
       author: member,
       orgId,
-      data: [placed(bench, member), placed('theirs', owner)]
+      data: [placed(memberBench, member), placed(ownerSign, owner)]
     });
 
     await expectReason(
       teamScenes.copySceneAssets({ actorUid: viewer, sceneId }),
       'not-editor'
     );
-    const result = await teamScenes.copySceneAssets({
+
+    // Another editor cannot exfiltrate the creator's private personal asset
+    // by referencing it in scene.data; only the caller's own assets copy.
+    const byOwner = await teamScenes.copySceneAssets({
       actorUid: owner,
       sceneId
     });
-
-    const [copy] = await teamAssets(orgId);
-    expect(copy).toMatchObject({
-      addedBy: owner,
-      addedFrom: { assetId: bench, ownerUid: member }
+    expect(byOwner).toMatchObject({
+      orgId,
+      copied: 1,
+      reused: 0,
+      assets: [{ fromAssetId: ownerSign, fromOwnerUid: owner }]
     });
-    expect(result).toMatchObject({
+    expect((await teamAssets(orgId)).map((a) => a.addedFrom)).toEqual([
+      { assetId: ownerSign, ownerUid: owner }
+    ]);
+
+    // The creator can copy their own personal assets in the scene.
+    const byMember = await teamScenes.copySceneAssets({
+      actorUid: member,
+      sceneId
+    });
+    const copies = await teamAssets(orgId);
+    const memberCopy = copies.find((a) => a.addedFrom.assetId === memberBench);
+    expect(memberCopy).toMatchObject({
+      addedBy: member,
+      addedFrom: { assetId: memberBench, ownerUid: member }
+    });
+    expect(byMember).toMatchObject({
       orgId,
       copied: 1,
       assets: [
-        { fromAssetId: bench, fromOwnerUid: member, assetId: copy.assetId }
+        {
+          fromAssetId: memberBench,
+          fromOwnerUid: member,
+          assetId: memberCopy.assetId
+        }
       ]
     });
     // The scene itself is left to the editor holding its lock.
-    expect((await sceneDoc(sceneId)).data[0]).toEqual(placed(bench, member));
+    expect((await sceneDoc(sceneId)).data[0]).toEqual(
+      placed(memberBench, member)
+    );
     // A second run copies nothing twice.
     const again = await teamScenes.copySceneAssets({
-      actorUid: owner,
+      actorUid: member,
       sceneId
     });
     expect(again).toMatchObject({ copied: 0, reused: 1 });
-    expect(await teamAssets(orgId)).toHaveLength(1);
+    expect(await teamAssets(orgId)).toHaveLength(2);
   });
 });

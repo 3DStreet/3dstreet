@@ -2,8 +2,10 @@
  * Mount Assets - Renders the shared <Assets> sidebar into the generator.
  */
 
+import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Assets, assetsService } from '@shared/assets';
+import { AuthProvider } from '@shared/contexts';
 import { signInWithGoogle } from '@shared/auth/api/auth';
 import { auth } from '@shared/services/firebase';
 import posthog from 'posthog-js';
@@ -102,16 +104,23 @@ export const mountAssets = async () => {
   assetsRoot.id = 'assets-root';
   document.body.appendChild(assetsRoot);
 
-  // Mount the React component (uses window.authState from mount-auth.js)
+  // Wrap in AuthProvider so useAssetLibraryChoice / TeamLibraryActions see
+  // the user's teams and activeOrgId (synced across islands via
+  // MEMBERSHIP_CHANGED_EVENT).
   const root = createRoot(assetsRoot);
   root.render(
-    <Assets
-      mode="sidebar"
-      onUseForGenerator={handleUseForGenerator}
-      onUseForVideo={handleUseForVideo}
-      onNotification={(message, type) => FluxUI.showNotification(message, type)}
-      onSignIn={handleSignIn}
-    />
+    createElement(
+      AuthProvider,
+      null,
+      createElement(Assets, {
+        mode: 'sidebar',
+        onUseForGenerator: handleUseForGenerator,
+        onUseForVideo: handleUseForVideo,
+        onNotification: (message, type) =>
+          FluxUI.showNotification(message, type),
+        onSignIn: handleSignIn
+      })
+    )
   );
 };
 

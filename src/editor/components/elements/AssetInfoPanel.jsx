@@ -30,7 +30,7 @@ import { useAuthContext } from '@shared/contexts';
 import { assetAllowedInScene } from '@/editor/lib/asset-upload/teamSceneAssets.js';
 import { copySceneAssets } from '@/editor/api/orgs';
 import { teamLibraryErrorKey } from '@shared/assets/teamLibrary.js';
-import { isTeamEditorRole } from '@/editor/lib/sceneAccess';
+import { sceneSaveMode } from '@/editor/lib/sceneAccess';
 import {
   applyTeamCopiesInScene,
   notifyCarriedAssets
@@ -58,6 +58,8 @@ const AssetInfoPanel = ({ entity }) => {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [copyingToTeam, setCopyingToTeam] = useState(false);
   const sceneOrgId = useStore((s) => s.sceneOrgId) || null;
+  // Subscribe to editLock so canCopyToTeam updates when the lock is acquired or lost.
+  useStore((s) => s.editLock.status);
   const { currentUser } = useAuthContext();
   if (!state) return null;
 
@@ -74,16 +76,13 @@ const AssetInfoPanel = ({ entity }) => {
     !!sceneOrgId &&
     !!state.ownerUid &&
     !assetAllowedInScene(state.ownerUid, sceneOrgId);
-  // Another member's personal asset in a team scene, typically one moved in
-  // before moves carried assets: the owner can't be asked to fix it, so any
-  // of the team's editors copies the scene creator's assets
-  // (orgCopySceneAssets) and the team's copies take their place.
+  // The caller's own personal asset in a team scene (e.g. moved in before
+  // moves carried assets): bulk-copy all of their personal assets in this
+  // scene into the team's library (orgCopySceneAssets) and point the scene
+  // at the copies. Another member's personal assets are never copied by
+  // server-side Admin SDK (only their owner can share them).
   const canCopyToTeam =
-    notTeamAsset &&
-    !state.isOwned &&
-    isTeamEditorRole(
-      (currentUser?.orgs || []).find((org) => org.orgId === sceneOrgId)?.role
-    );
+    notTeamAsset && state.isOwned && sceneSaveMode(currentUser) === 'team';
   const copyToTeam = async () => {
     const sceneId = STREET.utils.getCurrentSceneId();
     if (!sceneId || copyingToTeam) return;
@@ -92,14 +91,6 @@ const AssetInfoPanel = ({ entity }) => {
       const result = await copySceneAssets(sceneId);
       applyTeamCopiesInScene(result.orgId, result.assets);
       notifyCarriedAssets(intl, result);
-      const covered = (result.assets || []).some(
-        (asset) =>
-          asset.fromAssetId === state.assetId &&
-          asset.fromOwnerUid === state.ownerUid
-      );
-      if (!covered) {
-        STREET.notify.warningMessage(t('teamSceneAssetNotCreators'));
-      }
       posthog.capture('team_scene_assets_copied', {
         org_id: result.orgId,
         copied: result.copied,

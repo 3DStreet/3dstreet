@@ -14,7 +14,17 @@
 import { createRoot } from 'react-dom/client';
 import { AssetPickerModal, ASSET_TYPES } from '@shared/assets';
 import { signInWithGoogle } from '@shared/auth/api/auth';
+import { auth } from '@shared/services/firebase';
 import { formatSharedMessage } from '@shared/i18n/sharedMessages';
+import posthog from 'posthog-js';
+import FluxUI from './main.js';
+
+const handleSignIn = () =>
+  signInWithGoogle(
+    auth,
+    (eventName, properties) => posthog.capture(eventName, properties),
+    (type, message) => FluxUI.showNotification(message, type)
+  ).catch(() => {});
 
 /**
  * Open the picker and resolve with the chosen display item, or null on
@@ -23,9 +33,14 @@ import { formatSharedMessage } from '@shared/i18n/sharedMessages';
  * @param {string} options.type - One of ASSET_TYPES.
  * @param {string} options.title - The request, e.g. "Choose an image to edit".
  * @param {string} [options.confirmLabel]
+ * @param {string|null} [options.orgId] - Team library to browse (defaults to active generator workspace).
  * @returns {Promise<object|null>}
  */
-export function openAssetPicker({ type, title, confirmLabel }) {
+export function openAssetPicker({ type, title, confirmLabel, orgId }) {
+  const effectiveOrgId =
+    orgId !== undefined
+      ? orgId || undefined
+      : window.authState?.libraryOrgId || undefined;
   return new Promise((resolve) => {
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -40,9 +55,10 @@ export function openAssetPicker({ type, title, confirmLabel }) {
         type={type}
         title={title}
         confirmLabel={confirmLabel}
+        orgId={effectiveOrgId}
         onConfirm={(item) => close(item)}
         onCancel={() => close(null)}
-        onSignIn={() => signInWithGoogle()}
+        onSignIn={handleSignIn}
       />
     );
   });

@@ -29,7 +29,8 @@ import {
 import AssetPickerModal from './AssetPickerModal.jsx';
 import styles from './TeamLibraryActions.module.scss';
 
-const LIBRARY_TYPES = ['mesh', 'splat', 'image'];
+const LIBRARY_TYPES = ['mesh', 'splat', 'image', 'video'];
+const REPLACEABLE_TYPES = ['mesh', 'splat', 'image'];
 
 const TeamLibraryActions = ({
   assetId,
@@ -97,7 +98,8 @@ const TeamLibraryActions = ({
   if (teamOrgId) {
     const org = orgs.find((o) => o.orgId === teamOrgId);
     // Members replace only the assets they added when the team says so.
-    const canReplace = canEditTeamItem(org, addedBy, uid);
+    const canReplace =
+      REPLACEABLE_TYPES.includes(type) && canEditTeamItem(org, addedBy, uid);
     const canRemove = canRemoveTeamAsset(org, { addedBy }, uid);
     return (
       <div
