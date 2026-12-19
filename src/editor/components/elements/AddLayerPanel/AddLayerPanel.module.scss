@@ -76,37 +76,44 @@
 .folders {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 6px;
+  gap: 6px;
 }
 
 .folder {
   all: unset;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
   cursor: pointer;
   border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
 
-  &:hover .folderCover,
-  &:focus-visible .folderCover {
+  &:hover,
+  &:focus-visible {
+    background: rgba(255, 255, 255, 0.1);
     outline: 2px solid #8965ef;
+    outline-offset: -2px; // inside: the scroll area clips the top row
   }
 }
 
-.folderCover {
-  width: 100%;
-  aspect-ratio: 206 / 114;
-  border-radius: 6px;
-  background-color: rgba(255, 255, 255, 0.06);
-  background-size: cover;
-  background-position: center;
+.folderEmoji {
+  display: flex;
+  align-items: center;
+  height: 29px;
+  font-size: 24px;
+  line-height: 1.2;
+  margin-bottom: 4px;
 }
 
-.folderLabel {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
+.crumbIcon svg {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 5px;
+  vertical-align: -2px;
 }
 
 .folderName {
@@ -135,8 +142,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 6px;
 
+  // No `all: unset` here: it also resets -webkit-user-drag, which turns off
+  // the card's `draggable` in Chrome and Safari.
   .card {
-    all: unset;
+    outline: none;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -146,6 +155,7 @@
     &:hover .img,
     &:focus-visible .img {
       outline: 2px solid #8965ef;
+      outline-offset: -2px; // inside: the scroll area clips the top row
     }
 
     .img {

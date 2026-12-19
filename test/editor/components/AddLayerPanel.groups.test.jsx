@@ -63,7 +63,8 @@ function renderPanel() {
 function tab(label) {
   const back = screen.queryByRole('button', { name: 'Back to all folders' });
   if (back) fireEvent.click(back);
-  fireEvent.click(screen.getByText(label));
+  // A folder card shows the emoji and the word apart.
+  fireEvent.click(screen.getByText(label.replace(/^\S+ /, '')));
 }
 
 function card(name) {
@@ -426,24 +427,31 @@ describe('browsing the 3DStreet Library', () => {
   it('opens on folders, shows a folder with its path, and goes back', () => {
     renderPanel();
     // Folders first, each with its item count; no cards yet.
-    expect(screen.getByText('🌿 Plants')).toBeTruthy();
+    expect(screen.getByText('Plants')).toBeTruthy();
+    expect(screen.getByText('Plants').closest('button').textContent).toBe(
+      '🌿Plants1 item'
+    );
+    // Streets has our icon instead of an emoji.
+    const streets = screen.getByText('Streets').closest('button');
+    expect(streets.textContent).toBe('Streets10 items');
+    expect(streets.querySelector('svg')).toBeTruthy();
     expect(screen.queryByText('Tree')).toBeNull();
 
-    fireEvent.click(screen.getByText('🌿 Plants'));
+    fireEvent.click(screen.getByText('Plants'));
     expect(screen.getByText('Tree')).toBeTruthy();
     const path = screen.getByRole('navigation', { name: 'Folder path' });
     expect(path.textContent).toContain('3DStreet Library');
     expect(path.textContent).toContain('🌿 Plants');
     // Other folders are out of the way while one is open.
-    expect(screen.queryByText('🔵 Shapes')).toBeNull();
+    expect(screen.queryByText('Shapes')).toBeNull();
 
     // The path's first part and the back button both return to the folders.
     fireEvent.click(screen.getByRole('button', { name: '3DStreet Library' }));
-    expect(screen.getByText('🔵 Shapes')).toBeTruthy();
-    fireEvent.click(screen.getByText('🔵 Shapes'));
+    expect(screen.getByText('Shapes')).toBeTruthy();
+    fireEvent.click(screen.getByText('Shapes'));
     fireEvent.click(
       screen.getByRole('button', { name: 'Back to all folders' })
     );
-    expect(screen.getByText('🌿 Plants')).toBeTruthy();
+    expect(screen.getByText('Plants')).toBeTruthy();
   });
 });

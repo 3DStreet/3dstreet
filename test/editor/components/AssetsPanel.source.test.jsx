@@ -50,7 +50,11 @@ function renderPanel() {
 beforeEach(() => {
   user.current = { uid: 'u1', orgs: [] };
   given.body = null;
-  useStore.setState({ assetsSource: 'catalog', sceneOrgId: null });
+  useStore.setState({
+    assetsSource: 'catalog',
+    assetsLibraryPick: null,
+    sceneOrgId: null
+  });
 });
 
 afterEach(() => {
@@ -96,6 +100,20 @@ describe('the Assets tab library picker', () => {
     // Back to the user's own assets from the team.
     pick('mine');
     expect(given.body.library).toBeNull();
+  });
+
+  it('keeps the picked library when the tab closes and reopens', () => {
+    user.current = { uid: 'u1', orgs: [TEAM], activeOrgId: 'team-1' };
+    const { unmount } = renderPanel();
+    pick('mine');
+    unmount();
+    renderPanel();
+    expect(given.body.library).toBeNull();
+    // A team scene still starts on its own team's library.
+    cleanup();
+    useStore.setState({ sceneOrgId: 'team-1' });
+    renderPanel();
+    expect(given.body.library).toBe('team-1');
   });
 
   it('opens a team scene on its team library', () => {

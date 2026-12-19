@@ -183,7 +183,8 @@ const card = (name) => screen.getByText(name).closest('[draggable]');
 function openFolder(label) {
   const back = screen.queryByRole('button', { name: 'Back to all folders' });
   if (back) fireEvent.click(back);
-  fireEvent.click(screen.getByText(label));
+  // A folder card shows the emoji and the word apart.
+  fireEvent.click(screen.getByText(label.replace(/^\S+ /, '')));
 }
 const creates = () => executed.filter(([type]) => type === 'entitycreate');
 

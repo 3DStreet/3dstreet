@@ -82,8 +82,17 @@ const AssetsPanel = () => {
   const sceneOrgId = useStore((state) => state.sceneOrgId);
   const source = useStore((state) => state.assetsSource);
   const setAssetsSource = useStore((state) => state.setAssetsSource);
+  // The pick lives in the store: this panel unmounts with its tab.
+  const libraryPick = useStore((state) => state.assetsLibraryPick);
+  const setLibraryPick = useStore((state) => state.setAssetsLibraryPick);
+  const pickOrgId = sceneOrgId || null;
   const { library, libraryTeam, teams, chooseLibrary } = useAssetLibraryChoice(
-    sceneOrgId || null
+    pickOrgId,
+    {
+      pick:
+        libraryPick?.sceneOrgId === pickOrgId ? libraryPick.orgId : undefined,
+      onPick: (orgId) => setLibraryPick({ sceneOrgId: pickOrgId, orgId })
+    }
   );
   const showingLibrary = source === 'library';
   const libraryLabel = libraryTeam

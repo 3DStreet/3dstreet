@@ -31,10 +31,15 @@ import {
   streetLayersData
 } from './layersData.js';
 import { LayersOptions } from './LayersOptions.js';
-import { localizeCard, localizeTabLabel } from './addLayerMessages.js';
+import {
+  localizeCard,
+  localizeTabLabel,
+  splitTabLabel
+} from './addLayerMessages.js';
 import Events from '../../../lib/Events.js';
 import useStore from '@/store.js';
 import { getGroupedMixinOptions } from '../../../lib/mixinUtils';
+import { ManagedStreetIcon } from '@shared/icons';
 import { getEmptyDragImage } from '@shared/utils/dragImage.js';
 import {
   beginPlacement,
@@ -273,6 +278,12 @@ const cardMouseLeave = (mixinId) => {
   if (previewEntity) {
     previewEntity.remove();
   }
+};
+
+// Categories shown with one of our icons: no emoji says "street" without
+// saying "highway". The rest have an emoji in their label.
+const CATEGORY_ICONS = {
+  'Streets and Intersections': ManagedStreetIcon
 };
 
 const DROP_OVERLAY_ID = 'add-layer-drop-overlay';
@@ -563,21 +574,18 @@ const AddLayerCatalog = ({ footerAction = null }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [groupedMixins, selectedOption]
   );
-  // One folder per category, its cover the first card that has a picture.
+  // One folder per category.
   const folders = useMemo(
     () =>
-      LayersOptions.map((option) => {
-        const cards = cardsOf(option.value);
-        return {
-          option,
-          count: cards.length,
-          cover: cards.find((card) => card.img)?.img || CardPlaceholder
-        };
-      }),
+      LayersOptions.map((option) => ({
+        option,
+        count: cardsOf(option.value).length
+      })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [groupedMixins]
   );
   const openFolder = LayersOptions.find((o) => o.value === selectedOption);
+  const OpenFolderIcon = CATEGORY_ICONS[selectedOption];
 
   const handleSelect = (value) => {
     posthog.capture('select_layer_option', {
@@ -641,6 +649,11 @@ const AddLayerCatalog = ({ footerAction = null }) => {
               /
             </span>
             <span className={styles.crumbCurrent} aria-current="page">
+              {OpenFolderIcon && (
+                <span className={styles.crumbIcon} aria-hidden="true">
+                  <OpenFolderIcon />
+                </span>
+              )}
               {localizeTabLabel(intl, openFolder)}
             </span>
           </nav>
@@ -650,27 +663,28 @@ const AddLayerCatalog = ({ footerAction = null }) => {
       {!openFolder && (
         <div className={styles.contentContainer}>
           <div className={styles.folders}>
-            {folders.map(({ option, count, cover }) => (
-              <button
-                type="button"
-                key={option.value}
-                className={styles.folder}
-                onClick={() => handleSelect(option.value)}
-              >
-                <div
-                  className={styles.folderCover}
-                  style={{ backgroundImage: `url(${cover})` }}
-                />
-                <div className={styles.folderLabel}>
-                  <span className={styles.folderName}>
-                    {localizeTabLabel(intl, option)}
+            {folders.map(({ option, count }) => {
+              const [emoji, name] = splitTabLabel(
+                localizeTabLabel(intl, option)
+              );
+              const Icon = CATEGORY_ICONS[option.value];
+              return (
+                <button
+                  type="button"
+                  key={option.value}
+                  className={styles.folder}
+                  onClick={() => handleSelect(option.value)}
+                >
+                  <span className={styles.folderEmoji} aria-hidden="true">
+                    {Icon ? <Icon /> : emoji}
                   </span>
+                  <span className={styles.folderName}>{name}</span>
                   <span className={styles.folderCount}>
                     {count} {count === 1 ? t('itemSingular') : t('itemPlural')}
                   </span>
-                </div>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -685,8 +699,10 @@ const AddLayerCatalog = ({ footerAction = null }) => {
               const localized = localizeCard(intl, card);
               const locked = card.requiresPro && !isProUser;
               return (
-                <button
-                  type="button"
+                // A div, not a <button>: Firefox doesn't start drags on buttons.
+                <div
+                  role="button"
+                  tabIndex={0}
                   key={card.id}
                   className={styles.card}
                   onMouseEnter={() => cardMouseEnter(card.mixinId)}
@@ -726,6 +742,11 @@ const AddLayerCatalog = ({ footerAction = null }) => {
                     return false;
                   }}
                   onClick={() => cardClick(card)}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    e.preventDefault();
+                    if (!e.repeat) cardClick(card);
+                  }}
                   title={localized.description}
                 >
                   <div
@@ -740,7 +761,7 @@ const AddLayerCatalog = ({ footerAction = null }) => {
                     {card.icon ? <img src={card.icon} alt="" /> : null}
                     <p className={styles.description}>{localized.name}</p>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
