@@ -173,7 +173,7 @@ export async function groupAddEntitiesHandler(args = {}) {
   }
   const refused = [];
   const already = [];
-  const moving = [];
+  const candidates = [];
   for (const id of new Set(ids)) {
     const el = typeof id === 'string' ? document.getElementById(id) : null;
     if (!el) refused.push({ entityId: id, reason: 'no such entity' });
@@ -186,7 +186,24 @@ export async function groupAddEntitiesHandler(args = {}) {
             ? 'a group cannot go inside itself'
             : 'this entity keeps its parent (street parts, generated content and editor layers cannot be grouped)'
       });
-    } else moving.push(el);
+    } else candidates.push(el);
+  }
+  // MultiCommand snapshots every EntityReparentCommand subtree upfront before
+  // executing any move, so moving both an ancestor group and its descendant
+  // would recreate the descendant twice with duplicate DOM IDs.
+  const moving = [];
+  for (const el of candidates) {
+    const ancestor = candidates.find(
+      (other) => other !== el && other.contains(el)
+    );
+    if (ancestor) {
+      refused.push({
+        entityId: el.id,
+        reason: `an ancestor group ("${ancestor.id}") is also in entityIds; move either the group or its children, not both`
+      });
+    } else {
+      moving.push(el);
+    }
   }
   if (refused.length && args.atomic !== false) {
     return {
@@ -197,14 +214,17 @@ export async function groupAddEntitiesHandler(args = {}) {
       message: `Nothing moved: ${refused.length} entities cannot go into the group (atomic). Pass atomic: false to move the rest.`
     };
   }
-  const tuples = moving.map((el) => [
+  const prevSelectedId = AFRAME.INSPECTOR?.selectedEntity?.id || null;
+  const baseIndex = group.children.length;
+  const tuples = moving.map((el, i) => [
     'entityreparent',
     {
       entity: el,
       parentEl: group.id,
-      indexInParent: group.children.length,
-      // Keep the selection where it is.
-      select: () => null
+      indexInParent: baseIndex + i,
+      // Keep the selection where it was (re-resolving by id if it moved).
+      select: () =>
+        prevSelectedId ? document.getElementById(prevSelectedId) : null
     }
   ]);
   const warnings = await run(
