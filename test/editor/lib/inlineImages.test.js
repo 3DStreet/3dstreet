@@ -33,13 +33,34 @@ describe('externalizeInlineImages', () => {
     expect(upload).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps an image it cannot upload, and waits before retrying', async () => {
+  it('keeps an image it cannot upload, waits for autosave, and retries immediately on retryFailed or concurrent upload contention', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const upload = vi.fn().mockRejectedValue(new Error('Storage full'));
     const data = scene(image('B'));
     expect(await externalizeInlineImages(data, { upload })).toEqual(data);
     await externalizeInlineImages(data, { upload });
     expect(upload).toHaveBeenCalledTimes(1);
+
+    // Explicit save / "Try again" bypasses the 60s backoff.
+    upload.mockResolvedValueOnce(URL_A);
+    expect(
+      await externalizeInlineImages(data, { upload, retryFailed: true })
+    ).toEqual(scene(URL_A));
+    expect(upload).toHaveBeenCalledTimes(2);
+
+    // Concurrent-upload rejection does not enter the cooldown.
+    const busyUpload = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('An upload is already in progress'))
+      .mockResolvedValueOnce(URL_A);
+    const other = scene(image('F'));
+    expect(
+      await externalizeInlineImages(other, { upload: busyUpload })
+    ).toEqual(other);
+    expect(
+      await externalizeInlineImages(other, { upload: busyUpload })
+    ).toEqual(scene(URL_A));
+    expect(busyUpload).toHaveBeenCalledTimes(2);
   });
 
   it('leaves small images and URLs alone', async () => {

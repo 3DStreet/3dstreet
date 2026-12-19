@@ -73,9 +73,15 @@ const SignInModal = ({
         await signInWithApple(firebaseAuth, onAnalytics, onNotification);
       }
 
-      // Call optional success callback
-      if (onSuccess) {
-        await onSuccess();
+      // Sign-in itself succeeded: run post-sign-in work (e.g. saving a scene
+      // that may fail with SceneTooLargeError) without trapping the already-
+      // signed-in user inside this modal (which would also hide SaveStatusBanner).
+      try {
+        if (onSuccess) {
+          await onSuccess();
+        }
+      } catch (postSignInError) {
+        console.error('Post-sign-in action failed:', postSignInError);
       }
 
       // Successfully signed in, close modal

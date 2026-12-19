@@ -63,4 +63,23 @@ describe('SignInModal popup handling', () => {
       expect(onClose).not.toHaveBeenCalled();
     }
   );
+
+  it('still closes after successful sign-in even if onSuccess throws (e.g. failed save)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    signInWithPopup.mockResolvedValue({
+      user: {
+        uid: 'u1',
+        email: 'u1@example.com',
+        metadata: { creationTime: 't1', lastSignInTime: 't2' }
+      }
+    });
+    const onClose = vi.fn();
+    const onSuccess = vi.fn().mockRejectedValue(new Error('scene-too-large'));
+    render(<SignInModal isOpen onClose={onClose} onSuccess={onSuccess} />);
+
+    await act(async () => fireEvent.click(button('Google')));
+
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

@@ -3,10 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // A failed save stays in the store until one succeeds, and a scene over the
 // document size limit is refused before it is sent.
 const updateScene = vi.hoisted(() => vi.fn());
+const createScene = vi.hoisted(() => vi.fn());
 const store = vi.hoisted(() => ({}));
 vi.mock('@/editor/api/scene', () => ({
   updateScene,
-  createScene: vi.fn(),
+  createScene,
   uploadThumbnailImage: vi.fn()
 }));
 vi.mock('@/store.js', () => ({ default: { getState: () => store } }));
@@ -114,6 +115,17 @@ describe('saveScene', () => {
       return Promise.reject(new Error('permission-denied'));
     });
     await expect(saveScene(USER, false)).rejects.toThrow('permission-denied');
+    expect(store.saveFailure).toBeNull();
+
+    // Switching from one unsaved scene (sceneId='') to a new blank scene ('')
+    // dispatches newScene; the old failure must not land on the new blank scene.
+    sceneId = '';
+    store.saveFailure = null;
+    createScene.mockImplementation(() => {
+      globalThis.AFRAME.scenes[0].dispatchEvent(new Event('newScene'));
+      return Promise.reject(new Error('old-unsaved-err'));
+    });
+    await expect(saveScene(USER, false)).rejects.toThrow('old-unsaved-err');
     expect(store.saveFailure).toBeNull();
   });
 });
