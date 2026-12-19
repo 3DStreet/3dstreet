@@ -804,11 +804,16 @@ class SceneGraph extends React.Component {
     this.setState({ activeTab: tab });
   };
 
-  // Reveal the Assets tab on its library when an asset upload starts
-  // elsewhere (a catalog upload card, a file dropped on the scene) so the
-  // user sees their upload progress.
-  showAssetsPanel = () => {
-    useStore.getState().setAssetsSource('library');
+  // Reveal the Assets tab on the library receiving the upload when an upload
+  // starts elsewhere (a catalog upload card, a file dropped on the scene) so
+  // the user sees their upload progress and the finished asset in the same
+  // library (uploadAndPlaceAsset targets sceneOrgId || null).
+  showAssetsPanel = (orgId) => {
+    const store = useStore.getState();
+    const sceneOrgId = store.sceneOrgId || null;
+    const targetOrgId = orgId !== undefined ? orgId || null : sceneOrgId;
+    store.setAssetsLibraryPick({ sceneOrgId, orgId: targetOrgId });
+    store.setAssetsSource('library');
     this.setActiveTab('assets');
   };
 
