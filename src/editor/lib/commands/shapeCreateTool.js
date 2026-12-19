@@ -42,7 +42,10 @@ import {
   isGeospatialActive,
   latLonToWorld
 } from '../geo/geoFrame.js';
-import { placeDefinition } from '../groups/groupPlacement.js';
+import {
+  innermostOpenGroup,
+  placeDefinition
+} from '../groups/groupPlacement.js';
 import { STREET_CONTAINER_ID, isUserGroup } from '../groups/groupModel.js';
 import { TRANSFORM_REFUSED } from '../transformGuard.js';
 
@@ -589,6 +592,18 @@ const report = (entry, entityId) => ({
   warnings: entry.warnings
 });
 
+/**
+ * A note for results when the user has a group open in the editor and shapes
+ * went to the top level (no parentId), so they are outside the group the
+ * person is looking at (#2224). Null when nothing needs saying.
+ */
+export function openGroupNote(entries) {
+  const group = innermostOpenGroup();
+  if (!group || !entries.some((e) => !e.shape.parentId)) return null;
+  const name = group.getAttribute('data-layer-name') || group.id;
+  return `The group "${name}" (${group.id}) is open in the editor; shapes without parentId were created at the top level, outside it. Pass parentId "${group.id}" to create into it, or move them with groupAddEntities.`;
+}
+
 const GEO_HINT =
   'Scene is geospatial: verify placement against the map with takeSnapshot { type: "plan" } before reporting done.';
 
@@ -608,8 +623,10 @@ export async function shapeCreateHandler(args = {}) {
   }
   if (args.dryRun) return { dryRun: true, ...report(entry) };
   const [entityId] = await createShapes([entry]);
+  const groupNote = openGroupNote([entry]);
   return {
     ...report(entry, entityId),
+    ...(groupNote ? { placementNote: groupNote } : {}),
     ...(isGeospatialActive() ? { nextStep: GEO_HINT } : {})
   };
 }
@@ -664,6 +681,7 @@ export async function shapeCreateBatchHandler(args = {}) {
         }
   );
   const created = ids.length;
+  const groupNote = created ? openGroupNote(valid) : null;
   return {
     message: dryRun
       ? `Dry run: ${valid.length} of ${entries.length} shapes valid; nothing created`
@@ -675,6 +693,7 @@ export async function shapeCreateBatchHandler(args = {}) {
     created,
     failed: invalidCount,
     results,
+    ...(groupNote ? { placementNote: groupNote } : {}),
     ...(created && isGeospatialActive() ? { nextStep: GEO_HINT } : {})
   };
 }

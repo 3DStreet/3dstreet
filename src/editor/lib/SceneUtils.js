@@ -24,6 +24,7 @@ import { dialog } from '@shared/dialog';
 import { formatSharedMessage as t } from '@shared/i18n/sharedMessages';
 import { promptStreetmixURL } from '@/editor/lib/importPrompts.js';
 import { publicNameOf } from '@shared/utils/username';
+import { scenePersistence } from './scenePersistence.js';
 import {
   MAX_SCENE_BYTES,
   SceneTooLargeError,
@@ -340,16 +341,21 @@ async function prepareSceneContent(content, title, orgId) {
 }
 
 /**
- * Save the open scene. A failure is kept in the store (saveFailure) until a
- * save succeeds or another scene opens, and rethrown.
+ * Save the open scene (toolbar, autosave, the saveScene tool). Records the
+ * write in `scenePersistence` (#2224) so agents can tell a confirmed write
+ * from a pending, refused or failed one. A failure is also kept in the store
+ * (saveFailure) until a save succeeds or another scene opens, and rethrown.
  */
 export async function saveScene(currentUser, doSaveAs, doPromptTitle) {
   const startedOn = STREET.utils.getCurrentSceneId();
+  const token = scenePersistence.beginSave();
   try {
     const sceneId = await writeScene(currentUser, doSaveAs, doPromptTitle);
+    scenePersistence.endSave(token, { sceneId });
     if (sceneId) useStore.getState().setSaveFailure(null);
     return sceneId;
   } catch (error) {
+    scenePersistence.endSave(token, { error });
     // Not about the open scene when the user moved on meanwhile.
     if (STREET.utils.getCurrentSceneId() === startedOn) {
       useStore.getState().setSaveFailure({

@@ -21,7 +21,9 @@ function buildVersion() {
 module.exports = {
   performance: {
     // 5 MiB, raised from 4.75 MiB when the Assets tab took in Add Layer (#2216
-    // built to 4.757 MiB; main was already at the edge).
+    // built to 4.757 MiB; main was already at the edge). The WebMCP agent
+    // tools (#2224-#2226) use some of that headroom too; loading their
+    // handlers on first agent use would win it back.
     // Earlier bumps: 4.5 → 4.75 for user groups (the groups code threads
     // through viewport, raycaster and the gizmos, so it cannot be split out
     // cheaply), 4.25 → 4.5 for the OSM streets layer + managed intersections

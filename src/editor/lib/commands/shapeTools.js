@@ -27,6 +27,7 @@ import {
   worldVertices
 } from './shapeCreateTool.js';
 import { RefusedError, runAsOneUndoStep } from './oneUndoStep.js';
+import { describeShapeFlattening } from './mapLayerTools.js';
 
 const round = (n, d) => Math.round(n * 10 ** d) / 10 ** d;
 
@@ -204,6 +205,9 @@ export function describeShape(el, coordinateSystem = 'local') {
     ...geometry,
     style,
     visible: el.object3D?.visible !== false,
+    // Terrain flattening (#2225): configured on the shape, and whether it
+    // flattens the tiles right now (with why not).
+    flattening: describeShapeFlattening(el),
     ...measure(points, closed),
     warnings
   };
@@ -377,7 +381,7 @@ export const shapeReadTools = [
   {
     name: 'getShape',
     description:
-      'Read a shape: name, group (parentId), ordered vertices, closed, style, visibility, lengthM, areaM2, bounds and geometry warnings. coordinateSystem "wgs84" returns [lon, lat] vertices (needs the geo layer). The geometry and style are directly reusable as shapeCreate or shapeUpdate input.',
+      'Read a shape: name, group (parentId), ordered vertices, closed, style, visibility, terrain flattening (configured, effective, and why not: open, flattening off for the scene, map hidden or still loading), lengthM, areaM2, bounds and geometry warnings. coordinateSystem "wgs84" returns [lon, lat] vertices (needs the geo layer). The geometry and style are directly reusable as shapeCreate or shapeUpdate input.',
     inputSchema: {
       type: 'object',
       properties: {

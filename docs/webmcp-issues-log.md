@@ -11,7 +11,7 @@ reading the source.
 | 03  | Signed-out location error gives the wrong reason                | Bug, fixed    |
 | 05  | Street hover stays after the pointer leaves the viewport (2.5D) | Bug           |
 | 06  | Street hover appears in captures                                | Bug           |
-| 01  | No signal when map imagery is ready                             | Feature       |
+| 01  | No signal when map imagery is ready                             | Feature, done |
 | 02  | No tool to draw a shape from lat/lon points                     | Feature, done |
 | 04  | 2D satellite imagery too soft for tracing                       | Quality       |
 | 08  | Text labels on shapes, or callouts                              | Nice to have  |
@@ -35,9 +35,11 @@ reading the source.
   `src/aframe-components/osm-streets.js`.
 - **06 Hover in captures.** Leave the hover highlight out of the Capture button
   and `takeSnapshot`, and keep drawn shapes.
-- **01 Imagery ready.** Let an agent wait for the visible tiles: loading, ready,
-  timeout or failed, reset when the camera moves. `takeSnapshot` should be able
-  to wait, with a timeout and a partial-result flag.
+- **01 Imagery ready (done, #2224).** `getMapReadiness` and `takeSnapshot`
+  `waitForReady`, see webmcp.md "Persistence, notices and map readiness".
+  Originally: let an agent wait for the visible tiles: loading, ready,
+  timeout or failed, reset when the camera moves, with a timeout and a
+  partial-result flag.
 - **02 Geographic shapes (done, #2212).** `shapeCreate` / `shapeCreateBatch`,
   see webmcp.md "Shapes from coordinates". Originally: a tool that takes named lat/lon vertices, width,
   color and terrain placement, and returns the shape ID and resolved vertices.

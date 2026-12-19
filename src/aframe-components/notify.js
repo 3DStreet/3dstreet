@@ -62,6 +62,13 @@ AFRAME.registerComponent('notify', {
   },
   message: function (messageText, messageType = 'info') {
     if (messageText && this.types.includes(messageType)) {
+      // Heard by the AI tool dispatcher (src/editor/lib/mcp/editorNotices.js)
+      // so a toast raised during a tool call also reaches the agent (#2224).
+      window.dispatchEvent(
+        new CustomEvent('street-notify', {
+          detail: { type: messageType, message: String(messageText) }
+        })
+      );
       return this.notify.open({
         type: messageType,
         message: messageText

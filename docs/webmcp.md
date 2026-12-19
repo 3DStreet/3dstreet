@@ -238,10 +238,12 @@ the same flag):
 - **Build version.** `getSessionInfo.build` is the bundle's
   `package.json` version + git sha (webpack `VERSION` define). Round 3 was
   run against a stale `3dstreet.app` deploy; the agent could not tell.
-- **Nudge.** Every mutating tool result (except save/load/undo/redo) gets a
-  trailing `nextStep:` line while edits are not being persisted (no cloud
-  scene, signed out, or not the author). `getSessionInfo` reports
-  `saved`, `isAuthor` and `sceneUrl` so an agent can check cheaply.
+- **Nudge.** Every mutating tool result (except save/load/undo/redo and
+  snapshots) gets a `persistence:` line and, while edits are not being
+  persisted (no cloud scene, signed out, someone else's scene, a team scene
+  without the lock), a trailing `nextStep:` line. `getSessionInfo` reports
+  `saved`, `isAuthor` (can save in place, by `sceneSaveMode`), `sceneUrl`
+  and `persistence`; see "Persistence, notices and map readiness" below.
 
 Open question for a later round: reopening the last scene automatically on
 a bare URL (localStorage last-scene toast). Hash vs path in the URL makes no
@@ -369,6 +371,221 @@ e.g. reference CAD geometry beside the proposed design.
 
 to `shapeCreateBatch`; then `takeSnapshot { "type": "plan" }` to check it
 against the map.
+
+## Persistence, notices and map readiness (#2224)
+
+In a field test the agent made 24 shapes before its first
+cloud save (closing the tab would have lost them), and the user saw a blue
+editor notice the agent never knew about.
+
+**Early save.** `saveScene`, `setLatLon` and the unsaved nudge all say the
+same workflow: set the location, then `saveScene` with a title, before
+building; autosave keeps every later edit. Dry runs (`dryRun: true`) get no
+nudge and write nothing.
+
+**Persistence state** (`src/editor/lib/scenePersistence.js`). One tracker,
+fed by History (`historychanged`: an edit; `history.clear()`: a fresh scene)
+and by `saveScene` in `SceneUtils.js` (every save path: toolbar, autosave,
+the tool), reports `unsaved` (no cloud scene this tab can save in place, by
+`sceneSaveMode`), `pending` (edits autosave has not written yet), `saving`,
+`confirmed` and `failed` (the last write threw), with `unsavedEdits`,
+`lastSavedAt`, `lastError` and guidance. `getSessionInfo.persistence` and a
+`persistence:` line on every mutating result carry it, plus the scene URL;
+only `confirmed` means every edit is in the cloud. A save a team rule or a
+cancelled prompt declines is `skipped` and changes nothing.
+
+**Editor notices** (`src/editor/lib/mcp/editorNotices.js`). The notify
+component announces every toast as a `street-notify` window event;
+`callToolAsMCPContent` collects the ones shown during a call and returns them
+as an `editorNotices` block, or appended to the error (a refusal's toast and
+its thrown reason arrive together). The notice in that test was the group
+placement one: selecting a shape inside a group opens that group
+(`groupScopeController.followSelection`), so the agent's next top-level
+`groupCreate` read as "added at the top level, not inside the open group".
+`groupCreate` now always pins its parent (the top level when none), and
+`shapeCreate` / `shapeCreateBatch` return a `placementNote` when the user has
+a group open and shapes went outside it; `getSessionInfo.openGroup` names it.
+
+**Map readiness** (`src/editor/lib/geo/mapReadiness.js`, tool
+`getMapReadiness`). Separate layers, because they become true at different
+times:
+
+| Layer             | Ready when                                                                 |
+| ----------------- | -------------------------------------------------------------------------- |
+| `coordinateFrame` | `getGeoFrame` works (scene ↔ lat/lon); camera-independent                  |
+| `elevation`       | `street-geo.ellipsoidalHeight` was looked up (geospatial activated)        |
+| `tiles[]`         | per TilesRenderer layer: root loaded, nothing queued/downloading/parsing   |
+| `flattening`      | every active `geo-flatten` volume is applied (or flattening is off)        |
+| `visual`          | tiles + flattening ready **and** the camera unchanged for `settleMs` (400) |
+
+A camera change (matrix or projection) resets `visual` until the new view
+has loaded; a hidden layer (opacity 0) is ready, since it neither loads nor
+draws. `waitForMapReady` polls (100 ms), bounded at 30 s, and returns the
+last sample with `timedOut` / `waitedMs` instead of throwing.
+`takeSnapshot` takes `waitForReady` (default true in geospatial scenes) and
+`readyTimeoutMs` (default 10 s) and reports `metadata.mapReadiness` (waited,
+ready, timedOut, incomplete layers, tile states, flattening); a timed-out
+capture is returned with a warning that missing tiles are not real.
+
+## Terrain flattening and map layer visibility (#2225)
+
+Code: `src/editor/lib/commands/mapLayerTools.js`.
+
+- **`setShapeFlattening { entityId, enabled, invisibleFootprint? }`** — the
+  `geo-flatten` component Add Component → Flatten Terrain adds, on a closed
+  shape: tiles inside the outline drop to its first vertex's height. On adds
+  the component (or sets `enabled: true`); off sets `enabled: false` (the
+  Geo panel's toggle), so the volume stays listed. Open paths and
+  self-crossing outlines are refused with what to do. `invisibleFootprint`
+  also sets `lineWidth 0`, `fillOpacity 0`, `fillPattern none` in the same
+  undo step: the shape flattens and paints nothing.
+- **`getShape.flattening`** — `configured`, `effective` and `reasons` (open,
+  self-crossing, scene-wide `enableFlattening` off, map not Google 3D Tiles,
+  map hidden, tiles not loaded, not applied yet), plus a `note` when the
+  shape or a group above it is hidden. **Hiding does not stop flattening**:
+  `geo-flatten`'s `isActive` ignores visibility, so a hidden shape or group
+  keeps pressing the tiles down; disable it to stop.
+- **`setMapLayerVisibility { visible?, opacity? }`** — `street-geo.opacity`
+  through `entityupdate` (the Geo panel's slider): undoable and saved. Hiding
+  keeps the location, `ellipsoidalHeight`, the geo frame (the tileset stays
+  positioned once its root has loaded) and every coordinate, and the result
+  checks it (`locationPreserved`). `visible: true` restores the opacity it
+  had when hidden in this tab (100 after a reload). **`getMapLayers`** reads
+  the state.
+
+Verified in the editor (fake WebMCP host): flattening on with an invisible
+footprint, one undo reverts both, redo reapplies, an open path is refused.
+Not yet checked against live Google 3D Tiles here (no API key in CI): a
+pavement/apron/island footprint, save/reload of a flattened
+shape, capture during tile loading and a failed cloud write.
+
+## Deterministic camera and diagnostic captures (#2226)
+
+Agents comparing engineering exhibits with the scene need the same view every
+time, with and without the map. `takeSnapshot` cannot give that: its plan view
+is perspective and fits the scene bounds, and `focusCamera` picks its own
+orientation. Code: `src/editor/lib/geo/cameraPose.js` (pose math and
+resolution), `src/editor/lib/geo/diagnosticCapture.js` (the capture),
+`src/editor/lib/mcp/cameraTools.js` (the tools). Tests:
+`test/editor/lib/cameraPoseCapture.test.js`.
+
+| Tool            | What it does                                                         |
+| --------------- | -------------------------------------------------------------------- |
+| `getCameraPose` | The viewport camera as a reusable pose. Moves nothing.               |
+| `setCameraPose` | Glide the (perspective) viewport to a pose, via `focusCameraState`.  |
+| `captureView`   | Render a pose in composite / design / map passes. Moves no viewport. |
+
+All three are read tools (allowed under the read-only gate).
+
+**Pose.** `{ target, bearingDeg, pitchDeg, distance, projection, fovDeg |
+orthoWidthMeters, northReference }`:
+
+- **Axes and units.** Scene metres, +Y up, north = +X, east = +Z (the compass
+  widget's convention, and the geospatial frame by construction). Degrees.
+- **target**: `{ point: { x, y, z } }` (y defaults to 0), `{ latitude,
+longitude, height? }` (ellipsoidal height, default the scene ground) or
+  `{ entityId, anchor }` (`bounds-center`, the default, or `origin`). The
+  result always returns it frozen as a point, so the pose survives the entity
+  moving.
+- **bearingDeg**: compass bearing of the view direction, clockwise from
+  north. For pitch 90 it is the bearing at the top of the image: 0 is
+  north-up.
+- **pitchDeg**: below the horizon. 90 is straight down, 0 level, -89 the
+  limit looking up. Roll is always 0 (the image horizon is level).
+- **distance**: camera to target along the view ray, 0.1 to 20 000 m.
+  Required for perspective. Orthographic default 1000 m: it only places the
+  camera, the scale comes from the width.
+- **projection**: `perspective` with `fovDeg` (VERTICAL field of view, 5 to
+  120, default 50; `resolved.horizontalFovDeg` follows the output aspect), or
+  `orthographic` with `orthoWidthMeters` (ground metres across the full output
+  width; height follows the aspect; `resolved.metersPerPixel`).
+- **North.** `northReference: "auto"` (default) measures north and east from
+  the live WGS84 frame at the target in a geospatial scene (`true-north`) and
+  uses the scene convention elsewhere (`scene`). In a geospatial scene whose
+  frame is not ready it fails, naming `northReference: "scene"`, rather than
+  switching conventions between two calls. `getCameraPose` falls back to
+  `scene` with a warning instead, and its pose says so.
+
+A result's `pose` is the input format, rounded (target 0.1 mm, angles
+1e-6°) and rebuilt from the rounded values, so passing it back gives the
+same camera matrices (`cameraMatrixHash`) and the same control-point pixels.
+`getCameraPose` reads the viewport the same way: the target is where the
+view ray meets y = 0 (else the controls' centre distance along the ray), so
+`target - forward x distance` is the camera position, plus `rollDeg`.
+
+**captureView.** `pose` (omit it to capture the current view), `layers`
+(`composite` = as shown, `design` = map layers hidden, `map` = design
+hidden; one image each, in order), `width` / `height` (default
+min(1280, viewport) at the viewport aspect), `controlPoints` (same shapes as a
+target, up to 50, each projected to pixels per pass, origin top-left,
+`inFrame`, `depthMeters`), `waitForReady`, `readyTimeoutMs`, `requireReady`,
+`format` (`jpeg` 0.9 or `png`).
+
+- **No viewport movement.** The pose becomes a separate camera. It is drawn
+  into the bottom-left of the editor canvas with the renderer's own pipeline
+  (same tone mapping and colour space as the viewport), copied out, and the
+  editor view is redrawn in the same task. `viewport.moved` reports whether
+  the editor camera changed during the call (only user input or another tool
+  can move it). Outputs larger than the drawing buffer are refused, not
+  scaled, so one request always gives one image.
+- **One frozen camera.** All passes render in one synchronous block from the
+  same camera, so no tick, tile update or input lands between them and
+  nothing is re-fitted. Every pass reports the same `cameraMatrixHash`.
+- **Temporary visibility.** A pass hides `#reference-layers` or
+  `#street-container` (which also holds the batched meshes) by its
+  `object3D.visible` for that one render and restores it before returning:
+  no attribute, command, history entry or autosave sees it. That is why the
+  `setAttribute('visible')` rule does not apply here. A map the user has
+  hidden (opacity 0) stays hidden in the map pass; the metadata reports
+  `layerOpacity`.
+- **Map readiness for the capture view.** When a pass shows the map in a
+  geospatial scene, the capture camera is registered with every tile layer
+  at the output resolution (3d-tiles-renderer refines for all registered
+  cameras) and the call waits, bounded, for `waitForMapReady({ camera })`.
+  Readiness settle time is tracked per camera, so this never resets the
+  viewport's own readiness. Then the camera is unregistered. A timeout
+  returns flagged images, or with `requireReady` fails and captures nothing.
+- **Restore.** Layer visibility, scene helpers, the renderer viewport and
+  scissor, and the tile cameras are restored in `finally`, on errors and
+  timeouts too.
+
+Metadata: `pose`, `resolved` (target source, entity, north reference,
+camera position, lat/lon, ortho height and metres per pixel or horizontal
+FOV), `output`, per-pass `layers` / `cameraMatrixHash` / `controlPoints`,
+`mapReadiness` (as `takeSnapshot`), `viewport`, `warnings`.
+
+**Example: comparing design and map.** A 150 m north-up orthographic view,
+three passes, two fixed points:
+
+```json
+{
+  "pose": {
+    "target": { "latitude": 40.0123, "longitude": -100.0456 },
+    "bearingDeg": 0,
+    "pitchDeg": 90,
+    "projection": "orthographic",
+    "orthoWidthMeters": 150
+  },
+  "layers": ["design", "map", "composite"],
+  "width": 1200,
+  "height": 1200,
+  "controlPoints": [
+    { "id": "A", "latitude": 40.0123, "longitude": -100.0456 },
+    { "id": "B", "point": { "x": 50, "y": 0, "z": 0 } }
+  ]
+}
+```
+
+At 0.125 m per pixel, A is at (600, 600) and B (50 m north) at (600, 200) in
+every pass. Then an oblique view: change `pitchDeg` to 40, `bearingDeg` to
+30, set `projection: "perspective"` and `distance: 220`, and capture again
+with the `pose` that call returns to repeat it.
+
+Not covered yet: depth passes, animation and vehicle placement. Spark
+splats sort for the editor camera, so a splat seen from a very different
+capture pose may show sorting artifacts. Verified with unit tests against a
+real WGS84 frame and a recording renderer; not yet against live Google 3D
+Tiles here (no API key in CI).
 
 ## Notes / future
 

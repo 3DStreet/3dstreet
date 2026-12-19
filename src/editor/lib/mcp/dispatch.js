@@ -20,7 +20,9 @@
 
 import { getToolDefinitions, dispatchToolCall } from '../commands/registry.js';
 import { mcpReadTools } from './readTools.js';
-import { mcpSceneTools, saveNudge } from './sceneTools.js';
+import { mcpSceneTools, persistenceLines } from './sceneTools.js';
+import { mcpCameraTools } from './cameraTools.js';
+import { noticesText, withEditorNotices } from './editorNotices.js';
 import useStore from '@/store';
 
 // Modals that merely greet the user and would hide what an agent is doing.
@@ -62,7 +64,7 @@ function buildToolIndex() {
   for (const tool of getToolDefinitions()) {
     index.set(tool.name, { source: 'registry', definition: tool });
   }
-  for (const tool of [...mcpReadTools, ...mcpSceneTools]) {
+  for (const tool of [...mcpReadTools, ...mcpSceneTools, ...mcpCameraTools]) {
     if (index.has(tool.name)) {
       throw new Error(
         `MCP read tool name collides with registry tool: ${tool.name}`
@@ -122,7 +124,46 @@ export function getWebMCPAnnotations(toolName) {
  * non-string returns; takeSnapshot's image gets a dedicated content type
  * so Claude can see the picture instead of a base64 wall of text.
  */
+function imageBlock(dataUrl) {
+  const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/.exec(
+    dataUrl || ''
+  );
+  return match
+    ? { type: 'image', data: match[2], mimeType: match[1] }
+    : { type: 'text', text: '[image data unavailable]' };
+}
+
+/**
+ * captureView: one labelled image block per pass, then every other field
+ * (pose, output, readiness, per-pass control points) as one JSON block.
+ */
+function captureContent(value) {
+  const content = [];
+  if (value.caption) content.push({ type: 'text', text: value.caption });
+  const passes = value.passes.map((pass, index) => {
+    content.push({
+      type: 'text',
+      text: `pass ${index + 1}/${value.passes.length}: ${pass.layers}`
+    });
+    content.push(imageBlock(pass.imageData));
+    const { imageData, ...rest } = pass;
+    return {
+      ...rest,
+      approxBytes: Math.round(((imageData || '').length - 23) * 0.75)
+    };
+  });
+  const { caption, ...metadata } = value;
+  content.push({
+    type: 'text',
+    text: JSON.stringify({ ...metadata, passes }, null, 2)
+  });
+  return content;
+}
+
 function toMCPContent(toolName, value) {
+  if (toolName === 'captureView' && value && Array.isArray(value.passes)) {
+    return captureContent(value);
+  }
   if (toolName === 'takeSnapshot' && value && value.imageData) {
     const dataUrl = value.imageData;
     const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/.exec(dataUrl);
@@ -163,22 +204,41 @@ function toMCPContent(toolName, value) {
  * including the read-only gate. Throws on unknown tool, read-only block,
  * or handler failure; the caller owns the transport-specific error shape.
  */
-const NO_SAVE_NUDGE = new Set(['saveScene', 'loadScene', 'undo', 'redo']);
+const NO_SAVE_NUDGE = new Set([
+  'saveScene',
+  'loadScene',
+  'undo',
+  'redo',
+  'takeSnapshot'
+]);
 
 export async function callToolAsMCPContent(toolName, args, ctx = {}) {
   revealAgentActivity();
-  const value = await callTool(toolName, args, ctx.currentUser, {
-    readOnly: !!ctx.readOnly
-  });
+  let value;
+  let notices;
+  try {
+    ({ value, notices } = await withEditorNotices(() =>
+      callTool(toolName, args, ctx.currentUser, { readOnly: !!ctx.readOnly })
+    ));
+  } catch (error) {
+    // A refusal or failure the editor also told the user about: the agent
+    // gets the same words with the error.
+    const text = noticesText(error?.notices);
+    if (text && error instanceof Error) error.message += `\n${text}`;
+    throw error;
+  }
   const content = toMCPContent(toolName, value);
-  // Unsaved-edits nudge: a mutation that is not itself persistence gets one
-  // trailing line pointing at saveScene while nothing is being autosaved.
-  // Agents otherwise built whole streets that vanished on reload.
+  const noticeBlock = noticesText(notices);
+  if (noticeBlock) content.push({ type: 'text', text: noticeBlock });
+  // Where the edits stand with the cloud, on every mutation that is not
+  // itself persistence, plus a save nudge while nothing is being autosaved
+  // (#2224). A dry run changes nothing, so it gets neither.
   const entry = ensureIndex().get(toolName);
   const isMutating = entry.source === 'registry' || entry.mutating;
-  if (isMutating && !NO_SAVE_NUDGE.has(toolName)) {
-    const nudge = saveNudge(ctx.currentUser);
-    if (nudge) content.push({ type: 'text', text: nudge });
+  if (isMutating && !NO_SAVE_NUDGE.has(toolName) && !args?.dryRun) {
+    for (const text of persistenceLines(ctx.currentUser)) {
+      content.push({ type: 'text', text });
+    }
   }
   return content;
 }
