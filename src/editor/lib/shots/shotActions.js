@@ -19,6 +19,7 @@ import {
 import Events from '../Events.js';
 import { getCurrentCameraState } from '../cameraUtils.js';
 import { createUniqueId } from '../entity.jsx';
+import { POSE_LIMITS } from '../geo/cameraPose.js';
 
 const ARRIVAL_TIMEOUT_MS = 4000;
 
@@ -42,6 +43,34 @@ function requireView() {
     throw new Error('A shot needs a perspective view. Switch to perspective.');
   }
   return view;
+}
+
+/** The viewport's vertical field of view, or null under an orthographic camera. */
+export function viewportFov() {
+  const camera = AFRAME.INSPECTOR?.camera;
+  return camera?.isPerspectiveCamera ? camera.fov : null;
+}
+
+/**
+ * Preview a lens (#2251): only the viewport camera's vertical field of view
+ * changes, never its position or direction, and nothing is saved. Update to
+ * current view, or a new shot, commits it like any other view.
+ */
+export function previewFov(fovDeg) {
+  const camera = AFRAME.INSPECTOR?.camera;
+  if (!camera?.isPerspectiveCamera) {
+    throw new Error(
+      'The lens needs a perspective view. Switch to perspective.'
+    );
+  }
+  const fov = Math.min(
+    POSE_LIMITS.fovMaxDeg,
+    Math.max(POSE_LIMITS.fovMinDeg, Number(fovDeg))
+  );
+  if (!Number.isFinite(fov)) throw new Error('fov must be a number');
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+  return fov;
 }
 
 /** Is this shot what the viewport shows now? */

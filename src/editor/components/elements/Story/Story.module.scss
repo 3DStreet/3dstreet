@@ -248,6 +248,24 @@
   }
 }
 
+.lens {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.lensPresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  button[aria-pressed='true'] {
+    border-color: variables.$blue-100;
+    color: variables.$white;
+  }
+}
+
 .buttons {
   display: flex;
   flex-wrap: wrap;

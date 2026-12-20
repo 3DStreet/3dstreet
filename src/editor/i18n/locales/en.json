@@ -3305,11 +3305,26 @@
   "signInModal.signingIn": {
     "defaultMessage": "Signing in"
   },
+  "story.camera": {
+    "defaultMessage": "Camera"
+  },
   "story.captures": {
     "defaultMessage": "Captures"
   },
   "story.empty": {
     "defaultMessage": "Frame a view and add it as a shot. The scene opens at the first shot, and visitors press Next to see the others."
+  },
+  "story.fov": {
+    "defaultMessage": "Vertical FOV"
+  },
+  "story.fovDefault": {
+    "defaultMessage": "The default lens"
+  },
+  "story.fovSaved": {
+    "defaultMessage": "This shot is saved at {fov}."
+  },
+  "story.fovTitle": {
+    "defaultMessage": "Vertical field of view, in degrees"
   },
   "story.opensHere": {
     "defaultMessage": "Scene opens here"
