@@ -16,7 +16,6 @@ let camera;
 let target;
 let ending;
 let checks;
-let lock;
 
 const tour = () => useStore.getState().shotTour;
 const at = () => target?.position.x;
@@ -45,14 +44,12 @@ beforeEach(() => {
   useStore.setState({ story: { ...story, shots }, shotTour: null });
   ending = 'explore';
   target = null;
-  lock = { applyInputLock: vi.fn() };
   playMode = { action: 'shots', handOver: vi.fn() };
   const sceneEl = document.createElement('div');
   sceneEl.hasLoaded = true;
   checks = {};
   sceneEl.systems = {
     'play-mode': playMode,
-    'viewer-start': lock,
     'mode-manager': {
       getEnding: () => ending,
       registerPlayableCheck: (name, check) => (checks[name] = check)
@@ -82,24 +79,6 @@ describe('shot-player', () => {
     emit('play-mode-reset');
     player.tick();
     expect(at()).toBe(0);
-  });
-
-  it('frees the camera on the last shot, to explore only', () => {
-    expect(player.isCameraFree()).toBe(false);
-    player.next();
-    expect(player.isCameraFree()).toBe(false);
-    lock.applyInputLock.mockImplementation(() => {
-      expect(player.isCameraFree()).toBe(true);
-    });
-    lock.applyInputLock.mockClear();
-    player.next();
-    expect(lock.applyInputLock).toHaveBeenCalled();
-    lock.applyInputLock.mockReset();
-    ending = 'drive';
-    expect(player.isCameraFree()).toBe(false);
-    ending = 'explore';
-    player.goTo(0);
-    expect(player.isCameraFree()).toBe(false);
   });
 
   it('leaves the fly-in of a scene that starts by itself alone', () => {

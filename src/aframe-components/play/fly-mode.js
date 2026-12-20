@@ -148,8 +148,8 @@ AFRAME.registerComponent('fly-mode', {
   onPlayModeStart: function () {
     const mgr = this.el.systems['mode-manager'];
     if (!mgr) return;
-    // One player rig per session: the scene's ending says which
-    // (docs/shots.md); otherwise the helicopter stays parked.
+    // One player rig per session: a car comes first, and the
+    // helicopter then stays parked (mode-manager.getEnding).
     const { action } = this.el.systems['play-mode'];
     // Have the rig ready when the visitor presses Fly. A failed load is
     // retried, and reported, by the flight itself.

@@ -9,17 +9,19 @@ The single source of truth for what PR #2233 builds. It replaces the former
 
 ## The model
 
-A scene has one ordered list of **shots** and an **ending**.
+A scene has one ordered list of **shots**.
 
 1. **Shot 1 is where the scene opens.** There is no separate Starting View.
 2. **Visitors go through the shots like a slideshow.** A scene with two or more
    opens live on the first. Each shot waits for **Next**: shots have no time by
    default.
 3. **The camera is fixed during the shots,** so visitors see the views the author
-   framed. After the last shot they can move it freely. In a scene with a car or
-   a helicopter, the last shot offers **Drive** or **Fly** instead, unless the
-   author picks explore freely. The ending is saved only when the author picks
-   one; otherwise it is the car if there is one, else the helicopter.
+   framed. The last one offers **Start over** and, in a scene with a car or a
+   helicopter, **Drive** or **Fly**: the car if there is one, else the
+   helicopter. The author has nothing to set.
+
+Exploring freely after the shots, and letting the author choose what follows
+them, are [left for later](#later-after-the-last-shot).
 
 One thing owns the camera at a time. Traffic, sensor replay and hotspots run
 alongside.
@@ -39,7 +41,7 @@ while the author watches).
 | U5  | Author: let visitors drive or fly, with or without an introduction         | Yes        |
 | U6  | Presenter: talk over each view, moving on when ready, with traffic running | Yes        |
 | U7  | Visitor: press one button and understand the proposal                      | Names only |
-| U8  | Visitor: explore after the last shot, or start over                        | Yes        |
+| U8  | Visitor: explore after the last shot, or start over                        | Start over |
 | U9  | Owner of an old scene: it opens and starts as it did                       | Yes        |
 | U10 | Agent: do all of this, visibly and undoably                                | Yes        |
 | U11 | Author: set timing, line shots up with a recording, export a video         | Later      |
@@ -53,10 +55,8 @@ the slide list in a presentation app.
 
 ![Story tab](design/start-and-shots/8-story-list.png)
 
-- Rows: the shots, then **Add shot from current view**, then, with two or more
-  shots or a car or helicopter, **After the last shot: Explore freely / Drive the
-  car / Fly the helicopter**. Its properties list what the scene has, with what
-  will happen selected, and say what that means.
+- Rows: the shots, then **Add shot from current view**. (The mockup also shows
+  an "After the last shot" row, which is left for later.)
 - Shot 1 shows **Scene opens here**. Reordering changes where the scene opens,
   on purpose.
 - Drag to reorder. Row menu: Update to current view, Play from here, Rename,
@@ -81,8 +81,7 @@ the slide list in a presentation app.
   the film button in the action bar.
 - The four-way start action `explore | shots | drive | fly`.
 - The settings **Start automatically** and **Visitors can move the camera**. A
-  scene with shots always does the first, and fixes the camera until the last
-  shot. Scenes with one shot or none that already use either keep it ([Old scenes](#old-scenes)).
+  scene with shots always does the first, and fixes the camera. Scenes with one shot or none that already use either keep it ([Old scenes](#old-scenes)).
 
 ### Set as thumbnail
 
@@ -99,9 +98,9 @@ view changed. It counts as a Story edit, so it converts an old scene.
    **Next**, which glides to the next shot in 1 s.
 2. Visitors cannot move the camera during the shots. Hotspots still work, and
    their own Back returns to the shot.
-3. On the last shot, the camera is free. **Start over** goes back to the first
-   shot without restarting the traffic. No looping. With a car or helicopter,
-   the camera stays fixed and **Drive** or **Fly** comes after Start over.
+3. On the last shot, **Start over** goes back to the first without restarting the
+   traffic. No looping. With a car or helicopter, **Drive** or **Fly** comes after
+   Start over.
 4. Page Down and Page Up, which presentation remotes send, are Next and previous.
    At the end Page Down does nothing, or drives or flies.
 
@@ -116,12 +115,12 @@ Pause shows only where something moves: traffic, or a vehicle being driven. Rese
 is hidden during the shots, which have Start over. Once driving it restarts the
 race, also when paused, and never ends the session.
 
-| Case                | What happens                                                                            |
-| ------------------- | --------------------------------------------------------------------------------------- |
-| One shot            | Opens there, still, with **Start** if anything is playable. No shot bar                 |
-| No shots            | Opens at the last saved editor view; Start goes to the ending, as today                 |
-| Drive or fly ending | The vehicle takes the camera after the last shot, when the visitor presses Drive or Fly |
-| `?camera=` link     | The scene opens still on the link's view, with **Start**, which goes to shot 1          |
+| Case              | What happens                                                                            |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| One shot          | Opens there, still, with **Start** if anything is playable. No shot bar                 |
+| No shots          | Opens at the last saved editor view; Start drives, flies or plays the scene, as today   |
+| Car or helicopter | The vehicle takes the camera after the last shot, when the visitor presses Drive or Fly |
+| `?camera=` link   | The scene opens still on the link's view, with **Start**, which goes to shot 1          |
 
 A vehicle always waits for a press, however many shots there are. A race is timed
 from that press, not from the first shot.
@@ -154,7 +153,6 @@ JSON in the `shots` component on `#street-container`:
     id, name,
     poses: [{ t: 0, cameraState }]  // position, rotation, zoom (vertical fov)
   }],
-  ending: 'drive',                  // 'explore' | 'drive' | 'fly'; only when picked
   autoStart: true,                  // older scenes only, when on
   freeLook: false,                  // older scenes only, when off
 }
@@ -162,7 +160,8 @@ JSON in the `shots` component on `#street-container`:
 
 Reserved for the next phase, saved only when the author sets them: `hold`
 (seconds, after which the shot moves on by itself), `arrive` (`'cut'`; default
-glide), `recordingTime` (a pinned recording moment) and `caption`. **A shot
+glide), `recordingTime` (a pinned recording moment) and `caption`, and for the
+story, `ending`. **A shot
 without `hold` waits for Next.** That meaning is permanent once scenes are
 saved.
 
@@ -171,7 +170,7 @@ and their poses, so an older tab cannot erase what a newer version added.
 
 **A saved `shots` array, even an empty one, means the scene is converted.** So
 the component is always written once the author has edited the Story, also when
-the last shot is deleted or only `ending`, `autoStart` or `freeLook` is set
+the last shot is deleted or only `autoStart` or `freeLook` is set
 (today `stringifyStoryboard` saves nothing without shots).
 
 Why there: `api/snapshot.js` rewrites all of `memory`, so a thumbnail save could
@@ -187,15 +186,14 @@ load would rewrite a scene for good when its owner moves a tree.
 
 Reading uses one source or the other, never a mix of both:
 
-| What                     | Converted (has a `shots` array)                                  | Not converted                             |
-| ------------------------ | ---------------------------------------------------------------- | ----------------------------------------- |
-| Opening view             | shot 1, else `memory.cameraState`                                | `viewer-start`, else `memory.cameraState` |
-| Auto start, fixed camera | the `shots` component, else the defaults                         | `viewer-start`, else the defaults         |
-| Ending                   | `ending` if the scene supports it, else car, helicopter, explore | car, helicopter, explore                  |
+| What                     | Converted (has a `shots` array)          | Not converted                             |
+| ------------------------ | ---------------------------------------- | ----------------------------------------- |
+| Opening view             | shot 1, else `memory.cameraState`        | `viewer-start`, else `memory.cameraState` |
+| Auto start, fixed camera | the `shots` component, else the defaults | `viewer-start`, else the defaults         |
 
 Converting, as part of the first edit's single undo step:
 
-- A Story edit is any change to the shots, the ending or the two old settings,
+- A Story edit is any change to the shots or the two old settings,
   from the UI or WebMCP, and Set as thumbnail.
 - The `viewer-start` pose (in world space) and fov become shot 1, "Opening
   view", its settings move across, and the entity is removed. Then the edit is
@@ -214,8 +212,8 @@ entity at load (`migrateDefaultSnapshotToViewerStart`). It must skip converted
 scenes. Otherwise every thumbnail would bring a `viewer-start` back at the next
 load, and a deleted opening view would return.
 
-Scenes saved on this branch, which are test scenes only: `startAction` `drive`
-and `fly` carry over, and `shots` and `explore` become `ending: 'explore'`.
+Scenes saved on this branch, which are test scenes only: `startAction` is
+dropped, and a saved `ending` is kept but has no effect.
 Shot 1 wins over any `viewer-start` left in them.
 
 **Rolling back the release.** Unconverted scenes are unaffected. Converted ones
@@ -242,8 +240,8 @@ except from tabs opened before that release.
 | WebMCP tools ([webmcp.md](webmcp.md)) | `src/editor/lib/mcp/shotTools.js`                            |
 
 - **Camera owner:** visitor, shots, hotspot or vehicle, tracked separately from
-  whether the simulation runs. `play-mode.action` is `'shots'` first, then the
-  ending: `play-mode.handOver()` emits `play-mode-handover`, on which the car or
+  whether the simulation runs. `play-mode.action` is `'shots'` first, then
+  `'drive'` or `'fly'`: `play-mode.handOver()` emits `play-mode-handover`, on which the car or
   helicopter starts. `simulationTime` runs on, since traffic depends on it;
   `play-mode.runTime()` is the race's time.
 - **Camera as a function of time** (next phase): given the shots, their lengths
@@ -267,8 +265,7 @@ except from tabs opened before that release.
 - **Markers** live in `inspector.sceneHelpers`, which captures already hide.
 - **Orthographic views:** `controls.focusCameraState` does nothing there, so
   emit `cameraperspectivetoggle` first.
-- **WebMCP:** `setPlaySettings` (`ending`, and to clear an old scene's `autoStart`
-  and `freeLook`) is the only tool besides those for single shots.
+- **WebMCP:** `setPlaySettings` (to clear an old scene's `autoStart` and `freeLook`) is the only tool besides those for single shots.
 
 ## Open gaps
 
@@ -314,6 +311,18 @@ The plan and its progress are the checklist in
 - **#2233 merges only when both the author's and the visitor's side are done.**
   Stopping earlier would ship a panel and a start action that are about to be
   removed.
+
+## Later: after the last shot
+
+Left out of PR #2233, so that the shots stay a plain slideshow. They need each
+other, so they come together, in
+[#2245](https://github.com/3DStreet/3dstreet/issues/2245):
+
+- **Exploring freely.** The viewer has the editor's mouse: left-drag pans and
+  right-drag or Shift-drag rotates. Visitors expect to drag to look around,
+  nothing on screen tells them otherwise, and there is no touch support.
+- **A choice for the author:** start over, explore freely, or drive or fly. The
+  field `ending` is reserved for it.
 
 ## Later: the timeline
 

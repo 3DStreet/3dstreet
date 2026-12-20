@@ -1,7 +1,7 @@
 /* global AFRAME */
 /**
  * Everything the editor and the WebMCP tools do with the story (#2230): its
- * shots, its ending and its play settings. Every edit is one undo step, and
+ * shots and its play settings. Every edit is one undo step, and
  * the first one converts an old scene (ShotsCommand). Docs: docs/shots.md.
  */
 import * as THREE from 'three';
@@ -18,15 +18,11 @@ import {
 } from '@/tested/shot-model.js';
 import Events from '../Events.js';
 import { getCurrentCameraState } from '../cameraUtils.js';
-import { ENDING_ROW_ID } from '../commands/ShotsCommand.js';
 import { createUniqueId } from '../entity.jsx';
-
-export { ENDING_ROW_ID };
 
 const ARRIVAL_TIMEOUT_MS = 4000;
 
 const currentShots = () => useStore.getState().story.shots;
-const modeManager = () => AFRAME.scenes[0]?.systems?.['mode-manager'];
 
 export function getShot(id) {
   const shot = currentShots().find((s) => s.id === id);
@@ -63,8 +59,7 @@ export function shotIdOfCurrentView() {
 /* ---------------- selection ---------------- */
 
 /**
- * Select a row of the Story tab: a shot's id, ENDING_ROW_ID, or null. The
- * right panel shows it, so it replaces a selected object, as selecting an
+ * Select a row of the Story tab: a shot's id, or null. The right panel shows it, so it replaces a selected object, as selecting an
  * object replaces it (Inspector.selectEntity).
  */
 export function selectStoryRow(id) {
@@ -166,20 +161,13 @@ export function setOpeningView() {
 }
 
 /**
- * Change what follows the last shot: 'explore', or 'drive' / 'fly' if the scene
- * has a car / helicopter. `autoStart` and `freeLook` are settings of older
- * scenes, which nothing turns on any more.
+ * Change `autoStart` and `freeLook`: settings of older scenes, which nothing
+ * turns on any more.
  */
-export function setPlaySettings({ ending, autoStart, freeLook }) {
-  const options = modeManager().getEndingOptions();
-  if (ending && !options.includes(ending)) {
-    throw new Error(
-      `This scene cannot end with "${ending}". Options: ${options.join(', ')}.`
-    );
-  }
+export function setPlaySettings({ autoStart, freeLook }) {
   const { story } = useStore.getState();
   const changes = Object.fromEntries(
-    Object.entries({ ending, autoStart, freeLook }).filter(
+    Object.entries({ autoStart, freeLook }).filter(
       ([key, value]) => value !== undefined && value !== story[key]
     )
   );

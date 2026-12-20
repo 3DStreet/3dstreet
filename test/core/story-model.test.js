@@ -2,10 +2,10 @@
 import assert from 'assert';
 import {
   OPENING_SHOT_ID,
+  endingFor,
   openingCameraState,
   parseStory,
   readStory,
-  resolveEnding,
   stringifyStory
 } from '../../src/tested/story-model.js';
 import {
@@ -40,7 +40,6 @@ describe('story-model: saved format', () => {
     const full = {
       version: 1,
       shots: [shot('a')],
-      ending: 'drive',
       autoStart: true,
       freeLook: false
     };
@@ -94,15 +93,13 @@ describe('story-model: saved format', () => {
     assert.deepStrictEqual(parseStory(value).shots, [shot('a')]);
   });
 
-  it('reads scenes saved by the prototype', () => {
-    const endingFor = (startAction) =>
-      saved(
-        parseStory(JSON.stringify({ shots: [], captures: {}, startAction }))
-      );
-    const board = { version: 1, shots: [] };
-    assert.deepStrictEqual(endingFor('drive'), { ...board, ending: 'drive' });
-    assert.deepStrictEqual(endingFor('shots'), { ...board, ending: 'explore' });
-    assert.deepStrictEqual(endingFor(undefined), board);
+  it('drops what only the prototype saved', () => {
+    const value = JSON.stringify({
+      shots: [],
+      captures: {},
+      startAction: 'drive'
+    });
+    assert.deepStrictEqual(saved(parseStory(value)), { version: 1, shots: [] });
   });
 });
 
@@ -160,15 +157,9 @@ describe('story-model: old scenes', () => {
 });
 
 describe('story-model: ending', () => {
-  it('follows the choice while the scene supports it, else the old rule', () => {
-    const both = { drive: true, fly: true };
-    for (const ending of ['explore', 'drive', 'fly']) {
-      assert.strictEqual(resolveEnding(ending, both), ending);
-    }
-    assert.strictEqual(resolveEnding('', both), 'drive');
-    assert.strictEqual(resolveEnding('', { fly: true }), 'fly');
-    assert.strictEqual(resolveEnding('drive', { fly: true }), 'fly');
-    assert.strictEqual(resolveEnding('fly', {}), 'explore');
-    assert.strictEqual(resolveEnding('swim', {}), 'explore');
+  it('is the car, else the helicopter, else nothing', () => {
+    assert.strictEqual(endingFor({ drive: true, fly: true }), 'drive');
+    assert.strictEqual(endingFor({ drive: false, fly: true }), 'fly');
+    assert.strictEqual(endingFor({ drive: false, fly: false }), 'explore');
   });
 });

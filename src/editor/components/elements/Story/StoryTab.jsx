@@ -5,14 +5,11 @@ import { ContextMenu, DropdownMenu } from 'radix-ui';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   faEllipsisVertical,
-  faFlag,
   faHouse,
   faPlus
 } from '@fortawesome/free-solid-svg-icons';
 import useStore from '@/store';
-import { useEnding, useEndingOptions } from '@/editor/hooks';
 import {
-  ENDING_ROW_ID,
   activateShot,
   copyShot,
   createShot,
@@ -20,18 +17,12 @@ import {
   editShot,
   playFromShot,
   reorderShot,
-  selectStoryRow,
   updateShotToCurrentView
 } from '@/editor/lib/shots/shotActions.js';
 import { showShotLocations } from '@/editor/lib/shots/shotLocations.js';
 import { AwesomeIcon } from '../AwesomeIcon';
 import InlineEditInput from '../InlineEditInput.jsx';
-import {
-  act,
-  endingMessages,
-  storyMessages,
-  useShotThumbnails
-} from './storyUi.js';
+import { act, storyMessages, useShotThumbnails } from './storyUi.js';
 import styles from './Story.module.scss';
 
 const DRAG_TYPE = 'application/x-3dstreet-shot';
@@ -230,36 +221,9 @@ ShotRow.propTypes = {
   onGo: PropTypes.func.isRequired
 };
 
-const EndingRow = ({ isActive }) => {
-  const ending = useEnding();
-  const hasVehicle = useEndingOptions().length > 1;
-  const hasTour = useStore((s) => s.story.shots.length > 1);
-  // One shot and nothing to drive or fly: nothing follows.
-  if (!ending || !(hasVehicle || hasTour)) return null;
-  return (
-    <button
-      type="button"
-      className={classNames(styles.endingRow, { [styles.active]: isActive })}
-      onClick={() => selectStoryRow(ENDING_ROW_ID)}
-      aria-pressed={isActive}
-    >
-      <AwesomeIcon icon={faFlag} size={14} />
-      <span className={styles.rowText}>
-        <span className={styles.hint}>
-          <FormattedMessage {...storyMessages.afterLastShot} />
-        </span>
-        <span className={styles.name}>
-          <FormattedMessage {...endingMessages[ending]} />
-        </span>
-      </span>
-    </button>
-  );
-};
-EndingRow.propTypes = { isActive: PropTypes.bool.isRequired };
-
 /**
- * The scene's story (#2230) in the left panel: its shots in order, then what
- * follows the last one. The selected row's details are in the right panel
+ * The scene's story (#2230) in the left panel: its shots in order. The
+ * selected row's details are in the right panel
  * (StoryProperties). Docs: docs/shots.md.
  */
 export const StoryTab = () => {
@@ -311,7 +275,6 @@ export const StoryTab = () => {
           defaultMessage="Add shot from current view"
         />
       </button>
-      <EndingRow isActive={activeShotId === ENDING_ROW_ID} />
       {!isEmpty && (
         <label className={styles.checkbox}>
           <input

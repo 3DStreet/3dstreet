@@ -64,7 +64,7 @@ describe('play-mode.handOver', () => {
     expect(playMode.runTime()).toBe(2000);
   });
 
-  it('is nothing when visitors explore, or a second time', () => {
+  it('is nothing without a vehicle, or a second time', () => {
     ending = 'explore';
     playMode.handOver();
     expect(playMode.action).toBe('shots');

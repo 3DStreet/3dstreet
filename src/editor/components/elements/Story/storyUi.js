@@ -16,18 +16,8 @@ export function act(action, run) {
 }
 
 export const storyMessages = defineMessages({
-  afterLastShot: {
-    id: 'story.afterLastShot',
-    defaultMessage: 'After the last shot'
-  },
   update: { id: 'shots.update', defaultMessage: 'Update to current view' },
   opensHere: { id: 'story.opensHere', defaultMessage: 'Scene opens here' }
-});
-
-export const endingMessages = defineMessages({
-  explore: { id: 'story.explore', defaultMessage: 'Explore freely' },
-  drive: { id: 'story.drive', defaultMessage: 'Drive the car' },
-  fly: { id: 'story.fly', defaultMessage: 'Fly the helicopter' }
 });
 
 /**

@@ -151,10 +151,8 @@ AFRAME.registerSystem('viewer-start', {
 
   // Fixed camera: lock the shared controls' user input while a play
   // session is active in control mode `viewer` and either the scene is going
-  // through its shots (shot-player.isCameraFree) or, in an older scene, says
-  // freeLook: false. Idle viewer mode and the editor are always unlocked.
-  // Idempotent; also re-run on any viewer-start update/removal, and by the
-  // shot-player on every shot.
+  // through its shots or, in an older scene, says freeLook: false. Idle viewer mode and the editor are always unlocked.
+  // Idempotent; also re-run on any viewer-start update/removal.
   applyInputLock() {
     const controls = window.AFRAME?.INSPECTOR?.controls;
     if (!controls) return;
@@ -162,9 +160,7 @@ AFRAME.registerSystem('viewer-start', {
     const fixed =
       !!playMode?.isPlaying &&
       this.sceneEl.systems['mode-manager']?.getMode() === 'viewer' &&
-      (playMode.action === 'shots'
-        ? !this.sceneEl.systems['shot-player'].isCameraFree()
-        : this.getSettings()?.freeLook === false);
+      (playMode.action === 'shots' || this.getSettings()?.freeLook === false);
     controls.inputLocked = fixed;
   },
 

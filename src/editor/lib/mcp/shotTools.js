@@ -8,7 +8,6 @@
 import * as THREE from 'three';
 import useStore from '@/store';
 import { normalizeCameraState, shotCameraState } from '@/tested/shot-model.js';
-import { ENDINGS } from '@/tested/story-model.js';
 import { resolvePose } from '../geo/cameraPose.js';
 import {
   activateShot,
@@ -35,7 +34,6 @@ function playSettings() {
   const manager = AFRAME.scenes[0].systems?.['mode-manager'];
   return {
     ending: manager?.getEnding(),
-    endingOptions: manager?.getEndingOptions(),
     autoStart: story.autoStart,
     freeLook: story.freeLook
   };
@@ -108,7 +106,7 @@ export const mcpShotTools = [
   {
     name: 'listShots',
     description:
-      "List the scene's shots: the ordered, named camera views in the Story tab. The scene opens at the first one, and Start goes through them in order, then to the ending. Each has its shotId, index, resolved reusable `pose`, and whether it is the active shot. `playSettings` is what follows the last shot and how the scene plays (see setPlaySettings). `activeShotModified` is true when the user has moved the viewport away from the active shot. With `includeCaptures`, each shot also lists the gallery pictures made from it.",
+      "List the scene's shots: the ordered, named camera views in the Story tab. The scene opens at the first one, and with two or more, visitors go through them with Next. Each has its shotId, index, resolved reusable `pose`, and whether it is the active shot. `playSettings.ending` is what follows the last shot (with fewer than two, what Start does): `drive` or `fly` if the scene has a car or helicopter, else `explore`, which after shots means only Start over. It cannot be set. The other play settings: see setPlaySettings. `activeShotModified` is true when the user has moved the viewport away from the active shot. With `includeCaptures`, each shot also lists the gallery pictures made from it.",
     inputSchema: schema({
       includeCaptures: {
         type: 'boolean',
@@ -264,9 +262,8 @@ export const mcpShotTools = [
   {
     name: 'setPlaySettings',
     description:
-      'Change how the scene plays, for everyone who opens it. `ending` is what follows the last shot (with fewer than two shots, what Start does): "explore" lets the visitor move the camera, "drive" / "fly" put them in the scene\'s vehicle once they press for it. A scene with two or more shots opens live on the first, visitors press Next, and the camera is fixed until the last shot. `autoStart` and `freeLook` only clear a setting of an older scene.',
+      'Clear a play setting of an older scene, for everyone who opens it. Both apply only with one shot or none: a scene with two or more always opens live on the first, visitors press Next, and the camera is fixed.',
     inputSchema: schema({
-      ending: { type: 'string', enum: ENDINGS },
       autoStart: {
         type: 'boolean',
         enum: [false],
@@ -280,8 +277,8 @@ export const mcpShotTools = [
       }
     }),
     mutating: true,
-    handler: async ({ ending, autoStart, freeLook }) => {
-      setPlaySettings({ ending, autoStart, freeLook });
+    handler: async ({ autoStart, freeLook }) => {
+      setPlaySettings({ autoStart, freeLook });
       reveal();
       return playSettings();
     }

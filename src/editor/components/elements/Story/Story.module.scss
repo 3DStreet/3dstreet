@@ -28,8 +28,7 @@
   }
 }
 
-.row,
-.endingRow {
+.row {
   position: relative;
   display: flex;
   align-items: center;
@@ -205,15 +204,6 @@
   }
 }
 
-.endingRow {
-  flex-shrink: 0;
-  background: none;
-  border-style: dashed;
-  color: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
 .empty {
   margin: 12px 4px 4px;
   line-height: 1.5;
@@ -272,15 +262,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.select {
-  height: 34px;
-  padding: 0 8px;
-  border-radius: 6px;
-  // index.scss colours every select from an ID.
-  color: variables.$white !important;
-  font-size: 13px !important;
 }
 
 .sectionTitle {

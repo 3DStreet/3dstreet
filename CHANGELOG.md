@@ -12,9 +12,9 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 - **Shots.** Save the camera views that tell your scene's story, in the new
   Story tab on the left. Drag to reorder them, click one to return to it, and
   find the images you captured from it. Your scene opens at the first shot.
-  Visitors press Next to see the others, exactly as you framed them, and
-  explore freely after the last one. If your scene has a car or helicopter,
-  they can drive or fly it from there. Presentation remotes work too
+  Visitors press Next to see the others, exactly as you framed them.
+  If your scene has a car or helicopter, they can drive or fly it after the
+  last one. Presentation remotes work too
   ([#2230](https://github.com/3DStreet/3dstreet/issues/2230)).
 - **Add everything from the Assets tab.** The Add Layer panel has moved into
   the Assets tab on the left. Pick the 3DStreet Library, your own assets, or

@@ -37,19 +37,6 @@ export function useHasTraffic() {
   return usePlayableCheck((modeManager) => modeManager.hasTraffic());
 }
 
-/** What follows the last shot (docs/shots.md). */
-export function useEnding() {
-  return usePlayableCheck((modeManager) => modeManager.getEnding());
-}
-
-/** The endings the scene supports. */
-export function useEndingOptions() {
-  const options = usePlayableCheck((modeManager) =>
-    modeManager.getEndingOptions().join()
-  );
-  return options ? options.split(',') : [];
-}
-
 // `check` returns a primitive, so an unchanged answer does not re-render.
 function usePlayableCheck(check) {
   const [answer, setAnswer] = useState(false);

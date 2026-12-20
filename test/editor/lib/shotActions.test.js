@@ -6,8 +6,7 @@ import { mountPlacementScene } from './groups/_placementHarness.js';
 // attribute and Starting View are mirrored into the store as their components
 // do.
 const { default: useStore } = await import('@/store');
-const { endingOptions, readStory, resolveEnding } =
-  await import('@/tested/story-model.js');
+const { readStory } = await import('@/tested/story-model.js');
 const { refreshStory } = await import('@/aframe-components/story-store.js');
 const actions = await import('@/editor/lib/shots/shotActions.js');
 const { mcpShotTools } = await import('@/editor/lib/mcp/shotTools.js');
@@ -17,7 +16,6 @@ const { showShotLocations } =
 const { ShotThumbnails } = await import('@/editor/lib/shots/shotThumbnails.js');
 
 let scene;
-let vehicles;
 const story = () => useStore.getState().story;
 const names = () => story().shots.map((s) => s.name);
 const saved = () => scene.root.getAttribute('shots');
@@ -79,11 +77,9 @@ beforeEach(() => {
     storyConverted: false,
     activeShotId: null
   });
-  vehicles = {};
   scene.sceneEl.systems = {
     'mode-manager': {
-      getEnding: () => resolveEnding(story().ending, vehicles),
-      getEndingOptions: () => endingOptions(vehicles)
+      getEnding: () => 'drive'
     }
   };
   look(0);
@@ -204,18 +200,16 @@ describe('the opening view and play settings', () => {
     expect(story().shots[0].poses[0].cameraState.position.x).toBe(8);
   });
 
-  it('saves an ending the scene has, and nothing when nothing changes', async () => {
-    expect(() => actions.setPlaySettings({ ending: 'fly' })).toThrow(/Options/);
-    actions.setPlaySettings({ ending: '', autoStart: false });
+  it('clears an older setting, and saves nothing when nothing changes', async () => {
+    actions.setPlaySettings({ autoStart: false, freeLook: true });
     expect(saved()).toBe(null);
-    vehicles = { drive: true };
-    expect(await tool('setPlaySettings', { ending: 'explore' })).toMatchObject({
-      ending: 'explore'
+    mountStartingView();
+    expect(await tool('setPlaySettings', { autoStart: false })).toEqual({
+      ending: 'drive',
+      autoStart: false,
+      freeLook: true
     });
-    expect(JSON.parse(saved()).ending).toBe('explore');
-    expect(await tool('setPlaySettings', { ending: 'drive' })).toMatchObject({
-      ending: 'drive'
-    });
+    expect(JSON.parse(saved()).autoStart).toBe(undefined);
   });
 });
 

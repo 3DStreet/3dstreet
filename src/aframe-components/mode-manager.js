@@ -37,7 +37,7 @@
  * always false and play controls stay hidden.
  */
 import useStore from '../store.js';
-import { endingOptions, resolveEnding } from '../tested/story-model.js';
+import { endingFor } from '../tested/story-model.js';
 
 AFRAME.registerSystem('mode-manager', {
   init: function () {
@@ -131,19 +131,11 @@ AFRAME.registerSystem('mode-manager', {
    * (docs/shots.md).
    */
 
-  _vehicles: function () {
-    return {
+  getEnding: function () {
+    return endingFor({
       drive: !!this.playableChecks['drive-controls']?.(),
       fly: !!this.playableChecks['fly-controls']?.()
-    };
-  },
-
-  getEnding: function () {
-    return resolveEnding(useStore.getState().story.ending, this._vehicles());
-  },
-
-  getEndingOptions: function () {
-    return endingOptions(this._vehicles());
+    });
   },
 
   // 'shots', or with fewer than two of them the ending right away.

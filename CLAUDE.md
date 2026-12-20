@@ -99,11 +99,11 @@ playing (click glides the camera in and opens an info panel). Read the
 touching it. Entry point: `docs/focus-hotspots.md`.
 
 **Shots and the Story tab (#2230, in progress):** a scene's ordered, named
-camera views, its ending and its play settings are JSON in the `shots` component
+camera views and its play settings are JSON in the `shots` component
 on `#street-container`, mirrored into `store.story` and edited only through
 `src/editor/lib/shots/shotActions.js` (UI and WebMCP tools alike). Shot 1 is
 where the scene opens; with two or more the scene opens live, each shot waits
-for Next with the camera fixed, and the last hands over to the ending (explore, drive or fly).
+for Next with the camera fixed, and the last offers Drive or Fly if there is a car or helicopter.
 Playing is `src/aframe-components/play/shot-player.js`. `viewer-start` is the
 opening view of older scenes only: the Story tab shows it as shot 1, and the
 author's first Story edit converts the scene and deletes the entity, never a

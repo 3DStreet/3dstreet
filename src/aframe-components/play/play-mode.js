@@ -225,7 +225,7 @@ AFRAME.registerSystem('play-mode', {
   handOver: function () {
     if (!this.isPlaying || this.action !== 'shots') return;
     const ending = this.sceneEl.systems['mode-manager'].getEnding();
-    if (ending === 'explore') return; // the visitor already has the camera
+    if (ending === 'explore') return; // nothing follows
     this.resume();
     this.action = ending;
     this.runStartedAt = this.simulationTime();

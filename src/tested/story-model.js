@@ -1,11 +1,9 @@
 /**
- * The Story (#2230): a scene's shots, what follows them, and its play settings,
- * as saved in the `shots` component. Pure functions: the saved format, where a
+ * The Story (#2230): a scene's shots and its play settings, as saved in the `shots` component. Pure functions: the saved format, where a
  * scene opens, and how an old scene's Starting View becomes shot 1.
  * Design: docs/shots.md. List operations on the shots: shot-model.js.
  *
- * story = { version, shots, ending, autoStart, freeLook }
- *   ending     'explore' | 'drive' | 'fly', or '' when the author picked none
+ * story = { version, shots, autoStart, freeLook }
  *   autoStart  default false; freeLook default true
  */
 import { DEFAULT_FOV_DEGREES } from './scene-camera-pose.js';
@@ -14,8 +12,6 @@ import {
   normalizeCameraState,
   shotCameraState
 } from './shot-model.js';
-
-export const ENDINGS = ['explore', 'drive', 'fly'];
 
 /** An unconverted scene's Starting View, shown and converted as shot 1. */
 export const OPENING_SHOT_ID = 'opening-view';
@@ -73,22 +69,15 @@ export function parseStory(value) {
     version: 1,
     ...rest,
     shots: readShots(data.shots),
-    ending: data.ending || endingOfStartAction(startAction),
     autoStart: data.autoStart === true,
     freeLook: data.freeLook !== false
   };
 }
 
-function endingOfStartAction(startAction) {
-  if (!startAction) return '';
-  return ENDINGS.includes(startAction) ? startAction : 'explore';
-}
-
 /** The inverse of parseStory. Defaults are left out; `shots` never is. */
-export function stringifyStory({ ending, autoStart, freeLook, ...story }) {
+export function stringifyStory({ autoStart, freeLook, ...story }) {
   return JSON.stringify({
     ...story,
-    ...(ending && { ending }),
     ...(autoStart && { autoStart }),
     ...(freeLook === false && { freeLook })
   });
@@ -126,7 +115,6 @@ export function readStory(value, viewerStart = null) {
     story: {
       version: 1,
       shots: viewerStart ? openingShots(viewerStart.cameraState) : [],
-      ending: '',
       autoStart: viewerStart?.autoStart === true,
       freeLook: viewerStart?.freeLook !== false
     }
@@ -137,16 +125,11 @@ export function readStory(value, viewerStart = null) {
 export const openingCameraState = (story, editorCameraState = null) =>
   shotCameraState(story.shots[0]) || editorCameraState;
 
-/** The endings a scene supports. `has`: { drive, fly } booleans. */
-export const endingOptions = (has) =>
-  ENDINGS.filter((ending) => ending === 'explore' || has[ending]);
-
 /**
- * What follows the last shot. Without a choice, or with one the scene does not
- * support (its car was deleted), the rule from before the choice existed.
+ * What follows the last shot, or with fewer than two shots, what Start does.
+ * `has`: { drive, fly } booleans. A car comes before a helicopter.
  */
-export function resolveEnding(ending, has) {
-  if (endingOptions(has).includes(ending)) return ending;
+export function endingFor(has) {
   if (has.drive) return 'drive';
   return has.fly ? 'fly' : 'explore';
 }

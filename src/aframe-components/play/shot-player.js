@@ -9,9 +9,8 @@ import { shotCameraState } from '../../tested/shot-model.js';
  * meanwhile, and stays as it is (running or paused) when the shot changes.
  *
  * The camera is the author's: visitors cannot move it (the viewer-start system
- * locks the controls) until the last shot, and there only if the scene's ending
- * is to explore. With a car or helicopter, Next on the last shot hands over to
- * it. Mirrored into the store as `shotTour`: null | { index, count, name, ending }.
+ * locks the controls). With a car or helicopter, Next on the last shot hands
+ * over to it. Mirrored into the store as `shotTour`: null | { index, count, name, ending }.
  */
 AFRAME.registerSystem('shot-player', {
   init() {
@@ -70,16 +69,6 @@ AFRAME.registerSystem('shot-player', {
         ending: this.sceneEl.systems['mode-manager'].getEnding()
       }
     });
-    this.sceneEl.systems['viewer-start']?.applyInputLock();
-  },
-
-  /** May the visitor move the camera? Only after the last shot, to explore. */
-  isCameraFree() {
-    if (!this.shots) return true;
-    const isLast = this.index === this.shots.length - 1;
-    return (
-      isLast && this.sceneEl.systems['mode-manager'].getEnding() === 'explore'
-    );
   },
 
   /** Glide to a shot: the bar's buttons and keys. */

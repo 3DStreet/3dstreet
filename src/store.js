@@ -476,8 +476,8 @@ const useStore = create(
         // The shots being played, mirrored from the shot-player system.
         // Never set directly.
         shotTour: null,
-        // The selected row of the Story tab: a shot's id, ENDING_ROW_ID
-        // (lib/shots/shotActions.js) or null. Set it with selectStoryRow.
+        // The selected row of the Story tab: a shot's id or
+        // null. Set it with selectStoryRow (lib/shots/shotActions.js).
         activeShotId: null,
         // Shot id → picture, drawn while the Story tab is open.
         shotImages: {},

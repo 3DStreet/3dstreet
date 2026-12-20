@@ -3305,26 +3305,11 @@
   "signInModal.signingIn": {
     "defaultMessage": "Signing in"
   },
-  "story.afterLastShot": {
-    "defaultMessage": "After the last shot"
-  },
   "story.captures": {
     "defaultMessage": "Captures"
   },
-  "story.drive": {
-    "defaultMessage": "Drive the car"
-  },
   "story.empty": {
     "defaultMessage": "Frame a view and add it as a shot. The scene opens at the first shot, and visitors press Next to see the others."
-  },
-  "story.explore": {
-    "defaultMessage": "Explore freely"
-  },
-  "story.exploreHint": {
-    "defaultMessage": "The camera follows your shots. After the last one, visitors can move it."
-  },
-  "story.fly": {
-    "defaultMessage": "Fly the helicopter"
   },
   "story.go": {
     "defaultMessage": "Go"
@@ -3337,9 +3322,6 @@
   },
   "story.title": {
     "defaultMessage": "Story"
-  },
-  "story.vehicleHint": {
-    "defaultMessage": "The camera follows your shots. The last one has a button to drive or fly."
   },
   "sunDial.azimuth": {
     "defaultMessage": "From {azimuth}°"

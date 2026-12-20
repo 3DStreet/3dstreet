@@ -99,10 +99,8 @@ describe('the fixed camera', () => {
     window.AFRAME.INSPECTOR = { controls };
     const { systems } = el.sceneEl;
     const playMode = { isPlaying: true, action: 'explore' };
-    let isFree = false;
     systems['play-mode'] = playMode;
     systems['mode-manager'] = { getMode: () => 'viewer' };
-    systems['shot-player'] = { isCameraFree: () => isFree };
     const isLocked = () => {
       systems['viewer-start'].applyInputLock();
       return controls.inputLocked;
@@ -110,10 +108,12 @@ describe('the fixed camera', () => {
     expect(isLocked()).toBe(true);
     playMode.action = 'shots';
     expect(isLocked()).toBe(true);
-    isFree = true;
-    expect(isLocked()).toBe(false);
-    playMode.isPlaying = false;
+    el.setAttribute('viewer-start', 'freeLook: true');
+    expect(isLocked()).toBe(true);
     playMode.action = 'explore';
+    expect(isLocked()).toBe(false);
+    el.setAttribute('viewer-start', 'freeLook: false');
+    playMode.isPlaying = false;
     expect(isLocked()).toBe(false);
   });
 });

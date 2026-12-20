@@ -3,14 +3,11 @@ import useStore from '@/store';
 import { stringifyStory } from '@/tested/story-model.js';
 import { prepareForSerialization } from '../entity.jsx';
 
-/** `activeShotId` while the "After the last shot" row is selected. */
-export const ENDING_ROW_ID = 'after-last-shot';
-
 const container = () => document.getElementById('street-container');
 const startingView = () => document.querySelector('[viewer-start]');
 
 /**
- * Change the scene's story (#2230, docs/shots.md): its shots, ending and play
+ * Change the scene's story (#2230, docs/shots.md): its shots and play
  * settings. One command for every such edit: it holds both before and after.
  *
  * The first one converts an old scene: it saves the story, which until then
@@ -79,8 +76,7 @@ export class ShotsCommand extends Command {
   select(id) {
     const { story, activeShotId } = useStore.getState();
     const wanted = this.selects ? id : activeShotId;
-    const exists =
-      wanted === ENDING_ROW_ID || story.shots.some((s) => s.id === wanted);
+    const exists = story.shots.some((s) => s.id === wanted);
     useStore.setState({ activeShotId: exists ? wanted : null });
     // One selection at a time, so Delete has one target.
     if (this.selects && exists && this.editor.selectedEntity) {
