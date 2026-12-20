@@ -3323,8 +3323,17 @@
   "story.fovSaved": {
     "defaultMessage": "This shot is saved at {fov}."
   },
+  "story.fovStandard": {
+    "defaultMessage": "Standard"
+  },
+  "story.fovTelephoto": {
+    "defaultMessage": "Telephoto"
+  },
   "story.fovTitle": {
     "defaultMessage": "Vertical field of view, in degrees"
+  },
+  "story.fovWide": {
+    "defaultMessage": "Wide"
   },
   "story.opensHere": {
     "defaultMessage": "Scene opens here"
