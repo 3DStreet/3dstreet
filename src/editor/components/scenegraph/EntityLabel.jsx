@@ -1,12 +1,22 @@
 import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
-import { useIntl } from 'react-intl';
+import { defineMessages, useIntl } from 'react-intl';
 import { getEntityIcon, getEntityDisplayName } from '../../lib/entity';
 import useAssetUploadStatus from '../elements/useAssetUploadStatus';
 import AssetUploadDot from '../elements/AssetUploadDot';
 import InlineEditInput from '../elements/InlineEditInput';
 import { Edit24Icon } from '@shared/icons';
 import { commonMessages } from '@/editor/i18n/commonMessages';
+
+// The World rows are part of the app, not named by the user: their saved names
+// are never shown.
+const WORLD_NAME_MESSAGES = defineMessages({
+  'reference-layers': {
+    id: 'sceneGraph.geospatial',
+    defaultMessage: 'Geospatial'
+  },
+  environment: { id: 'geoSidebar.environment', defaultMessage: 'Environment' }
+});
 
 // No 'mesh' entry: 3D-model rows carry a distinct icon (#1999), so the
 // "glTF Model" type prefix would be redundant.
@@ -66,15 +76,10 @@ const EntityLabel = ({
       : undefined;
     override = prefix ? `${prefix} • ${state.name}` : state.name;
   }
-  // The geospatial layer is part of the app, not named by the user: its saved
-  // name is never shown.
-  const displayName =
-    entity.id === 'reference-layers'
-      ? intl.formatMessage({
-          id: 'sceneGraph.geospatial',
-          defaultMessage: 'Geospatial'
-        })
-      : layerName || override || getEntityDisplayName(entity);
+  const worldName = WORLD_NAME_MESSAGES[entity.id];
+  const displayName = worldName
+    ? intl.formatMessage(worldName)
+    : layerName || override || getEntityDisplayName(entity);
   // What the rename input opens with: the bare instance/asset name, never
   // the type-prefixed label — committing it unchanged writes nothing.
   const editSeed =

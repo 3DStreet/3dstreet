@@ -5,9 +5,8 @@ import { useAuthContext } from '@/editor/contexts/index.js';
 import PropertyRow from './PropertyRow';
 import BooleanWidget from '../widgets/BooleanWidget';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
-import SunDial from './SunDial/SunDial';
 import Collapsible from '../Collapsible';
-import { Magnifier20Icon, SunIcon } from '@shared/icons';
+import { Magnifier20Icon } from '@shared/icons';
 import { geoSourcePhrase } from '@shared/constants/geoSources.js';
 import posthog from 'posthog-js';
 import useStore from '@/store';
@@ -214,121 +213,6 @@ MapOpacityRow.propTypes = {
   opacity: PropTypes.number.isRequired
 };
 
-const EnvironmentSection = () => {
-  const intl = useIntl();
-  const envEntity = document.getElementById('environment');
-  const [, forceUpdate] = useState({});
-
-  useEffect(() => {
-    if (!envEntity) return;
-    const handle = (detail) => {
-      if (
-        detail.entity === envEntity &&
-        detail.component === 'street-environment'
-      ) {
-        forceUpdate({});
-      }
-    };
-    Events.on('entityupdate', handle);
-    return () => Events.off('entityupdate', handle);
-  }, [envEntity]);
-
-  if (!envEntity) return null;
-  const component = envEntity.components?.['street-environment'];
-  if (!component || !component.schema || !component.data) return null;
-
-  return (
-    <Collapsible sectionKey="geo-environment">
-      <div className="componentHeader collapsible-header">
-        <span
-          className="componentTitle"
-          title={intl.formatMessage({
-            id: 'geoSidebar.environment',
-            defaultMessage: 'Environment'
-          })}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-        >
-          <SunIcon />
-          <span>
-            <FormattedMessage
-              id="geoSidebar.environment"
-              defaultMessage="Environment"
-            />
-          </span>
-        </span>
-      </div>
-      <div className="collapsible-content">
-        <PropertyRow
-          key="preset"
-          name="preset"
-          label={intl.formatMessage({
-            id: 'geoSidebar.preset',
-            defaultMessage: 'Preset'
-          })}
-          schema={component.schema['preset']}
-          data={component.data['preset']}
-          componentname="street-environment"
-          isSingle={false}
-          entity={envEntity}
-          noSelectEntity={true}
-        />
-        <PropertyRow
-          key="background"
-          name="background"
-          label={intl.formatMessage({
-            id: 'geoSidebar.background',
-            defaultMessage: 'Background'
-          })}
-          schema={component.schema['background']}
-          data={component.data['background']}
-          componentname="street-environment"
-          isSingle={false}
-          entity={envEntity}
-          noSelectEntity={true}
-        />
-        {component.data.background === 'color' && (
-          <PropertyRow
-            key="backgroundColor"
-            name="backgroundColor"
-            label={intl.formatMessage({
-              id: 'geoSidebar.backgroundColor',
-              defaultMessage: 'Background Color'
-            })}
-            schema={component.schema['backgroundColor']}
-            data={component.data['backgroundColor']}
-            componentname="street-environment"
-            isSingle={false}
-            entity={envEntity}
-            noSelectEntity={true}
-          />
-        )}
-        <SunDial entity={envEntity} />
-        <OpacitySliderRow
-          id="street-environment-shadow-strength"
-          label={intl.formatMessage({
-            id: 'geoSidebar.photoShadowStrength',
-            defaultMessage: 'Photo Shadow Strength (%)'
-          })}
-          min={0}
-          max={100}
-          step={1}
-          value={Math.round(component.data.shadowStrength * 100)}
-          onCommit={(value) =>
-            AFRAME.INSPECTOR.execute('entityupdate', {
-              entity: envEntity,
-              component: 'street-environment',
-              property: 'shadowStrength',
-              value: value / 100,
-              noSelectEntity: true
-            })
-          }
-          showNumberInput
-        />
-      </div>
-    </Collapsible>
-  );
-};
-
 // Empty / not-activated hero (#1654 redesign). Until a scene has an activated
 // geospatial location, the map-type / location / blending controls are inert,
 // so we hide them (see GeoSidebar) and foreground a single honest CTA. The
@@ -530,8 +414,7 @@ const GeoSidebar = ({ entity }) => {
   // panel can't drift from the gate's definition of "located" / "activated".
   // Until activated, the geo-specific controls (map type, location details,
   // blending) are inert, so we hide them and show GeoHero instead — one honest
-  // CTA per state. Environment is general scene config (separate #environment
-  // entity) and stays visible throughout.
+  // CTA per state.
   const geoData = component?.data;
   const hasLocation = !!component && component.hasSuggestedLocation();
   const isActivated = !!component && component.isGeospatialActivated();
@@ -973,8 +856,6 @@ const GeoSidebar = ({ entity }) => {
                 )}
               </>
             )}
-
-            <EnvironmentSection />
           </div>
         </div>
       </div>

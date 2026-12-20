@@ -935,3 +935,9 @@ span {
 [aria-busy='true'] * {
   cursor: progress !important;
 }
+
+// Something slow is running (lib/busyCursor.js).
+body.is-busy,
+body.is-busy * {
+  cursor: progress !important;
+}

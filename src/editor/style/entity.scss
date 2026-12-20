@@ -27,7 +27,9 @@
   display: flex;
   align-items: center;
   // make 80% size and darker color for the svg icons
-  svg {
+  // (the geospatial icon is an img).
+  svg,
+  img {
     width: 16px;
     height: 16px;
   }

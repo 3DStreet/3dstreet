@@ -104,7 +104,6 @@
     flex-direction: column;
     gap: 8px;
     padding: 8px 12px 12px 12px;
-    border-bottom: 1px solid variables.$gray-700;
     flex-shrink: 0;
 
     .left-panel-header-row {
@@ -155,10 +154,43 @@
     align-items: flex-start;
   }
 
-  // The geospatial layer's row, above the list and never scrolled with it.
-  .layer-pinned {
+  // The World rows, above the layers and never scrolled with them.
+  .world-row {
     flex-shrink: 0;
-    border-bottom: 1px solid variables.$gray-700;
+  }
+
+  // "World" and "Layers" in the Scene tab, styled as the segment panel's
+  // section headers (.generator-title).
+  .scene-section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    height: 32px;
+    padding: 0 12px;
+
+    > span {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: variables.$white;
+    }
+
+    // Nearer its rows than the tabs above it.
+    &.world-header {
+      height: 36px;
+      padding-top: 14px;
+    }
+    &.layers-header {
+      border-top: 1px solid variables.$gray-700;
+    }
   }
 
   // Entity styling
@@ -643,14 +675,32 @@
     .left-panel-tabs-row {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 12px 12px 8px 12px;
+      padding: 0 12px;
       flex-shrink: 0;
 
       #tabsWrapper {
         flex: 1 1 auto;
         min-width: 0;
         margin: 0;
+      }
+    }
+
+    // Folder tabs: the header and the tab strip are one lighter band, and the
+    // selected tab has the panel's own color, so it runs into its content.
+    &:not(.hide) #left-panel-header,
+    .left-panel-tabs-row {
+      background: variables.$darkgray-900;
+    }
+    .folder-tabs {
+      column-gap: 4px;
+
+      button {
+        padding: 8px 14px;
+        border-radius: 8px 8px 0 0;
+      }
+      .folder-tab-active {
+        background: variables.$darkgray-200;
+        cursor: default;
       }
     }
 
@@ -754,7 +804,6 @@
 
       #left-panel-header {
         padding: 4px 12px 4px 4px;
-        border-bottom: none;
         gap: 0;
 
         .left-panel-header-row {

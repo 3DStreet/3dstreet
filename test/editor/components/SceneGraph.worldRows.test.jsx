@@ -9,10 +9,11 @@ import {
   streetUtilsStub
 } from './_sceneGraphHarness.jsx';
 
-// The geospatial layer's fixed row above the scene's layers.
+// The World section's fixed rows above the scene's layers.
 
 let sceneEl;
 let geo;
+let environment;
 let inspector;
 
 beforeEach(() => {
@@ -21,9 +22,12 @@ beforeEach(() => {
   geo = document.createElement('a-entity');
   geo.id = 'reference-layers';
   geo.setAttribute('data-layer-name', 'Geospatial Layers');
+  environment = document.createElement('a-entity');
+  environment.id = 'environment';
+  environment.setAttribute('data-layer-name', 'Saved name');
   const root = document.createElement('a-entity');
   root.id = 'street-container';
-  sceneEl.append(geo, root);
+  sceneEl.append(geo, environment, root);
   document.body.append(sceneEl);
   inspector = { selectedEntity: null, selectEntity: vi.fn(), execute: vi.fn() };
   vi.stubGlobal('AFRAME', { INSPECTOR: inspector });
@@ -36,22 +40,25 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('geospatial row', () => {
-  it('is there in an empty scene and selects the layer', async () => {
+describe.each([
+  ['Geospatial', () => geo],
+  ['Environment', () => environment]
+])('%s row', (name, getEntity) => {
+  it('is there in an empty scene and selects its entity', async () => {
     await renderPanel(sceneEl);
-    fireEvent.click(findRow(/Geospatial/));
-    expect(inspector.selectEntity).toHaveBeenCalledWith(geo);
+    fireEvent.click(findRow(new RegExp(name)));
+    expect(inspector.selectEntity).toHaveBeenCalledWith(getEntity());
   });
 
-  it('is highlighted while the layer is selected', async () => {
-    await renderPanel(sceneEl, geo);
-    expect(findRow(/Geospatial/).classList.contains('active')).toBe(true);
+  it('is highlighted while its entity is selected', async () => {
+    await renderPanel(sceneEl, getEntity());
+    expect(findRow(new RegExp(name)).classList.contains('active')).toBe(true);
   });
 
   it('cannot be deleted, duplicated or copied', async () => {
-    inspector.selectedEntity = geo;
-    await removeEntity(geo, true);
-    cloneEntity(geo);
+    inspector.selectedEntity = getEntity();
+    await removeEntity(getEntity(), true);
+    cloneEntity(getEntity());
     expect(await copySelectedEntity()).toBe(false);
     expect(inspector.execute).not.toHaveBeenCalled();
   });

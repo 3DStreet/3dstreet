@@ -1715,8 +1715,8 @@ export function Viewport(inspector) {
   });
 
   Events.on('objectfocus', (object) => {
-    // The map layers are as big as the map: there is nothing to frame.
-    if (object?.el?.id === 'reference-layers') return;
+    // The map and the sky have no size of their own: there is nothing to frame.
+    if (['reference-layers', 'environment'].includes(object?.el?.id)) return;
     // Feature-discovery: count the first focus-on-entity (double-click,
     // F-key, or sidebar focus button all route through this event).
     captureNavDiscovery('focus');

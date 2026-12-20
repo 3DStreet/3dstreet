@@ -163,6 +163,49 @@ describe('camera-following shadow box', () => {
     }
   });
 
+  it('keeps the lighting of the old sky until the new one is there', async () => {
+    // Lighting from the small placeholder would rebuild every shader.
+    const { scene } = await makeScene();
+    const env = scene.querySelector('#environment');
+    const component = env.components['street-environment'];
+    const texture = () =>
+      new window.THREE.Texture(document.createElement('canvas'));
+    const old = texture();
+    component.pendingSky = null;
+    component.useSkyTexture(old);
+
+    let finish;
+    component.loadSkyTexture = () =>
+      new Promise((resolve) => (finish = resolve));
+    env.setAttribute('street-environment', 'preset', 'night');
+    expect(scene.object3D.background).not.toBe(old);
+    expect(scene.object3D.environment).toBe(old);
+
+    const night = texture();
+    finish(night);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(scene.object3D.environment).toBe(night);
+    expect(scene.object3D.background).toBe(night);
+  });
+
+  it('puts the sunny presets where the sun is at that time of day', async () => {
+    // Compass: +X north, +Z east.
+    const angles = async (preset) => {
+      const { scene } = await makeScene(preset);
+      const env = scene.querySelector('#environment');
+      return env.components['street-environment'].getSunAngles();
+    };
+    const morning = await angles('sunny-morning');
+    const noon = await angles('sunny-noon');
+    const afternoon = await angles('sunny-afternoon');
+    expect(Math.abs(morning.azimuth - 90)).toBeLessThan(45); // east
+    expect(noon.azimuth).toBeCloseTo(180, 6); // south
+    expect(Math.abs(afternoon.azimuth - 270)).toBeLessThan(45); // west
+    expect(noon.elevation).toBeGreaterThan(morning.elevation);
+    expect(noon.elevation).toBeGreaterThan(afternoon.elevation);
+  });
+
   it('follows a custom sun and keeps the low sun box in front of the light', async () => {
     const { scene, light, system, near } = await makeScene();
     const env = scene.querySelector('#environment');
@@ -263,7 +306,11 @@ describe('sky across scene switches', () => {
     let disposed = false;
     sky.addEventListener('dispose', () => (disposed = true));
 
-    readd(el, 'preset: night');
+    const next = readd(el, 'preset: night');
+    // Still lighting the scene until the next sky is there.
+    expect(scene.object3D.environment).toBe(sky);
+    expect(disposed).toBe(false);
+    finishSky(next);
     expect(disposed).toBe(true);
   });
 

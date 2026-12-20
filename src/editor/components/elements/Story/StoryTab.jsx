@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
-import { DropdownMenu } from 'radix-ui';
+import { ContextMenu, DropdownMenu } from 'radix-ui';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   faEllipsisVertical,
@@ -36,20 +36,69 @@ import styles from './Story.module.scss';
 
 const DRAG_TYPE = 'application/x-3dstreet-shot';
 
-const ShotMenu = ({ shot, onRename }) => {
+/**
+ * A shot's menu, the same from its three dots (`Menu` is Radix's DropdownMenu)
+ * and from a right-click on its row (ContextMenu).
+ */
+const ShotMenuContent = ({ Menu, shot, onRename, ...props }) => {
+  const item = (action, run, message) => (
+    <Menu.Item className={styles.menuItem} onSelect={() => act(action, run)}>
+      {message}
+    </Menu.Item>
+  );
+  return (
+    <Menu.Portal>
+      <Menu.Content
+        className={styles.menu}
+        // Closing would focus the trigger and end a rename at once.
+        onCloseAutoFocus={(event) => event.preventDefault()}
+        {...props}
+      >
+        {item(
+          'update',
+          () => updateShotToCurrentView(shot.id),
+          <FormattedMessage {...storyMessages.update} />
+        )}
+        {item(
+          'play_from',
+          () => playFromShot(shot.id),
+          <FormattedMessage
+            id="story.playFrom"
+            defaultMessage="Play from here"
+          />
+        )}
+        <Menu.Separator className={styles.menuSeparator} />
+        {item(
+          'rename_open',
+          onRename,
+          <FormattedMessage id="shots.rename" defaultMessage="Rename" />
+        )}
+        {item(
+          'duplicate',
+          () => copyShot(shot.id),
+          <FormattedMessage id="shots.duplicate" defaultMessage="Duplicate" />
+        )}
+        {item(
+          'delete',
+          () => deleteShot(shot.id),
+          <FormattedMessage id="shots.delete" defaultMessage="Delete" />
+        )}
+      </Menu.Content>
+    </Menu.Portal>
+  );
+};
+ShotMenuContent.propTypes = {
+  Menu: PropTypes.object.isRequired,
+  shot: PropTypes.object.isRequired,
+  onRename: PropTypes.func.isRequired
+};
+
+const ShotMenuButton = ({ shot, onRename }) => {
   const intl = useIntl();
   const label = intl.formatMessage({
     id: 'shots.options',
     defaultMessage: 'Shot options'
   });
-  const item = (action, run, message) => (
-    <DropdownMenu.Item
-      className={styles.menuItem}
-      onSelect={() => act(action, run)}
-    >
-      {message}
-    </DropdownMenu.Item>
-  );
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
@@ -62,48 +111,16 @@ const ShotMenu = ({ shot, onRename }) => {
           <AwesomeIcon icon={faEllipsisVertical} size={14} />
         </button>
       </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          className={styles.menu}
-          align="end"
-          // Closing would focus the trigger and end a rename at once.
-          onCloseAutoFocus={(event) => event.preventDefault()}
-        >
-          {item(
-            'update',
-            () => updateShotToCurrentView(shot.id),
-            <FormattedMessage {...storyMessages.update} />
-          )}
-          {item(
-            'play_from',
-            () => playFromShot(shot.id),
-            <FormattedMessage
-              id="story.playFrom"
-              defaultMessage="Play from here"
-            />
-          )}
-          <DropdownMenu.Separator className={styles.menuSeparator} />
-          {item(
-            'rename_open',
-            onRename,
-            <FormattedMessage id="shots.rename" defaultMessage="Rename" />
-          )}
-          {item(
-            'duplicate',
-            () => copyShot(shot.id),
-            <FormattedMessage id="shots.duplicate" defaultMessage="Duplicate" />
-          )}
-          {item(
-            'delete',
-            () => deleteShot(shot.id),
-            <FormattedMessage id="shots.delete" defaultMessage="Delete" />
-          )}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
+      <ShotMenuContent
+        Menu={DropdownMenu}
+        shot={shot}
+        onRename={onRename}
+        align="end"
+      />
     </DropdownMenu.Root>
   );
 };
-ShotMenu.propTypes = {
+ShotMenuButton.propTypes = {
   shot: PropTypes.object.isRequired,
   onRename: PropTypes.func.isRequired
 };
@@ -131,7 +148,10 @@ const ShotRow = ({ shot, index, image, isActive, onGo }) => {
     act('reorder', () => reorderShot(id, gap > from ? gap - 1 : gap));
   };
 
-  return (
+  // After the menu has closed, so its focus handling is done.
+  const onRename = () => setTimeout(() => setIsRenaming(true));
+
+  const row = (
     <li
       ref={rowRef}
       className={classNames(styles.row, {
@@ -187,12 +207,19 @@ const ShotRow = ({ shot, index, image, isActive, onGo }) => {
           <span className={styles.name}>{shot.name}</span>
         )}
       </div>
-      <ShotMenu
-        shot={shot}
-        // After the menu has closed, so its focus handling is done.
-        onRename={() => setTimeout(() => setIsRenaming(true))}
-      />
+      <ShotMenuButton shot={shot} onRename={onRename} />
     </li>
+  );
+  return (
+    <ContextMenu.Root>
+      {/* Does not select the shot: that moves the camera, and Update to
+          current view would then save the shot's own view. The name field
+          keeps the browser's menu. */}
+      <ContextMenu.Trigger asChild disabled={isRenaming}>
+        {row}
+      </ContextMenu.Trigger>
+      <ShotMenuContent Menu={ContextMenu} shot={shot} onRename={onRename} />
+    </ContextMenu.Root>
   );
 };
 ShotRow.propTypes = {

@@ -150,11 +150,13 @@ tracker sees it.
 
 **UI usage:** the 3DStreet catalog (cards) + Model Dropdown (properties panel) query mixins via `getGroupedMixinOptions()`
 
-**Left panel tabs:** Scene, Story, Assets. The geospatial layer
-(`#reference-layers`) is a fixed row above the Scene tab's layers
-(`GeoLayerRow`); it selects like any entity and its controls (`GeoSidebar`) are
-in the right panel's Properties. It can never be moved, copied or removed
-(`isContainer`).
+**Left panel tabs:** Scene, Story, Assets. The Scene tab has two sections.
+**World** holds what every scene has exactly one of, as fixed rows (`WorldRow`):
+Geospatial (`#reference-layers`, controls in `GeoSidebar`) and Environment
+(`#environment`, controls in `EnvironmentSidebar`). They select like any entity,
+with their controls in the right panel's Properties, and can never be moved,
+copied or removed (`isContainer`). **Layers** holds everything a user adds; a new
+kind of thing that can be added or deleted is a layer, never a World row.
 
 **Assets tab = Add Layer:** there is no bottom Add Layer panel. The left panel's Assets tab has one library picker (`assetsSource` in the store): **3DStreet Library** shows the catalog (`AddLayerCatalog`, `src/editor/components/elements/AddLayerPanel/`) as folders (one per category, with a back button and path; the open folder is `catalogCategory`), and the other entries show the user's own assets or a team's library (shared `AssetsPanelBody`). The cyan + opens the tab on the catalog; an upload opens it on the library. Card behaviour goes by library, never by file type: a 3DStreet Library card places on click (hover shows the placement arrow); a card in the user's or a team's library opens its details on click and places on drag, and each footer says so. Scene drops (catalog card drags, files, asset cards) are handled by the always-mounted `SceneDropTarget` (Main.jsx), never by the catalog, so they work from any tab.
 

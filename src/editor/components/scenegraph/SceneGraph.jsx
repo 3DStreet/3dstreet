@@ -39,7 +39,7 @@ import { isEditableTarget } from '@shared/utils/dom.js';
 import posthog from 'posthog-js';
 import AssetsPanel from './AssetsPanel';
 import PanelLoadSheen from './PanelLoadSheen';
-import GeoLayerRow from './GeoLayerRow';
+import WorldRow from './WorldRow';
 import AppMenu from './AppMenu';
 import { AppSwitcher } from '@shared/navigation/components';
 import { SceneEditTitle } from '../elements/SceneEditTitle';
@@ -974,6 +974,8 @@ class SceneGraph extends React.Component {
             <>
               <div className="left-panel-tabs-row">
                 <Tabs
+                  className="folder-tabs"
+                  selectedTabClassName="folder-tab-active"
                   tabs={[
                     {
                       label: intl.formatMessage({
@@ -1007,33 +1009,56 @@ class SceneGraph extends React.Component {
                     }
                   ]}
                 />
-                {this.state.activeTab === 'scene' && (
-                  <button
-                    type="button"
-                    className="left-panel-add-layer"
-                    onClick={() => this.openAddLayer('left_panel_plus')}
-                    aria-label={intl.formatMessage(commonMessages.addLayer)}
-                    title={intl.formatMessage(commonMessages.addLayer)}
-                  >
-                    {/* Cyan, like the scene's own entities; the white folder
-                        beside it makes a group, an organising feature. */}
-                    <Plus20Circle color="#00FFFF" />
-                  </button>
-                )}
-                {this.state.activeTab === 'scene' && (
-                  <button
-                    type="button"
-                    className="left-panel-add-layer"
-                    onClick={this.createGroup}
-                    aria-label={intl.formatMessage(messages.newGroup)}
-                    title={intl.formatMessage(messages.newGroup)}
-                  >
-                    <FolderPlusIcon />
-                  </button>
-                )}
               </div>
               {this.state.activeTab === 'scene' && (
-                <GeoLayerRow selectedEntity={this.props.selectedEntity} />
+                <>
+                  <div className="scene-section-header world-header">
+                    <span role="heading" aria-level={2}>
+                      <FormattedMessage
+                        id="sceneGraph.worldHeading"
+                        defaultMessage="World"
+                      />
+                    </span>
+                  </div>
+                  <WorldRow
+                    entityId="reference-layers"
+                    clickEvent="geo_layer_clicked"
+                    selectedEntity={this.props.selectedEntity}
+                  />
+                  <WorldRow
+                    entityId="environment"
+                    clickEvent="environment_layer_clicked"
+                    selectedEntity={this.props.selectedEntity}
+                  />
+                  <div className="scene-section-header layers-header">
+                    <span role="heading" aria-level={2}>
+                      <FormattedMessage
+                        id="sceneGraph.layersHeading"
+                        defaultMessage="Layers"
+                      />
+                    </span>
+                    <button
+                      type="button"
+                      className="left-panel-add-layer"
+                      onClick={() => this.openAddLayer('left_panel_plus')}
+                      aria-label={intl.formatMessage(commonMessages.addLayer)}
+                      title={intl.formatMessage(commonMessages.addLayer)}
+                    >
+                      {/* Cyan, like the scene's own entities; the white folder
+                          beside it makes a group, an organising feature. */}
+                      <Plus20Circle color="#00FFFF" />
+                    </button>
+                    <button
+                      type="button"
+                      className="left-panel-add-layer"
+                      onClick={this.createGroup}
+                      aria-label={intl.formatMessage(messages.newGroup)}
+                      title={intl.formatMessage(messages.newGroup)}
+                    >
+                      <FolderPlusIcon />
+                    </button>
+                  </div>
+                </>
               )}
               {this.state.activeTab === 'scene' && (
                 <div className="layers" onClick={this.clickBelowRows}>

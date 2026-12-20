@@ -6,7 +6,7 @@
   flex-direction: column;
   gap: 8px;
   min-height: 0;
-  padding: 4px 12px 16px;
+  padding: 12px 12px 16px;
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: variables.$lightgray-300 transparent;
@@ -41,7 +41,9 @@
   border: 1px solid variables.$darkgray-400;
   border-radius: 8px;
 
-  &:hover {
+  // A right-click menu open on the row marks it, as it is not selected.
+  &:hover,
+  &[data-state='open'] {
     border-color: variables.$gray-400;
   }
 

@@ -2429,6 +2429,9 @@
   "sceneGraph.geospatial": {
     "defaultMessage": "Geospatial"
   },
+  "sceneGraph.layersHeading": {
+    "defaultMessage": "Layers"
+  },
   "sceneGraph.newGroup": {
     "defaultMessage": "New group"
   },
@@ -2437,6 +2440,9 @@
   },
   "sceneGraph.tabScene": {
     "defaultMessage": "Scene"
+  },
+  "sceneGraph.worldHeading": {
+    "defaultMessage": "World"
   },
   "sceneLink.decodeFailed": {
     "defaultMessage": "Could not open this scene link. It may be incomplete; try copying the whole link again."
