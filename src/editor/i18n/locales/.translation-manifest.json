@@ -1247,7 +1247,15 @@
     "story.title": "Story",
     "shotTour.drive": "Drive",
     "shotTour.fly": "Fly",
-    "shotTour.startOver": "Start over"
+    "shotTour.startOver": "Start over",
+    "story.camera": "Camera",
+    "story.fov": "Vertical FOV",
+    "story.fovDefault": "The default lens",
+    "story.fovSaved": "This shot is saved at {fov}.",
+    "story.fovStandard": "Standard",
+    "story.fovTelephoto": "Telephoto",
+    "story.fovTitle": "Vertical field of view, in degrees",
+    "story.fovWide": "Wide"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2497,7 +2505,15 @@
     "story.title": "Story",
     "shotTour.drive": "Drive",
     "shotTour.fly": "Fly",
-    "shotTour.startOver": "Start over"
+    "shotTour.startOver": "Start over",
+    "story.camera": "Camera",
+    "story.fov": "Vertical FOV",
+    "story.fovDefault": "The default lens",
+    "story.fovSaved": "This shot is saved at {fov}.",
+    "story.fovStandard": "Standard",
+    "story.fovTelephoto": "Telephoto",
+    "story.fovTitle": "Vertical field of view, in degrees",
+    "story.fovWide": "Wide"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3747,6 +3763,14 @@
     "story.title": "Story",
     "shotTour.drive": "Drive",
     "shotTour.fly": "Fly",
-    "shotTour.startOver": "Start over"
+    "shotTour.startOver": "Start over",
+    "story.camera": "Camera",
+    "story.fov": "Vertical FOV",
+    "story.fovDefault": "The default lens",
+    "story.fovSaved": "This shot is saved at {fov}.",
+    "story.fovStandard": "Standard",
+    "story.fovTelephoto": "Telephoto",
+    "story.fovTitle": "Vertical field of view, in degrees",
+    "story.fovWide": "Wide"
   }
 }
