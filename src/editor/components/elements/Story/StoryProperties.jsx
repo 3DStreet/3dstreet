@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
-import { FormattedMessage, useIntl } from 'react-intl';
+import { FormattedMessage, defineMessages, useIntl } from 'react-intl';
 import { Tooltip } from 'radix-ui';
 import useStore from '@/store';
 import { AuthContext } from '@/editor/contexts';
@@ -63,19 +63,16 @@ function useViewportFov() {
   return [fov, setFov];
 }
 
+const presetMessages = defineMessages({
+  wide: { id: 'story.fovWide', defaultMessage: 'Wide' },
+  standard: { id: 'story.fovStandard', defaultMessage: 'Standard' },
+  telephoto: { id: 'story.fovTelephoto', defaultMessage: 'Telephoto' }
+});
+
 const FOV_PRESETS = [
-  {
-    fov: 84,
-    message: { id: 'story.fovWide', defaultMessage: 'Wide' }
-  },
-  {
-    fov: DEFAULT_POSE_FOV_DEGREES,
-    message: { id: 'story.fovStandard', defaultMessage: 'Standard' }
-  },
-  {
-    fov: 25,
-    message: { id: 'story.fovTelephoto', defaultMessage: 'Telephoto' }
-  }
+  { fov: 84, message: presetMessages.wide },
+  { fov: DEFAULT_POSE_FOV_DEGREES, message: presetMessages.standard },
+  { fov: 25, message: presetMessages.telephoto }
 ];
 
 const sameFov = (a, b) => Math.abs(a - b) <= 0.01;
