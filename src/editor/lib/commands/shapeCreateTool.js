@@ -1,4 +1,3 @@
-/* global AFRAME */
 /**
  * `shapeCreate` and `shapeCreateBatch` (#2212): native, editable shapes from
  * coordinate arrays, for AI agents translating GIS/CAD geometry (KML,
@@ -47,7 +46,7 @@ import {
   placeDefinition
 } from '../groups/groupPlacement.js';
 import { STREET_CONTAINER_ID, isUserGroup } from '../groups/groupModel.js';
-import { TRANSFORM_REFUSED } from '../transformGuard.js';
+import { createAsOneUndoStep } from './oneUndoStep.js';
 
 /** Practical limits, also in the tool copy and docs/webmcp.md. */
 export const LIMITS = Object.freeze({
@@ -487,31 +486,6 @@ export function prepareShapes(inputs, shared, sharedStyle, geo) {
   });
 }
 
-/** Remove what a failed creation left behind (no undo entry is kept). */
-function rollBack(ids, historyLengthBefore) {
-  const history = AFRAME.INSPECTOR.history;
-  if (history?.undos && history.undos.length > historyLengthBefore) {
-    if (history.historyDisabled) {
-      // Play mode: history.undo() is a no-op; never pop an unrelated redo entry.
-      history.undos.length = historyLengthBefore;
-    } else {
-      history.undo();
-      history.redos.pop();
-    }
-  }
-  const selected = AFRAME.INSPECTOR?.selectedEntity;
-  for (const id of ids) {
-    const el = document.getElementById(id);
-    if (el) {
-      if (selected === el) AFRAME.INSPECTOR.selectEntity?.(null);
-      el.remove();
-    }
-  }
-  if (selected && !selected.isConnected && ids.includes(selected.id)) {
-    AFRAME.INSPECTOR.selectEntity?.(null);
-  }
-}
-
 // How long a batch may take to mount before it is treated as failed.
 const CREATE_TIMEOUT_MS = 10000;
 
@@ -540,67 +514,11 @@ export async function createShapes(entries) {
       ? { ...placed.definition, noSelectEntity: true }
       : placed.definition;
   });
-  const historyLengthBefore = AFRAME.INSPECTOR.history?.undos?.length ?? 0;
-  // Each shape's own create callback: once the last one has mounted the
-  // batch is done; after a failure, a shape still queued in the batch that
-  // mounts later is removed as it does.
-  let aborted = false;
-  let finish;
-  const done = new Promise((resolve) => (finish = resolve));
-  const timer = setTimeout(() => finish('timeout'), CREATE_TIMEOUT_MS);
-  const mounted = (i) => (entity) => {
-    if (aborted) {
-      if (entity && AFRAME.INSPECTOR?.selectedEntity === entity) {
-        AFRAME.INSPECTOR.selectEntity?.(null);
-      }
-      entity?.remove();
-    } else if (i === ids.length - 1) {
-      finish('done');
-    }
-  };
-  const abort = () => {
-    aborted = true;
-    clearTimeout(timer);
-    rollBack(ids, historyLengthBefore);
-  };
-  try {
-    const result =
-      definitions.length === 1
-        ? AFRAME.INSPECTOR.execute(
-            'entitycreate',
-            definitions[0],
-            undefined,
-            mounted(0)
-          )
-        : AFRAME.INSPECTOR.execute(
-            'multi',
-            definitions.map((definition, i) => [
-              'entitycreate',
-              definition,
-              mounted(i)
-            ]),
-            `Create ${definitions.length} shapes`
-          );
-    if (result === TRANSFORM_REFUSED) {
-      abort();
-      throw new Error('the scene refused the new shapes');
-    }
-  } catch (error) {
-    abort();
-    throw new Error(
-      `creating the shapes failed and was undone: ${error.message}`
-    );
-  }
-  const outcome = await done;
-  clearTimeout(timer);
-  const missing = ids.filter((id) => !document.getElementById(id));
-  if (outcome === 'timeout' || missing.length) {
-    abort();
-    throw new Error(
-      `${missing.length} of ${ids.length} shapes did not finish mounting within ${CREATE_TIMEOUT_MS / 1000} s; the batch was undone`
-    );
-  }
-  return ids;
+  return createAsOneUndoStep(definitions, {
+    name: `Create ${definitions.length} shapes`,
+    noun: 'shapes',
+    timeoutMs: CREATE_TIMEOUT_MS
+  });
 }
 
 const report = (entry, entityId) => ({

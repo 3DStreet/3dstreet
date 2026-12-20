@@ -273,9 +273,10 @@ describe('what the AI assistant is told about a constrained kind', () => {
         component: 'managed-intersection',
         value: ''
       })
-    ).resolves.toBe(
-      'entityupdate executed. The item is now a managed intersection, so its scale (2 2 2) was removed; managed intersections are never scaled. Its rotation and position are unchanged.'
-    );
+    ).resolves.toMatchObject({
+      message:
+        'entityupdate executed. The item is now a managed intersection, so its scale (2 2 2) was removed; managed intersections are never scaled. Its rotation and position are unchanged.'
+    });
   });
 
   it('adds no note to an ordinary edit of a managed street (fails if every edit of a kind gets a note)', async () => {
@@ -286,7 +287,7 @@ describe('what the AI assistant is told about a constrained kind', () => {
         component: 'position',
         value: '1 0 2'
       })
-    ).resolves.toBe('entityupdate executed');
+    ).resolves.toMatchObject({ message: 'entityupdate executed' });
   });
 
   // Two ways a marker attribute can go: an AI update to null, and a direct
@@ -301,7 +302,7 @@ describe('what the AI assistant is told about a constrained kind', () => {
             component: marker,
             value: null
           })
-        ).resolves.toBe('entityupdate executed');
+        ).resolves.toMatchObject({ message: 'entityupdate executed' });
       }
     ],
     ['from the console', async (el, marker) => el.removeAttribute(marker)]

@@ -587,6 +587,90 @@ capture pose may show sorting artifacts. Verified with unit tests against a
 real WGS84 frame and a recording renderer; not yet against live Google 3D
 Tiles here (no API key in CI).
 
+## Entity batches and ids (#2235)
+
+In a field test `entityCreate` answered only `entitycreate executed`, so the
+agent read `getSelectedEntity` to find the sedan it had just made before
+grouping it; a person clicking in between would have sent the next edit to
+the wrong object. Code: `src/editor/lib/commands/entityPose.js` (poses,
+spaces, descriptions), `entityBatchTools.js` (the tools), the shared create
+helper `createAsOneUndoStep` in `oneUndoStep.js` (also used by
+`shapeCreateBatch`). Tests: `test/editor/lib/entityBatchTools.test.js`.
+
+| Tool                | What it does                                                        |
+| ------------------- | ------------------------------------------------------------------- |
+| `entityCreate`      | Now returns the new `entityId`, parent and poses; takes `parentId`  |
+| `entityUpdate`      | Now returns the entity, the value applied and its poses             |
+| `entityCreateBatch` | Many props, explicit parents, one undo step                         |
+| `entityUpdateBatch` | Move / turn / scale / rename / re-model / hide many by id, one step |
+| `getEntities`       | Compact read by ids and/or a group: pose, parent, mixin, bounds     |
+
+The batch tools and `getEntities` are MCP-only (WebMCP and the relay, not the
+Gemini chat: their `oneOf` vec3 schemas are outside the Gemini declaration
+subset). The batches are flagged `mutating` (read-only gate, persistence
+line); `getEntities` is a read.
+
+**Results.** `entityCreate` / `entityUpdate` go through the registry as before
+and keep `message` (`"entitycreate executed"`, with any levelling note), now
+inside an object: `entityId`, `parentId` (null = top level), `parentName`,
+`groupPath`, `transform` (`space: "parent"`), `world`, `geometry`,
+`warnings`. A command opts in with `static llmResult` (registry.js);
+`entityCreate` mints the id in `transformLLMArgs`, so the result names it and
+a redo recreates it under the same id. Without `parentId`, `entityCreate`
+still follows the group the user has open (a warning says so); with it, the
+entity goes exactly there.
+
+**Spaces.** `world` (default for the batches) is the scene world frame,
+whatever group an entity is in: a prop created into a turned, shifted group
+at world `[3, 0, -10]` stands at `[3, 0, -10]`, and its `transform` shows the
+group-relative values written. `parent` reads the values relative to the
+entity's parent (what its own position / rotation / scale hold). Rotations
+are degrees, A-Frame's YXZ order. An update writes only the fields given; in
+world space a new position changes the parent-relative position alone. A
+pose that a group scaled unevenly cannot hold without shear is refused.
+
+**Selection.** Nothing here reads or changes the selection: every entity is
+named by id, creates carry `noSelectEntity` and `requireParent` (never the
+open group), updates carry `noSelectEntity`. Each item may carry a `ref`
+(unique per batch) that its result echoes; results are in input order.
+
+**Validation, atomicity, undo.** Every item is checked before anything runs:
+unknown mixin (must be a loaded `<a-mixin>`), missing or non-group parent,
+missing or duplicate entity id, a vec3 that is not three finite numbers, a
+zero scale, an update with nothing to change or an unknown field. Updates are
+refused for generated clones (detach with `detachClone` first), other
+`autocreated` content, street segments, street or model internals, shape
+vertices and scene roots: top-level items and group members only. Each
+item's commands are then put through `resolveCommand` (the routing and guard
+`Inspector.execute` applies), so a transform the editor would refuse (a
+group is never scaled) is reported against its index. `atomic` (default
+true) changes nothing unless every item is valid; `atomic: false` applies
+the valid ones. `dryRun` validates and returns the planned poses. A batch is
+one `multi`: one undo reverts it all and redo restores it with the same ids.
+A create that fails part way is undone and removed from history, queued
+entities included.
+
+**Geometry.** Placement is final when the tool returns; `readBack.geometry`
+is `loading` while the model downloads (bounds are then its precomputed box,
+`source: "precomputed"`, when `src/model-bounds.json` has it), `loaded` once
+its mesh is in (`source: "mesh"`), `group` or `none`. Bounds are world AABBs.
+
+**Limits** (also in the tool copy): 200 creates, 500 updates and 500 read
+entities per call; refs up to 64 characters. Update batches change existing
+entities only; to move into a group use `groupAddEntities`.
+
+**The issue's success test**, as the tests run it: `groupCreate` Vehicles and
+Signs; `entityCreateBatch` two vehicles into Vehicles and four signs into
+Signs; the user selects a sign; `entityUpdateBatch` moves the two vehicles by
+their returned ids; `getEntities` confirms both moved and no sign did; one
+`undo` puts both vehicles back with the signs untouched. With one invalid id
+in the update batch, nothing moves.
+
+Not covered yet: relative moves (deltas), reparenting inside an update,
+spatial discovery and procedural placement (follow-ups per the issue).
+Verified with unit tests against the real commands and History; save/reload
+is covered only at the level of the entity's saved attributes.
+
 ## Notes / future
 
 - The relay is the fallback for headless or out-of-browser clients (Claude
