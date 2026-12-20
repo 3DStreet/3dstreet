@@ -3305,6 +3305,9 @@
   "signInModal.signingIn": {
     "defaultMessage": "Signing in"
   },
+  "story.camera": {
+    "defaultMessage": "Camera"
+  },
   "story.captures": {
     "defaultMessage": "Captures"
   },

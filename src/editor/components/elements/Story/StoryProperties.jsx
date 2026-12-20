@@ -33,6 +33,7 @@ import { Button } from '../Button';
 import { ActionTooltip, IconButton } from '../EntityActionButtons';
 import InlineEditInput from '../InlineEditInput';
 import OpacitySliderRow from '../../widgets/OpacitySliderRow';
+import Collapsible from '../../Collapsible';
 import { act, storyMessages } from './storyUi.js';
 import styles from './Story.module.scss';
 
@@ -96,57 +97,68 @@ const LensControl = ({ shot }) => {
       STREET.notify.errorMessage(error.message);
     }
   };
+  // Advanced, so collapsed until the author opens it (remembered per device,
+  // like the entity panel's Transform).
   return (
-    <div className={styles.lens}>
-      <OpacitySliderRow
-        id="shot-fov"
-        label={
-          <span
-            title={intl.formatMessage({
-              id: 'story.fovTitle',
-              defaultMessage: 'Vertical field of view, in degrees'
-            })}
-          >
-            <FormattedMessage id="story.fov" defaultMessage="Vertical FOV" />
+    <Collapsible sectionKey="shotCamera" collapsed>
+      <div className="componentHeader collapsible-header">
+        <span className="componentTitle">
+          <span>
+            <FormattedMessage id="story.camera" defaultMessage="Camera" />
           </span>
-        }
-        min={POSE_LIMITS.fovMinDeg}
-        max={POSE_LIMITS.fovMaxDeg}
-        step={1}
-        value={fov}
-        onCommit={preview}
-        showNumberInput
-      />
-      <div className={styles.lensPresets}>
-        {FOV_PRESETS.map(({ fov: presetFov, message }) => (
-          <Button
-            key={presetFov}
-            variant="toolbtn"
-            aria-pressed={sameFov(fov, presetFov)}
-            title={
-              presetFov === DEFAULT_POSE_FOV_DEGREES
-                ? intl.formatMessage({
-                    id: 'story.fovDefault',
-                    defaultMessage: 'The default lens'
-                  })
-                : undefined
-            }
-            onClick={() => preview(presetFov)}
-          >
-            {intl.formatMessage(message)} {formatFov(presetFov)}
-          </Button>
-        ))}
+        </span>
       </div>
-      {!sameFov(fov, savedFov) && (
-        <p className={styles.hint}>
-          <FormattedMessage
-            id="story.fovSaved"
-            defaultMessage="This shot is saved at {fov}."
-            values={{ fov: formatFov(savedFov) }}
-          />
-        </p>
-      )}
-    </div>
+      <div className={`collapsible-content ${styles.lens}`}>
+        <OpacitySliderRow
+          id="shot-fov"
+          label={
+            <span
+              title={intl.formatMessage({
+                id: 'story.fovTitle',
+                defaultMessage: 'Vertical field of view, in degrees'
+              })}
+            >
+              <FormattedMessage id="story.fov" defaultMessage="Vertical FOV" />
+            </span>
+          }
+          min={POSE_LIMITS.fovMinDeg}
+          max={POSE_LIMITS.fovMaxDeg}
+          step={1}
+          value={fov}
+          onCommit={preview}
+          showNumberInput
+        />
+        <div className={styles.lensPresets}>
+          {FOV_PRESETS.map(({ fov: presetFov, message }) => (
+            <Button
+              key={presetFov}
+              variant="toolbtn"
+              aria-pressed={sameFov(fov, presetFov)}
+              title={
+                presetFov === DEFAULT_POSE_FOV_DEGREES
+                  ? intl.formatMessage({
+                      id: 'story.fovDefault',
+                      defaultMessage: 'The default lens'
+                    })
+                  : undefined
+              }
+              onClick={() => preview(presetFov)}
+            >
+              {intl.formatMessage(message)} {formatFov(presetFov)}
+            </Button>
+          ))}
+        </div>
+        {!sameFov(fov, savedFov) && (
+          <p className={styles.hint}>
+            <FormattedMessage
+              id="story.fovSaved"
+              defaultMessage="This shot is saved at {fov}."
+              values={{ fov: formatFov(savedFov) }}
+            />
+          </p>
+        )}
+      </div>
+    </Collapsible>
   );
 };
 LensControl.propTypes = { shot: PropTypes.object.isRequired };
@@ -341,7 +353,6 @@ const ShotProperties = ({ shot, index }) => {
             <FormattedMessage {...storyMessages.opensHere} />
           </p>
         )}
-        <LensControl shot={shot} />
         <div className={styles.buttons}>
           <Button
             variant="toolbtn"
@@ -355,6 +366,7 @@ const ShotProperties = ({ shot, index }) => {
         </div>
         <Captures shotId={shot.id} />
       </div>
+      <LensControl shot={shot} />
     </div>
   );
 };

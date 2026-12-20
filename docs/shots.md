@@ -62,9 +62,10 @@ the slide list in a presentation app.
 - Drag to reorder. Row menu: Update to current view, Play from here, Rename,
   Duplicate, Delete.
 - A selected shot shows its properties in the **right panel**: a header like an
-  entity's (rename, Focus, Duplicate, Delete), preview, the lens, Update to
-  current view, captures and, later, timing.
-- **The lens** (#2251): Vertical FOV, 5 to 120°, with Wide 84°, Standard 50°
+  entity's (rename, Focus, Duplicate, Delete), preview, Update to current
+  view, captures, the lens and, later, timing.
+- **The lens** (#2251), in a **Camera** section that stays collapsed until the
+  author opens it (an advanced control): Vertical FOV, 5 to 120°, with Wide 84°, Standard 50°
   (the default) and Telephoto 25°. It changes only the viewport camera's field
   of view, never its position or direction, and saves nothing: Update to
   current view (or a new shot) commits it to `cameraState.zoom`, the
