@@ -1,6 +1,7 @@
 import { Parser } from 'expr-eval';
 import { Command } from '../command.js';
 import { createUniqueId, updateEntity } from '../entity.jsx';
+import { describeUpdatedEntity } from './entityPose.js';
 import { checkCloneModelsWrite } from './cloneModelsCheck.js';
 
 /**
@@ -12,7 +13,7 @@ export class EntityUpdateCommand extends Command {
   static llmTool = {
     name: 'entityUpdate',
     description:
-      'Update an entity in the A-Frame scene with new properties or components',
+      'Update an entity in the A-Frame scene with new properties or components. position / rotation / scale are relative to the entity\'s parent (its group, or the top level). Returns the entityId, parentId, the value applied, its transform (space "parent") and world pose after the change, and warnings. To change several entities as one undo step, with world or parent coordinates, use entityUpdateBatch.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -88,6 +89,19 @@ export class EntityUpdateCommand extends Command {
   // still reports "executed" — the model then tells the user it succeeded
   // (and the verification step rubber-stamps it, having no error to see).
   // Editor UI callers construct the command directly and skip this.
+  // What a tool call returns (registry): the entity and what it now holds.
+  // Read the id off the element the update targeted: an `id` update renames
+  // it (value may be a number or come from expressionForValue).
+  static llmResult({ message, args, entity, note }) {
+    const entityId = entity?.id || args.entityId;
+    return describeUpdatedEntity(entityId, {
+      message,
+      component: args.component,
+      property: args.property,
+      warnings: note ? [note] : []
+    });
+  }
+
   static validateLLMTarget(args, entity) {
     const componentName = args.component;
     if (typeof componentName !== 'string' || !componentName) {

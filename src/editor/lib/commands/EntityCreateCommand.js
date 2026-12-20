@@ -6,9 +6,12 @@ import { conformToKindLimits } from '@/tested/group-pose.js';
 import { readMixinPose } from '../groups/groupLevel.js';
 import {
   beginPlacement,
+  innermostOpenGroup,
   notePlacedOutsideOpenGroup,
   placeDefinition
 } from '../groups/groupPlacement.js';
+import { describeCreatedEntity } from './entityPose.js';
+import { STREET_CONTAINER_ID, isUserGroup } from '../groups/groupModel.js';
 
 /**
  * @param editor Editor
@@ -21,10 +24,19 @@ export class EntityCreateCommand extends Command {
   static llmTool = {
     name: 'entityCreate',
     description:
-      'Create a new entity in the A-Frame scene with specified components and transforms',
+      'Create a new entity in the A-Frame scene with specified components and transforms. Returns the new entityId, its parentId (null = top level), the transform it was given (space "parent": relative to its parent) and its world pose, its geometry state (loading until the model arrives) and warnings. Position, rotation and scale are world values. Without parentId the entity goes into the group the user has open in the editor, if any (a warning says so); pass parentId to choose the parent yourself. To place or move several props at once, as one undo step, use entityCreateBatch / entityUpdateBatch.',
     inputSchema: {
       type: 'object',
       properties: {
+        parentId: {
+          type: 'string',
+          description:
+            'Optional user group id (groupCreate / listGroups) to create the entity in, keeping the world pose given; "street-container" for the top level. Omit to follow the open group.'
+        },
+        name: {
+          type: 'string',
+          description: 'Optional layer name shown in the scene graph'
+        },
         mixin: {
           type: 'string',
           description:
@@ -62,14 +74,59 @@ export class EntityCreateCommand extends Command {
       }
     };
     if (args.mixin) payload.mixin = args.mixin;
-    // The model gives world values; with a group open the entity goes into
-    // it, keeping them, as an entity added from the panel would.
-    const placed = placeDefinition(
-      payload,
-      beginPlacement({ groupable: isGroupableItem(payload) })
-    );
+    if (typeof args.name === 'string' && args.name.trim()) {
+      payload['data-layer-name'] = args.name.trim();
+    }
+    // An id chosen here, so the result can name the entity (#2235) and a redo
+    // recreates it under the same id.
+    payload.id = createUniqueId();
+    // The model gives world values. An explicit parentId places there; else,
+    // with a group open, the entity goes into it, keeping them, as an entity
+    // added from the panel would.
+    let ticket;
+    if (args.parentId !== undefined && args.parentId !== null) {
+      const parentEl = document.getElementById(args.parentId);
+      if (!parentEl) {
+        throw new Error(
+          `parentId: no entity "${args.parentId}" (listGroups lists the groups)`
+        );
+      }
+      if (parentEl.id !== STREET_CONTAINER_ID && !isUserGroup(parentEl)) {
+        throw new Error(
+          `parentId: "${args.parentId}" is not a group (create one with groupCreate)`
+        );
+      }
+      ticket = { parentId: parentEl.id };
+    } else {
+      ticket = beginPlacement({ groupable: isGroupableItem(payload) });
+    }
+    const placed = placeDefinition(payload, ticket);
     if (placed.refusal) throw new Error(placed.refusal);
     return placed.definition;
+  }
+
+  // What a tool call returns (registry): the created entity, not just
+  // "executed", so the caller never has to read the selection to find it.
+  static llmResult({ message, args, payload, note }) {
+    const warnings = note ? [note] : [];
+    const openGroup = innermostOpenGroup();
+    const el = document.getElementById(payload.id);
+    if (
+      args.parentId == null &&
+      openGroup &&
+      el &&
+      openGroup.contains(el) &&
+      el.parentElement === openGroup
+    ) {
+      warnings.push(
+        `No parentId was given, so the entity went into the group the user has open ("${openGroup.getAttribute('data-layer-name') || openGroup.id}", ${openGroup.id}). Pass parentId to choose the parent.`
+      );
+    }
+    return describeCreatedEntity(payload.id, {
+      message,
+      components: payload.components,
+      warnings
+    });
   }
 
   constructor(editor, definition, callback = undefined) {

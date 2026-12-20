@@ -129,7 +129,8 @@ or reviewing editor commands, transforms, layers, shapes, street gizmos or AI
 tool integration**, including callers outside `src/editor/`. AI tool results
 carry the toasts a call raised and the scene's cloud persistence state
 (#2224); every save goes through `saveScene` in `SceneUtils.js` so the
-tracker sees it.
+tracker sees it. Entity tools return ids and poses; the entity
+batches (#2235) address entities by id only and never touch the selection.
 
 ## Asset System
 

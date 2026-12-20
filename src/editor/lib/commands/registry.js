@@ -48,6 +48,7 @@ for (const CommandClass of commandTypeByClass.keys()) {
     definition: llmTool,
     commandType: commandTypeByClass.get(CommandClass),
     transformLLMArgs: CommandClass.transformLLMArgs,
+    llmResult: CommandClass.llmResult,
     allowRootTarget: !!CommandClass.llmAllowRootTarget
   });
 }
@@ -116,7 +117,8 @@ export async function dispatchToolCall(toolName, args, currentUser) {
     return await entry.handler(args || {}, currentUser);
   }
 
-  let payload = args || {};
+  const originalArgs = args || {};
+  let payload = originalArgs;
   const targetOptions = { allowRoot: entry.allowRootTarget };
   if (entry.transformLLMArgs) {
     // Pre-resolve the target (same guard as resolveIdRefs) so transforms that
@@ -140,9 +142,21 @@ export async function dispatchToolCall(toolName, args, currentUser) {
     throw new Error(`${entry.commandType} refused: ${reason}`);
   }
   const note = describeLevelledPose(outcome?.levelled);
-  return note
+  const message = note
     ? `${entry.commandType} executed. ${note}`
     : `${entry.commandType} executed`;
+  // A command may describe what it did (entityCreate's new id, #2235);
+  // `message` keeps the old text in the structured result.
+  if (entry.llmResult) {
+    return entry.llmResult({
+      message,
+      args: originalArgs,
+      payload,
+      entity: payload.entity ?? null,
+      note
+    });
+  }
+  return message;
 }
 
 /**
