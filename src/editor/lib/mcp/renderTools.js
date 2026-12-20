@@ -6,19 +6,20 @@
  * spent before approval. Logic: lib/aiRender/renderRequests.js. Docs:
  * docs/webmcp.md ("AI renders").
  */
-import { httpsCallable } from 'firebase/functions';
-import { functions } from '@shared/services/firebase';
 import { getTokenProfile } from '@shared/utils/tokens';
 import {
+  awaitRenderStatus,
   cancelRenderRequest,
   createRenderRequest,
   defaultRenderPrompt,
   describeRenderRequest,
   listRenderModels,
+  readJobStatus,
   readRenderRequest,
+  renderImageForAgent,
+  renderImagesForAgent,
   retryRenderRequest,
-  updateRenderRequest,
-  waitForRenderRequest
+  updateRenderRequest
 } from '../aiRender/renderRequests.js';
 import { readViewportPose } from './cameraTools.js';
 
@@ -78,19 +79,43 @@ function withImage(request, extra = {}) {
   };
 }
 
-async function jobStatus(jobId) {
-  const getGenerationJobStatus = httpsCallable(
-    functions,
-    'getGenerationJobStatus'
-  );
-  const { data } = await getGenerationJobStatus({ jobId });
-  return {
+/**
+ * A finished render as images for the agent: the source the model got and
+ * the result (1280 px JPEGs), then the status. Without the images (a failed
+ * download) the status alone, with a warning.
+ */
+async function withRenderImages(metadata, load) {
+  try {
+    const images = await load();
+    if (images?.length) return { images, metadata };
+  } catch (error) {
+    console.warn('could not prepare the render images for the agent:', error);
+    return {
+      ...metadata,
+      warnings: [
+        ...(metadata.warnings || []),
+        `The images could not be attached (${error.message}); imageUrl has the render.`
+      ]
+    };
+  }
+  return metadata;
+}
+
+async function jobStatus(jobId, includeImages) {
+  const data = await readJobStatus(jobId);
+  const metadata = {
     jobId,
-    status: data?.status || 'unknown',
-    ...(data?.image_url && { imageUrl: data.image_url }),
-    ...(data?.assetId && { assetId: data.assetId }),
-    ...(data?.error && { error: data.error })
+    status: data.status || 'unknown',
+    ...(data.image_url && { imageUrl: data.image_url }),
+    ...(data.assetId && { assetId: data.assetId }),
+    ...(data.error && { error: data.error })
   };
+  if (!includeImages || data.status !== 'succeeded' || !data.image_url) {
+    return metadata;
+  }
+  return withRenderImages(metadata, async () => [
+    { label: 'render', imageData: await renderImageForAgent(data.image_url) }
+  ]);
 }
 
 export const mcpRenderTools = [
@@ -159,7 +184,7 @@ export const mcpRenderTools = [
   {
     name: 'getRenderStatus',
     description:
-      'Where a render stands: awaiting-approval (the user is reviewing it), submitting, rendering, succeeded (with the gallery assetId and imageUrl), failed (with error.code, error.message and error.action saying what to do) or cancelled (nothing spent). With waitMs (up to 120000) it waits for the next change first. By requestId (this tab) or, after a reload, by jobId.',
+      'Where a render stands: awaiting-approval (the user is reviewing it), submitting, rendering, succeeded, failed (with error.code, error.message and error.action saying what to do) or cancelled (nothing spent). On success it returns two images, the source the model got and the render (at most 1280 px wide), with the gallery assetId and imageUrl: compare them with the prompt before reporting back. A render that takes longer than 10 minutes stays `rendering` with `longRunning: true`; each call then asks the server. With waitMs (up to 120000) it waits for the next change first. By requestId (this tab) or, after a reload, by jobId (the render image alone).',
     inputSchema: schema({
       requestId: requestIdProperty,
       jobId: {
@@ -171,14 +196,32 @@ export const mcpRenderTools = [
         type: 'number',
         description:
           'Wait up to this many milliseconds for the request to change (max 120000). Default 0.'
+      },
+      includeImages: {
+        type: 'boolean',
+        description:
+          'Attach the source and render images when it has succeeded. Default true; pass false on later calls to save tokens.'
       }
     }),
-    handler: async ({ requestId, jobId, waitMs = 0 }) => {
+    handler: async ({ requestId, jobId, waitMs = 0, includeImages = true }) => {
       if (!requestId && !jobId) throw new Error('Give requestId or jobId.');
-      if (!requestId) return await jobStatus(jobId);
+      if (!requestId) return await jobStatus(jobId, includeImages);
       const wait = Math.max(0, Math.min(MAX_WAIT_MS, Number(waitMs) || 0));
-      const request = await waitForRenderRequest(requestId, { waitMs: wait });
-      return describeRenderRequest(request);
+      const request = await awaitRenderStatus(requestId, wait);
+      const metadata = describeRenderRequest(request);
+      if (!includeImages || request.state !== 'succeeded') return metadata;
+      return withRenderImages(metadata, async () => {
+        const images = await renderImagesForAgent(requestId);
+        return images
+          ? [
+              {
+                label: 'source (what the model got)',
+                imageData: images.source
+              },
+              { label: 'render', imageData: images.render }
+            ]
+          : null;
+      });
     }
   },
   {

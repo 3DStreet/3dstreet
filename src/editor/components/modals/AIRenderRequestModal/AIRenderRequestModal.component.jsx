@@ -268,7 +268,15 @@ function AIRenderRequestModal() {
               />
             </p>
           )}
-          {state === S.RENDERING && (
+          {state === S.RENDERING && request.longRunning && (
+            <p className={styles.status}>
+              <FormattedMessage
+                id="aiRenderRequest.longRunning"
+                defaultMessage="This render is taking longer than expected. It keeps going and is saved to your gallery when it finishes; we'll email you if this tab is closed."
+              />
+            </p>
+          )}
+          {state === S.RENDERING && !request.longRunning && (
             <p className={styles.status}>
               <FormattedMessage
                 id="aiRenderRequest.rendering"

@@ -759,17 +759,39 @@ never charged twice. The Screenshot modal sends a fresh id per click.
 **Results.** States: `awaiting-approval`, `submitting`, `rendering`,
 `succeeded` (with `jobId`, gallery `assetId`, `imageUrl`), `failed` (with
 `error.code`, `message` and `action`: `insufficient-tokens`, `signed-out`,
-`invalid-request`, `render-failed`, `still-rendering`, `submit-failed`) and
-`cancelled`. `tokensSpent` is 0 until a job runs. The server saves the render
-to the gallery as usual; its `generationMetadata` carries the camera pose,
-`shotId`, `sourceType`, `sourceCaptureId` (the source capture is saved to the
-gallery at approval, with its own pose), `renderRequestId`, model, prompt and
-`requestedBy: 'agent'`; the tier is in `resolution`. Requests live in the
-tab; a job is looked up by `jobId` after a reload. The scene is never
+`invalid-request`, `render-failed`, `submit-failed`) and `cancelled`.
+`tokensSpent` is 0 until a job runs. The server saves the render to the
+gallery as usual; its `generationMetadata` carries the camera pose, `shotId`,
+`sourceType`, `sourceCaptureId` (the source capture is saved to the gallery at
+approval, with its own pose), `renderRequestId`, model, prompt and
+`requestedBy: 'agent'`; the tier is in `resolution`. The scene is never
 changed.
 
-Not covered yet: renders of `captureView` (offscreen) images, and requests
-surviving a reload. Verified with unit tests against a mocked provider and
+**Checking the result.** On success `getRenderStatus` returns two image
+blocks, the source the model got and the render, each a JPEG at most 1280 px
+wide (the `takeSnapshot` size, about 150-400 KB), so the agent can compare
+them with its prompt without fetching anything. They are encoded once per
+request (one download of the render) and attached to every successful status
+call; `includeImages: false` leaves them out. If the download fails, the
+status comes alone with a warning and `imageUrl`. Judging the result is the
+agent's job; a new attempt is a new request the user approves.
+
+**Long renders.** The tab follows a job for 10 minutes. A render still
+running then stays `rendering` with `longRunning: true` (never `failed`): the
+job goes on server-side and is saved to the gallery, the completion email is
+forced on (it sends only if no tab sees the result), and from then on every
+`getRenderStatus` asks the server (`getGenerationJobStatus`), every 5 s while
+it waits, and moves the request to `succeeded` or `failed` when the job ends.
+The review modal says it is taking longer.
+
+**After a reload.** Requests live in the tab. A job is looked up by the
+`jobId` the agent kept: `getRenderStatus { jobId }` returns its status,
+`assetId`, `imageUrl` and the render image. A render made from a shot is also
+listed by `listShots { includeCaptures: true }`. There is no list of renders
+by scene or request yet.
+
+Not covered yet: renders of `captureView` (offscreen) images, requests
+surviving a reload, and a list of past renders (`listRenders`). Verified with unit tests against a mocked provider and
 the idempotency helpers; not against live providers here.
 
 ## Notes / future

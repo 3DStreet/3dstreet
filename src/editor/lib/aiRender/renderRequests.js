@@ -34,7 +34,12 @@ import {
   getTokenProfile,
   isTokenExhaustedError
 } from '@shared/utils/tokens';
-import { pollGenerationJob } from '@shared/utils/generationJobs';
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '@shared/services/firebase';
+import {
+  forceJobNotifyEmail,
+  pollGenerationJob
+} from '@shared/utils/generationJobs';
 import { generationLibraryOrgId } from '@shared/utils/generationLibrary';
 import { assetsService } from '@shared/assets';
 import { teamAssetOwner } from '@shared/assets/assetOwner.js';
@@ -65,6 +70,12 @@ import { prepareRenderInput, submitImageRender } from './submitImageRender.js';
 const S = RENDER_STATES;
 export const RENDER_MODAL = 'ai-render-request';
 const POLL_MAX_MS = 10 * 60 * 1000;
+// After the tab's poll stops, getRenderStatus asks the server this often
+// while it waits.
+const LONG_RUNNING_CHECK_MS = 5000;
+// Images returned to the agent: the takeSnapshot size.
+const AGENT_IMAGE_MAX_WIDTH = 1280;
+const AGENT_IMAGE_QUALITY = 0.85;
 const MAX_PROMPT_LENGTH = 4000;
 
 export const useRenderRequests = create(() => ({
@@ -627,25 +638,163 @@ async function runSubmission(requestId, user) {
       resultField: 'image_url',
       maxMs: POLL_MAX_MS
     });
-    const job = await poll.promise;
-    move(requestId, S.SUCCEEDED, {
-      imageUrl: job.image_url,
-      assetId: job.assetId || null,
-      assetOwner: job.assetOwner || null,
-      finishedAt: Date.now()
-    });
-    window.dispatchEvent(new Event('assets:refresh'));
-    STREET.notify.successMessage(
-      `AI render saved to your gallery (${request.modelName}).`
-    );
+    finishRender(requestId, await poll.promise);
   } catch (error) {
-    if (!error?.timedOut) console.error('AI render request failed:', error);
+    if (error?.timedOut) {
+      // Still running server-side: it stays `rendering`, and the server
+      // saves it to the gallery. getRenderStatus asks the server from now
+      // on, and the user is emailed if this tab is gone by then.
+      patch(requestId, { longRunning: true, pollStoppedAt: Date.now() });
+      forceJobNotifyEmail(data.jobId);
+      return;
+    }
+    console.error('AI render request failed:', error);
     move(requestId, S.FAILED, {
       error: describeRenderError(error),
       finishedAt: Date.now()
     });
   }
 }
+
+function finishRender(requestId, job) {
+  const request = getRequest(requestId);
+  move(requestId, S.SUCCEEDED, {
+    imageUrl: job.image_url,
+    assetId: job.assetId || null,
+    assetOwner: job.assetOwner || null,
+    longRunning: false,
+    finishedAt: Date.now()
+  });
+  window.dispatchEvent(new Event('assets:refresh'));
+  STREET.notify.successMessage(
+    `AI render saved to your gallery (${request.modelName}).`
+  );
+}
+
+/** One server read of a job (getGenerationJobStatus). */
+export async function readJobStatus(jobId) {
+  const getGenerationJobStatus = httpsCallable(
+    functions,
+    'getGenerationJobStatus'
+  );
+  const { data } = await getGenerationJobStatus({ jobId });
+  return data || {};
+}
+
+/**
+ * For a render the tab stopped following: ask the server once and move the
+ * request on if the job has finished.
+ */
+export async function refreshLongRunning(requestId) {
+  const request = requireRequest(requestId);
+  if (request.state !== S.RENDERING || !request.longRunning) return request;
+  let job;
+  try {
+    job = await readJobStatus(request.jobId);
+  } catch (error) {
+    console.warn('Render job status read failed (will retry):', error);
+    return getRequest(requestId);
+  }
+  const current = getRequest(requestId);
+  if (current.state !== S.RENDERING) return current;
+  if (job.status === 'succeeded' && job.image_url) {
+    finishRender(requestId, job);
+  } else if (job.status === 'failed' || job.status === 'canceled') {
+    move(requestId, S.FAILED, {
+      error: describeRenderError(
+        Object.assign(new Error(job.error || 'Generation failed.'), {
+          jobStatus: job.status
+        })
+      ),
+      longRunning: false,
+      finishedAt: Date.now()
+    });
+  }
+  return getRequest(requestId);
+}
+
+/**
+ * getRenderStatus's wait: until the request changes or `waitMs` passes. A
+ * render the tab stopped following is checked with the server every few
+ * seconds meanwhile.
+ */
+export async function awaitRenderStatus(requestId, waitMs = 0) {
+  const start = Date.now();
+  const since = requireRequest(requestId).revision;
+  for (;;) {
+    let request = await refreshLongRunning(requestId);
+    if (request.revision !== since) return request;
+    const left = waitMs - (Date.now() - start);
+    if (left <= 0) return request;
+    const slice = request.longRunning
+      ? Math.min(left, LONG_RUNNING_CHECK_MS)
+      : left;
+    request = await waitForRenderRequest(requestId, {
+      waitMs: slice,
+      sinceRevision: since
+    });
+    if (request.revision !== since) return request;
+  }
+}
+
+/* ---------------- images for the agent ---------------- */
+
+const agentImages = new Map(); // requestId → Promise<{ source, render }>
+
+async function toAgentJpeg(src) {
+  let url = src;
+  let objectUrl = null;
+  if (!src.startsWith('data:')) {
+    const response = await fetch(src);
+    if (!response.ok) {
+      throw new Error(
+        `The render could not be downloaded (${response.status}).`
+      );
+    }
+    objectUrl = URL.createObjectURL(await response.blob());
+    url = objectUrl;
+  }
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('The image could not be read.'));
+      image.src = url;
+    });
+    const scale = Math.min(1, AGENT_IMAGE_MAX_WIDTH / img.naturalWidth);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', AGENT_IMAGE_QUALITY);
+  } finally {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
+}
+
+/**
+ * The source the model got and the finished render, each at most 1280 px
+ * wide, so the agent can compare them. Encoded once per request.
+ */
+export function renderImagesForAgent(requestId) {
+  const request = requireRequest(requestId);
+  if (request.state !== S.SUCCEEDED || !request.imageUrl) {
+    return Promise.resolve(null);
+  }
+  if (!agentImages.has(requestId)) {
+    const images = Promise.all([
+      toAgentJpeg(request.inputImage),
+      toAgentJpeg(request.imageUrl)
+    ]).then(([source, render]) => ({ source, render }));
+    // A failed download is tried again on the next call.
+    images.catch(() => agentImages.delete(requestId));
+    agentImages.set(requestId, images);
+  }
+  return agentImages.get(requestId);
+}
+
+/** The finished render of a job, by its URL (after a reload). */
+export const renderImageForAgent = (imageUrl) => toAgentJpeg(imageUrl);
 
 /* ---------------- reading ---------------- */
 
@@ -682,8 +831,11 @@ export function describeRenderRequest(request) {
       ? `Blocked: ${request.blocked}. The editor shows the user what to do; wait with getRenderStatus.`
       : 'The user is reviewing it in the editor. Wait with getRenderStatus { requestId, waitMs }. Nothing is spent until they approve.',
     [S.SUBMITTING]: 'Approved; submitting. Wait with getRenderStatus.',
-    [S.RENDERING]: 'Rendering. Wait with getRenderStatus.',
-    [S.SUCCEEDED]: 'Done: the render is in the gallery (assetId).',
+    [S.RENDERING]: request.longRunning
+      ? 'Still rendering server-side, longer than usual. It is saved to the gallery when done (the user is emailed if the tab is closed). Keep checking with getRenderStatus { requestId, waitMs }: each call asks the server.'
+      : 'Rendering. Wait with getRenderStatus.',
+    [S.SUCCEEDED]:
+      'Done: the render is in the gallery (assetId). Compare it with the source image and the prompt before reporting back.',
     [S.FAILED]: request.error?.action,
     [S.CANCELLED]: 'Cancelled before submission: nothing was spent.'
   }[request.state];
@@ -709,6 +861,7 @@ export function describeRenderRequest(request) {
     ...(request.possibleJobId && { possibleJobId: request.possibleJobId }),
     ...(request.jobIds.length > 1 && { jobIds: request.jobIds }),
     ...(request.duplicateSubmit && { duplicateSubmit: true }),
+    ...(request.longRunning && { longRunning: true }),
     assetId: request.assetId || null,
     imageUrl: request.imageUrl || null,
     error: request.error,
@@ -752,5 +905,6 @@ export function waitForRenderRequest(
 
 /** For tests: forget every request. */
 export function resetRenderRequests() {
+  agentImages.clear();
   useRenderRequests.setState({ requests: {}, activeRequestId: null });
 }

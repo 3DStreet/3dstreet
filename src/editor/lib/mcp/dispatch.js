@@ -174,6 +174,23 @@ function toMCPContent(toolName, value) {
   if (toolName === 'captureView' && value && Array.isArray(value.passes)) {
     return captureContent(value);
   }
+  // A finished render: one labelled image block each, then the status.
+  if (
+    RENDER_TOOL_NAMES.includes(toolName) &&
+    Array.isArray(value?.images) &&
+    value.metadata
+  ) {
+    const content = [];
+    for (const image of value.images) {
+      content.push({ type: 'text', text: image.label });
+      content.push(imageBlock(image.imageData));
+    }
+    content.push({
+      type: 'text',
+      text: JSON.stringify(value.metadata, null, 2)
+    });
+    return content;
+  }
   // takeSnapshot and the render requests: caption, image, metadata.
   if (
     (toolName === 'takeSnapshot' ||

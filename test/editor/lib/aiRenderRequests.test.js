@@ -11,7 +11,8 @@ const server = {
   // Queue of failures for the next submit calls: a transport error thrown
   // AFTER the job was made (the callable's answer was lost) or BEFORE.
   failNext: [],
-  outcome: 'succeeded'
+  outcome: 'succeeded',
+  statusReads: 0
 };
 
 vi.mock('firebase/functions', () => ({
@@ -48,15 +49,34 @@ vi.mock('firebase/functions', () => ({
         }
       };
     }
+    if (name === 'getGenerationJobStatus') {
+      const job = server.jobs.get(data.jobId);
+      server.statusReads += 1;
+      return {
+        data:
+          job?.status === 'succeeded'
+            ? {
+                status: 'succeeded',
+                image_url: `https://example.test/${data.jobId}.jpg`,
+                assetId: `asset-${data.jobId}`
+              }
+            : { status: job?.status || 'queued' }
+      };
+    }
     throw new Error(`unexpected callable ${name}`);
   })
 }));
 
 vi.mock('@shared/utils/generationJobs', () => ({
+  forceJobNotifyEmail: vi.fn(async () => true),
   pollGenerationJob: vi.fn((jobId) => ({
     cancel: vi.fn(),
     promise: (async () => {
       await Promise.resolve();
+      if (server.outcome === 'slow') {
+        // The tab's poll gives up; the job keeps running server-side.
+        throw Object.assign(new Error('taking longer'), { timedOut: true });
+      }
       if (server.outcome === 'failed') {
         // The server refunds a provider failure.
         server.balance += 3;
@@ -158,10 +178,24 @@ beforeEach(() => {
   server.balance = 10;
   server.failNext = [];
   server.outcome = 'succeeded';
+  server.statusReads = 0;
   gallery.length = 0;
   requests.resetRenderRequests();
   useStore.setState({ modal: null, sceneTitle: 'Los Ranchos' });
   globalThis.Image = LoadingImage;
+  // jsdom has no 2D canvas: record the size an agent image is encoded at.
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    drawImage: vi.fn()
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(
+    function (type) {
+      return `data:${type};base64,${this.width}x${this.height}`;
+    }
+  );
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () => ({
+    ok: true,
+    blob: async () => new Blob(['jpeg'], { type: 'image/jpeg' })
+  }));
   globalThis.STREET = {
     utils: { getCurrentSceneId: () => 'scene-1' },
     notify: { successMessage: vi.fn(), errorMessage: vi.fn() }
@@ -169,6 +203,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   delete globalThis.STREET;
 });
 
@@ -280,7 +315,11 @@ describe('agent render requests (#2231)', () => {
     expect(gallery).toHaveLength(1);
     expect(gallery[0].metadata).toMatchObject({ shotId: 'shot-1' });
     const status = await tool('getRenderStatus', { requestId: id });
-    expect(status).toMatchObject({
+    expect(status.images.map((image) => image.label)).toEqual([
+      'source (what the model got)',
+      'render'
+    ]);
+    expect(status.metadata).toMatchObject({
       state: 'succeeded',
       assetId: `asset-${id}_1`,
       jobId: `${id}_1`,
@@ -355,6 +394,92 @@ describe('agent render requests (#2231)', () => {
         { currentUser: user, readOnly: true }
       )
     ).rejects.toThrow(/Read-only/);
+  });
+});
+
+describe('finished and long-running renders', () => {
+  it('returns the source and the render as images to compare', async () => {
+    const { metadata } = await tool('requestRender', {
+      model: 'nano-banana-pro'
+    });
+    const id = metadata.requestId;
+    await requests.approveRenderRequest(id, state(id).fingerprint, user);
+    await untilState(id, 'succeeded');
+    const content = await callToolAsMCPContent(
+      'getRenderStatus',
+      { requestId: id },
+      { currentUser: user }
+    );
+    expect(content.map((c) => c.type)).toEqual([
+      'text',
+      'image',
+      'text',
+      'image',
+      'text'
+    ]);
+    // Downscaled to the takeSnapshot width (the stub source is 2400 wide).
+    expect(content[1]).toMatchObject({
+      mimeType: 'image/jpeg',
+      data: '1280x720'
+    });
+    expect(JSON.parse(content[4].text)).toMatchObject({
+      state: 'succeeded',
+      assetId: `asset-${id}_1`
+    });
+    // Encoded once: a second call does not download again.
+    const downloads = fetch.mock.calls.length;
+    await tool('getRenderStatus', { requestId: id });
+    expect(fetch.mock.calls.length).toBe(downloads);
+    const light = await tool('getRenderStatus', {
+      requestId: id,
+      includeImages: false
+    });
+    expect(light.images).toBeUndefined();
+  });
+
+  it('keeps a slow render rendering and finds it finished on the server', async () => {
+    server.outcome = 'slow';
+    const { metadata } = await tool('requestRender', {
+      model: 'nano-banana-pro'
+    });
+    const id = metadata.requestId;
+    await requests.approveRenderRequest(id, state(id).fingerprint, user);
+    for (let i = 0; i < 50 && !state(id).longRunning; i++) await settle();
+    const still = await tool('getRenderStatus', { requestId: id });
+    expect(still).toMatchObject({
+      state: 'rendering',
+      longRunning: true,
+      tokensSpent: 3
+    });
+    expect(still.nextStep).toMatch(/Still rendering server-side/);
+    expect(server.statusReads).toBe(1);
+
+    // The job finishes server-side; the next status call notices it.
+    server.jobs.get(`${id}_1`).status = 'succeeded';
+    const done = await tool('getRenderStatus', {
+      requestId: id,
+      includeImages: false
+    });
+    expect(done).toMatchObject({
+      state: 'succeeded',
+      assetId: `asset-${id}_1`,
+      imageUrl: `https://example.test/${id}_1.jpg`
+    });
+    expect(server.charges).toBe(1);
+  });
+
+  it('after a reload, a job id gives the status and the render image', async () => {
+    server.jobs.set('render_reloaded_job_1', { status: 'succeeded' });
+    const content = await callToolAsMCPContent(
+      'getRenderStatus',
+      { jobId: 'render_reloaded_job_1' },
+      { currentUser: user }
+    );
+    expect(content.map((c) => c.type)).toEqual(['text', 'image', 'text']);
+    expect(JSON.parse(content[2].text)).toMatchObject({
+      status: 'succeeded',
+      assetId: 'asset-render_reloaded_job_1'
+    });
   });
 });
 
