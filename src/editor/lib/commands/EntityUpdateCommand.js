@@ -2,6 +2,7 @@ import { Parser } from 'expr-eval';
 import { Command } from '../command.js';
 import { createUniqueId, updateEntity } from '../entity.jsx';
 import { describeUpdatedEntity } from './entityPose.js';
+import { checkCloneModelsWrite } from './cloneModelsCheck.js';
 
 /**
  * @param editor Editor
@@ -63,6 +64,23 @@ export class EntityUpdateCommand extends Command {
       throw new Error('Either value or expressionForValue must be provided');
     }
     EntityUpdateCommand.validateLLMTarget(out, entity);
+    // The tool's value is a string, but an array property's stringify
+    // expects an array ('a, b'.join throws): parse it first, as A-Frame
+    // would from the attribute.
+    const schemaProperty =
+      out.property &&
+      entity &&
+      (
+        entity.components?.[out.component] ??
+        AFRAME.components[out.component] ??
+        AFRAME.components[out.component.split('__')[0]]
+      )?.schema?.[out.property];
+    if (schemaProperty?.type === 'array' && typeof out.value === 'string') {
+      out.value = out.value
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
     return out;
   }
 
@@ -124,6 +142,7 @@ export class EntityUpdateCommand extends Command {
     if (component) {
       EntityUpdateCommand.validateProperty(componentName, component, args);
     }
+    checkCloneModelsWrite(componentName, args);
   }
 
   static validateProperty(componentName, component, args) {

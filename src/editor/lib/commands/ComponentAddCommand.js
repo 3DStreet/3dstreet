@@ -1,6 +1,7 @@
 import Events from '../Events.js';
 import { Command } from '../command.js';
 import { createUniqueId } from '../entity.jsx';
+import { checkCloneModelsWrite } from './cloneModelsCheck.js';
 
 export class ComponentAddCommand extends Command {
   static llmTool = {
@@ -52,6 +53,7 @@ export class ComponentAddCommand extends Command {
         `Entity ${args.entityId} already has component '${name}' — use entityUpdate to change it`
       );
     }
+    checkCloneModelsWrite(name, { value: args.value });
     return {
       entityId: args.entityId,
       component: name,
