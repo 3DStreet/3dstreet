@@ -71,8 +71,11 @@ export function newScene(clearMetaData = true, clearUrlHash = true) {
     streetContainer.setAttribute('visible', true);
   }
 
-  // The reused container also carries the scene's shots (#2230).
-  streetContainer.removeAttribute('shots');
+  // The reused container also carries the scene's shots (#2230). Cleared,
+  // never removed: a load sets the next scene's shots in the same tick, and
+  // A-Frame's MutationObserver would then replay the removal a microtask
+  // later and wipe them. An empty value reads as no story (not converted).
+  streetContainer.setAttribute('shots', '');
   useStore.setState({ activeShotId: null, shotImages: {} });
 
   // clear metadata
