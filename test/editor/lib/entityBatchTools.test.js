@@ -193,6 +193,23 @@ describe('entityUpdate (single)', () => {
     });
     expect(box.getAttribute('position')).toEqual({ x: 4, y: 0, z: 2 });
   });
+
+  it('reports a renamed entity under its new id, whatever form the value took', async () => {
+    const box = entityIn(scene.root, { id: 'box' });
+    const fromNumber = await dispatchToolCall('entityUpdate', {
+      entityId: 'box',
+      component: 'id',
+      value: 5
+    });
+    expect(fromNumber.entityId).toBe('5');
+    const fromExpression = await dispatchToolCall('entityUpdate', {
+      entityId: '5',
+      component: 'id',
+      expressionForValue: '6 + 1'
+    });
+    expect(fromExpression.entityId).toBe('7');
+    expect(box.id).toBe('7');
+  });
 });
 
 describe('entityCreateBatch', () => {

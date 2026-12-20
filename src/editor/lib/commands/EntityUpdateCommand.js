@@ -72,11 +72,10 @@ export class EntityUpdateCommand extends Command {
   // (and the verification step rubber-stamps it, having no error to see).
   // Editor UI callers construct the command directly and skip this.
   // What a tool call returns (registry): the entity and what it now holds.
-  static llmResult({ message, args, note }) {
-    const entityId =
-      args.component === 'id' && typeof args.value === 'string'
-        ? args.value
-        : args.entityId;
+  // Read the id off the element the update targeted: an `id` update renames
+  // it (value may be a number or come from expressionForValue).
+  static llmResult({ message, args, entity, note }) {
+    const entityId = entity?.id || args.entityId;
     return describeUpdatedEntity(entityId, {
       message,
       component: args.component,

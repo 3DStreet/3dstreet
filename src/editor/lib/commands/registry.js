@@ -152,6 +152,7 @@ export async function dispatchToolCall(toolName, args, currentUser) {
       message,
       args: originalArgs,
       payload,
+      entity: payload.entity ?? null,
       note
     });
   }
