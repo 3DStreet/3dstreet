@@ -137,15 +137,16 @@ export function readStory(value, viewerStart = null) {
 export const openingCameraState = (story, editorCameraState = null) =>
   shotCameraState(story.shots[0]) || editorCameraState;
 
+/** The endings a scene supports. `has`: { drive, fly } booleans. */
+export const endingOptions = (has) =>
+  ENDINGS.filter((ending) => ending === 'explore' || has[ending]);
+
 /**
  * What follows the last shot. Without a choice, or with one the scene does not
  * support (its car was deleted), the rule from before the choice existed.
- * `has`: { drive, fly } booleans.
  */
 export function resolveEnding(ending, has) {
-  if (ending === 'explore' || (ENDINGS.includes(ending) && has[ending])) {
-    return ending;
-  }
+  if (endingOptions(has).includes(ending)) return ending;
   if (has.drive) return 'drive';
   return has.fly ? 'fly' : 'explore';
 }

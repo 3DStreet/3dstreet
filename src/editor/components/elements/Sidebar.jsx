@@ -21,6 +21,7 @@ import DriveControlsSidebar from './DriveControlsSidebar';
 import FlyControlsSidebar from './FlyControlsSidebar';
 import StreetTrafficReplaySidebar from './StreetTrafficReplaySidebar';
 import UserLayersSidebar from './UserLayersSidebar';
+import GeoSidebar from './GeoSidebar';
 import PanelFooter from './PanelFooter';
 import AssetInfoPanel from './AssetInfoPanel';
 import EntityLabel from '../scenegraph/EntityLabel';
@@ -258,6 +259,9 @@ export default class Sidebar extends React.Component {
                   key={entity.object3D.uuid}
                   entity={entity}
                 />
+              )}
+              {entity.id === 'reference-layers' && (
+                <GeoSidebar entity={entity} />
               )}
               {entity.id === 'street-container' && (
                 <UserLayersSidebar entity={entity} />

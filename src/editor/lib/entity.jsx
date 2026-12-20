@@ -1,5 +1,4 @@
 import { nanoid } from 'nanoid';
-import * as THREE from 'three';
 import capitalize from 'lodash-es/capitalize';
 import Events from './Events';
 import { equal } from './utils';
@@ -8,11 +7,9 @@ import { faBullseye, faCubes } from '@fortawesome/free-solid-svg-icons';
 import { dialog } from '@shared/dialog';
 import { formatSharedMessage } from '@shared/i18n/sharedMessages';
 import { captureFocusPose } from './focusPose.js';
-import { DEFAULT_FOV_DEGREES } from '../../tested/scene-camera-pose.js';
 import { reseededGeneratorAttributes } from '../../tested/generator-seeds.js';
 import { retargetStreetPath } from '../../tested/copied-street-path.js';
-import { innermostOpenGroup } from './groups/groupPlacement.js';
-import { isUserGroup } from './groups/groupModel.js';
+import { isContainer, isUserGroup } from './groups/groupModel.js';
 import {
   GeospatialIcon,
   ManagedStreetIcon,
@@ -26,8 +23,7 @@ import {
   Geometry24Icon,
   ShapeIcon,
   GroupIcon,
-  SplatIcon,
-  ViewerStartIcon
+  SplatIcon
 } from '@shared/icons';
 
 /**
@@ -99,7 +95,8 @@ export function updateEntity(entity, component, property, value) {
  * @param {boolean} [force=false] If true it won't ask for confirmation.
  */
 export async function removeEntity(entity, force = false) {
-  if (!entity) return;
+  // The fixed top-level layers (geospatial among them) stay.
+  if (!entity || isContainer(entity)) return;
   if (force !== true) {
     const ok = await dialog.confirm({
       title: formatSharedMessage('removeEntityTitle', {
@@ -204,6 +201,7 @@ export function reorderEntityRelativeTo(
  * @returns {Element} The clone
  */
 export function cloneEntity(entity) {
+  if (entity && isContainer(entity)) return;
   // One start pose per scene: the viewer-start system only ever honors the
   // first, so a second copy would silently do nothing.
   if (entity?.hasAttribute?.('viewer-start')) {
@@ -812,9 +810,6 @@ export function getEntityIcon(entity) {
   if (entity.getAttribute('shape')) {
     return <ShapeIcon />;
   }
-  if (entity.getAttribute('viewer-start')) {
-    return <ViewerStartIcon />;
-  }
   if (entity.getAttribute('splat')) {
     return <SplatIcon />;
   }
@@ -1047,127 +1042,6 @@ export function exportEntityToObject(entity) {
   }
 
   return entityObj;
-}
-
-// The editor camera's world pose, or `cameraState` (the snapshot / shot
-// shape), expressed in `parent`'s space as the component values a viewer-start
-// entity stores, plus the shot it belongs to ('' for none).
-function viewerStartValues(parent, { cameraState, shotId } = {}) {
-  const worldPos = new THREE.Vector3();
-  const worldQuat = new THREE.Quaternion();
-  let fov;
-  if (cameraState) {
-    const { position: p, rotation: r } = cameraState;
-    worldPos.set(p.x, p.y, p.z);
-    worldQuat.setFromEuler(new THREE.Euler(r.x, r.y, r.z, 'XYZ'));
-    fov = cameraState.zoom;
-  } else {
-    const camera = AFRAME.INSPECTOR.camera;
-    camera.updateMatrixWorld();
-    camera.getWorldPosition(worldPos);
-    camera.getWorldQuaternion(worldQuat);
-    fov = camera.fov;
-  }
-  parent.updateMatrixWorld(true);
-  const localPos = parent.worldToLocal(worldPos);
-  const parentQuat = new THREE.Quaternion();
-  parent.getWorldQuaternion(parentQuat);
-  const localQuat = parentQuat.invert().multiply(worldQuat);
-  const euler = new THREE.Euler().setFromQuaternion(localQuat, 'YXZ');
-  const deg = THREE.MathUtils.radToDeg;
-  return {
-    position: { x: localPos.x, y: localPos.y, z: localPos.z },
-    rotation: { x: deg(euler.x), y: deg(euler.y), z: deg(euler.z) },
-    fov: fov || DEFAULT_FOV_DEGREES,
-    shotId: shotId ?? ''
-  };
-}
-
-/**
- * The commands that move a viewer-start entity to the current editor view, or
- * to `options.cameraState`, for one `multi` undo step.
- */
-export function viewerStartUpdates(entity, options) {
-  const values = viewerStartValues(entity.object3D.parent, options);
-  // An update selects its entity when another is selected, which would close
-  // an open group around that selection; the Starting View is not the user's
-  // to select there (nor when the move is undone). Nor is it when a shot edit
-  // moves it along.
-  const noSelectEntity =
-    !!options?.cameraState || innermostOpenGroup() !== null;
-  const update = (component, value, property) => [
-    'entityupdate',
-    { entity, component, value, noSelectEntity, ...(property && { property }) }
-  ];
-  return [
-    update('position', values.position),
-    update('rotation', values.rotation),
-    update('viewer-start', values.fov, 'fov'),
-    update('viewer-start', values.shotId, 'shotId')
-  ];
-}
-
-/**
- * Write the current editor camera's world pose into a viewer-start entity's
- * position/rotation/fov (expressed in its parent's space), so "where I'm
- * looking now" becomes the scene's start pose. Undoable entityupdates.
- * `options` (`cameraState`, `shotId`) sets it from a shot instead.
- */
-export function setViewerStartToCurrentView(
-  entity,
-  { notify = true, ...options } = {}
-) {
-  AFRAME.INSPECTOR.execute('multi', viewerStartUpdates(entity, options));
-  if (notify) {
-    STREET.notify.successMessage('Starting View set to current camera view');
-  }
-}
-
-/** The scene's Starting View (viewer-start) entity or null. One per scene. */
-export function getViewerStartEntity() {
-  return document.querySelector('[viewer-start]');
-}
-
-/**
- * Move the scene's Starting View (viewer-start) to the current editor
- * view, creating it if the scene has none. Two callers: "set thumbnail"
- * (so the thumbnail view and the start pose are one thing) and View › Set
- * as Starting View. Returns the entity. `select` is ignored while a group is
- * open: the Starting View is a system item, and selecting it would close the
- * group the user is working in.
- */
-export function ensureViewerStartAtCurrentView({
-  select = false,
-  ...options
-} = {}) {
-  const groupOpen = innermostOpenGroup() !== null;
-  const existing = getViewerStartEntity();
-  if (existing) {
-    setViewerStartToCurrentView(existing, { notify: false, ...options });
-    if (select && !groupOpen) AFRAME.INSPECTOR.selectEntity(existing);
-    return existing;
-  }
-  const parent = document.querySelector(AFRAME.INSPECTOR.config.defaultParent);
-  const values = viewerStartValues(parent.object3D, options);
-  const definition = {
-    components: {
-      position: values.position,
-      rotation: values.rotation,
-      'viewer-start': { fov: values.fov, shotId: values.shotId },
-      'data-layer-name': 'Starting View'
-    }
-  };
-  if (groupOpen) definition.noSelectEntity = true;
-  // entitycreate selects the new entity once it has loaded, unless told not
-  // to; when called from set-thumbnail, put the author's selection back
-  // afterwards.
-  const previous = AFRAME.INSPECTOR.selectedEntity;
-  // execute(cmdName, payload, optionalName, callback)
-  return AFRAME.INSPECTOR.execute('entitycreate', definition, undefined, () => {
-    if (!select && !definition.noSelectEntity) {
-      AFRAME.INSPECTOR.selectEntity(previous || null);
-    }
-  });
 }
 
 export function setFocusCameraPose(entity) {

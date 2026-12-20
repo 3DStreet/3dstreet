@@ -10,8 +10,6 @@
  */
 import { DEFAULT_FOV_DEGREES } from './scene-camera-pose.js';
 
-import { START_ACTIONS } from './start-action.js';
-
 const AXES = ['x', 'y', 'z'];
 
 function vec3(value, name) {
@@ -104,7 +102,12 @@ export function updateShot(shots, id, { name, cameraState }) {
   const shot = { ...shots[index] };
   if (name !== undefined) shot.name = String(name).trim() || shot.name;
   if (cameraState !== undefined) {
-    shot.poses = [{ t: 0, cameraState: normalizeCameraState(cameraState) }];
+    // What a newer version saved with the pose stays.
+    const [first, ...rest] = shot.poses;
+    shot.poses = [
+      { ...first, cameraState: normalizeCameraState(cameraState) },
+      ...rest
+    ];
   }
   return shots.with(index, shot);
 }
@@ -132,81 +135,4 @@ export function moveShot(shots, id, toIndex) {
   const from = indexOfShot(shots, id);
   const to = Math.min(Math.max(0, toIndex), shots.length - 1);
   return shots.toSpliced(from, 1).toSpliced(to, 0, shots[from]);
-}
-
-/** A saved list; scene data may be hand edited, so malformed shots are dropped. */
-function readShots(list) {
-  if (!Array.isArray(list)) return [];
-  return list.reduce((shots, raw) => {
-    try {
-      return addShot(shots, {
-        id: raw?.id,
-        name: raw?.name,
-        cameraState: shotCameraState(raw)
-      });
-    } catch {
-      return shots;
-    }
-  }, []);
-}
-
-export const MAX_CAPTURES_PER_SHOT = 20;
-
-/**
- * Link a gallery asset to a shot, newest first. `cameraState` is the pose it
- * was taken from, so it stays true when the shot is edited later.
- */
-export function addCapture(captures, shotId, capture) {
-  const list = (captures[shotId] || []).filter(
-    (c) => c.assetId !== capture.assetId
-  );
-  return {
-    ...captures,
-    [shotId]: [capture, ...list].slice(0, MAX_CAPTURES_PER_SHOT)
-  };
-}
-
-/**
- * The `shots` component's value: JSON of `{ shots, captures, startAction }`,
- * where `captures` maps a shot id to its linked assets and `startAction` is
- * what Start does (src/tested/start-action.js), '' when not chosen. Anything unreadable is
- * empty rather than an error, so it cannot fail a scene load.
- */
-export function parseStoryboard(value) {
-  let data = null;
-  try {
-    data = value ? JSON.parse(value) : null;
-  } catch {
-    // Unreadable: no shots.
-  }
-  const captures = {};
-  for (const [id, list] of Object.entries(data?.captures || {})) {
-    const valid = Array.isArray(list) ? list.filter((c) => c?.assetId) : [];
-    if (valid.length) captures[id] = valid;
-  }
-  return {
-    shots: readShots(data?.shots),
-    captures,
-    startAction: START_ACTIONS.includes(data?.startAction)
-      ? data.startAction
-      : ''
-  };
-}
-
-/** The inverse of parseStoryboard; '' when there is nothing to save. */
-export function stringifyStoryboard({ shots, captures, startAction }) {
-  if (!shots.length && !Object.keys(captures).length && !startAction) return '';
-  return JSON.stringify({
-    shots,
-    captures,
-    ...(startAction && { startAction })
-  });
-}
-
-/** `captures` without those of shots that no longer exist. */
-export function pruneCaptures({ shots, captures }) {
-  const ids = new Set(shots.map((s) => s.id));
-  return Object.fromEntries(
-    Object.entries(captures).filter(([id]) => ids.has(id))
-  );
 }

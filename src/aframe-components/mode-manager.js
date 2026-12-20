@@ -37,10 +37,7 @@
  * always false and play controls stay hidden.
  */
 import useStore from '../store.js';
-import {
-  resolveStartAction,
-  startActionOptions
-} from '../tested/start-action.js';
+import { endingOptions, resolveEnding } from '../tested/story-model.js';
 
 AFRAME.registerSystem('mode-manager', {
   init: function () {
@@ -122,27 +119,30 @@ AFRAME.registerSystem('mode-manager', {
     return this.getPlayableCapabilities().length > 0;
   },
 
-  /* ---------------- start action ----------------
-   * Who gets the camera when Start is pressed (src/tested/start-action.js).
+  /* ---------------- start and ending ----------------
+   * Who gets the camera when Start is pressed, and what follows the last shot
+   * (docs/shots.md).
    */
 
-  _startCandidates: function () {
+  _vehicles: function () {
     return {
-      shots: useStore.getState().shots.length > 0,
       drive: !!this.playableChecks['drive-controls']?.(),
       fly: !!this.playableChecks['fly-controls']?.()
     };
   },
 
-  getStartAction: function () {
-    return resolveStartAction(
-      useStore.getState().startAction,
-      this._startCandidates()
-    );
+  getEnding: function () {
+    return resolveEnding(useStore.getState().story.ending, this._vehicles());
   },
 
-  getStartActionOptions: function () {
-    return startActionOptions(this._startCandidates());
+  getEndingOptions: function () {
+    return endingOptions(this._vehicles());
+  },
+
+  // 'shots', or with fewer than two of them the ending right away.
+  getStartAction: function () {
+    const { shots } = useStore.getState().story;
+    return shots.length > 1 ? 'shots' : this.getEnding();
   },
 
   /* ---------------- render-camera ownership ----------------

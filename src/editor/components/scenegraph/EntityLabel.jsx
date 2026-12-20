@@ -66,7 +66,15 @@ const EntityLabel = ({
       : undefined;
     override = prefix ? `${prefix} • ${state.name}` : state.name;
   }
-  const displayName = layerName || override || getEntityDisplayName(entity);
+  // The geospatial layer is part of the app, not named by the user: its saved
+  // name is never shown.
+  const displayName =
+    entity.id === 'reference-layers'
+      ? intl.formatMessage({
+          id: 'sceneGraph.geospatial',
+          defaultMessage: 'Geospatial'
+        })
+      : layerName || override || getEntityDisplayName(entity);
   // What the rename input opens with: the bare instance/asset name, never
   // the type-prefixed label — committing it unchanged writes nothing.
   const editSeed =

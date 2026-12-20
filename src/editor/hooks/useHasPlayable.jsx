@@ -32,15 +32,15 @@ export function useHasBuildArea() {
   );
 }
 
-/** What Start will do (src/tested/start-action.js). */
-export function useStartAction() {
-  return usePlayableCheck((modeManager) => modeManager.getStartAction());
+/** What follows the last shot (docs/shots.md). */
+export function useEnding() {
+  return usePlayableCheck((modeManager) => modeManager.getEnding());
 }
 
-/** The start actions the scene supports. */
-export function useStartActionOptions() {
+/** The endings the scene supports. */
+export function useEndingOptions() {
   const options = usePlayableCheck((modeManager) =>
-    modeManager.getStartActionOptions().join()
+    modeManager.getEndingOptions().join()
   );
   return options ? options.split(',') : [];
 }
@@ -77,12 +77,10 @@ function usePlayableCheck(check) {
     // entityupdate.
     Events.on('componentadd', recheck);
     Events.on('componentremove', recheck);
-    // Shots and the start action live in an attribute too.
-    const offShots = useStore.subscribe((s) => s.shots, recheck);
-    const offAction = useStore.subscribe((s) => s.startAction, recheck);
+    // The story lives in an attribute too.
+    const offStory = useStore.subscribe((s) => s.story, recheck);
     return () => {
-      offShots();
-      offAction();
+      offStory();
       if (scheduled) cancelAnimationFrame(scheduled);
       obs.disconnect();
       Events.off('entityupdate', recheck);

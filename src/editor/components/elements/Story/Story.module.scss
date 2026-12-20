@@ -1,0 +1,346 @@
+@use '../../../style/variables.scss';
+
+.tab {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 4px 12px 16px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: variables.$lightgray-300 transparent;
+  color: variables.$lightgray-100;
+  font-size: 13px;
+  user-select: none;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.row,
+.endingRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  background: variables.$black-400;
+  border: 1px solid variables.$darkgray-400;
+  border-radius: 8px;
+
+  &:hover {
+    border-color: variables.$gray-400;
+  }
+
+  &.active {
+    background: variables.$darkpurple;
+    border-color: variables.$purple-300;
+  }
+}
+
+// Covers the row, so the whole of it is one button; the menu sits above it.
+.rowButton {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid variables.$purple-300;
+  }
+}
+
+.dropBefore::before,
+.dropAfter::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: variables.$blue-100;
+  pointer-events: none;
+}
+
+.dropBefore::before {
+  top: -6px;
+}
+
+.dropAfter::after {
+  bottom: -6px;
+}
+
+.number {
+  flex: 0 0 16px;
+  color: variables.$lightgray-700;
+  text-align: center;
+  pointer-events: none;
+}
+
+.thumbnail {
+  flex: 0 0 96px;
+  height: 54px;
+  overflow: hidden;
+  background: variables.$darkgray-400;
+  border-radius: 4px;
+  pointer-events: none;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.rowText {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+  // Clicks reach the row's button.
+  pointer-events: none;
+
+  > input {
+    pointer-events: auto;
+  }
+}
+
+.opensHere {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #b9a3ff;
+  font-size: 11px;
+}
+
+.hint {
+  margin: 0;
+  color: variables.$lightgray-700;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  color: variables.$white;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nameInput {
+  box-sizing: border-box;
+  width: 100%;
+  height: 24px;
+  padding: 0 4px;
+  background: variables.$darkgray-400;
+  border: 1px solid variables.$purple-300;
+  border-radius: 3px;
+  color: variables.$white;
+  font-size: 13px;
+}
+
+.menuButton {
+  position: relative;
+  flex: 0 0 26px;
+  height: 26px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: variables.$darkgray-600;
+    color: variables.$white;
+  }
+}
+
+.addButton {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  background: none;
+  border: 1px dashed variables.$gray-400;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: variables.$purple-300;
+    color: variables.$white;
+  }
+
+  &.large {
+    min-height: 88px;
+    color: variables.$white;
+    font-size: 14px;
+  }
+}
+
+.endingRow {
+  flex-shrink: 0;
+  background: none;
+  border-style: dashed;
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.empty {
+  margin: 12px 4px 4px;
+  line-height: 1.5;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+
+  // The editor hides native checkboxes (index.scss): show this one.
+  input[type='checkbox'] {
+    margin: 0;
+    visibility: visible !important;
+    accent-color: variables.$purple-100;
+  }
+}
+
+// Right panel
+.properties {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 12px 24px;
+  color: variables.$lightgray-100;
+  font-size: 13px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: variables.$white;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.preview {
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: variables.$darkgray-400;
+  border-radius: 6px;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.select {
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 6px;
+  // index.scss colours every select from an ID.
+  color: variables.$white !important;
+  font-size: 13px !important;
+}
+
+.sectionTitle {
+  margin: 8px 0 0;
+  color: variables.$lightgray-100;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.captures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+
+  button {
+    padding: 0;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    background: variables.$darkgray-400;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover {
+      outline: 2px solid variables.$purple-300;
+    }
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+// Portalled out of the panel.
+.menu {
+  min-width: 190px;
+  padding: 4px;
+  background: variables.$darkgray-300;
+  border: 1px solid variables.$gray-700;
+  border-radius: 6px;
+  color: variables.$lightgray-400;
+  font-size: 13px;
+  z-index: 1000;
+}
+
+.menuItem {
+  padding: 6px 10px;
+  border-radius: 4px;
+  outline: none;
+  cursor: pointer;
+
+  &[data-highlighted] {
+    background: variables.$purple-900;
+    color: variables.$white;
+  }
+}
+
+.menuSeparator {
+  height: 1px;
+  margin: 4px 0;
+  background: variables.$gray-700;
+}

@@ -30,7 +30,6 @@ export const FEATURED_COMPONENT_NAMES = [
   'shape',
   'geo-flatten',
   'focus-hotspot',
-  'viewer-start',
   'build-area',
   'shadow'
 ];

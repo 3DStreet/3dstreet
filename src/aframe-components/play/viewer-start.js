@@ -1,31 +1,24 @@
 /* global AFRAME, STREET */
 import useStore from '../../store.js';
 import { DEFAULT_FOV_DEGREES } from '../../tested/scene-camera-pose.js';
+import { openingCameraState } from '../../tested/story-model.js';
+import { refreshStory } from '../story-store.js';
 import {
   editorCameraState,
   viewerStartCameraState
 } from './viewer-start-pose.js';
 
 /**
- * `viewer-start`, the scene's explicit starting vantage for a visitor.
+ * `viewer-start`, the opening view of a scene saved before shots (#2230).
  *
- * A discrete, one-per-scene entity (Add Layer → "Viewer Start") whose
- * position/rotation/fov IS the scene's start pose: visitors open the scene
- * here (viewer launches, non-owners in the editor) and pressing Start
- * glides the shared editor/viewer camera here, so a hotspot tour (or any
- * viewer-side experience) begins from the same place every time. Setting a
- * scene thumbnail also moves this entity to the captured view, so the
- * thumbnail and the start pose stay one thing. Older scenes' default-
- * snapshot poses are migrated into one at load; a scene without one opens
- * at the autosaved editor pose (src/tested/scene-camera-pose.js). Stop
- * returns an editor-origin session to the pre-Start pose.
- *
- * The entity has no geometry: it is a camera pose, not a thing in the
- * scene. Select it from the layers list (pinned to the top); focusing it
- * (double-click, the Focus button, F) glides the camera to the pose
- * itself, the same as Preview Start (ExperimentalControls.focus routes
- * viewer-start targets to goToStart). Only position/rotation/viewer-start
- * serialize.
+ * A one-per-scene entity whose position/rotation/fov is where the scene opens
+ * and where Start glides. The editor no longer makes or lists one: the Story
+ * tab shows it as shot 1, and the author's first Story edit turns it into one
+ * and deletes it (docs/shots.md). Older scenes' default-snapshot poses are
+ * still migrated into one at load. The system below serves both kinds of
+ * scene: it finds the opening view and the play settings, glides there on
+ * Start and Reset, and starts automatically. Stop returns an editor-origin
+ * session to the pre-Start pose.
  *
  * Drive/fly own the camera for the whole session when present (they borrow
  * the rig, "drive wins"), so the glide is skipped in that case.
@@ -50,11 +43,7 @@ AFRAME.registerComponent('viewer-start', {
     // the de facto "everything finished loading" gate the deterministic
     // sim relies on (see docs/focus-hotspots.md). Drive/fly never
     // auto-start regardless (they take the camera).
-    autoStart: { default: false },
-    // The shot this pose was set from (#2230), or ''. Only a link: this
-    // entity stays the one start pose, and a shot counts as the start only
-    // while the two poses still match (startingShotId, lib/shots).
-    shotId: { default: '' }
+    autoStart: { default: false }
   },
 
   init() {
@@ -68,6 +57,17 @@ AFRAME.registerComponent('viewer-start', {
       setTimeout(() => this.el.removeAttribute('viewer-start'));
       return;
     }
+    // Until the scene is converted the Story shows this view as shot 1.
+    this._onMoved = (evt) => {
+      if (
+        evt.type === 'loaded' ||
+        /^(position|rotation)$/.test(evt.detail.name)
+      ) {
+        refreshStory();
+      }
+    };
+    this.el.addEventListener('loaded', this._onMoved);
+    this.el.addEventListener('componentchanged', this._onMoved);
     this.update();
   },
 
@@ -84,10 +84,14 @@ AFRAME.registerComponent('viewer-start', {
     if (oldData?.fov !== undefined && oldData.fov !== this.data.fov) {
       this.system?.applyFov(this.data.fov);
     }
+    refreshStory();
   },
 
   remove() {
     if (this._duplicate) return;
+    this.el.removeEventListener('loaded', this._onMoved);
+    this.el.removeEventListener('componentchanged', this._onMoved);
+    refreshStory({ without: this.el });
     this.system?.applyInputLock();
   }
 });
@@ -134,19 +138,25 @@ AFRAME.registerSystem('viewer-start', {
     return this.sceneEl.querySelector('[viewer-start]');
   },
 
+  // The scene's { autoStart, freeLook }: the story's once the scene is
+  // converted, else the Starting View's. Null with neither.
+  getSettings() {
+    const { story, storyConverted } = useStore.getState();
+    if (storyConverted) return story;
+    return this.getActive()?.components?.['viewer-start']?.data || null;
+  },
+
   // Fixed camera: lock the shared controls' user input while a play
-  // session is active in control mode `viewer` and the Starting View says
+  // session is active in control mode `viewer` and the scene says
   // freeLook: false. Idle viewer mode and the editor are always unlocked.
   // Idempotent; also re-run on any viewer-start update/removal.
   applyInputLock() {
     const controls = window.AFRAME?.INSPECTOR?.controls;
     if (!controls) return;
-    const el = this.getActive();
     const fixed =
       !!this.sceneEl.systems['play-mode']?.isPlaying &&
       this.sceneEl.systems['mode-manager']?.getMode() === 'viewer' &&
-      !!el &&
-      el.components?.['viewer-start']?.data?.freeLook === false;
+      this.getSettings()?.freeLook === false;
     controls.inputLocked = fixed;
   },
 
@@ -158,17 +168,20 @@ AFRAME.registerSystem('viewer-start', {
   // to wait for.
   whenReady(cb) {
     const el = this.getActive();
-    if (el && !el.hasLoaded) {
+    if (el && !el.hasLoaded && !useStore.getState().storyConverted) {
       el.addEventListener('loaded', () => cb(), { once: true });
       return;
     }
     cb();
   },
 
-  // The scene's start pose: the Starting View entity's, or null. One
-  // accessor for the load fly-in, Start and Reset. (Legacy default-snapshot
-  // poses are migrated into an entity at load, so there is no other source.)
+  // The scene's start pose: shot 1, or in an unconverted scene the Starting
+  // View entity's (docs/shots.md), or null. One accessor for the load fly-in,
+  // Start and Reset. (Legacy default-snapshot poses are migrated into an
+  // entity at load.)
   getStartCameraState() {
+    const { story, storyConverted } = useStore.getState();
+    if (storyConverted) return openingCameraState(story);
     const el = this.getActive();
     return el ? viewerStartCameraState(el) : null;
   },
@@ -196,7 +209,7 @@ AFRAME.registerSystem('viewer-start', {
   },
 
   // What the current session does, or the next one would, with the camera
-  // (src/tested/start-action.js).
+  // (mode-manager.getStartAction).
   _startAction() {
     const playMode = this.sceneEl.systems['play-mode'];
     return playMode?.isPlaying
@@ -212,8 +225,7 @@ AFRAME.registerSystem('viewer-start', {
 
   _tryAutoStart() {
     if (!this._autoStartPending) return;
-    const el = this.getActive();
-    if (!el?.components?.['viewer-start']?.data?.autoStart) return;
+    if (!this.getSettings()?.autoStart) return;
     const playMode = this.sceneEl.systems['play-mode'];
     if (!playMode || playMode.isPlaying) return;
     if (this.sceneEl.systems['mode-manager']?.getMode() !== 'viewer') return;

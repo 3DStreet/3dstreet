@@ -1,3 +1,4 @@
+import { parseStory } from './tested/story-model.js';
 import useStore from './store';
 import { registerEntityBounds } from './model-bounds.js';
 import {
@@ -541,6 +542,10 @@ function migrateLegacyFlatteningShape(entitiesData) {
   attachToTarget(entitiesData);
 }
 
+// A scene with a saved story (docs/shots.md) opens at its first shot.
+const isConverted = (entitiesData) =>
+  entitiesData.some((e) => parseStory(e?.components?.shots));
+
 /**
  * Legacy start pose → Starting View entity. Before the Starting View
  * existed, set-thumbnail pinned the opening view through the default
@@ -556,12 +561,14 @@ function migrateLegacyFlatteningShape(entitiesData) {
  * once the scene has, or has had, a Starting View entity) says the entity
  * owns the start pose from then on, so deleting the entity and saving is a
  * durable off switch and the snapshot pose is not resurrected on the next
- * load. The store mirrors the flag for the save path.
+ * load. A scene with a saved story never gets one. The store mirrors the
+ * flag for the save path.
  */
 function migrateDefaultSnapshotToViewerStart(entitiesData, memory) {
   const owned =
     !!memory?.viewerStartMigrated ||
-    (Array.isArray(entitiesData) && hasViewerStart(entitiesData));
+    (Array.isArray(entitiesData) &&
+      (hasViewerStart(entitiesData) || isConverted(entitiesData)));
   useStore.setState({ viewerStartMigrated: owned });
   if (owned || !Array.isArray(entitiesData)) return;
   const { legacyStartCameraState: state } = resolveSavedCameraStates(memory);
@@ -703,7 +710,12 @@ function createEntities(entitiesData, parentEl) {
       }
     }
 
-    createEntityFromObj(entityData, sceneElement);
+    const entity = createEntityFromObj(entityData, sceneElement);
+    // The marker is not saved: without it, a selected geospatial layer would
+    // get a gizmo that moves the whole map.
+    if (removeEntities.includes(entityData.id)) {
+      entity.setAttribute('data-no-transform', '');
+    }
   }
 }
 

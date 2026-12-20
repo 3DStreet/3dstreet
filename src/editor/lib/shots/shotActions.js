@@ -1,12 +1,12 @@
 /* global AFRAME */
 /**
- * Everything the editor and the WebMCP tools do with shots (#2230). Every
- * edit is one undo step. Docs: docs/shots.md.
+ * Everything the editor and the WebMCP tools do with the story (#2230): its
+ * shots, its ending and its play settings. Every edit is one undo step, and
+ * the first one converts an old scene (ShotsCommand). Docs: docs/shots.md.
  */
 import * as THREE from 'three';
 import useStore from '@/store';
 import {
-  addCapture,
   addShot,
   duplicateShot,
   moveShot,
@@ -16,20 +16,17 @@ import {
   shotCameraState,
   updateShot
 } from '@/tested/shot-model.js';
-import { viewerStartCameraState } from '@/aframe-components/play/viewer-start-pose.js';
 import Events from '../Events.js';
 import { getCurrentCameraState } from '../cameraUtils.js';
-import {
-  createUniqueId,
-  ensureViewerStartAtCurrentView,
-  getViewerStartEntity,
-  viewerStartUpdates
-} from '../entity.jsx';
-import { writeStoryboard } from './storyboard.js';
+import { ENDING_ROW_ID } from '../commands/ShotsCommand.js';
+import { createUniqueId } from '../entity.jsx';
+
+export { ENDING_ROW_ID };
 
 const ARRIVAL_TIMEOUT_MS = 4000;
 
-const currentShots = () => useStore.getState().shots;
+const currentShots = () => useStore.getState().story.shots;
+const modeManager = () => AFRAME.scenes[0]?.systems?.['mode-manager'];
 
 export function getShot(id) {
   const shot = currentShots().find((s) => s.id === id);
@@ -51,164 +48,40 @@ function requireView() {
   return view;
 }
 
-/** Is the active shot what the viewport shows now? */
-export function isViewOnActiveShot() {
-  const { shots, activeShotId } = useStore.getState();
-  const shot = shots.find((s) => s.id === activeShotId);
-  return !!shot && sameCameraState(shotCameraState(shot), currentView());
-}
+/** Is this shot what the viewport shows now? */
+export const isViewOnShot = (shot) =>
+  sameCameraState(shotCameraState(shot), currentView());
 
-/** The active shot's id while the view still is that shot, else ''. */
-export const shotIdOfCurrentView = () =>
-  isViewOnActiveShot() ? useStore.getState().activeShotId : '';
-
-/**
- * The shot the Starting View shows, or null. The link alone is not enough:
- * moving the Starting View any other way (gizmo, thumbnail, menu) leaves it
- * somewhere else, and it is then no longer that shot.
- */
-export function startingShotId() {
-  const el = getViewerStartEntity();
-  const id = el?.getAttribute('viewer-start')?.shotId;
-  const shot = id && currentShots().find((s) => s.id === id);
-  return shot &&
-    sameCameraState(shotCameraState(shot), viewerStartCameraState(el))
-    ? id
-    : null;
-}
-
-const modeManager = () => AFRAME.scenes[0]?.systems?.['mode-manager'];
-
-// A second shot makes a sequence: suggest playing it on Start, as a saved and
-// undoable choice the author sees in the panel. Only where Start would
-// otherwise leave the camera to the visitor, and nothing was chosen yet.
-function suggestedStartAction(shots) {
-  return shots.length >= 2 &&
-    !useStore.getState().startAction &&
-    modeManager()?.getStartAction() === 'explore'
-    ? 'shots'
-    : undefined;
-}
-
-function run(name, shots, activeShotId, extra = []) {
-  const startAction =
-    shots.length > currentShots().length
-      ? suggestedStartAction(shots)
-      : undefined;
-  const commands = [['shots', { shots, activeShotId, startAction }], ...extra];
-  AFRAME.INSPECTOR.execute('multi', commands, name);
-}
-
-/** Save a view as a new shot (default: the current one) after the last. */
-export function createShot({ name, cameraState = requireView(), index } = {}) {
-  const id = createUniqueId();
-  const shots = addShot(currentShots(), { id, name, cameraState }, index);
-  run('Add Shot', shots, id);
-  return getShot(id);
-}
-
-/**
- * Change a shot's name and / or view. If the Starting View shows this shot it
- * moves along, in the same undo step.
- */
-export function editShot(id, changes) {
-  const shots = updateShot(currentShots(), id, changes);
-  const moved = changes.cameraState !== undefined;
-  const follow = moved && startingShotId() === id;
-  run(
-    moved ? 'Update Shot' : 'Rename Shot',
-    shots,
-    moved ? id : undefined,
-    follow
-      ? viewerStartUpdates(getViewerStartEntity(), {
-          cameraState: shotCameraState(shots.find((s) => s.id === id)),
-          shotId: id
-        })
-      : []
-  );
-  return getShot(id);
-}
-
-export const updateShotToCurrentView = (id) =>
-  editShot(id, { cameraState: requireView() });
-
-/** The copy becomes the active shot, so the next Update changes the copy. */
-export function copyShot(id) {
-  const newId = createUniqueId();
-  run('Duplicate Shot', duplicateShot(currentShots(), id, newId), newId);
-  return getShot(newId);
-}
-
-export function reorderShot(id, toIndex) {
-  const shots = moveShot(currentShots(), id, toIndex);
-  if (shots.every((s, i) => s === currentShots()[i])) return;
-  run('Move Shot', shots);
-}
-
-/**
- * Delete a shot. If it was the starting view, the scene still opens there:
- * the Starting View keeps its pose and only loses the link.
- */
-export function deleteShot(id) {
-  const start = getViewerStartEntity();
-  const shots = removeShot(currentShots(), id);
+/** The shot the viewport shows, the selected one first, else ''. */
+export function shotIdOfCurrentView() {
   const { activeShotId } = useStore.getState();
-  run(
-    'Delete Shot',
-    shots,
-    activeShotId === id ? null : undefined,
-    start?.getAttribute('viewer-start')?.shotId === id
-      ? [
-          [
-            'entityupdate',
-            {
-              entity: start,
-              component: 'viewer-start',
-              property: 'shotId',
-              value: '',
-              noSelectEntity: true
-            }
-          ]
-        ]
-      : []
-  );
+  const matches = currentShots().filter(isViewOnShot);
+  const shot = matches.find((s) => s.id === activeShotId) || matches[0];
+  return shot?.id || '';
 }
 
-/** Choose what Start does (src/tested/start-action.js). */
-export function setStartAction(startAction) {
-  const options = modeManager().getStartActionOptions();
-  if (!options.includes(startAction)) {
-    throw new Error(
-      `This scene cannot start with "${startAction}". Options: ${options.join(', ')}.`
-    );
+/* ---------------- selection ---------------- */
+
+/**
+ * Select a row of the Story tab: a shot's id, ENDING_ROW_ID, or null. The
+ * right panel shows it, so it replaces a selected object, as selecting an
+ * object replaces it (Inspector.selectEntity).
+ */
+export function selectStoryRow(id) {
+  if (id) {
+    if (AFRAME.INSPECTOR.selectedEntity) AFRAME.INSPECTOR.selectEntity(null);
+    useStore.getState().setRightPanelTab('properties');
   }
-  AFRAME.INSPECTOR.execute('shots', { startAction }, 'Change Start Action');
-}
-
-/** Preview the shots as a visitor sees them; Stop returns to the editor. */
-export function playShots() {
-  useStore.getState().enterViewerMode();
-  AFRAME.scenes[0].systems['play-mode'].start({
-    origin: 'editor',
-    action: 'shots'
-  });
-}
-
-/** Move (or create) the scene's Starting View at this shot. */
-export function setStartingShot(id) {
-  ensureViewerStartAtCurrentView({
-    cameraState: shotCameraState(getShot(id)),
-    shotId: id
-  });
+  useStore.setState({ activeShotId: id });
 }
 
 /**
- * Glide the viewport to a shot. Resolves true once the view is the shot,
- * false if something else took the camera first.
+ * Select a shot and glide the viewport to it. Resolves true once the view is
+ * the shot, false if something else took the camera first.
  */
 export async function activateShot(id) {
   const cameraState = shotCameraState(getShot(id));
-  useStore.setState({ activeShotId: id });
+  selectStoryRow(id);
   const inspector = AFRAME.INSPECTOR;
   // The controls ignore poses while an orthographic view is up.
   if (!inspector.camera?.isPerspectiveCamera) {
@@ -223,17 +96,104 @@ export async function activateShot(id) {
   return false;
 }
 
+/* ---------------- edits ---------------- */
+
+function run(name, story, activeShotId) {
+  AFRAME.INSPECTOR.execute('shots', { story, activeShotId }, name);
+}
+
+/** Save a view as a new shot (default: the current one) after the last. */
+export function createShot({ name, cameraState = requireView(), index } = {}) {
+  const id = createUniqueId();
+  run(
+    'Add Shot',
+    { shots: addShot(currentShots(), { id, name, cameraState }, index) },
+    id
+  );
+  return getShot(id);
+}
+
+/** Change a shot's name and / or view. */
+export function editShot(id, changes) {
+  const moved = changes.cameraState !== undefined;
+  run(
+    moved ? 'Update Shot' : 'Rename Shot',
+    { shots: updateShot(currentShots(), id, changes) },
+    moved ? id : undefined
+  );
+  return getShot(id);
+}
+
+export const updateShotToCurrentView = (id) =>
+  editShot(id, { cameraState: requireView() });
+
+/** The copy is selected, so the next Update changes the copy. */
+export function copyShot(id) {
+  const newId = createUniqueId();
+  run(
+    'Duplicate Shot',
+    { shots: duplicateShot(currentShots(), id, newId) },
+    newId
+  );
+  return getShot(newId);
+}
+
+/** Moving a shot to or from the first place changes where the scene opens. */
+export function reorderShot(id, toIndex) {
+  const shots = moveShot(currentShots(), id, toIndex);
+  if (shots.every((s, i) => s === currentShots()[i])) return;
+  run('Move Shot', { shots });
+}
+
+export function deleteShot(id) {
+  run('Delete Shot', { shots: removeShot(currentShots(), id) });
+}
+
 /**
- * Remember an asset made from a shot, with the pose it was taken from. Not an
- * undo step: the asset exists whatever the user undoes. Ignored if the shot
- * is not in the open scene (deleted, or another scene was opened meanwhile).
+ * Make the scene open at the current view, as Set as thumbnail does: move
+ * shot 1 there, or create it. Returns whether the opening view changed; an
+ * orthographic view cannot be one.
  */
-export function linkShotCapture(shotId, capture) {
-  const { shots, shotCaptures } = useStore.getState();
-  if (!shots.some((s) => s.id === shotId)) return;
-  writeStoryboard({ captures: addCapture(shotCaptures, shotId, capture) });
-  // Autosave and the save status listen for edits here.
-  Events.emit('historychanged', { type: 'shotcapture', name: 'Link Capture' });
+export function setOpeningView() {
+  const cameraState = currentView();
+  const [first] = currentShots();
+  if (!cameraState || (first && isViewOnShot(first))) return false;
+  const shots = first
+    ? updateShot(currentShots(), first.id, { cameraState })
+    : addShot([], { id: createUniqueId(), cameraState });
+  run('Set Opening View', { shots });
+  return true;
+}
+
+/**
+ * Change what follows the last shot and how the scene plays. `ending` is
+ * 'explore', 'drive', 'fly', or '' to go by what the scene has.
+ */
+export function setPlaySettings({ ending, autoStart, freeLook }) {
+  const options = modeManager().getEndingOptions();
+  if (ending && !options.includes(ending)) {
+    throw new Error(
+      `This scene cannot end with "${ending}". Options: ${options.join(', ')}.`
+    );
+  }
+  const { story } = useStore.getState();
+  const changes = Object.fromEntries(
+    Object.entries({ ending, autoStart, freeLook }).filter(
+      ([key, value]) => value !== undefined && value !== story[key]
+    )
+  );
+  if (Object.keys(changes).length) run('Change Play Settings', changes);
+}
+
+/** Play the shots from this one, as visitors see them; Stop returns here. */
+export function playFromShot(id) {
+  const shotIndex = currentShots().indexOf(getShot(id));
+  useStore.getState().enterViewerMode();
+  AFRAME.scenes[0].systems['play-mode'].start({
+    origin: 'editor',
+    action: 'shots',
+    shotIndex
+  });
 }
 
 /** A camera posed as `cameraState`, not part of any scene. */

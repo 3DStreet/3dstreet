@@ -43,7 +43,8 @@ beforeEach(() => {
       }
     });
   }
-  useStore.setState({ shots, shotTour: null });
+  const { story } = useStore.getState();
+  useStore.setState({ story: { ...story, shots }, shotTour: null });
   timer = { simulationTime: 0 };
   playMode = { action: 'shots', isPaused: false };
   const sceneEl = document.createElement('div');
@@ -55,7 +56,7 @@ beforeEach(() => {
   sceneEl.dispatchEvent(new Event('play-mode-start'));
 });
 
-afterEach(() => useStore.setState({ shots: [], shotTour: null }));
+afterEach(() => useStore.setState({ shotTour: null }));
 
 describe('shot-player', () => {
   it('holds each shot in order, then leaves the camera to the visitor', () => {
@@ -107,18 +108,26 @@ describe('shot-player', () => {
     expect(tour().index).toBe(0);
   });
 
-  it('shows Start for any saved choice, not for shots alone', () => {
+  it('shows Start for two shots, not for one', () => {
     const checks = {};
     player.sceneEl.systems['mode-manager'] = {
       registerPlayableCheck: (name, check) => (checks[name] = check)
     };
     player.init();
-    useStore.setState({ startAction: '' });
-    expect(checks.shots()).toBe(false);
-    useStore.setState({ startAction: 'explore' });
     expect(checks.shots()).toBe(true);
-    useStore.setState({ shots: [] });
+    const { story } = useStore.getState();
+    useStore.setState({ story: { ...story, shots: story.shots.slice(1) } });
     expect(checks.shots()).toBe(false);
+  });
+
+  it('can begin at a later shot; Reset goes back to the first', () => {
+    playMode.shotIndex = 1;
+    player.sceneEl.dispatchEvent(new Event('play-mode-start'));
+    player.tick();
+    expect(tour()).toMatchObject({ index: 1, name: 'B' });
+    player.sceneEl.dispatchEvent(new Event('play-mode-reset'));
+    player.tick();
+    expect(tour().index).toBe(0);
   });
 
   it('does nothing in a session with another start action', () => {

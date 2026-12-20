@@ -1,18 +1,14 @@
 /* global AFRAME */
 /**
- * Shot tools for agents (#2230): the storyboard the user sees in the Shots
- * panel. Every edit goes through lib/shots/shotActions.js, as the panel's do,
+ * Shot tools for agents (#2230): the list the user sees in the Story tab.
+ * Every edit goes through lib/shots/shotActions.js, as the tab's do,
  * so it is undoable and shows at once. Views are resolved poses in the format
  * of ../geo/cameraPose.js. Docs: docs/webmcp.md, docs/shots.md.
  */
 import * as THREE from 'three';
 import useStore from '@/store';
-import {
-  normalizeCameraState,
-  sameCameraState,
-  shotCameraState
-} from '@/tested/shot-model.js';
-import { START_ACTIONS } from '@/tested/start-action.js';
+import { normalizeCameraState, shotCameraState } from '@/tested/shot-model.js';
+import { ENDINGS } from '@/tested/story-model.js';
 import { resolvePose } from '../geo/cameraPose.js';
 import {
   activateShot,
@@ -23,18 +19,29 @@ import {
   deleteShot,
   editShot,
   getShot,
+  isViewOnShot,
   reorderShot,
-  setStartAction,
-  setStartingShot,
-  startingShotId
+  setPlaySettings
 } from '../shots/shotActions.js';
+import { findShotCaptures } from '../shots/shotCaptures.js';
 import { poseSchema, readViewportPose } from './cameraTools.js';
 
 const ARRIVAL_NOTE =
   'The viewport did not settle on this view (the user may have moved the camera, or Play mode has it). The shot is unchanged.';
 
-const startAction = () =>
-  AFRAME.scenes[0].systems?.['mode-manager']?.getStartAction();
+// The scene's play settings as they apply now.
+function playSettings() {
+  const { story } = useStore.getState();
+  const manager = AFRAME.scenes[0].systems?.['mode-manager'];
+  const ending = manager?.getEnding();
+  return {
+    ending,
+    endingIsAutomatic: story.ending !== ending,
+    endingOptions: manager?.getEndingOptions(),
+    autoStart: story.autoStart,
+    freeLook: story.freeLook
+  };
+}
 
 function viewportAspect() {
   const { width, height } = AFRAME.scenes[0].renderer.domElement;
@@ -42,7 +49,8 @@ function viewportAspect() {
 }
 
 function describeShot(shot) {
-  const { shots, activeShotId, shotCaptures } = useStore.getState();
+  const { story, activeShotId } = useStore.getState();
+  const index = story.shots.findIndex((s) => s.id === shot.id);
   const cameraState = shotCameraState(shot);
   const { pose, warnings } = readViewportPose(
     cameraFor(cameraState, viewportAspect())
@@ -50,12 +58,11 @@ function describeShot(shot) {
   return {
     shotId: shot.id,
     name: shot.name,
-    index: shots.findIndex((s) => s.id === shot.id),
+    index,
     pose,
     cameraPosition: cameraState.position,
-    isStartingView: startingShotId() === shot.id,
+    sceneOpensHere: index === 0,
     isActive: activeShotId === shot.id,
-    captures: shotCaptures[shot.id] || [],
     ...(warnings.length ? { warnings } : {})
   };
 }
@@ -75,8 +82,8 @@ function stateFromPose(pose) {
   });
 }
 
-// Open the panel, so the user watches the storyboard change.
-const reveal = () => useStore.getState().setShotsPanelOpen(true);
+// Open the Story tab, so the user watches the list change.
+const reveal = () => useStore.getState().setLeftPanelTab('story');
 
 // Show a view the agent composed, so the user can look and correct it.
 async function show(shot) {
@@ -103,19 +110,30 @@ export const mcpShotTools = [
   {
     name: 'listShots',
     description:
-      "List the scene's shots: the ordered, named camera views in the Shots panel. Each has its shotId, index, resolved reusable `pose`, whether it is the starting view or the active shot, and `captures` (gallery assets made from it, each with the camera state at capture time). `startAction` is what the Start button does (see setStartAction). `activeShotModified` is true when the user has moved the viewport away from the active shot.",
-    inputSchema: schema({}),
-    handler: async () => {
-      const { shots, activeShotId } = useStore.getState();
-      const active = shots.find((s) => s.id === activeShotId);
+      "List the scene's shots: the ordered, named camera views in the Story tab. The scene opens at the first one, and Start goes through them in order, then to the ending. Each has its shotId, index, resolved reusable `pose`, and whether it is the active shot. `playSettings` is what follows the last shot and how the scene plays (see setPlaySettings). `activeShotModified` is true when the user has moved the viewport away from the active shot. With `includeCaptures`, each shot also lists the gallery pictures made from it.",
+    inputSchema: schema({
+      includeCaptures: {
+        type: 'boolean',
+        description:
+          "Also look up the pictures made from each shot, in the user's own assets and their teams' libraries. Slower."
+      }
+    }),
+    handler: async ({ includeCaptures }, currentUser) => {
+      const { story, activeShotId, sceneId } = useStore.getState();
+      const active = story.shots.find((s) => s.id === activeShotId);
+      const shots = await Promise.all(
+        story.shots.map(async (shot) => ({
+          ...describeShot(shot),
+          ...(includeCaptures && {
+            captures: await findShotCaptures(shot.id, currentUser, sceneId)
+          })
+        }))
+      );
       return {
-        shots: shots.map(describeShot),
+        shots,
         activeShotId: active ? active.id : null,
-        activeShotModified: active
-          ? !sameCameraState(shotCameraState(active), currentView())
-          : false,
-        startingShotId: startingShotId(),
-        startAction: startAction()
+        activeShotModified: active ? !isViewOnShot(active) : false,
+        playSettings: playSettings()
       };
     }
   },
@@ -159,7 +177,7 @@ export const mcpShotTools = [
   {
     name: 'updateShot',
     description:
-      'Change a shot: its `name`, its view, or both. Pass `pose` for an explicit view (the viewport moves there), or `useCurrentView: true` to save what the user sees now, for example after they adjusted the framing. If the shot is the starting view, the starting view moves with it.',
+      'Change a shot: its `name`, its view, or both. Pass `pose` for an explicit view (the viewport moves there), or `useCurrentView: true` to save what the user sees now, for example after they adjusted the framing.',
     inputSchema: schema(
       {
         shotId: shotIdProperty,
@@ -199,7 +217,7 @@ export const mcpShotTools = [
   {
     name: 'duplicateShot',
     description:
-      'Copy a shot. The copy goes right after it, with its own shotId and no captures, and becomes the active shot.',
+      'Copy a shot. The copy goes right after it, with its own shotId, and becomes the active shot.',
     inputSchema: schema({ shotId: shotIdProperty }, ['shotId']),
     mutating: true,
     handler: async ({ shotId }) => {
@@ -211,7 +229,7 @@ export const mcpShotTools = [
   {
     name: 'reorderShot',
     description:
-      'Move a shot so that it ends up at `toIndex` (0-based) in the list. Returns the new order.',
+      'Move a shot so that it ends up at `toIndex` (0-based) in the list. The scene opens at the shot at index 0, so moving one there changes that. Returns the new order.',
     inputSchema: schema(
       {
         shotId: shotIdProperty,
@@ -224,55 +242,45 @@ export const mcpShotTools = [
       reorderShot(shotId, toIndex);
       reveal();
       return {
-        order: useStore
-          .getState()
-          .shots.map((s, index) => ({ index, shotId: s.id, name: s.name }))
+        order: useStore.getState().story.shots.map((s, index) => ({
+          index,
+          shotId: s.id,
+          name: s.name
+        }))
       };
     }
   },
   {
     name: 'deleteShot',
     description:
-      'Delete a shot. Undoable. If it was the starting view, the scene still opens at that view; it just no longer belongs to a shot.',
+      'Delete a shot. Undoable. Deleting the first one makes the scene open at the next.',
     inputSchema: schema({ shotId: shotIdProperty }, ['shotId']),
     mutating: true,
     handler: async ({ shotId }) => {
       const { name } = getShot(shotId);
-      const wasStartingView = startingShotId() === shotId;
       deleteShot(shotId);
       reveal();
-      return { deleted: { shotId, name }, wasStartingView };
+      return { deleted: { shotId, name } };
     }
   },
   {
-    name: 'setStartingShot',
+    name: 'setPlaySettings',
     description:
-      "Make the scene open at this shot, for everyone. It moves the scene's one Starting View there (creating it if needed). Does not change the scene thumbnail.",
-    inputSchema: schema({ shotId: shotIdProperty }, ['shotId']),
+      'Change how the scene plays, for everyone who opens it. `ending` is what follows the last shot (with no shots, what Start does): "explore" leaves the camera to the visitor, "drive" / "fly" put them in the scene\'s vehicle, "automatic" picks the car, else the helicopter, else explore. `autoStart` starts the scene when it opens; a vehicle always waits for a press. `freeLook: false` keeps visitors from moving the camera.',
+    inputSchema: schema({
+      ending: { type: 'string', enum: ['automatic', ...ENDINGS] },
+      autoStart: { type: 'boolean', description: 'Default false.' },
+      freeLook: { type: 'boolean', description: 'Default true.' }
+    }),
     mutating: true,
-    handler: async ({ shotId }) => {
-      setStartingShot(shotId);
+    handler: async ({ ending, autoStart, freeLook }) => {
+      setPlaySettings({
+        ending: ending === 'automatic' ? '' : ending,
+        autoStart,
+        freeLook
+      });
       reveal();
-      // A new Starting View entity takes a frame to load its pose.
-      const system = AFRAME.scenes[0].systems?.['viewer-start'];
-      await new Promise((resolve) =>
-        system ? system.whenReady(resolve) : resolve()
-      );
-      return describeShot(getShot(shotId));
-    }
-  },
-  {
-    name: 'setStartAction',
-    description:
-      'Choose what the Start button does with the camera, for everyone who opens the scene: "shots" plays the shots in order, "explore" leaves the camera to the visitor, "drive" / "fly" put them in the scene\'s vehicle. Adding a second shot to a scene without a choice or a vehicle sets "shots".',
-    inputSchema: schema({ action: { type: 'string', enum: START_ACTIONS } }, [
-      'action'
-    ]),
-    mutating: true,
-    handler: async ({ action }) => {
-      setStartAction(action);
-      reveal();
-      return { startAction: startAction() };
+      return playSettings();
     }
   }
 ];

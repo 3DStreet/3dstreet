@@ -17,9 +17,8 @@ import {
   saveScreenshotToGallery,
   setSnapshotAsSceneThumbnail
 } from '../../../api/snapshot';
-import { ensureViewerStartAtCurrentView } from '../../../lib/entity';
 import {
-  linkShotCapture,
+  setOpeningView,
   shotIdOfCurrentView
 } from '../../../lib/shots/shotActions.js';
 import { functions } from '@shared/services/firebase';
@@ -387,16 +386,21 @@ function ScreenshotModal() {
         // For original screenshots, use the existing method
         await createSceneSnapshot(sceneId, true, 'Scene Thumbnail');
       }
-      // The thumbnail's view IS the scene's start view: move (or create)
-      // the Viewer Start entity to the captured pose. The camera hasn't
-      // moved since the capture, so the current view is the thumbnail's.
-      ensureViewerStartAtCurrentView({ shotId: shotIdOfCurrentView() });
+      // The thumbnail's view IS where the scene opens, so it becomes shot 1's
+      // (docs/shots.md). The camera hasn't moved since the capture.
+      const openingViewChanged = setOpeningView();
 
       STREET.notify.successMessage(
-        intl.formatMessage({
-          id: 'screenshotModal.thumbnailSaved',
-          defaultMessage: 'Scene thumbnail saved successfully!'
-        })
+        openingViewChanged
+          ? intl.formatMessage({
+              id: 'screenshotModal.thumbnailSavedOpensHere',
+              defaultMessage:
+                'Scene thumbnail saved. The scene now opens at this view.'
+            })
+          : intl.formatMessage({
+              id: 'screenshotModal.thumbnailSaved',
+              defaultMessage: 'Scene thumbnail saved successfully!'
+            })
       );
 
       posthog.capture('scene_thumbnail_set', {
@@ -677,15 +681,6 @@ function ScreenshotModal() {
           return;
         }
         const renderedImageUrl = jobData.image_url;
-        if (galleryMetadata.shotId && jobData.assetId) {
-          linkShotCapture(galleryMetadata.shotId, {
-            assetId: jobData.assetId,
-            owner: jobData.assetOwner || currentUser.uid,
-            label: selectedModelConfig.name,
-            cameraState: galleryMetadata.cameraState,
-            capturedAt: new Date().toISOString()
-          });
-        }
 
         // Store image in the appropriate place based on render mode
         if (renderMode === '1x') {
@@ -1090,10 +1085,8 @@ function ScreenshotModal() {
             console.log('User not logged in, skipping gallery save');
             return;
           }
-          // The shot this is a picture of, if the view is one (#2230), and
-          // the pose, which outlives later edits of that shot.
+          // The shot this is a picture of, if the view is one (#2230).
           const shotId = shotIdOfCurrentView();
-          const cameraState = getCurrentCameraState();
           // Save to gallery in the background (never blocks the UI)
           saveScreenshotToGallery(
             dataUrl,
@@ -1108,15 +1101,6 @@ function ScreenshotModal() {
             currentUserRef.current
           )
             .then(({ assetId, orgId }) => {
-              if (shotId) {
-                linkShotCapture(shotId, {
-                  assetId,
-                  owner: orgId ? `org:${orgId}` : currentUser.uid,
-                  label: 'Snapshot',
-                  cameraState,
-                  capturedAt: new Date().toISOString()
-                });
-              }
               console.log(
                 `Screenshot saved to ${orgId ? `team ${orgId}` : 'My assets'}: ${assetId}`
               );

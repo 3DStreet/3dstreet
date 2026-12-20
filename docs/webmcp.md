@@ -590,20 +590,19 @@ Tiles here (no API key in CI).
 ## Shots (#2230)
 
 The scene's storyboard: ordered, named camera views, the same list the user
-sees in the Shots panel (opened by every tool that changes or shows a shot).
+sees in the Story tab (opened by every tool that changes or shows a shot).
 Edits are undoable. Design: [shots.md](shots.md).
 
 | Tool              | What it does                                                                   |
 | ----------------- | ------------------------------------------------------------------------------ |
-| `listShots`       | All shots with id, index, resolved `pose`, starting / active flags, `captures` |
+| `listShots`       | All shots with id, index, resolved `pose`, play settings; `includeCaptures`    |
 | `createShot`      | Save the user's current view, or an explicit `pose` (the viewport moves there) |
 | `activateShot`    | Move the viewport to a shot and wait for it to arrive                          |
 | `updateShot`      | Rename, and / or set the view from `pose` or `useCurrentView: true`            |
 | `duplicateShot`   | Copy a shot to the place after it                                              |
 | `reorderShot`     | Move a shot to its final `toIndex`                                             |
-| `deleteShot`      | Delete a shot; a starting view keeps its pose                                  |
-| `setStartingShot` | Make the scene open at a shot                                                  |
-| `setStartAction`  | What the Start button does: `shots`, `explore`, `drive` or `fly`               |
+| `deleteShot`      | Delete a shot; without the first, the scene opens at the next                  |
+| `setPlaySettings` | `ending` (what follows the last shot), `autoStart`, `freeLook`                 |
 
 `pose` is the format of `setCameraPose`, perspective only, and the `pose` a shot
 returns can be passed back or given to `captureView`. To work with the user on

@@ -5,6 +5,7 @@ import {
   cutSelectedEntity,
   pasteFromClipboard
 } from './clipboard';
+import { deleteShot, selectStoryRow } from './shots/shotActions.js';
 import { getOS } from './utils';
 import useStore from '@/store';
 import { isWasdNav } from './nav-experimental/flag.js';
@@ -67,6 +68,8 @@ export const Shortcuts = {
     ) {
       if (this.inspector.selectedEntity) {
         this.inspector.selectEntity(null);
+      } else {
+        selectStoryRow(null);
       }
     }
 
@@ -117,7 +120,11 @@ export const Shortcuts = {
       !useStore.getState().shapeDrawActive &&
       !useStore.getState().shapeVertexSelected
     ) {
-      removeSelectedEntity();
+      const { activeShotId, story } = useStore.getState();
+      if (AFRAME.INSPECTOR.selectedEntity) removeSelectedEntity();
+      else if (story.shots.some((s) => s.id === activeShotId)) {
+        deleteShot(activeShotId);
+      }
     }
 
     // d: clone selected entity (legacy binding, live while the WASD kit

@@ -1,3 +1,4 @@
+import { readStory } from './tested/story-model.js';
 import { create } from 'zustand';
 import { devtools, subscribeWithSelector } from 'zustand/middleware';
 import posthog from 'posthog-js';
@@ -466,21 +467,20 @@ const useStore = create(
         geoModalFromActivationGate: false,
         setGeoModalFromActivationGate: (value) =>
           set({ geoModalFromActivationGate: value }),
-        // Shots (#2230, docs/shots.md): the scene's saved camera views and
-        // the assets captured from each, mirrored from the `shots` component.
+        // The scene's story (#2230, docs/shots.md): its shots, ending and play
+        // settings, mirrored from the scene by aframe-components/story-store.js.
         // Never set directly; edits go through lib/shots/shotActions.js.
-        shots: [],
-        shotCaptures: {},
-        // What Start does, as chosen by the author ('' = not chosen); ask
-        // mode-manager.getStartAction() for what it will do.
-        startAction: '',
+        story: readStory('').story,
+        // False while the story still comes from an old scene's Starting View.
+        storyConverted: false,
         // The shots being played, mirrored from the shot-player system.
         // Never set directly.
         shotTour: null,
-        // The shot last activated, added or picked in this session.
+        // The selected row of the Story tab: a shot's id, ENDING_ROW_ID
+        // (lib/shots/shotActions.js) or null. Set it with selectStoryRow.
         activeShotId: null,
-        shotsPanelOpen: false,
-        setShotsPanelOpen: (shotsPanelOpen) => set({ shotsPanelOpen }),
+        // Shot id → picture, drawn while the Story tab is open.
+        shotImages: {},
         shotLocationsVisible: false,
         setShotLocationsVisible: (shotLocationsVisible) =>
           set({ shotLocationsVisible }),
@@ -494,6 +494,9 @@ const useStore = create(
           set({ panelsVisible: newPanelsVisible }),
         togglePanelsVisible: () =>
           set((state) => ({ panelsVisible: !state.panelsVisible })),
+        // 'scene' | 'story' | 'assets'
+        leftPanelTab: 'scene',
+        setLeftPanelTab: (leftPanelTab) => set({ leftPanelTab }),
         rightPanelTab: 'properties',
         setRightPanelTab: (newTab) => set({ rightPanelTab: newTab }),
         // Play lifecycle state, mirrored from the play-mode A-Frame

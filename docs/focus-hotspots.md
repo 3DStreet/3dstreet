@@ -26,50 +26,35 @@ HyperCard-style click-through experiences.
 3. Frame the shot you want visitors to land on, press **Set Focus View**
    (writes `focus-camera-pose`, the same mechanism as the long-press
    Focus button). **Preview Focus** replays the glide.
-4. The scene's _start_ camera is the **Starting View** (below; the
-   component is `viewer-start`). Setting
-   a scene thumbnail in the capture modal moves it (creating it if the
-   scene has none), so "the thumbnail view" and "where visitors begin"
-   are one thing.
+4. The scene opens at shot 1 of the **Story** tab ([shots.md](shots.md)).
+   **Set as thumbnail** in the capture modal moves that shot (or creates it),
+   so "the thumbnail view" and "where visitors begin" are one thing.
 5. Press **Start** to try the visitor experience in place: an enabled
    hotspot registers as a playable capability with mode-manager, so the
    Play UI appears once the scene has at least one (no traffic or
    vehicle needed). Hotspots are only live while playing, so this is
    exactly what a visitor gets after pressing Start. Stop returns to
    editing.
-6. Or frame the opening shot and choose **View › Set as Starting
-   View**: it creates the Starting View layer (or moves it) and selects
-   it. Re-frame and press **Set To Current View** in its panel to move
-   it again (**Preview Start** replays the glide). Without one, the scene
-   opens at the autosaved editor pose.
 
-## Starting View (`viewer-start`)
+## The opening view
 
-The scene's start pose, as a discrete entity
-(`src/aframe-components/play/viewer-start.js`) rather than scene
-metadata: its position/rotation/`fov` _is_ the camera pose, so it is
-selectable, movable with the gizmo, undoable, and shows up in the layers
-list. One per scene: it is pinned to the top of the layers list, is not
-draggable, cloning it is refused, and there is no Add Layer card. It is
-created by exactly three actions, all of which move it if it exists:
-**Set as thumbnail** in the capture modal, **View › Set as Starting
-View** (which also selects it), and **Set as Starting View** on a shot, which
-also records the shot in `shotId` ([shots.md](shots.md)). Opt-in: nothing shows until one of those
-happens. Deleting the layer is the off switch (no enabled toggle): once a
-scene has had one, saving writes `memory.viewerStartMigrated: true`, so the
-legacy default-snapshot pose is never migrated back into an entity on a
-later load (the snapshot itself keeps its pose for the gallery).
+Shot 1 is where the scene opens ([shots.md](shots.md)). Scenes saved before
+shots have a **Starting View** instead: one `viewer-start` entity
+(`src/aframe-components/play/viewer-start.js`) whose position, rotation and
+`fov` are the camera pose. The editor no longer creates or lists one. The Story
+tab shows it as shot 1, and the author's first Story edit turns it into shot 1
+and deletes it. Once a scene has had one, saving writes
+`memory.viewerStartMigrated: true`, so the legacy default-snapshot pose is never
+migrated back into an entity on a later load (the snapshot itself keeps its
+pose for the gallery).
 
-**One start pose.** A scene used to carry three camera poses with no
-relation between them (autosaved editor pose, default snapshot pose used
-at load, Viewer Start used by Start). Now (`src/tested/scene-camera-pose.js`,
-unit-tested), for owners and visitors alike:
+For owners and visitors alike:
 
 | Launch                    | Opens at                                     |
 | ------------------------- | -------------------------------------------- |
 | `?camera=` deep link      | the link's pose                              |
-| scene has a Starting View | the Starting View                            |
-| no Starting View          | autosaved editor pose (`memory.cameraState`) |
+| scene has an opening view | shot 1, or an old scene's Starting View      |
+| no opening view           | autosaved editor pose (`memory.cameraState`) |
 | nothing saved             | default overview                             |
 
 The lens is part of the pose: a load with no saved fov (a blank scene, a
@@ -86,32 +71,18 @@ the New modal fires on that event records the default view rather than the
 previous scene's pose. A save during a real load's glide still records the
 transient camera (pre-existing; edit within the first 3 s to hit it).
 
-Pressing **Start** (and Reset) glides to the same Starting View. Legacy
+Pressing **Start** (and Reset) glides to the same view. Legacy
 scenes that pinned their opening view through the default snapshot's
 camera state get a Starting View synthesized at load
 (`migrateDefaultSnapshotToViewerStart` in `json-utils_1.1.js`; persisted
-on the next save), so there is exactly one place a start pose lives. An
-owner who wants "open where I left off" deletes the Starting View.
+on the next save), unless the scene already has a saved story. An owner who
+wants "open where I left off" deletes all the shots.
 Nothing in the load path depends on auth.
 
-- **No geometry:** the entity is a camera pose, not a thing in the
-  scene, so it draws nothing and cannot be picked in the viewport (an
-  earlier marker's frustum lines, raycast with a one-unit threshold, ate
-  every click while the camera sat on it after a load). Select it from
-  the layers list. Focusing it (double-click, Focus, F) glides to the
-  pose itself, the same as Preview Start: `ExperimentalControls.focus`
-  routes `viewer-start` targets to the system's `goToStart`. Nothing but
-  position/rotation/`viewer-start` serializes.
-- **fov is a lens setting, applied live:** the editor and viewer share
-  one camera, so editing `fov` in the panel sets that camera's lens at
-  once (typed, dragged, reset or undone; `viewer-start` `update` →
-  system `applyFov`), while position/rotation stay Preview-only. The
-  row's reset returns it to `DEFAULT_FOV_DEGREES`
-  (`src/tested/scene-camera-pose.js`, 50: THREE's default and the
-  editor camera's resting fov), which is also the schema default and
-  every camera-state `zoom` fallback. A scene saved before #2031 whose
-  Starting View was exactly the old default of 60 reloads at 50, by
-  decision (no migration).
+- **An old scene's entity** has no geometry, cannot be picked in the viewport
+  and is left out of the Scene tab. A changed `fov` on it applies to the shared camera
+  at once (`applyFov`). One saved before #2031 at exactly the old default of 60
+  reloads at 50, by decision (no migration).
 - **Play:** the system glides the shared editor/viewer camera to the
   start pose on `play-mode-start` (`controls.focusCameraState`, which
   honors `fov` as `zoom`) and, for editor-origin sessions only, restores
@@ -119,14 +90,10 @@ Nothing in the load path depends on auth.
   playable capabilities include drive or fly, since those borrow the rig
   camera for the whole session ("drive wins": a drivable car is
   effectively its own start point).
-- **Not playable by itself:** set-thumbnail creates a Starting View
+- **Not playable by itself:** set-thumbnail creates shot 1
   implicitly, so it must not surface Start on its own (every scene with
   a thumbnail would get a do-nothing Start button). Hotspots, traffic
   and vehicles make a scene playable; Start then glides here.
-- **Roles are open:** `viewer-start` is a role component like
-  `drive-controls`; future camera controls (a look-at target / object,
-  pedestrian or FPS spawn semantics) hang off its schema rather than
-  each inventing a start marker.
 
 **Visitor (viewer):**
 
@@ -139,7 +106,7 @@ Nothing in the load path depends on auth.
   their _first_ hotspot click. Clicking another hotspot mid-focus
   switches directly. There is no close/dismiss on the panel: Back is
   the one way out, so it stays up while focused.
-- **Fixed camera** (Starting View `freeLook: false`): while playing, the
+- **Fixed camera** (**Visitors can move the camera** off): while playing, the
   visitor's orbit/pan/zoom/fly input is ignored; only hotspot clicks and
   Back move the camera. The `viewer-start` system sets
   `controls.inputLocked` during an active play session in control mode

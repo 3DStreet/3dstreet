@@ -21,7 +21,8 @@ import {
 import {
   isHiddenInHierarchy,
   isUserGroup,
-  userGroupAncestors
+  userGroupAncestors,
+  isContainer
 } from './groups/groupModel.js';
 import { positionForRotationAboutCenter } from './groups/groupTransformMath.js';
 import { isSelectedClosedGroup } from './groups/groupScope.js';
@@ -1337,7 +1338,8 @@ export function Viewport(inspector) {
   Events.on('entityupdate', (detail) => {
     const object = detail.entity?.object3D;
     if (!object) return;
-    if (inspector.selected === object) {
+    // The map layers get no box: measuring every loaded tile is slow.
+    if (inspector.selected === object && !isContainer(object.el)) {
       selectionBox.setFromObject(inspector.selected);
       hoverBox.visible = false;
     }
@@ -1703,7 +1705,7 @@ export function Viewport(inspector) {
           }, 20);
         };
         object.el.addEventListener('model-loaded', listener);
-      } else if (!object.el.isScene && object.el.id !== 'street-container') {
+      } else if (!object.el.isScene && !isContainer(object.el)) {
         selectionBox.setFromObject(object);
         selectionBox.visible = true;
       }
@@ -1713,6 +1715,8 @@ export function Viewport(inspector) {
   });
 
   Events.on('objectfocus', (object) => {
+    // The map layers are as big as the map: there is nothing to frame.
+    if (object?.el?.id === 'reference-layers') return;
     // Feature-discovery: count the first focus-on-entity (double-click,
     // F-key, or sidebar focus button all route through this event).
     captureNavDiscovery('focus');

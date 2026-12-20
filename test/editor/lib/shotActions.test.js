@@ -3,11 +3,12 @@ import * as THREE from 'three';
 import { mountPlacementScene } from './groups/_placementHarness.js';
 
 // #2230: the real actions, command and History over a scene whose `shots`
-// attribute is mirrored into the store as the component does.
+// attribute and Starting View are mirrored into the store as their components
+// do.
 const { default: useStore } = await import('@/store');
-const { parseStoryboard } = await import('@/tested/shot-model.js');
-const { resolveStartAction, startActionOptions } =
-  await import('@/tested/start-action.js');
+const { endingOptions, readStory, resolveEnding } =
+  await import('@/tested/story-model.js');
+const { refreshStory } = await import('@/aframe-components/story-store.js');
 const actions = await import('@/editor/lib/shots/shotActions.js');
 const { mcpShotTools } = await import('@/editor/lib/mcp/shotTools.js');
 const { getWebMCPAnnotations } = await import('@/editor/lib/mcp/dispatch.js');
@@ -16,9 +17,11 @@ const { showShotLocations } =
 const { ShotThumbnails } = await import('@/editor/lib/shots/shotThumbnails.js');
 
 let scene;
-let start;
 let vehicles;
-const names = () => useStore.getState().shots.map((s) => s.name);
+const story = () => useStore.getState().story;
+const names = () => story().shots.map((s) => s.name);
+const saved = () => scene.root.getAttribute('shots');
+const startingView = () => document.querySelector('[viewer-start]');
 const undo = () => scene.inspector.history.undo();
 const look = (x, pitch = 0) => {
   scene.camera.position.set(x, 1.5, 0);
@@ -28,28 +31,24 @@ const look = (x, pitch = 0) => {
 const tool = (name, args = {}) =>
   mcpShotTools.find((t) => t.name === name).handler(args);
 
-// A Starting View as plain data: pose attributes drive its object3D.
+// The old opening view. Undo puts a plain copy back, so its component data is
+// found through the attribute, as A-Frame would parse it.
 function mountStartingView() {
   const el = document.createElement('a-entity');
   el.id = 'start';
   scene.root.append(el);
-  const data = { fov: 50, shotId: '' };
-  el.setAttribute('viewer-start', '');
-  const component = {
-    data,
-    schema: {
-      fov: { stringify: String },
-      shotId: { stringify: String }
-    }
+  el.setAttribute('viewer-start', 'fov: 40; autoStart: true');
+  el.object3D.position.set(3, 4, 5);
+  el.components = {
+    ...el.components,
+    'viewer-start': { data: { fov: 40, autoStart: true, freeLook: true } }
   };
-  el.components = { ...el.components, 'viewer-start': component };
-  const get = el.getAttribute.bind(el);
-  const set = el.setAttribute.bind(el);
-  el.getAttribute = (name) => (name === 'viewer-start' ? data : get(name));
-  el.setAttribute = (name, value, extra) => {
-    if (name !== 'viewer-start') return set(name, value, extra);
-    data[value] = value === 'fov' ? Number(extra) : extra;
+  el.hasLoaded = true;
+  // Its attribute is already current, and the copy for undo is made from it.
+  HTMLElement.prototype.flushToDOM = function () {
+    delete this.components?.['viewer-start'];
   };
+  refreshStory();
   return el;
 }
 
@@ -65,29 +64,26 @@ beforeEach(() => {
       scene.camera.fov = zoom;
     }
   };
-  const mirror = (value) => {
-    const { shots, captures, startAction } = parseStoryboard(value);
-    useStore.setState({ shots, shotCaptures: captures, startAction });
-  };
   const set = scene.root.setAttribute.bind(scene.root);
-  scene.root.setAttribute = (name, value) =>
-    name === 'shots' ? mirror(value) : set(name, value);
+  scene.root.setAttribute = (name, value) => {
+    set(name, value);
+    if (name === 'shots') refreshStory({ value });
+  };
   const remove = scene.root.removeAttribute.bind(scene.root);
-  scene.root.removeAttribute = (name) =>
-    name === 'shots' ? mirror('') : remove(name);
+  scene.root.removeAttribute = (name) => {
+    remove(name);
+    if (name === 'shots') refreshStory({ value: '' });
+  };
   useStore.setState({
-    shots: [],
-    shotCaptures: {},
-    startAction: '',
+    story: readStory('').story,
+    storyConverted: false,
     activeShotId: null
   });
-  const has = () => ({ ...vehicles, shots: useStore.getState().shots.length });
   vehicles = {};
   scene.sceneEl.systems = {
     'mode-manager': {
-      getStartAction: () =>
-        resolveStartAction(useStore.getState().startAction, has()),
-      getStartActionOptions: () => startActionOptions(has())
+      getEnding: () => resolveEnding(story().ending, vehicles),
+      getEndingOptions: () => endingOptions(vehicles)
     }
   };
   look(0);
@@ -95,6 +91,7 @@ beforeEach(() => {
 
 afterEach(() => {
   document.body.innerHTML = '';
+  delete HTMLElement.prototype.flushToDOM;
   vi.unstubAllGlobals();
 });
 
@@ -118,102 +115,107 @@ describe('shot edits', () => {
 
   it('a moved view changes a shot only on update', () => {
     const { id } = actions.createShot();
-    expect(actions.isViewOnActiveShot()).toBe(true);
+    expect(actions.shotIdOfCurrentView()).toBe(id);
     look(5);
-    expect(actions.isViewOnActiveShot()).toBe(false);
+    expect(actions.shotIdOfCurrentView()).toBe('');
     expect(actions.getShot(id).poses[0].cameraState.position.x).toBe(0);
     actions.updateShotToCurrentView(id);
     expect(actions.getShot(id).poses[0].cameraState.position.x).toBe(5);
   });
 
-  it('undo keeps the link to an asset captured since', () => {
+  it('a deleted last shot leaves an empty list, so the scene stays converted', () => {
     const { id } = actions.createShot();
-    actions.editShot(id, { name: 'Yield' });
-    actions.linkShotCapture(id, { assetId: 'x', owner: 'u' });
-    undo();
-    expect(names()).toEqual(['Shot 1']);
-    expect(useStore.getState().shotCaptures[id]).toHaveLength(1);
-    actions.linkShotCapture('other-scene-shot', { assetId: 'y' });
-    expect(Object.keys(useStore.getState().shotCaptures)).toEqual([id]);
-  });
-});
-
-describe('the starting shot', () => {
-  beforeEach(() => {
-    start = mountStartingView();
-  });
-
-  // Straight down is where Euler angles degenerate.
-  it.each([0, -0.4, -Math.PI / 2])(
-    'is recognised through the entity’s degrees (pitch %s)',
-    (pitch) => {
-      look(3, pitch);
-      const { id } = actions.createShot();
-      expect(actions.startingShotId()).toBe(null);
-      actions.setStartingShot(id);
-      expect(actions.startingShotId()).toBe(id);
-    }
-  );
-
-  it('moves with its shot, in one undo step', () => {
-    const { id } = actions.createShot();
-    actions.setStartingShot(id);
-    look(7);
-    actions.updateShotToCurrentView(id);
-    expect(start.object3D.position.x).toBe(7);
-    expect(actions.startingShotId()).toBe(id);
-    undo();
-    expect(start.object3D.position.x).toBe(0);
-    expect(actions.startingShotId()).toBe(id);
-  });
-
-  it('moved any other way is no longer the shot, and stays put when the shot changes', () => {
-    const { id } = actions.createShot();
-    actions.setStartingShot(id);
-    start.setAttribute('position', '1 2 3');
-    expect(actions.startingShotId()).toBe(null);
-    look(9);
-    actions.updateShotToCurrentView(id);
-    expect(start.object3D.position.x).toBe(1);
-  });
-
-  it('keeps its pose when the shot is deleted; undo restores the link', () => {
-    look(4);
-    const { id } = actions.createShot();
-    actions.setStartingShot(id);
     actions.deleteShot(id);
-    expect(start.object3D.position.x).toBe(4);
-    expect(start.getAttribute('viewer-start').shotId).toBe('');
+    expect(JSON.parse(saved()).shots).toEqual([]);
+    expect(useStore.getState()).toMatchObject({
+      storyConverted: true,
+      activeShotId: null
+    });
     undo();
-    expect(actions.startingShotId()).toBe(id);
+    undo();
+    expect(saved()).toBe(null);
   });
 });
 
-describe('the start action', () => {
-  const choice = () => useStore.getState().startAction;
-
-  it('is suggested with the second shot, in its undo step', () => {
+describe('selection', () => {
+  it('is one thing at a time, and renaming leaves it alone', () => {
+    const el = document.createElement('a-entity');
     const { id } = actions.createShot();
-    expect(choice()).toBe('');
-    actions.copyShot(id);
-    expect(choice()).toBe('shots');
-    undo();
-    expect(choice()).toBe('');
-    expect(names()).toHaveLength(1);
+    const other = actions.createShot();
+    scene.inspector.selectedEntity = el;
+    actions.editShot(id, { name: 'Renamed' });
+    expect(scene.inspector.selectedEntity).toBe(el);
+    actions.selectStoryRow(id);
+    expect(scene.inspector.selectedEntity).toBe(null);
+    actions.deleteShot(other.id);
+    expect(useStore.getState().activeShotId).toBe(id);
+  });
+});
+
+describe('an old scene', () => {
+  it('shows its Starting View as shot 1 and saves nothing until a Story edit', () => {
+    mountStartingView();
+    expect(story()).toMatchObject({
+      shots: [{ id: 'opening-view', name: 'Opening view' }],
+      autoStart: true
+    });
+    expect(story().shots[0].poses[0].cameraState).toMatchObject({
+      position: { x: 3, y: 4, z: 5 },
+      zoom: 40
+    });
+    expect(saved()).toBe(null);
   });
 
-  it('is not changed by shots once chosen, or where there is a car', () => {
-    const { id } = actions.createShot();
-    actions.setStartAction('explore');
-    actions.copyShot(id);
-    expect(choice()).toBe('explore');
+  it.each([
+    ['adding a shot', () => actions.createShot(), 2],
+    ['a play setting', () => actions.setPlaySettings({ freeLook: false }), 1],
+    ['Set as thumbnail', () => actions.setOpeningView(), 1]
+  ])('is converted by %s, in one undo step', (_, edit, count) => {
+    mountStartingView();
+    edit();
+    expect(startingView()).toBe(null);
+    expect(JSON.parse(saved())).toMatchObject({ autoStart: true });
+    expect(story().shots).toHaveLength(count);
+    expect(story().shots[0]).toMatchObject({
+      id: 'opening-view',
+      name: 'Opening view'
+    });
     undo();
-    undo();
-    expect(choice()).toBe('');
+    expect(startingView()).not.toBe(null);
+    expect(saved()).toBe(null);
+    expect(story().shots).toHaveLength(1);
+    expect(story().shots[0].poses[0].cameraState.position.x).toBe(3);
+    expect(useStore.getState().storyConverted).toBe(false);
+    scene.inspector.history.redo();
+    expect(startingView()).toBe(null);
+    expect(story().shots).toHaveLength(count);
+  });
+});
+
+describe('the opening view and play settings', () => {
+  it('Set as thumbnail makes shot 1, then moves it and keeps its name', () => {
+    expect(actions.setOpeningView()).toBe(true);
+    const [{ id }] = story().shots;
+    actions.editShot(id, { name: 'Front' });
+    expect(actions.setOpeningView()).toBe(false);
+    look(8);
+    expect(actions.setOpeningView()).toBe(true);
+    expect(names()).toEqual(['Front']);
+    expect(story().shots[0].poses[0].cameraState.position.x).toBe(8);
+  });
+
+  it('saves an ending the scene has, and nothing when nothing changes', async () => {
+    expect(() => actions.setPlaySettings({ ending: 'fly' })).toThrow(/Options/);
+    actions.setPlaySettings({ ending: '', autoStart: false });
+    expect(saved()).toBe(null);
     vehicles = { drive: true };
-    actions.copyShot(id);
-    expect(choice()).toBe('');
-    expect(() => actions.setStartAction('fly')).toThrow(/Options/);
+    expect(await tool('setPlaySettings', { ending: 'explore' })).toMatchObject({
+      ending: 'explore',
+      endingIsAutomatic: false
+    });
+    expect(
+      await tool('setPlaySettings', { ending: 'automatic' })
+    ).toMatchObject({ ending: 'drive', endingIsAutomatic: true });
   });
 });
 
@@ -228,11 +230,9 @@ describe('the shot tools', () => {
   it('shows a composed view and returns a pose that reproduces it', async () => {
     const made = await tool('createShot', { name: 'Approach', pose: pose(5) });
     expect(made).toMatchObject({ name: 'Approach', viewportShowsShot: true });
-    expect(actions.isViewOnActiveShot()).toBe(true);
+    expect(actions.shotIdOfCurrentView()).toBe(made.shotId);
     const again = await tool('createShot', { pose: made.pose });
-    const [a, b] = useStore
-      .getState()
-      .shots.map((s) => s.poses[0].cameraState.position);
+    const [a, b] = story().shots.map((s) => s.poses[0].cameraState.position);
     expect(new THREE.Vector3().copy(a).distanceTo(b)).toBeLessThan(0.01);
     expect(again.index).toBe(1);
   });
@@ -274,17 +274,17 @@ describe('thumbnails', () => {
     const { id } = actions.createShot();
     look(1);
     actions.createShot();
-    thumbs.setShots(useStore.getState().shots);
+    thumbs.setShots(story().shots);
     await vi.waitFor(() => expect(thumbs.running).toBe(false));
     expect(draw).toHaveBeenCalledTimes(2);
     expect(images.get(id)).toBe('url-0');
     look(2);
     actions.updateShotToCurrentView(id);
-    thumbs.setShots(useStore.getState().shots);
+    thumbs.setShots(story().shots);
     await vi.waitFor(() => expect(images.get(id)).toBe('url-2'));
     await vi.waitFor(() => expect(thumbs.running).toBe(false));
     actions.editShot(id, { name: 'Renamed' });
-    thumbs.setShots(useStore.getState().shots);
+    thumbs.setShots(story().shots);
     await vi.waitFor(() => expect(thumbs.running).toBe(false));
     expect(draw).toHaveBeenCalledTimes(3);
   });

@@ -17,8 +17,9 @@ import { waitForMapReady } from '../geo/mapReadiness.js';
 import { cameraFor } from './shotActions.js';
 
 export const SHOT_ASPECT = 16 / 9;
-const WIDTH = 320;
-const HEIGHT = 180;
+// Also the preview in the right panel, sharp on a dense screen.
+const WIDTH = 640;
+const HEIGHT = 360;
 const MAP_WAIT_MS = 8000;
 
 const createCanvas = (width, height) =>

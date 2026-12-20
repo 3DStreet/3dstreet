@@ -29,18 +29,19 @@ export const ARRIVE_WITHIN_MS = 1500;
 AFRAME.registerSystem('shot-player', {
   init() {
     this.shots = null;
-    const begin = () => this.begin();
-    this.sceneEl.addEventListener('play-mode-start', begin);
-    this.sceneEl.addEventListener('play-mode-reset', begin);
+    this.sceneEl.addEventListener('play-mode-start', () =>
+      this.begin(this.sceneEl.systems['play-mode'].shotIndex)
+    );
+    this.sceneEl.addEventListener('play-mode-reset', () => this.begin());
     this.sceneEl.addEventListener('play-mode-stop', () => this.end());
     const register = () => {
       const manager = this.sceneEl.systems['mode-manager'];
-      // Any saved choice shows Start, "explore" included: the author has said
-      // what it does. One shot alone, made for a capture say, does not.
-      manager?.registerPlayableCheck('shots', () => {
-        const { shots, startAction } = useStore.getState();
-        return shots.length > 0 && startAction !== '';
-      });
+      // One shot alone, made by Set as thumbnail say, gives Start nothing to
+      // go through.
+      manager?.registerPlayableCheck(
+        'shots',
+        () => useStore.getState().story.shots.length > 1
+      );
     };
     if (this.sceneEl.hasLoaded) register();
     else this.sceneEl.addEventListener('loaded', register, { once: true });
@@ -50,17 +51,17 @@ AFRAME.registerSystem('shot-player', {
     return this.sceneEl.components['scene-timer']?.simulationTime || 0;
   },
 
-  begin() {
+  begin(index = 0) {
     this.end();
     if (this.sceneEl.systems['play-mode'].action !== 'shots') return;
-    const { shots } = useStore.getState();
-    if (!shots.length) return;
+    const { shots } = useStore.getState().story;
+    if (!shots[index]) return;
     // The controls ignore poses while an orthographic view is up.
     if (!window.AFRAME.INSPECTOR?.camera?.isPerspectiveCamera) {
       Events.emit('cameraperspectivetoggle');
     }
     this.shots = shots;
-    this.index = 0;
+    this.index = index;
     // From the first tick: other play-mode-start listeners (the Starting View
     // remembers the editor's pose) still need the camera where it is.
     this.status = 'starting';
@@ -97,7 +98,7 @@ AFRAME.registerSystem('shot-player', {
 
   tick() {
     if (!this.shots || this.sceneEl.systems['play-mode'].isPaused) return;
-    if (this.status === 'starting') this.goTo(0);
+    if (this.status === 'starting') this.goTo(this.index);
     if (this.status !== 'playing') return;
     const now = this.simTime();
     const onShot = sameCameraState(

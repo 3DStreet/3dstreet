@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import useStore from '@/store';
 import { shotCameraState } from '@/tested/shot-model.js';
+import { selectStoryRow } from './shotActions.js';
 import { SHOT_ASPECT } from './shotThumbnails.js';
 
 const FRUSTUM_LENGTH_M = 3;
@@ -96,8 +97,8 @@ export function showShotLocations() {
   const rebuild = () => {
     root.children.forEach(disposeMarker);
     root.clear();
-    const { shots, activeShotId } = useStore.getState();
-    for (const shot of shots) {
+    const { story, activeShotId } = useStore.getState();
+    for (const shot of story.shots) {
       root.add(buildMarker(shot, shot.id === activeShotId));
     }
     hideNearby();
@@ -105,7 +106,7 @@ export function showShotLocations() {
   rebuild();
 
   const unsubscribes = [
-    useStore.subscribe((s) => s.shots, rebuild),
+    useStore.subscribe((s) => s.story.shots, rebuild),
     useStore.subscribe((s) => s.activeShotId, rebuild)
   ];
   const { controls } = inspector;
@@ -150,7 +151,7 @@ export function showShotLocations() {
     // The press still reaches the controls (so a drag from a marker orbits);
     // raycaster.js skips this click, and clears the flag on the next press.
     inspector.shotMarkerClick = true;
-    useStore.setState({ activeShotId: press.id });
+    selectStoryRow(press.id);
   };
   window.addEventListener('mousedown', onMouseDown, true);
   window.addEventListener('mouseup', onMouseUp, true);

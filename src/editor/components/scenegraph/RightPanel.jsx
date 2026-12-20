@@ -9,6 +9,7 @@ import { canSaveInPlace } from '@/editor/lib/sceneAccess';
 import { AuthContext } from '@/editor/contexts';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import ComponentsSidebar from '../elements/Sidebar';
+import { StoryProperties } from '../elements/Story';
 import { Button, Tabs } from '../elements';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
 import AIChatPanel from './AIChatPanel';
@@ -52,6 +53,9 @@ export default function RightPanel({ entity }) {
   const activeTab = useStore((s) => s.rightPanelTab);
   const setActiveTab = useStore((s) => s.setRightPanelTab);
   const panelsVisible = useStore((s) => s.panelsVisible);
+  const activeShotId = useStore((s) => s.activeShotId);
+  // The shape tool shows its settings in the empty panel.
+  const shapeDrawActive = useStore((s) => s.shapeDrawActive);
 
   // The plan of the workspace the user works in (the team switcher,
   // docs/settings.md): the active team's plan and name, or their own plan
@@ -224,7 +228,11 @@ export default function RightPanel({ entity }) {
             className={`${styles.tabPane} ${styles.tabPaneScroll}`}
             style={{ display: activeTab === 'properties' ? 'block' : 'none' }}
           >
-            <ComponentsSidebar entity={entity} />
+            {!entity && activeShotId && !shapeDrawActive ? (
+              <StoryProperties />
+            ) : (
+              <ComponentsSidebar entity={entity} />
+            )}
           </div>
           <div
             className={`${styles.tabPane} ${styles.tabPaneFlex}`}

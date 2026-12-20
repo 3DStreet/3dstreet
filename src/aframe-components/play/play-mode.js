@@ -168,13 +168,15 @@ AFRAME.registerSystem('play-mode', {
    *   Q1): store.stopPlaying() returns 'editor'-origin sessions to the
    *   editor and 'viewer'-origin sessions to View-idle.
    * @param {string} [opts.action] — who gets the camera this session
-   *   (src/tested/start-action.js); default: the scene's start action.
+   *   (mode-manager.getStartAction); default: the scene's start action.
    *   Features that own the camera check `this.action` on play-mode-start.
+   * @param {number} [opts.shotIndex=0] — the shot to begin at.
    */
   start: function (opts) {
     if (this.isPlaying) return;
     this.action =
       opts?.action || this.sceneEl.systems['mode-manager'].getStartAction();
+    this.shotIndex = opts?.shotIndex || 0;
     this.isPlaying = true;
     this.isPaused = false;
     this.playStartedAt = performance.now();

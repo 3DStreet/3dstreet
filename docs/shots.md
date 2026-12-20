@@ -5,8 +5,8 @@ The single source of truth for what PR #2233 builds. It replaces the former
 
 - **Agreed** (2026-12-19): everything except the two sections below.
 - **Open:** [Open gaps](#open-gaps), where each answer is a proposal.
-- **Built so far:** an earlier prototype, described in
-  [The branch today](#the-branch-today). It does not match this design yet.
+- **Built so far:** what the author sees. What the visitor sees is still the
+  prototype's, described in [The branch today](#the-branch-today).
 
 ## The model
 
@@ -47,7 +47,7 @@ while the author watches).
 
 ### The Story tab
 
-A **Story** tab in the left panel, between Layers and Geospatial. It works like
+A **Story** tab in the left panel, between Scene and Assets. It works like
 the slide list in a presentation app.
 
 ![Story tab](design/start-and-shots/8-story-list.png)
@@ -61,6 +61,9 @@ the slide list in a presentation app.
   Duplicate, Delete.
 - A selected shot shows its properties in the **right panel**: preview, Update
   to current view, Go, captures and, later, timing.
+- Clicking a row selects it and goes there, as in a slide list; clicking a
+  marker only selects. Selecting a shot clears the selected object and the
+  reverse, so Delete has one target.
 - The ending row's properties hold the two scene settings: **Start
   automatically** and **Visitors can move the camera**.
 - **Show shot locations** (markers and frustums in the viewport) stays.
@@ -72,7 +75,7 @@ the slide list in a presentation app.
 ### What goes away
 
 - The `viewer-start` layer and its properties panel. The entity stays in old
-  scenes that have not been converted, hidden from Layers.
+  scenes that have not been converted, hidden from the Scene tab.
 - The "Start" badge, and **Set as Starting View** in the shot and View menus.
 - The bottom Shots panel with its Play button and "Start button:" dropdown, and
   the film button in the action bar.
@@ -191,7 +194,7 @@ Converting, as part of the first edit's single undo step:
   view", its settings move across, and the entity is removed. Then the edit is
   applied. Undo restores the entity and removes the list.
 - The entity is deleted rather than hidden, so a converted scene has nothing
-  left over in Layers or in its data.
+  left over in the Scene tab or in its data.
 - No `viewer-start` entity: there is no view to move across.
 - Until then, the Story tab and `listShots` show the Starting View as shot 1
   under a fixed id, so that edits can refer to it.
@@ -215,15 +218,18 @@ except from tabs opened before that release.
 
 ### Code
 
-| Part                                    | Where                                                              |
-| --------------------------------------- | ------------------------------------------------------------------ |
-| List operations on the shots            | `src/tested/shot-model.js`                                         |
-| Saved format, reading order, conversion | `src/tested/story-model.js` (not used by the app yet)              |
-| Component, mirrored into the store      | `src/aframe-components/shots.js`                                   |
-| Every edit, for UI and tools alike      | `src/editor/lib/shots/shotActions.js` + `commands/ShotsCommand.js` |
-| Playing                                 | `src/aframe-components/play/shot-player.js`                        |
-| Thumbnails, markers                     | `src/editor/lib/shots/shotThumbnails.js`, `shotLocations.js`       |
-| WebMCP tools ([webmcp.md](webmcp.md))   | `src/editor/lib/mcp/shotTools.js`                                  |
+| Part                                  | Where                                                        |
+| ------------------------------------- | ------------------------------------------------------------ |
+| List operations on the shots          | `src/tested/shot-model.js`                                   |
+| Saved format, reading order           | `src/tested/story-model.js`                                  |
+| Component, mirrored into the store    | `src/aframe-components/shots.js`, `story-store.js`           |
+| Every edit, for UI and tools alike    | `src/editor/lib/shots/shotActions.js`                        |
+| Conversion and undo                   | `src/editor/lib/commands/ShotsCommand.js`                    |
+| Story tab and its properties          | `src/editor/components/elements/Story/`                      |
+| Captures lookup                       | `src/editor/lib/shots/shotCaptures.js`                       |
+| Playing                               | `src/aframe-components/play/shot-player.js`                  |
+| Thumbnails, markers                   | `src/editor/lib/shots/shotThumbnails.js`, `shotLocations.js` |
+| WebMCP tools ([webmcp.md](webmcp.md)) | `src/editor/lib/mcp/shotTools.js`                            |
 
 - **Camera owner:** visitor, shots, hotspot or vehicle, tracked separately from
   whether the simulation runs. Today `play-mode.action` is fixed for a session;
@@ -249,13 +255,13 @@ except from tabs opened before that release.
 - **Markers** live in `inspector.sceneHelpers`, which captures already hide.
 - **Orthographic views:** `controls.focusCameraState` does nothing there, so
   emit `cameraperspectivetoggle` first.
-- **WebMCP:** remove `setStartingShot`; replace `setStartAction` with
-  `setPlaySettings` (`ending`, `autoStart`, `freeLook`).
+- **WebMCP:** `setPlaySettings` (`ending`, `autoStart`, `freeLook`) is the only
+  tool besides those for single shots.
 
 ## Open gaps
 
 Found by checking the design against the stories and the code. **Every answer
-here is a proposal.** Missing numbers (G1, G2, G4, G10 to G13, G18 to G20, G22 to G25) are settled and
+here is a proposal.** Missing numbers (G1, G2, G4, G9 to G13, G18 to G20, G22 to G25) are settled and
 folded into the design above.
 
 ### Behaviour
@@ -294,12 +300,6 @@ remotes usually send.
   vehicle's camera instead of cutting to it.
 - _Proposal:_ Reset restarts what is running now (the race, not the shots), and
   Replay goes back to the first shot.
-
-**G9. What clicking a shot does.** The design has both "select" and a **Go**
-button, and never says whether selecting moves the camera. _Proposal:_ clicking
-a row selects it and goes there, as in a slide list. Clicking a marker only
-selects. Go returns after looking around. Selecting a shot clears the selected
-object and the reverse, so Delete has one target.
 
 ### Engineering
 
@@ -378,15 +378,13 @@ scenes at load.
 
 ## The branch today
 
-The prototype, until the Story tab and the new Start replace it (screenshots 1 to 7 in
-`design/start-and-shots/`):
+The author's side matches the design. Until the visitor's side is built
+(screenshots 1 to 7 in `design/start-and-shots/` show the older prototype):
 
-- A bottom Shots panel (`ShotsPanel/`), opened from the film button or View ›
-  Shots, with its own Play.
-- `viewer-start` is still the opening view. A shot links to it through `shotId`
-  and counts as the start only while the two poses match.
-- Start follows a saved `startAction`, resolved by
-  `mode-manager.getStartAction()` (`src/tested/start-action.js`) and fixed per
-  session as `play-mode.action`. Adding a second shot suggests `shots`.
-- `shot-player` glides to each shot and holds it for 4 s of
-  `scene-timer.simulationTime`. `ShotTourBar` offers Resume and Replay.
+- With two or more shots, Start plays them: `shot-player` glides to each and
+  holds it for 4 s of `scene-timer.simulationTime` instead of waiting for Next.
+  `ShotTourBar` offers Resume and Replay.
+- The last shot does not hand over to a car or helicopter yet, so in a scene
+  with two or more shots Start does not reach the vehicle.
+- `play-mode.action` is still fixed per session
+  (`mode-manager.getStartAction()`).

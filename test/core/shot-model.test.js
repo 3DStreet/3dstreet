@@ -4,10 +4,6 @@ import {
   addShot,
   duplicateShot,
   moveShot,
-  addCapture,
-  parseStoryboard,
-  pruneCaptures,
-  stringifyStoryboard,
   removeShot,
   sameCameraState,
   shotCameraState,
@@ -52,42 +48,14 @@ describe('shot-model', () => {
     assert.deepStrictEqual(shots, three());
   });
 
-  it('round-trips through JSON and drops malformed shots', () => {
+  it('keeps what a newer version saved with the pose when the view changes', () => {
     const shots = three();
-    const captures = addCapture({}, 'a', { assetId: 'x' });
-    const board = { shots, captures, startAction: 'shots' };
-    assert.deepStrictEqual(parseStoryboard(stringifyStoryboard(board)), board);
-    assert.strictEqual(
-      ids(
-        parseStoryboard(
-          JSON.stringify({ shots: [shots[0], { id: 'bad' }, shots[0], null] })
-        ).shots
-      ),
-      'a'
-    );
-    const empty = { shots: [], captures: {}, startAction: '' };
-    assert.deepStrictEqual(parseStoryboard('{oops'), empty);
-    assert.deepStrictEqual(parseStoryboard(undefined), empty);
-    assert.strictEqual(stringifyStoryboard(empty), '');
-    assert.deepStrictEqual(
-      parseStoryboard(stringifyStoryboard({ ...empty, startAction: 'drive' })),
-      { ...empty, startAction: 'drive' }
-    );
-    assert.strictEqual(parseStoryboard('{"startAction":"x"}').startAction, '');
-  });
-
-  it('keeps captures newest first, once each, and prunes deleted shots', () => {
-    let captures = addCapture({}, 'a', { assetId: '1' });
-    captures = addCapture(captures, 'a', { assetId: '2' });
-    captures = addCapture(captures, 'a', { assetId: '1' });
-    assert.deepStrictEqual(
-      captures.a.map((c) => c.assetId),
-      ['1', '2']
-    );
-    assert.deepStrictEqual(
-      pruneCaptures({ shots: removeShot(three(), 'a'), captures }),
-      {}
-    );
+    shots[0].poses = [{ ...shots[0].poses[0], hold: 4 }, { t: 2 }];
+    const [first] = updateShot(shots, 'a', { cameraState: view(9) });
+    assert.deepStrictEqual(first.poses, [
+      { t: 0, hold: 4, cameraState: view(9) },
+      { t: 2 }
+    ]);
   });
 
   it('compares views with wrapped angles', () => {

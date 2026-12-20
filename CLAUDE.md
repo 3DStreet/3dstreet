@@ -93,24 +93,23 @@ not here.
 
 **Utilities:** `create-from-json`, `gltf-part`, `screentock`, `measure-line`
 
-**Focus hotspots & Starting View (#1315):** `focus-hotspot` makes an entity
-clickable while playing (click glides the camera in and opens an info panel);
-`viewer-start` is the one-per-scene Starting View whose pose is where every
-scene opens and where Start/Reset glide. Both are play-mode features: read the
+**Focus hotspots (#1315):** `focus-hotspot` makes an entity clickable while
+playing (click glides the camera in and opens an info panel). Read the
 [play mode and viewer guidance](docs/agent-context/play-mode.md) before
-touching them. Entry point: `docs/focus-hotspots.md`.
+touching it. Entry point: `docs/focus-hotspots.md`.
 
-**Shots (#2230, in progress):** ordered, named camera views saved as JSON in
-the `shots` component on `#street-container`, edited only through
-`src/editor/lib/shots/shotActions.js` (UI and WebMCP tools alike). Agreed
-design, being built: shot 1 is where the scene opens (no Starting View), Start
-steps through the shots (each waits for Next; no time by default) then an
-ending (explore, drive or fly), and shots live in a left-panel Story tab. An old
-scene's `viewer-start` is converted only by its first Story edit, never at load.
-The branch still has the earlier prototype. Read
+**Shots and the Story tab (#2230, in progress):** a scene's ordered, named
+camera views, its ending and its play settings are JSON in the `shots` component
+on `#street-container`, mirrored into `store.story` and edited only through
+`src/editor/lib/shots/shotActions.js` (UI and WebMCP tools alike). Shot 1 is
+where the scene opens; Start goes through the shots, then to the ending
+(explore, drive or fly). `viewer-start` is the opening view of older scenes
+only: the Story tab shows it as shot 1, and the author's first Story edit
+converts the scene and deletes the entity, never a load. Never create one. The
+author's side is built; the visitor's side is still the prototype. Read
 [docs/shots.md](docs/shots.md), the single source of truth for the design, its
-open gaps and the current code, before touching shots, Start or the Starting
-View.
+open gaps and the current code, before touching shots, Start or the opening
+view.
 
 ## Play Mode & Viewer
 
@@ -150,6 +149,12 @@ tracker sees it.
 **catalog.json structure:** `{ id, name, src, img, category, attribution, ... }` - loaded on-demand
 
 **UI usage:** the 3DStreet catalog (cards) + Model Dropdown (properties panel) query mixins via `getGroupedMixinOptions()`
+
+**Left panel tabs:** Scene, Story, Assets. The geospatial layer
+(`#reference-layers`) is a fixed row above the Scene tab's layers
+(`GeoLayerRow`); it selects like any entity and its controls (`GeoSidebar`) are
+in the right panel's Properties. It can never be moved, copied or removed
+(`isContainer`).
 
 **Assets tab = Add Layer:** there is no bottom Add Layer panel. The left panel's Assets tab has one library picker (`assetsSource` in the store): **3DStreet Library** shows the catalog (`AddLayerCatalog`, `src/editor/components/elements/AddLayerPanel/`) as folders (one per category, with a back button and path; the open folder is `catalogCategory`), and the other entries show the user's own assets or a team's library (shared `AssetsPanelBody`). The cyan + opens the tab on the catalog; an upload opens it on the library. Card behaviour goes by library, never by file type: a 3DStreet Library card places on click (hover shows the placement arrow); a card in the user's or a team's library opens its details on click and places on drag, and each footer says so. Scene drops (catalog card drags, files, asset cards) are handled by the always-mounted `SceneDropTarget` (Main.jsx), never by the catalog, so they work from any tab.
 
