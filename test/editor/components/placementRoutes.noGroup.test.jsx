@@ -402,6 +402,7 @@ describe('adding an item with no group in the scene', () => {
         'entitycreate',
         {
           mixin: 'tree3',
+          id: expect.any(String),
           components: { position: '12 0 5', rotation: '0 30 0', scale: '1 1 1' }
         }
       ]

@@ -30,6 +30,7 @@ import { summarizePresets } from '../commands/segmentPresets.js';
 import { describeSaveState } from './sceneTools.js';
 import { shapeReadTools } from '../commands/shapeTools.js';
 import { groupReadTools } from '../commands/groupTools.js';
+import { entityReadTools } from '../commands/entityBatchTools.js';
 import {
   DEFAULT_SETTLE_MS,
   readMapReadiness,
@@ -457,5 +458,6 @@ export const mcpReadTools = [
   },
   ...shapeReadTools,
   ...groupReadTools,
+  ...entityReadTools,
   ...mapLayerReadTools
 ];

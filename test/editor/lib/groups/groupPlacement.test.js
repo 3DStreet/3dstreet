@@ -197,6 +197,7 @@ describe('an entity created by the AI assistant', () => {
     await dispatchToolCall('entityCreate', { position: '12 0 5' });
     const [[, payload]] = scene.creates();
     expect(payload).toEqual({
+      id: expect.any(String),
       components: { position: '12 0 5', rotation: '0 0 0', scale: '1 1 1' }
     });
   });
@@ -552,7 +553,7 @@ describe('what the AI assistant is told about a group edit', () => {
         component: 'scale',
         value: '2 2 2'
       })
-    ).resolves.toBe('entityupdate executed');
+    ).resolves.toMatchObject({ message: 'entityupdate executed' });
     expect(member.getAttribute('scale')).toEqual({ x: 2, y: 2, z: 2 });
     scene.inspector.history.undo();
     expect(member.getAttribute('scale')).toEqual({ x: 1, y: 2, z: 1 });
@@ -606,7 +607,7 @@ describe('what the AI assistant is told about a group edit', () => {
           component: 'class',
           value: 'user-group'
         })
-      ).resolves.toBe(expected);
+      ).resolves.toMatchObject({ message: expected });
       const r = item.getAttribute('rotation');
       if (expectedY === null) {
         expect(r).toBe(null);
@@ -628,7 +629,7 @@ describe('what the AI assistant is told about a group edit', () => {
           component: 'rotation',
           value
         })
-      ).resolves.toBe('entityupdate executed');
+      ).resolves.toMatchObject({ message: 'entityupdate executed' });
     }
   });
 
@@ -679,7 +680,7 @@ describe('what the AI assistant is told about a group edit', () => {
         component: 'class',
         value: 'user-group'
       })
-    ).resolves.toBe(BOTH);
+    ).resolves.toMatchObject({ message: BOTH });
   });
 
   it('tells it when a group it already had was levelled, without calling it newly a group (fails if every note says the item is now a group)', async () => {
@@ -695,9 +696,9 @@ describe('what the AI assistant is told about a group edit', () => {
         component: 'mixin',
         value: 'bar'
       })
-    ).resolves.toBe(
-      `entityupdate executed. This group's tilt (rotation x 10, z 0) and scale (2 2 2) were removed; ${RULE} Its heading and position are unchanged. ${SIZES}`
-    );
+    ).resolves.toMatchObject({
+      message: `entityupdate executed. This group's tilt (rotation x 10, z 0) and scale (2 2 2) were removed; ${RULE} Its heading and position are unchanged. ${SIZES}`
+    });
     expect(g.getAttribute('rotation')).toEqual({ x: 0, y: 30, z: 0 });
   });
 
@@ -731,7 +732,7 @@ describe('what the AI assistant is told about a group edit', () => {
         component: 'position',
         value: '2 0 0'
       })
-    ).resolves.toBe('entityupdate executed');
+    ).resolves.toMatchObject({ message: 'entityupdate executed' });
     expect(member.getAttribute('position')).toEqual({ x: 2, y: 0, z: 0 });
 
     await expect(

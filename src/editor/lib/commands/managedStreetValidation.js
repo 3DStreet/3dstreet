@@ -9,6 +9,12 @@
  * a parameter so it is unit-testable without A-Frame.
  */
 
+import {
+  cloneModelsError,
+  readMixinIds,
+  unknownCloneModels
+} from '../../../tested/clone-models.js';
+
 const BOUNDARY_ONLY = ['variant', 'side'];
 
 function splitNames(value) {
@@ -79,12 +85,11 @@ export function validateSegment(segment, index, enums) {
     if (enums.mixins) {
       const clones = Array.isArray(generated.clones) ? generated.clones : [];
       clones.forEach((entry, i) => {
-        const bad = splitNames(entry?.modelsArray).filter(
-          (name) => !enums.mixins.includes(name)
-        );
+        const bad = unknownCloneModels(entry?.modelsArray, enums.mixins);
         if (bad.length) {
-          throw new Error(
-            `segments[${index}].generated.clones[${i}].modelsArray: unknown model(s) ${bad.join(', ')}. Use listMixins to find valid model ids.`
+          throw cloneModelsError(
+            `segments[${index}].generated.clones[${i}].modelsArray`,
+            bad
           );
         }
       });
@@ -99,8 +104,12 @@ export function validateSegments(segments, enums) {
   return segments.flatMap((segment, i) => validateSegment(segment, i, enums));
 }
 
-/** Read the valid-value lists from the live A-Frame component schemas. */
-export function readSegmentEnums({ mixins = null } = {}) {
+/**
+ * Read the valid-value lists from the live A-Frame component schemas, and the
+ * live mixin ids for clone models (null, skipping that check, only before any
+ * `<a-mixin>` exists).
+ */
+export function readSegmentEnums({ mixins = readMixinIds() } = {}) {
   const seg = AFRAME.components['street-segment']?.schema || {};
   const stencil = AFRAME.components['street-generated-stencil']?.schema || {};
   return {

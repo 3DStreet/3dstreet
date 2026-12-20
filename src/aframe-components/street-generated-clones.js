@@ -6,6 +6,30 @@ import {
   CLONE_KEY_ATTR,
   createSlotCounter
 } from '../tested/clone-slots.js';
+import {
+  isModelUrl,
+  readMixinIds,
+  unknownCloneModels
+} from '../tested/clone-models.js';
+
+// A modelsArray entry that names no mixin makes an empty, invisible clone
+// (#2238). The AI tools reject such writes; a scene saved with one still
+// loads, so say so once per value instead of failing silently.
+const warnedUnknownModels = new Set();
+function warnUnknownModels(modelsArray, attrName) {
+  const mixinIds = readMixinIds();
+  if (!mixinIds) return; // mixins not injected yet: nothing to judge
+  for (const name of unknownCloneModels(modelsArray, mixinIds)) {
+    if (warnedUnknownModels.has(name)) continue;
+    warnedUnknownModels.add(name);
+    console.warn(
+      `[street-generated-clones] ${attrName}: model '${name}' is not a known model id, so its clones render nothing.` +
+        (isModelUrl(name)
+          ? ' Uploaded models cannot be repeated along a lane yet; place copies of the model instead.'
+          : '')
+    );
+  }
+}
 
 // Helper function to get base rotation from catalog
 function getBaseRotationFromCatalog(mixinId) {
@@ -112,6 +136,7 @@ AFRAME.registerComponent('street-generated-clones', {
     }
     this.length = segment.length;
     this.width = segment.width;
+    warnUnknownModels(this.data.modelsArray, this.attrName);
     // If mode is random or randomFacing and seed is 0, generate a random seed and return,
     // the update will be called again because of the setAttribute.
     if (this.data.mode === 'random' || this.data.randomFacing) {

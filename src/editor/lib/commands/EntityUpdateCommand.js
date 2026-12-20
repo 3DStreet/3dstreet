@@ -1,6 +1,8 @@
 import { Parser } from 'expr-eval';
 import { Command } from '../command.js';
 import { createUniqueId, updateEntity } from '../entity.jsx';
+import { describeUpdatedEntity } from './entityPose.js';
+import { checkCloneModelsWrite } from './cloneModelsCheck.js';
 
 /**
  * @param editor Editor
@@ -11,7 +13,7 @@ export class EntityUpdateCommand extends Command {
   static llmTool = {
     name: 'entityUpdate',
     description:
-      'Update an entity in the A-Frame scene with new properties or components',
+      'Update an entity in the A-Frame scene with new properties or components. position / rotation / scale are relative to the entity\'s parent (its group, or the top level). Returns the entityId, parentId, the value applied, its transform (space "parent") and world pose after the change, and warnings. To change several entities as one undo step, with world or parent coordinates, use entityUpdateBatch.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -62,6 +64,23 @@ export class EntityUpdateCommand extends Command {
       throw new Error('Either value or expressionForValue must be provided');
     }
     EntityUpdateCommand.validateLLMTarget(out, entity);
+    // The tool's value is a string, but an array property's stringify
+    // expects an array ('a, b'.join throws): parse it first, as A-Frame
+    // would from the attribute.
+    const schemaProperty =
+      out.property &&
+      entity &&
+      (
+        entity.components?.[out.component] ??
+        AFRAME.components[out.component] ??
+        AFRAME.components[out.component.split('__')[0]]
+      )?.schema?.[out.property];
+    if (schemaProperty?.type === 'array' && typeof out.value === 'string') {
+      out.value = out.value
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
     return out;
   }
 
@@ -70,6 +89,19 @@ export class EntityUpdateCommand extends Command {
   // still reports "executed" — the model then tells the user it succeeded
   // (and the verification step rubber-stamps it, having no error to see).
   // Editor UI callers construct the command directly and skip this.
+  // What a tool call returns (registry): the entity and what it now holds.
+  // Read the id off the element the update targeted: an `id` update renames
+  // it (value may be a number or come from expressionForValue).
+  static llmResult({ message, args, entity, note }) {
+    const entityId = entity?.id || args.entityId;
+    return describeUpdatedEntity(entityId, {
+      message,
+      component: args.component,
+      property: args.property,
+      warnings: note ? [note] : []
+    });
+  }
+
   static validateLLMTarget(args, entity) {
     const componentName = args.component;
     if (typeof componentName !== 'string' || !componentName) {
@@ -110,6 +142,7 @@ export class EntityUpdateCommand extends Command {
     if (component) {
       EntityUpdateCommand.validateProperty(componentName, component, args);
     }
+    checkCloneModelsWrite(componentName, args);
   }
 
   static validateProperty(componentName, component, args) {
