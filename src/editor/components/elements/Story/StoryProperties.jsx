@@ -1,18 +1,30 @@
 import { useContext, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { faFilm } from '@fortawesome/free-solid-svg-icons';
+import { Tooltip } from 'radix-ui';
 import useStore from '@/store';
 import { AuthContext } from '@/editor/contexts';
 import { assetsService } from '@shared/assets';
 import {
   activateShot,
+  copyShot,
+  deleteShot,
+  editShot,
   isViewOnShot,
   updateShotToCurrentView
 } from '@/editor/lib/shots/shotActions.js';
 import { findShotCaptures } from '@/editor/lib/shots/shotCaptures.js';
-import { AwesomeIcon } from '../AwesomeIcon';
+import { editShortcuts } from '@/editor/lib/editShortcuts';
+import { commonMessages } from '@/editor/i18n/commonMessages';
+import {
+  ArrowsPointingInwardIcon,
+  Copy32Icon,
+  Edit24Icon,
+  TrashIcon
+} from '@shared/icons';
 import { Button } from '../Button';
+import { ActionTooltip, IconButton } from '../EntityActionButtons';
+import InlineEditInput from '../InlineEditInput';
 import { act, storyMessages } from './storyUi.js';
 import styles from './Story.module.scss';
 
@@ -92,46 +104,154 @@ const Captures = ({ shotId }) => {
 };
 Captures.propTypes = { shotId: PropTypes.string.isRequired };
 
-const ShotProperties = ({ shot, isFirst }) => {
+// A film frame with the shot's number in it, as in the Story list.
+const ShotNumberIcon = ({ number }) => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <rect
+      x="2.5"
+      y="3.5"
+      width="19"
+      height="17"
+      rx="2"
+      stroke="currentColor"
+      strokeWidth="1.5"
+    />
+    {[6.5, 10.5, 14.5].map((y) => (
+      <g key={y} fill="currentColor">
+        <rect x="4" y={y} width="1.5" height="2" rx="0.5" />
+        <rect x="18.5" y={y} width="1.5" height="2" rx="0.5" />
+      </g>
+    ))}
+    <text
+      x="12"
+      y="12.5"
+      textAnchor="middle"
+      dominantBaseline="central"
+      fill="currentColor"
+      fontSize={number > 9 ? 8 : 10}
+      fontWeight="600"
+    >
+      {number}
+    </text>
+  </svg>
+);
+ShotNumberIcon.propTypes = { number: PropTypes.number.isRequired };
+
+// The entity properties header (Sidebar.jsx), for a shot: click the name to
+// rename it; Focus, Duplicate and Delete as icon buttons.
+const ShotHeader = ({ shot, number, isOnShot }) => {
+  const intl = useIntl();
+  const [isRenaming, setIsRenaming] = useState(false);
+  const rename = (value) => {
+    const name = value.trim();
+    if (name && name !== shot.name) {
+      act('rename', () => editShot(shot.id, { name }));
+    }
+  };
+  return (
+    <div id="layers-title">
+      <div className="layersBlock">
+        <span className="entityPrint editable">
+          <span className="entityIcons">
+            <ShotNumberIcon number={number} />
+          </span>
+          {isRenaming ? (
+            <InlineEditInput
+              className="entityNameInput"
+              defaultValue={shot.name}
+              onCommit={rename}
+              onClose={() => setIsRenaming(false)}
+            />
+          ) : (
+            <>
+              <span className="entityName" onClick={() => setIsRenaming(true)}>
+                &nbsp;{shot.name}
+              </span>
+              <button
+                type="button"
+                className="entityRenameButton"
+                title={intl.formatMessage(commonMessages.rename)}
+                aria-label={intl.formatMessage(commonMessages.rename)}
+                onClick={() => setIsRenaming(true)}
+              >
+                <Edit24Icon />
+              </button>
+            </>
+          )}
+        </span>
+      </div>
+      <Tooltip.Provider>
+        <div className="segment-actions entity-action-buttons">
+          <ActionTooltip label={intl.formatMessage(commonMessages.focus)}>
+            <IconButton
+              disabled={isOnShot}
+              onClick={() => act('activate', () => activateShot(shot.id))}
+            >
+              <ArrowsPointingInwardIcon />
+            </IconButton>
+          </ActionTooltip>
+          <ActionTooltip label={intl.formatMessage(commonMessages.duplicate)}>
+            <IconButton
+              onClick={() => act('duplicate', () => copyShot(shot.id))}
+            >
+              <Copy32Icon />
+            </IconButton>
+          </ActionTooltip>
+          <ActionTooltip
+            label={intl.formatMessage(commonMessages.delete)}
+            kbd={editShortcuts.delete}
+          >
+            <IconButton
+              onClick={() => act('delete', () => deleteShot(shot.id))}
+            >
+              <TrashIcon />
+            </IconButton>
+          </ActionTooltip>
+        </div>
+      </Tooltip.Provider>
+    </div>
+  );
+};
+ShotHeader.propTypes = {
+  shot: PropTypes.object.isRequired,
+  number: PropTypes.number.isRequired,
+  isOnShot: PropTypes.bool.isRequired
+};
+
+const ShotProperties = ({ shot, index }) => {
   const image = useStore((s) => s.shotImages[shot.id]);
   const isOnShot = useIsViewOnShot(shot);
   return (
-    <div className={styles.properties}>
-      <h2 className={styles.title}>
-        <AwesomeIcon icon={faFilm} size={14} />
-        <span className={styles.name}>{shot.name}</span>
-      </h2>
-      <div className={styles.preview}>
-        {image && <img src={image} alt="" />}
+    <div className="properties-panel">
+      <ShotHeader shot={shot} number={index + 1} isOnShot={isOnShot} />
+      <div className={styles.properties}>
+        <div className={styles.preview}>
+          {image && <img src={image} alt="" />}
+        </div>
+        {index === 0 && (
+          <p className={styles.hint}>
+            <FormattedMessage {...storyMessages.opensHere} />
+          </p>
+        )}
+        <div className={styles.buttons}>
+          <Button
+            variant="toolbtn"
+            disabled={isOnShot}
+            onClick={() =>
+              act('update', () => updateShotToCurrentView(shot.id))
+            }
+          >
+            <FormattedMessage {...storyMessages.update} />
+          </Button>
+        </div>
+        <Captures shotId={shot.id} />
       </div>
-      {isFirst && (
-        <p className={styles.hint}>
-          <FormattedMessage {...storyMessages.opensHere} />
-        </p>
-      )}
-      <div className={styles.buttons}>
-        <Button
-          variant="toolbtn"
-          disabled={isOnShot}
-          onClick={() => act('update', () => updateShotToCurrentView(shot.id))}
-        >
-          <FormattedMessage {...storyMessages.update} />
-        </Button>
-        <Button
-          variant="toolbtn"
-          disabled={isOnShot}
-          onClick={() => act('activate', () => activateShot(shot.id))}
-        >
-          <FormattedMessage id="story.go" defaultMessage="Go" />
-        </Button>
-      </div>
-      <Captures shotId={shot.id} />
     </div>
   );
 };
 ShotProperties.propTypes = {
   shot: PropTypes.object.isRequired,
-  isFirst: PropTypes.bool.isRequired
+  index: PropTypes.number.isRequired
 };
 
 /** The right panel while a row of the Story tab is selected (#2230). */
@@ -141,10 +261,6 @@ export const StoryProperties = () => {
   const index = shots.findIndex((s) => s.id === activeShotId);
   if (index === -1) return null;
   return (
-    <ShotProperties
-      key={activeShotId}
-      shot={shots[index]}
-      isFirst={index === 0}
-    />
+    <ShotProperties key={activeShotId} shot={shots[index]} index={index} />
   );
 };
