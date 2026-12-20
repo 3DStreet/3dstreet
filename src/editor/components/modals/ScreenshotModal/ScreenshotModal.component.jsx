@@ -37,7 +37,10 @@ import {
   getOutputTiers,
   getTierTokenCost
 } from '@shared/constants/replicateModels.js';
-import { fitScale } from '@shared/utils/imageScale.js';
+import {
+  prepareRenderInput,
+  submitImageRender
+} from '../../../lib/aiRender/submitImageRender.js';
 import { computeRenderGridCell, RENDER_GRID_GAP } from './renderGridLayout.js';
 import {
   DEFAULT_RENDER_STYLE_ID,
@@ -193,27 +196,6 @@ function ScreenshotModal() {
   // Get token cost for the selected model
   const getTokenCost = (modelKey) => {
     return AI_MODELS[modelKey]?.tokenCost || 1;
-  };
-
-  // Convert image to JPEG with specified quality, downscaling to at most
-  // maxMegapixels when the model caps its input size.
-  const convertToJpeg = (dataUrl, quality = 0.9, maxMegapixels = null) => {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = fitScale(img.width, img.height, maxMegapixels);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.floor(img.width * scale);
-        canvas.height = Math.floor(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        // Convert to JPEG with specified quality (0.9 = 90%)
-        const jpegDataUrl = canvas.toDataURL('image/jpeg', quality);
-        resolve(jpegDataUrl);
-      };
-      img.onerror = reject;
-      img.src = dataUrl;
-    });
   };
 
   // Ensure token profile is loaded when modal opens
@@ -543,10 +525,9 @@ function ScreenshotModal() {
       // Convert to JPEG with 90% quality to reduce upload time
       if (inputImageSrc && inputImageSrc.startsWith('data:image/')) {
         try {
-          inputImageSrc = await convertToJpeg(
+          inputImageSrc = await prepareRenderInput(
             inputImageSrc,
-            0.9,
-            selectedModelConfig.maxInputMegapixels
+            selectedModelConfig
           );
         } catch (error) {
           console.warn('Failed to convert to JPEG, using original:', error);
@@ -598,49 +579,28 @@ function ScreenshotModal() {
         })
       };
 
-      // Route to the correct cloud function based on model type. Both are
-      // submit-and-return: they charge tokens, create the provider job, and
-      // hand back a jobId; the render is finished (and saved to the gallery)
-      // server-side even if this modal or tab closes mid-render.
+      // Submit-and-return (lib/aiRender/submitImageRender.js, shared with
+      // agent render requests): the callable charges tokens, creates the
+      // provider job, and hands back a jobId; the render is finished (and
+      // saved to the gallery) server-side even if this modal or tab closes
+      // mid-render. The request id makes a retried submit free (#2231).
       const libraryOrgId = generationLibraryOrgId(
         currentUser,
         useStore.getState().sceneOrgId
       );
-      let result;
-      if (selectedModelConfig.type === 'fal') {
-        const generateFalImage = httpsCallable(functions, 'generateFalImage', {
-          timeout: 120000
-        });
-        result = await generateFalImage({
+      const result = {
+        data: await submitImageRender({
+          modelId: baseModelKey,
           prompt: aiPrompt,
-          input_image: inputImageSrc,
-          model_id: baseModelKey,
-          scene_id: sceneId || null,
-          source: 'editor',
-          gallery_metadata: galleryMetadata,
-          library_org_id: libraryOrgId,
-          notify
-        });
-      } else {
-        const generateReplicateImage = httpsCallable(
-          functions,
-          'generateReplicateImage',
-          { timeout: 120000 }
-        );
-        result = await generateReplicateImage({
-          prompt: aiPrompt,
-          input_image: inputImageSrc,
-          guidance: 2.5,
-          num_inference_steps: 30,
-          model_version: selectedModelConfig.version,
-          model_id: baseModelKey,
-          scene_id: sceneId || null,
-          gallery_metadata: galleryMetadata,
-          library_org_id: libraryOrgId,
-          ...(requestedTier && { resolution: requestedTier }),
-          notify
-        });
-      }
+          inputImage: inputImageSrc,
+          resolution: requestedTier,
+          galleryMetadata,
+          sceneId,
+          libraryOrgId,
+          notify,
+          requestId: `modal_${crypto.randomUUID()}`
+        })
+      };
 
       if (result.data.success && result.data.jobId) {
         // In flight — the email toggle targets this job until it's terminal.

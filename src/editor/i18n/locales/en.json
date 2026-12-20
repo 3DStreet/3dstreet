@@ -251,6 +251,84 @@
   "aiChatPanel.inputPlaceholder": {
     "defaultMessage": "Type a command or type /help for options"
   },
+  "aiRenderRequest.approve": {
+    "defaultMessage": "{count,plural,one{Render · # token} other{Render · # tokens}}"
+  },
+  "aiRenderRequest.balance": {
+    "defaultMessage": "Your balance:"
+  },
+  "aiRenderRequest.blockedSignIn": {
+    "defaultMessage": "Sign in to render. Nothing was charged."
+  },
+  "aiRenderRequest.blockedTokens": {
+    "defaultMessage": "Not enough tokens for this render. Nothing was charged."
+  },
+  "aiRenderRequest.cancel": {
+    "defaultMessage": "Cancel"
+  },
+  "aiRenderRequest.cancelled": {
+    "defaultMessage": "Cancelled. Nothing was charged."
+  },
+  "aiRenderRequest.changed": {
+    "defaultMessage": "Your agent changed the {fields}. Review it again."
+  },
+  "aiRenderRequest.close": {
+    "defaultMessage": "Close"
+  },
+  "aiRenderRequest.cost": {
+    "defaultMessage": "Cost"
+  },
+  "aiRenderRequest.failedRefunded": {
+    "defaultMessage": "The render failed. Its tokens were refunded."
+  },
+  "aiRenderRequest.longRunning": {
+    "defaultMessage": "This render is taking longer than expected. It keeps going and is saved to your gallery when it finishes; we'll email you if this tab is closed."
+  },
+  "aiRenderRequest.model": {
+    "defaultMessage": "Model"
+  },
+  "aiRenderRequest.note": {
+    "defaultMessage": "Nothing is charged until you approve. Your scene is not changed."
+  },
+  "aiRenderRequest.prompt": {
+    "defaultMessage": "Prompt"
+  },
+  "aiRenderRequest.rendering": {
+    "defaultMessage": "Rendering… {elapsed}s of about {estimate}s. You can close this window: the render finishes and is saved to your gallery."
+  },
+  "aiRenderRequest.resolution": {
+    "defaultMessage": "Output resolution"
+  },
+  "aiRenderRequest.retry": {
+    "defaultMessage": "Try again"
+  },
+  "aiRenderRequest.source": {
+    "defaultMessage": "Source"
+  },
+  "aiRenderRequest.source.capture": {
+    "defaultMessage": "Gallery capture"
+  },
+  "aiRenderRequest.source.shot": {
+    "defaultMessage": "Shot “{name}”"
+  },
+  "aiRenderRequest.source.viewport": {
+    "defaultMessage": "Current view"
+  },
+  "aiRenderRequest.sourceAlt": {
+    "defaultMessage": "The image the model receives"
+  },
+  "aiRenderRequest.stillRendering": {
+    "defaultMessage": "This render is taking longer than expected. It will be saved to your gallery when it finishes."
+  },
+  "aiRenderRequest.submitting": {
+    "defaultMessage": "Sending…"
+  },
+  "aiRenderRequest.succeeded": {
+    "defaultMessage": "Saved to your gallery."
+  },
+  "aiRenderRequest.title": {
+    "defaultMessage": "AI render requested by your agent"
+  },
   "appMenu.edit": {
     "defaultMessage": "Edit"
   },

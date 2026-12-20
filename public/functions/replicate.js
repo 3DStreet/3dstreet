@@ -9,6 +9,12 @@ const { checkAndRefillImageTokensInternal, chargeGenerationTokens, spendableGenT
 const { refundToWallet, memberAvailableAfterRefund } = require('./team-wallet.js');
 const { AI_MODEL_NAMES, DEFAULT_MODEL_VERSION, REPLICATE_MODELS } = require('./replicate-models.js');
 const { buildReplicateImageInput, resolveOutputTier } = require('./image-model-inputs.js');
+const {
+  parseRequestId,
+  requestFingerprint,
+  readExistingRequest,
+  isAlreadyExistsError
+} = require('./image-request.js');
 const { assertAppCheck } = require('./app-check.js');
 const { resolveLibraryOrg, generationDestination, jobAssetOwner } = require('./generation-library.js');
 // Pure .ply sanity check — gates degenerate (failed-SfM) reconstructions out of
@@ -214,7 +220,7 @@ const generateReplicateImage = functions
     assertAppCheck(context);
 
     const userId = context.auth.uid;
-    const { prompt, input_image, guidance = 2.5, num_inference_steps = 30, model_version, model_id, scene_id, source = 'editor', notify, gallery_metadata, resolution, library_org_id } = data;
+    const { prompt, input_image, guidance = 2.5, num_inference_steps = 30, model_version, model_id, scene_id, source = 'editor', notify, gallery_metadata, resolution, library_org_id, request_id } = data;
 
     // Opt-in completion email, same job-doc contract as the other kinds — but
     // unlike video/splat the default is OFF: most image renders finish in
@@ -243,6 +249,32 @@ const generateReplicateImage = functions
       throw new functions.https.HttpsError('invalid-argument', `This model doesn't offer ${resolution} output.`);
     }
     const tokenCost = outputTier.tokenCost;
+
+    // Idempotent submit (#2231, image-request.js): a request_id is the job
+    // id, so a retry returns the first attempt's job and is not charged
+    // again. Checked before the balance: a retry after a successful charge
+    // must not be refused for the tokens that charge spent.
+    const parsedRequest = parseRequestId(request_id);
+    if (!parsedRequest.ok) {
+      throw new functions.https.HttpsError('invalid-argument', parsedRequest.reason);
+    }
+    const clientRequestId = parsedRequest.requestId;
+    const fingerprint = clientRequestId
+      ? requestFingerprint({
+        modelId: model_id || modelVersionToUse,
+        prompt,
+        resolution: outputTier.resolution,
+        inputImage: input_image
+      })
+      : null;
+    if (clientRequestId) {
+      const existing = await readExistingRequest(
+        admin.firestore().collection('users').doc(userId).collection('generationJobs').doc(clientRequestId),
+        fingerprint,
+        functions.https.HttpsError
+      );
+      if (existing) return existing;
+    }
     // User-facing model name for gallery metadata + the Discord post, resolved
     // at submit so the terminal processor never re-derives it.
     const modelDisplayName =
@@ -344,7 +376,7 @@ const generateReplicateImage = functions
       // internal jobId (a uuid) is the Firestore doc id, NOT the Replicate
       // prediction id (stored as providerJobId). The pending row is written
       // BEFORE submit so a crash mid-submit becomes a visible, reconcilable job.
-      const jobId = crypto.randomUUID();
+      const jobId = clientRequestId || crypto.randomUUID();
       const webhookSecret = crypto.randomUUID();
       const jobRef = db
         .collection('users').doc(userId)
@@ -356,7 +388,7 @@ const generateReplicateImage = functions
       const originalFilename = `ai-image-${stamp}.jpg`;
       const assetName = `AI Image ${stamp}`;
 
-      await jobRef.set({
+      const jobDoc = {
         status: 'queued',
         providerStatus: null,
         kind: 'image',
@@ -397,8 +429,23 @@ const generateReplicateImage = functions
           // batch produces at most one email (first finisher decides).
           ...sanitizeNotifyBatch(notify)
         },
+        ...(clientRequestId && { requestId: clientRequestId, requestFingerprint: fingerprint }),
         createdAt: FieldValue.serverTimestamp()
-      });
+      };
+      if (clientRequestId) {
+        try {
+          // create(), not set(): of two racing attempts only one makes the job.
+          await jobRef.create(jobDoc);
+        } catch (createError) {
+          if (!isAlreadyExistsError(createError)) throw createError;
+          await cleanupSplatTempFile(tempFilePath);
+          tempFilePath = null;
+          // Another attempt's job: never fail it from here.
+          return await readExistingRequest(jobRef, fingerprint, functions.https.HttpsError);
+        }
+      } else {
+        await jobRef.set(jobDoc);
+      }
 
       // Charge BEFORE creating the prediction, with tokenCharged flipped in
       // the same transaction (chargeGenerationTokens) — same reasoning as the

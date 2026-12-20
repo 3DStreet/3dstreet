@@ -23,6 +23,7 @@ import { mcpReadTools } from './readTools.js';
 import { mcpSceneTools, persistenceLines } from './sceneTools.js';
 import { mcpCameraTools } from './cameraTools.js';
 import { mcpShotTools } from './shotTools.js';
+import { mcpRenderTools, RENDER_TOOL_NAMES } from './renderTools.js';
 import { entityBatchTools } from '../commands/entityBatchTools.js';
 import { noticesText, withEditorNotices } from './editorNotices.js';
 import useStore from '@/store';
@@ -71,6 +72,7 @@ function buildToolIndex() {
     ...mcpSceneTools,
     ...mcpCameraTools,
     ...mcpShotTools,
+    ...mcpRenderTools,
     ...entityBatchTools
   ]) {
     if (index.has(tool.name)) {
@@ -172,7 +174,30 @@ function toMCPContent(toolName, value) {
   if (toolName === 'captureView' && value && Array.isArray(value.passes)) {
     return captureContent(value);
   }
-  if (toolName === 'takeSnapshot' && value && value.imageData) {
+  // A finished render: one labelled image block each, then the status.
+  if (
+    RENDER_TOOL_NAMES.includes(toolName) &&
+    Array.isArray(value?.images) &&
+    value.metadata
+  ) {
+    const content = [];
+    for (const image of value.images) {
+      content.push({ type: 'text', text: image.label });
+      content.push(imageBlock(image.imageData));
+    }
+    content.push({
+      type: 'text',
+      text: JSON.stringify(value.metadata, null, 2)
+    });
+    return content;
+  }
+  // takeSnapshot and the render requests: caption, image, metadata.
+  if (
+    (toolName === 'takeSnapshot' ||
+      (RENDER_TOOL_NAMES.includes(toolName) && value?.metadata)) &&
+    value &&
+    value.imageData
+  ) {
     const dataUrl = value.imageData;
     const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/.exec(dataUrl);
     const content = [];
@@ -217,7 +242,9 @@ const NO_SAVE_NUDGE = new Set([
   'loadScene',
   'undo',
   'redo',
-  'takeSnapshot'
+  'takeSnapshot',
+  // Render requests change the user's gallery and tokens, not the scene.
+  ...RENDER_TOOL_NAMES
 ]);
 
 export async function callToolAsMCPContent(toolName, args, ctx = {}) {
