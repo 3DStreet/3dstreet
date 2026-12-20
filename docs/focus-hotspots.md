@@ -192,18 +192,12 @@ Nothing in the load path depends on auth.
   kind (hotspots, traffic, the car). After the first Start (or an
   auto-start) the small shuttle takes over, including after a Stop.
   Owners never see it: they enter the viewer through Start.
-- **`autoStart`** on the Starting View (default **off**): a viewer-origin
-  entry starts Play as soon as the scene is presented (viewer mode,
-  editor closed), skipping Start's glide so the load fly-in finishes on
-  its own. Armed per scene load in the `viewer-start` system, consumed by
-  any Start. Drive/fly scenes never auto-start (the vehicle takes the
-  camera). Off by default for two reasons that will outlive this PR: the
-  visitor's press is the user gesture browsers require before audio can
-  play, and it is the de facto "everything has loaded" gate the
-  deterministic simulation relies on. **Known limitation:** an
-  auto-started scene whose streets are still loading starts traffic
-  non-deterministically; the vehicle press-to-play is the reference
-  behavior if load-gating is ever needed.
+- **Starting by itself.** A scene with two or more shots, or an older one with
+  `autoStart` saved, starts Play when a visitor opens it ([shots](shots.md)).
+  The `viewer-start` system arms this per scene load, waits for the streets
+  (traffic is made from their clones), leaves the load fly-in alone, and any
+  Start consumes it. A vehicle always waits for a press. Browsers play no audio
+  before the visitor's first press.
 - The "welcome modal" / intro-animation ideas are presentations of the
   auto-start-off state and are not built.
 

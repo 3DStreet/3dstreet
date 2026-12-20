@@ -210,12 +210,12 @@ describe('the opening view and play settings', () => {
     expect(saved()).toBe(null);
     vehicles = { drive: true };
     expect(await tool('setPlaySettings', { ending: 'explore' })).toMatchObject({
-      ending: 'explore',
-      endingIsAutomatic: false
+      ending: 'explore'
     });
-    expect(
-      await tool('setPlaySettings', { ending: 'automatic' })
-    ).toMatchObject({ ending: 'drive', endingIsAutomatic: true });
+    expect(JSON.parse(saved()).ending).toBe('explore');
+    expect(await tool('setPlaySettings', { ending: 'drive' })).toMatchObject({
+      ending: 'drive'
+    });
   });
 });
 

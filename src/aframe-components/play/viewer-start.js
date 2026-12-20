@@ -24,6 +24,8 @@ import {
  * the rig, "drive wins"), so the glide is skipped in that case.
  */
 
+const STREETS_POLL_MS = 100;
+
 AFRAME.registerComponent('viewer-start', {
   schema: {
     // Vertical field of view in degrees (camera `fov`; the saved
@@ -33,6 +35,7 @@ AFRAME.registerComponent('viewer-start', {
     // with. Future camera controls (a look-at target, an orbit radius) hang
     // off this schema too.
     fov: { default: DEFAULT_FOV_DEGREES },
+    // Both settings are only in older scenes; the editor no longer offers them.
     // false = fixed camera while playing: visitors can only click hotspots
     // and go Back; orbit/pan/zoom/fly input is ignored (the viewer-start
     // system locks the shared controls' user input during play in `viewer`).
@@ -107,9 +110,9 @@ AFRAME.registerSystem('viewer-start', {
     // sets viewer mode before the scene loads; a non-owner is switched to
     // the viewer after auth resolves, i.e. after newScene.
     this._autoStartPending = false;
-    this._autoStarting = false;
-    this.sceneEl.addEventListener('newScene', () => {
+    this.sceneEl.addEventListener('newScene', (evt) => {
       this._autoStartPending = true;
+      this._openedAtLink = !!evt.detail?.urlCameraState;
       setTimeout(() => this._tryAutoStart(), 0);
     });
     this.sceneEl.addEventListener('mode-changed', (evt) => {
@@ -147,16 +150,21 @@ AFRAME.registerSystem('viewer-start', {
   },
 
   // Fixed camera: lock the shared controls' user input while a play
-  // session is active in control mode `viewer` and the scene says
+  // session is active in control mode `viewer` and either the scene is going
+  // through its shots (shot-player.isCameraFree) or, in an older scene, says
   // freeLook: false. Idle viewer mode and the editor are always unlocked.
-  // Idempotent; also re-run on any viewer-start update/removal.
+  // Idempotent; also re-run on any viewer-start update/removal, and by the
+  // shot-player on every shot.
   applyInputLock() {
     const controls = window.AFRAME?.INSPECTOR?.controls;
     if (!controls) return;
+    const playMode = this.sceneEl.systems['play-mode'];
     const fixed =
-      !!this.sceneEl.systems['play-mode']?.isPlaying &&
+      !!playMode?.isPlaying &&
       this.sceneEl.systems['mode-manager']?.getMode() === 'viewer' &&
-      this.getSettings()?.freeLook === false;
+      (playMode.action === 'shots'
+        ? !this.sceneEl.systems['shot-player'].isCameraFree()
+        : this.getSettings()?.freeLook === false);
     controls.inputLocked = fixed;
   },
 
@@ -223,30 +231,45 @@ AFRAME.registerSystem('viewer-start', {
     return !['drive', 'fly'].includes(this._startAction());
   },
 
+  _streetsReady() {
+    return [
+      ...this.sceneEl.querySelectorAll(
+        '[managed-street], [managed-street] [street-segment]'
+      )
+    ].every((el) => el.hasLoaded);
+  },
+
+  // A scene with shots is live from the start, on shot 1, with Next ready. Not
+  // from a ?camera= link: that is for one view, and Start leads to shot 1.
+  // An older setting starts other scenes.
   _tryAutoStart() {
     if (!this._autoStartPending) return;
-    if (!this.getSettings()?.autoStart) return;
+    const starts =
+      this._startAction() === 'shots'
+        ? !this._openedAtLink
+        : this.getSettings()?.autoStart;
+    if (!starts) return;
     const playMode = this.sceneEl.systems['play-mode'];
     if (!playMode || playMode.isPlaying) return;
     if (this.sceneEl.systems['mode-manager']?.getMode() !== 'viewer') return;
     if (useStore.getState().isInspectorEnabled) return;
     if (!this._sessionKeepsViewerCamera()) return; // never into a vehicle
-    this._autoStartPending = false;
-    // Skip Start's glide: the scene-load fly-in is already heading to the
-    // Starting View and should finish on its own.
-    this._autoStarting = true;
-    try {
-      playMode.start({ origin: 'viewer' });
-    } finally {
-      this._autoStarting = false;
+    // Traffic is made from the streets' vehicles and pedestrians, so they
+    // have to be there.
+    if (!this._streetsReady()) {
+      setTimeout(() => this._tryAutoStart(), STREETS_POLL_MS);
+      return;
     }
+    // The scene-load fly-in is already heading to the opening view, or to a
+    // ?camera= link's view, and should finish on its own.
+    playMode.start({ origin: 'viewer', keepCamera: true });
   },
 
   _onPlayStart() {
     this._restoreState = null;
     // Any Start (manual or auto) consumes the arm for this scene load.
     this._autoStartPending = false;
-    if (this._autoStarting) return;
+    if (this.sceneEl.systems['play-mode'].keepCamera) return;
     if (!this._sessionKeepsViewerCamera()) return;
     // Playing the shots moves the camera itself (shot-player), from its first
     // tick; only the way back is kept here.

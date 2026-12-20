@@ -3203,8 +3203,14 @@
   "shareTeam.team": {
     "defaultMessage": "Team"
   },
+  "shotTour.drive": {
+    "defaultMessage": "Drive"
+  },
+  "shotTour.fly": {
+    "defaultMessage": "Fly"
+  },
   "shotTour.next": {
-    "defaultMessage": "Next shot"
+    "defaultMessage": "Next"
   },
   "shotTour.position": {
     "defaultMessage": "{index} of {count}"
@@ -3212,11 +3218,8 @@
   "shotTour.previous": {
     "defaultMessage": "Previous shot"
   },
-  "shotTour.replay": {
-    "defaultMessage": "Replay"
-  },
-  "shotTour.resume": {
-    "defaultMessage": "Resume shots"
+  "shotTour.startOver": {
+    "defaultMessage": "Start over"
   },
   "shots.add": {
     "defaultMessage": "Add shot from current view"
@@ -3305,15 +3308,6 @@
   "story.afterLastShot": {
     "defaultMessage": "After the last shot"
   },
-  "story.autoStart": {
-    "defaultMessage": "Start automatically"
-  },
-  "story.automatic": {
-    "defaultMessage": "Automatic: {ending}"
-  },
-  "story.automaticNote": {
-    "defaultMessage": "(automatic)"
-  },
   "story.captures": {
     "defaultMessage": "Captures"
   },
@@ -3321,16 +3315,16 @@
     "defaultMessage": "Drive the car"
   },
   "story.empty": {
-    "defaultMessage": "Frame a view and add it as a shot. The scene opens at the first shot, and Start takes visitors through the rest."
+    "defaultMessage": "Frame a view and add it as a shot. The scene opens at the first shot, and visitors press Next to see the others."
   },
   "story.explore": {
     "defaultMessage": "Explore freely"
   },
+  "story.exploreHint": {
+    "defaultMessage": "The camera follows your shots. After the last one, visitors can move it."
+  },
   "story.fly": {
     "defaultMessage": "Fly the helicopter"
-  },
-  "story.freeLook": {
-    "defaultMessage": "Visitors can move the camera"
   },
   "story.go": {
     "defaultMessage": "Go"
@@ -3343,6 +3337,9 @@
   },
   "story.title": {
     "defaultMessage": "Story"
+  },
+  "story.vehicleHint": {
+    "defaultMessage": "The camera follows your shots. The last one has a button to drive or fly."
   },
   "sunDial.azimuth": {
     "defaultMessage": "From {azimuth}°"

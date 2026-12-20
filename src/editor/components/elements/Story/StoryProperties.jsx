@@ -3,7 +3,6 @@ import PropTypes from 'prop-types';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { faFilm, faFlag } from '@fortawesome/free-solid-svg-icons';
 import useStore from '@/store';
-import { resolveEnding } from '@/tested/story-model.js';
 import { AuthContext } from '@/editor/contexts';
 import { useEnding, useEndingOptions } from '@/editor/hooks';
 import { assetsService } from '@shared/assets';
@@ -140,77 +139,51 @@ ShotProperties.propTypes = {
 
 const EndingProperties = () => {
   const intl = useIntl();
-  const story = useStore((s) => s.story);
-  const ending = useEnding() || 'explore';
+  const ending = useEnding();
   const options = useEndingOptions();
-  // A saved ending the scene no longer supports counts as none.
-  const picked = options.includes(story.ending) ? story.ending : '';
-  const automatic = resolveEnding('', {
-    drive: options.includes('drive'),
-    fly: options.includes('fly')
-  });
-  // Start would go straight to a vehicle, which always waits for a press.
-  const canAutoStart = story.shots.length > 1 || ending === 'explore';
-  const set = (event, changes) => {
-    act('play_settings', () => setPlaySettings(changes));
-    // A focused input keeps the keys that move the camera.
-    event.target.blur();
-  };
+  if (!options.length) return null;
   return (
     <div className={styles.properties}>
       <h2 className={styles.title}>
         <AwesomeIcon icon={faFlag} size={14} />
         <FormattedMessage {...storyMessages.afterLastShot} />
       </h2>
-      <select
-        className={styles.select}
-        value={picked}
-        aria-label={intl.formatMessage(storyMessages.afterLastShot)}
-        onChange={(event) => set(event, { ending: event.target.value })}
-      >
-        <option value="">
-          {intl.formatMessage(
-            {
-              id: 'story.automatic',
-              defaultMessage: 'Automatic: {ending}'
-            },
-            {
-              ending: intl.formatMessage(endingMessages[automatic])
-            }
-          )}
-        </option>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {intl.formatMessage(endingMessages[option])}
-          </option>
-        ))}
-      </select>
-      {canAutoStart && (
-        <label className={styles.checkbox}>
-          <input
-            type="checkbox"
-            checked={story.autoStart}
-            onChange={(event) =>
-              set(event, { autoStart: event.target.checked })
-            }
-          />
-          <FormattedMessage
-            id="story.autoStart"
-            defaultMessage="Start automatically"
-          />
-        </label>
+      {options.length > 1 ? (
+        <select
+          className={styles.select}
+          value={ending}
+          aria-label={intl.formatMessage(storyMessages.afterLastShot)}
+          onChange={(event) => {
+            const { value } = event.target;
+            act('play_settings', () => setPlaySettings({ ending: value }));
+            // A focused input keeps the keys that move the camera.
+            event.target.blur();
+          }}
+        >
+          {options.map((option) => (
+            <option key={option} value={option}>
+              {intl.formatMessage(endingMessages[option])}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <p className={styles.name}>
+          <FormattedMessage {...endingMessages.explore} />
+        </p>
       )}
-      <label className={styles.checkbox}>
-        <input
-          type="checkbox"
-          checked={story.freeLook}
-          onChange={(event) => set(event, { freeLook: event.target.checked })}
-        />
-        <FormattedMessage
-          id="story.freeLook"
-          defaultMessage="Visitors can move the camera"
-        />
-      </label>
+      <p className={styles.hint}>
+        {ending === 'explore' ? (
+          <FormattedMessage
+            id="story.exploreHint"
+            defaultMessage="The camera follows your shots. After the last one, visitors can move it."
+          />
+        ) : (
+          <FormattedMessage
+            id="story.vehicleHint"
+            defaultMessage="The camera follows your shots. The last one has a button to drive or fly."
+          />
+        )}
+      </p>
     </div>
   );
 };

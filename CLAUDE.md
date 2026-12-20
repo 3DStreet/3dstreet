@@ -102,11 +102,12 @@ touching it. Entry point: `docs/focus-hotspots.md`.
 camera views, its ending and its play settings are JSON in the `shots` component
 on `#street-container`, mirrored into `store.story` and edited only through
 `src/editor/lib/shots/shotActions.js` (UI and WebMCP tools alike). Shot 1 is
-where the scene opens; Start goes through the shots, then to the ending
-(explore, drive or fly). `viewer-start` is the opening view of older scenes
-only: the Story tab shows it as shot 1, and the author's first Story edit
-converts the scene and deletes the entity, never a load. Never create one. The
-author's side is built; the visitor's side is still the prototype. Read
+where the scene opens; with two or more the scene opens live, each shot waits
+for Next with the camera fixed, and the last hands over to the ending (explore, drive or fly).
+Playing is `src/aframe-components/play/shot-player.js`. `viewer-start` is the
+opening view of older scenes only: the Story tab shows it as shot 1, and the
+author's first Story edit converts the scene and deletes the entity, never a
+load. Never create one. Read
 [docs/shots.md](docs/shots.md), the single source of truth for the design, its
 open gaps and the current code, before touching shots, Start or the opening
 view.

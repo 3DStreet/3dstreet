@@ -32,6 +32,11 @@ export function useHasBuildArea() {
   );
 }
 
+/** True when the scene has traffic, simulated or replayed. */
+export function useHasTraffic() {
+  return usePlayableCheck((modeManager) => modeManager.hasTraffic());
+}
+
 /** What follows the last shot (docs/shots.md). */
 export function useEnding() {
   return usePlayableCheck((modeManager) => modeManager.getEnding());

@@ -1325,6 +1325,7 @@ AFRAME.registerComponent('drive-mode', {
       );
     }
     this.el.addEventListener('play-mode-start', this.onPlayModeStart);
+    this.el.addEventListener('play-mode-handover', this.onPlayModeStart);
     this.el.addEventListener('play-mode-stop', this.onPlayModeStop);
   },
 
@@ -1335,6 +1336,7 @@ AFRAME.registerComponent('drive-mode', {
       mgr.registerPlayableCheck('drive-controls', () => false);
     }
     this.el.removeEventListener('play-mode-start', this.onPlayModeStart);
+    this.el.removeEventListener('play-mode-handover', this.onPlayModeStart);
     this.el.removeEventListener('play-mode-stop', this.onPlayModeStop);
     if (this.cleanup) {
       this.cleanup();

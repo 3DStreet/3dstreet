@@ -8,11 +8,15 @@
  *
  * Play mode is intentionally decoupled from any single feature (drive
  * mode, traffic animation, sensor replay, future first-person walk,
- * etc.). This system owns one boolean and three events:
+ * etc.). This system owns one boolean and these events:
  *
  *   sceneEl.systems['play-mode'].start()  -> emits 'play-mode-start'
  *   sceneEl.systems['play-mode'].stop()   -> emits 'play-mode-stop'
  *   sceneEl.systems['play-mode'].reset()  -> emits 'play-mode-reset'
+ *
+ * and, in a session that began with the scene's shots (docs/shots.md):
+ *
+ *   sceneEl.systems['play-mode'].handOver() -> emits 'play-mode-handover'
  *
  * Features that want to do something during play register a listener
  * on the scene for those events and do their own setup/teardown. The
@@ -47,8 +51,12 @@ AFRAME.registerSystem('play-mode', {
   init: function () {
     this.isPlaying = false;
     this.isPaused = false;
-    // The session's start action; meaningful while isPlaying.
+    // Who has the camera ('shots' | 'explore' | 'drive' | 'fly');
+    // meaningful while isPlaying.
     this.action = null;
+    // simulationTime when the current run began: 0, or the handover from the
+    // shots. The clock itself cannot be zeroed there, traffic depends on it.
+    this.runStartedAt = 0;
     // Wall-clock anchor for the current play session, read by UI that
     // wants to show wall-time alongside simulationTime.
     this.playStartedAt = null;
@@ -72,7 +80,8 @@ AFRAME.registerSystem('play-mode', {
     // v1: arcade-style — record a persistent marker, fire a toast,
     // flash the toolbar pill red. The player keeps driving. A future
     // "strict" mode could auto-pause here instead.
-    const { simulationTime, position } = e.detail || {};
+    const { position } = e.detail || {};
+    const simulationTime = this.runTime(e.detail?.simulationTime);
     this._collisions += 1;
     this.spawnCollisionMarker(position, simulationTime);
     const label = this.formatSimTime(simulationTime);
@@ -94,8 +103,7 @@ AFRAME.registerSystem('play-mode', {
   },
 
   onRaceFinish: function (e) {
-    const { simulationTime } = e.detail || {};
-    const simMs = simulationTime || 0;
+    const simMs = this.runTime(e.detail?.simulationTime);
     const collisions = this._collisions;
     const finalMs = simMs + collisions * COLLISION_PENALTY_MS;
     // sceneTitle is mirrored into the store; sceneId is canonically
@@ -150,7 +158,17 @@ AFRAME.registerSystem('play-mode', {
     });
   },
 
+  simulationTime: function () {
+    return this.sceneEl.components['scene-timer']?.simulationTime || 0;
+  },
+
+  /** Time in the current run, in ms: a race does not count the shots. */
+  runTime: function (simulationTime = this.simulationTime()) {
+    return Math.max(0, simulationTime - this.runStartedAt);
+  },
+
   resetClocks: function () {
+    this.runStartedAt = 0;
     const timer = this.sceneEl.components['scene-timer'];
     if (timer) {
       timer.elapsedTime = 0;
@@ -169,14 +187,18 @@ AFRAME.registerSystem('play-mode', {
    *   editor and 'viewer'-origin sessions to View-idle.
    * @param {string} [opts.action] — who gets the camera this session
    *   (mode-manager.getStartAction); default: the scene's start action.
-   *   Features that own the camera check `this.action` on play-mode-start.
+   *   Features that own the camera check `this.action` on play-mode-start
+   *   and play-mode-handover.
    * @param {number} [opts.shotIndex=0] — the shot to begin at.
+   * @param {boolean} [opts.keepCamera] — the scene is starting by itself while
+   *   it flies in, so nothing else should move the camera.
    */
   start: function (opts) {
     if (this.isPlaying) return;
     this.action =
       opts?.action || this.sceneEl.systems['mode-manager'].getStartAction();
     this.shotIndex = opts?.shotIndex || 0;
+    this.keepCamera = !!opts?.keepCamera;
     this.isPlaying = true;
     this.isPaused = false;
     this.playStartedAt = performance.now();
@@ -194,6 +216,21 @@ AFRAME.registerSystem('play-mode', {
     this.resetClocks();
     this.sceneEl.emit('timer-start');
     this.sceneEl.emit('play-mode-start', {}, false);
+  },
+
+  /**
+   * After the last shot: the scene's car or helicopter takes the camera. The
+   * session goes on, so traffic does not jump.
+   */
+  handOver: function () {
+    if (!this.isPlaying || this.action !== 'shots') return;
+    const ending = this.sceneEl.systems['mode-manager'].getEnding();
+    if (ending === 'explore') return; // the visitor already has the camera
+    this.resume();
+    this.action = ending;
+    this.runStartedAt = this.simulationTime();
+    this._collisions = 0;
+    this.sceneEl.emit('play-mode-handover', {}, false);
   },
 
   stop: function () {
@@ -217,6 +254,9 @@ AFRAME.registerSystem('play-mode', {
     });
     this.sceneEl.emit('timer-pause');
     this.sceneEl.emit('play-mode-stop', {}, false);
+    // Traffic boots the physics when the scene has a car. A session stopped
+    // during the shots has no car rig to shut it down again.
+    this.sceneEl.systems['play-mode-physics']?.deactivate();
   },
 
   pause: function () {

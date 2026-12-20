@@ -126,6 +126,7 @@ AFRAME.registerComponent('fly-mode', {
       );
     }
     this.el.addEventListener('play-mode-start', this.onPlayModeStart);
+    this.el.addEventListener('play-mode-handover', this.onPlayModeStart);
     this.el.addEventListener('play-mode-stop', this.onPlayModeStop);
   },
 
@@ -136,6 +137,7 @@ AFRAME.registerComponent('fly-mode', {
       mgr.registerPlayableCheck('fly-controls', () => false);
     }
     this.el.removeEventListener('play-mode-start', this.onPlayModeStart);
+    this.el.removeEventListener('play-mode-handover', this.onPlayModeStart);
     this.el.removeEventListener('play-mode-stop', this.onPlayModeStop);
     if (this.cleanup) {
       this.cleanup();
@@ -145,9 +147,16 @@ AFRAME.registerComponent('fly-mode', {
 
   onPlayModeStart: function () {
     const mgr = this.el.systems['mode-manager'];
-    // One player rig per session: the scene's start action says which
-    // (src/tested/start-action.js); otherwise the helicopter stays parked.
-    if (!mgr || this.el.systems['play-mode'].action !== 'fly') return;
+    if (!mgr) return;
+    // One player rig per session: the scene's ending says which
+    // (docs/shots.md); otherwise the helicopter stays parked.
+    const { action } = this.el.systems['play-mode'];
+    // Have the rig ready when the visitor presses Fly. A failed load is
+    // retried, and reported, by the flight itself.
+    if (action === 'shots' && mgr.getEnding() === 'fly') {
+      loadRig().catch(() => {});
+    }
+    if (action !== 'fly') return;
     const cameraEl = document.getElementById('camera');
     this._savedCameraPose = cameraEl
       ? {

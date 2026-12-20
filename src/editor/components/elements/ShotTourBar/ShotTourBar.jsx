@@ -1,8 +1,10 @@
 /* global AFRAME */
+import { useEffect } from 'react';
 import {
+  faCarSide,
   faChevronLeft,
   faChevronRight,
-  faPlay,
+  faHelicopter,
   faRotateRight
 } from '@fortawesome/free-solid-svg-icons';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -11,27 +13,60 @@ import { AwesomeIcon } from '../AwesomeIcon';
 import { Button } from '../Button';
 import styles from './ShotTourBar.module.scss';
 
-const system = (name) => AFRAME.scenes[0].systems[name];
+const player = () => AFRAME.scenes[0].systems['shot-player'];
+
+// What presentation remotes send. The arrow keys move the camera.
+function usePresenterKeys(isActive) {
+  useEffect(() => {
+    if (!isActive) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key !== 'PageDown' && event.key !== 'PageUp') return;
+      if (event.repeat || useStore.getState().modal) return;
+      if (event.target.closest?.('input, textarea, select')) return;
+      event.preventDefault();
+      if (event.key === 'PageDown') player().next();
+      else player().previous();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isActive]);
+}
 
 /**
- * Viewer bar while a scene's shots play (shot-player.js, #2230): the current
- * shot, previous / next, Resume after the visitor has taken the camera, and
- * Replay at the end.
+ * Viewer bar while a scene shows its shots (shot-player.js, docs/shots.md): the
+ * current shot, previous and Next. The last shot has Start over, and Drive or
+ * Fly if that is what follows.
  */
 export const ShotTourBar = () => {
   const intl = useIntl();
   const tour = useStore((s) => s.shotTour);
+  usePresenterKeys(!!tour);
   if (!tour) return null;
-  const { status, index, count, name } = tour;
+  const { index, count, name, ending } = tour;
+  const isLast = index === count - 1;
   const previous = intl.formatMessage({
     id: 'shotTour.previous',
     defaultMessage: 'Previous shot'
   });
-  const next = intl.formatMessage({
-    id: 'shotTour.next',
-    defaultMessage: 'Next shot'
+  const startOver = intl.formatMessage({
+    id: 'shotTour.startOver',
+    defaultMessage: 'Start over'
   });
-  const goTo = (i) => system('shot-player').goTo(i);
+  const step = isLast ? ending : 'next';
+  const forward = {
+    next: {
+      icon: faChevronRight,
+      label: <FormattedMessage id="shotTour.next" defaultMessage="Next" />
+    },
+    drive: {
+      icon: faCarSide,
+      label: <FormattedMessage id="shotTour.drive" defaultMessage="Drive" />
+    },
+    fly: {
+      icon: faHelicopter,
+      label: <FormattedMessage id="shotTour.fly" defaultMessage="Fly" />
+    }
+  }[step];
   return (
     <div
       className={`clickable ${styles.bar}`}
@@ -44,7 +79,7 @@ export const ShotTourBar = () => {
       <Button
         variant="toolbtn"
         disabled={index === 0}
-        onClick={() => goTo(index - 1)}
+        onClick={() => player().previous()}
         aria-label={previous}
         title={previous}
         leadingIcon={<AwesomeIcon icon={faChevronLeft} size={14} />}
@@ -59,36 +94,26 @@ export const ShotTourBar = () => {
           />
         </span>
       </div>
-      <Button
-        variant="toolbtn"
-        disabled={index === count - 1}
-        onClick={() => goTo(index + 1)}
-        aria-label={next}
-        title={next}
-        leadingIcon={<AwesomeIcon icon={faChevronRight} size={14} />}
-      />
-      {status === 'stopped' && (
+      {isLast && (
         <Button
           variant="toolbtn"
-          onClick={() => {
-            system('play-mode').resume();
-            goTo(index);
-          }}
-          leadingIcon={<AwesomeIcon icon={faPlay} size={14} />}
-        >
-          <FormattedMessage
-            id="shotTour.resume"
-            defaultMessage="Resume shots"
-          />
-        </Button>
-      )}
-      {status === 'ended' && (
-        <Button
-          variant="toolbtn"
-          onClick={() => system('play-mode').reset()}
+          onClick={() => player().goTo(0)}
+          aria-label={startOver}
+          title={startOver}
           leadingIcon={<AwesomeIcon icon={faRotateRight} size={14} />}
         >
-          <FormattedMessage id="shotTour.replay" defaultMessage="Replay" />
+          <span className={forward ? styles.wideOnly : undefined}>
+            {startOver}
+          </span>
+        </Button>
+      )}
+      {forward && (
+        <Button
+          variant="toolbtn"
+          onClick={() => player().next()}
+          leadingIcon={<AwesomeIcon icon={forward.icon} size={14} />}
+        >
+          {forward.label}
         </Button>
       )}
     </div>

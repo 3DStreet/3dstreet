@@ -10,7 +10,7 @@ import {
   faPlus
 } from '@fortawesome/free-solid-svg-icons';
 import useStore from '@/store';
-import { useEnding } from '@/editor/hooks';
+import { useEnding, useEndingOptions } from '@/editor/hooks';
 import {
   ENDING_ROW_ID,
   activateShot,
@@ -231,8 +231,11 @@ ShotRow.propTypes = {
 };
 
 const EndingRow = ({ isActive }) => {
-  const ending = useEnding() || 'explore';
-  const isPicked = useStore((s) => s.story.ending === ending);
+  const ending = useEnding();
+  const hasVehicle = useEndingOptions().length > 1;
+  const hasTour = useStore((s) => s.story.shots.length > 1);
+  // One shot and nothing to drive or fly: nothing follows.
+  if (!ending || !(hasVehicle || hasTour)) return null;
   return (
     <button
       type="button"
@@ -247,15 +250,6 @@ const EndingRow = ({ isActive }) => {
         </span>
         <span className={styles.name}>
           <FormattedMessage {...endingMessages[ending]} />
-          {!isPicked && (
-            <span className={styles.hint}>
-              {' '}
-              <FormattedMessage
-                id="story.automaticNote"
-                defaultMessage="(automatic)"
-              />
-            </span>
-          )}
         </span>
       </span>
     </button>
@@ -288,7 +282,7 @@ export const StoryTab = () => {
         <p className={styles.empty}>
           <FormattedMessage
             id="story.empty"
-            defaultMessage="Frame a view and add it as a shot. The scene opens at the first shot, and Start takes visitors through the rest."
+            defaultMessage="Frame a view and add it as a shot. The scene opens at the first shot, and visitors press Next to see the others."
           />
         </p>
       )}

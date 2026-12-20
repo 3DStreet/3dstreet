@@ -1,28 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
-// #2230: the shot-player system over a hand-driven simulation clock, with
-// controls whose glide lands when the test says so.
+// #2230: the shot-player system with controls that only record where they
+// were sent.
 let definition;
 vi.stubGlobal('THREE', THREE);
 vi.stubGlobal('AFRAME', { registerSystem: (_, def) => (definition = def) });
-const { HOLD_MS, ARRIVE_WITHIN_MS } =
-  await import('@/aframe-components/play/shot-player.js');
+await import('@/aframe-components/play/shot-player.js');
 const { default: useStore } = await import('@/store');
 const { addShot } = await import('@/tested/shot-model.js');
 
 let player;
 let playMode;
 let camera;
-let timer;
 let target;
+let ending;
+let checks;
+let lock;
 
 const tour = () => useStore.getState().shotTour;
-const land = () => camera.position.copy(target.position);
-const after = (ms) => {
-  timer.simulationTime += ms;
-  player.tick();
-};
+const at = () => target?.position.x;
+const emit = (name) => player.sceneEl.dispatchEvent(new Event(name));
 
 beforeEach(() => {
   camera = new THREE.PerspectiveCamera(50);
@@ -32,7 +30,7 @@ beforeEach(() => {
     INSPECTOR: { camera, controls: { focusCameraState } }
   });
   let shots = [];
-  for (const [i, name] of ['A', 'B'].entries()) {
+  for (const [i, name] of ['A', 'B', 'C'].entries()) {
     shots = addShot(shots, {
       id: name,
       name,
@@ -45,12 +43,21 @@ beforeEach(() => {
   }
   const { story } = useStore.getState();
   useStore.setState({ story: { ...story, shots }, shotTour: null });
-  timer = { simulationTime: 0 };
-  playMode = { action: 'shots', isPaused: false };
+  ending = 'explore';
+  target = null;
+  lock = { applyInputLock: vi.fn() };
+  playMode = { action: 'shots', handOver: vi.fn() };
   const sceneEl = document.createElement('div');
   sceneEl.hasLoaded = true;
-  sceneEl.components = { 'scene-timer': timer };
-  sceneEl.systems = { 'play-mode': playMode };
+  checks = {};
+  sceneEl.systems = {
+    'play-mode': playMode,
+    'viewer-start': lock,
+    'mode-manager': {
+      getEnding: () => ending,
+      registerPlayableCheck: (name, check) => (checks[name] = check)
+    }
+  };
   player = Object.assign(Object.create(definition), { sceneEl });
   player.init();
   sceneEl.dispatchEvent(new Event('play-mode-start'));
@@ -59,82 +66,81 @@ beforeEach(() => {
 afterEach(() => useStore.setState({ shotTour: null }));
 
 describe('shot-player', () => {
-  it('holds each shot in order, then leaves the camera to the visitor', () => {
+  it('waits on each shot for Next, and Reset goes back to the first', () => {
+    // Not before the first tick: others still read the camera on start.
+    expect(at()).toBe(undefined);
     player.tick();
-    expect(tour()).toMatchObject({ status: 'playing', index: 0, name: 'A' });
-    land();
-    after(1000);
-    after(HOLD_MS - 1);
-    expect(tour().index).toBe(0);
-    after(1);
-    expect(tour()).toMatchObject({ status: 'playing', index: 1, count: 2 });
-    land();
-    after(1000);
-    after(HOLD_MS);
-    expect(tour().status).toBe('ended');
-    camera.position.x = 99;
-    after(HOLD_MS);
-    expect(tour().status).toBe('ended');
-    player.sceneEl.dispatchEvent(new Event('play-mode-reset'));
-    after(16);
-    expect(tour()).toMatchObject({ status: 'playing', index: 0 });
-  });
-
-  it('stops when something else moves the camera, and resumes on that shot', () => {
-    player.tick();
-    land();
-    after(1000);
-    camera.position.x += 1;
-    after(16);
-    expect(tour().status).toBe('stopped');
-    after(HOLD_MS * 2);
-    expect(tour()).toMatchObject({ status: 'stopped', index: 0 });
-    player.goTo(0);
-    land();
-    after(1000);
-    after(HOLD_MS);
+    expect(at()).toBe(0);
+    expect(tour()).toMatchObject({ index: 0, name: 'A', count: 3 });
+    player.next();
+    expect(at()).toBe(10);
+    player.next();
+    player.previous();
     expect(tour().index).toBe(1);
-    // Interrupted on the way there.
-    after(ARRIVE_WITHIN_MS + 1);
-    expect(tour().status).toBe('stopped');
+    player.next();
+    expect(tour()).toMatchObject({ index: 2, ending: 'explore' });
+    emit('play-mode-reset');
+    player.tick();
+    expect(at()).toBe(0);
   });
 
-  it('waits while the simulation is paused', () => {
+  it('frees the camera on the last shot, to explore only', () => {
+    expect(player.isCameraFree()).toBe(false);
+    player.next();
+    expect(player.isCameraFree()).toBe(false);
+    lock.applyInputLock.mockImplementation(() => {
+      expect(player.isCameraFree()).toBe(true);
+    });
+    lock.applyInputLock.mockClear();
+    player.next();
+    expect(lock.applyInputLock).toHaveBeenCalled();
+    lock.applyInputLock.mockReset();
+    ending = 'drive';
+    expect(player.isCameraFree()).toBe(false);
+    ending = 'explore';
+    player.goTo(0);
+    expect(player.isCameraFree()).toBe(false);
+  });
+
+  it('leaves the fly-in of a scene that starts by itself alone', () => {
+    playMode.keepCamera = true;
+    emit('play-mode-start');
     player.tick();
-    land();
-    after(1000);
-    playMode.isPaused = true;
-    after(HOLD_MS * 2);
     expect(tour().index).toBe(0);
+    expect(target).toBe(null);
+  });
+
+  it('asks for the ending after the last shot, and is done once it begins', () => {
+    ending = 'drive';
+    playMode.shotIndex = 2;
+    emit('play-mode-start');
+    player.tick();
+    expect(tour()).toMatchObject({ index: 2, name: 'C', ending: 'drive' });
+    expect(playMode.handOver).not.toHaveBeenCalled();
+    player.next();
+    expect(playMode.handOver).toHaveBeenCalledTimes(1);
+    emit('play-mode-handover');
+    expect(tour()).toBe(null);
+    playMode.action = 'drive';
+    emit('play-mode-reset');
+    player.tick();
+    expect(tour()).toBe(null);
   });
 
   it('shows Start for two shots, not for one', () => {
-    const checks = {};
-    player.sceneEl.systems['mode-manager'] = {
-      registerPlayableCheck: (name, check) => (checks[name] = check)
-    };
-    player.init();
-    expect(checks.shots()).toBe(true);
     const { story } = useStore.getState();
-    useStore.setState({ story: { ...story, shots: story.shots.slice(1) } });
+    useStore.setState({ story: { ...story, shots: story.shots.slice(0, 2) } });
+    expect(checks.shots()).toBe(true);
+    useStore.setState({ story: { ...story, shots: story.shots.slice(0, 1) } });
     expect(checks.shots()).toBe(false);
   });
 
-  it('can begin at a later shot; Reset goes back to the first', () => {
-    playMode.shotIndex = 1;
-    player.sceneEl.dispatchEvent(new Event('play-mode-start'));
-    player.tick();
-    expect(tour()).toMatchObject({ index: 1, name: 'B' });
-    player.sceneEl.dispatchEvent(new Event('play-mode-reset'));
-    player.tick();
-    expect(tour().index).toBe(0);
-  });
-
-  it('does nothing in a session with another start action', () => {
-    player.sceneEl.dispatchEvent(new Event('play-mode-stop'));
+  it('does nothing in a session with another action', () => {
+    emit('play-mode-stop');
     playMode.action = 'drive';
-    player.sceneEl.dispatchEvent(new Event('play-mode-start'));
-    after(16);
+    emit('play-mode-start');
+    player.tick();
+    player.next();
     expect(tour()).toBe(null);
   });
 });

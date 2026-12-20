@@ -49,3 +49,14 @@
   font-size: 11px;
   color: rgba(255, 255, 255, 0.7);
 }
+
+// A phone: everything stays on one line, with Next in reach.
+@media (max-width: 480px) {
+  .caption {
+    min-width: 0;
+  }
+
+  .wideOnly {
+    display: none;
+  }
+}

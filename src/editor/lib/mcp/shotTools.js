@@ -33,10 +33,8 @@ const ARRIVAL_NOTE =
 function playSettings() {
   const { story } = useStore.getState();
   const manager = AFRAME.scenes[0].systems?.['mode-manager'];
-  const ending = manager?.getEnding();
   return {
-    ending,
-    endingIsAutomatic: story.ending !== ending,
+    ending: manager?.getEnding(),
     endingOptions: manager?.getEndingOptions(),
     autoStart: story.autoStart,
     freeLook: story.freeLook
@@ -266,19 +264,24 @@ export const mcpShotTools = [
   {
     name: 'setPlaySettings',
     description:
-      'Change how the scene plays, for everyone who opens it. `ending` is what follows the last shot (with no shots, what Start does): "explore" leaves the camera to the visitor, "drive" / "fly" put them in the scene\'s vehicle, "automatic" picks the car, else the helicopter, else explore. `autoStart` starts the scene when it opens; a vehicle always waits for a press. `freeLook: false` keeps visitors from moving the camera.',
+      'Change how the scene plays, for everyone who opens it. `ending` is what follows the last shot (with fewer than two shots, what Start does): "explore" lets the visitor move the camera, "drive" / "fly" put them in the scene\'s vehicle once they press for it. A scene with two or more shots opens live on the first, visitors press Next, and the camera is fixed until the last shot. `autoStart` and `freeLook` only clear a setting of an older scene.',
     inputSchema: schema({
-      ending: { type: 'string', enum: ['automatic', ...ENDINGS] },
-      autoStart: { type: 'boolean', description: 'Default false.' },
-      freeLook: { type: 'boolean', description: 'Default true.' }
+      ending: { type: 'string', enum: ENDINGS },
+      autoStart: {
+        type: 'boolean',
+        enum: [false],
+        description: 'Stop a scene with one shot or none from starting itself.'
+      },
+      freeLook: {
+        type: 'boolean',
+        enum: [true],
+        description:
+          'Let visitors move the camera in a scene with one shot or none.'
+      }
     }),
     mutating: true,
     handler: async ({ ending, autoStart, freeLook }) => {
-      setPlaySettings({
-        ending: ending === 'automatic' ? '' : ending,
-        autoStart,
-        freeLook
-      });
+      setPlaySettings({ ending, autoStart, freeLook });
       reveal();
       return playSettings();
     }

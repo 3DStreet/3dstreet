@@ -507,13 +507,18 @@ AFRAME.registerComponent('play-mode-helicopter', {
     this._lastDeltaMs = deltaMs;
     const dt = Math.min((deltaMs || 16) / 1000, 0.1);
 
+    const isPaused = !!this.el.sceneEl.systems['play-mode']?.isPaused;
+
     // Spin the rotors on the child mesh: idle + collective-proportional.
     const meshEl = this.el.querySelector('[helicopter-mesh]');
     const meshComp = meshEl && meshEl.components['helicopter-mesh'];
     const rotorSpeed =
       this.state.spool *
       (ROTOR_VISUAL_RUN + this.state.collective * ROTOR_VISUAL_WORK);
-    if (meshComp) {
+    if (meshComp && isPaused) {
+      // Still blades, and no answer to the controls.
+      meshComp.rotorSpeed = 0;
+    } else if (meshComp) {
       meshComp.rotorSpeed = rotorSpeed;
       // Cyclic input tilts the rotor disc slightly (blade-flapping
       // look) so control inputs read on the airframe.
@@ -529,7 +534,7 @@ AFRAME.registerComponent('play-mode-helicopter', {
         rotorSpeed,
         collective: this.state.collective,
         speed: Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z),
-        paused: !!this.el.sceneEl.systems['play-mode']?.isPaused
+        paused: isPaused
       });
     }
 
@@ -650,8 +655,11 @@ AFRAME.registerComponent('play-mode-helicopter', {
     // --- Game feel: camera shake ----------------------------------
     // Ambient rumble scales with rotor work; impacts add a decaying
     // impulse (this._shake). Top-down stays steady — it reads as a
-    // map, not a cockpit.
-    if (mode !== 'top-down') {
+    // map, not a cockpit. So does a paused flight.
+    if (
+      mode !== 'top-down' &&
+      !this.el.sceneEl.systems['play-mode']?.isPaused
+    ) {
       const ambient =
         0.02 * this.state.spool * (0.35 + Math.abs(this.state.collective));
       const mag = ambient + (this._shake || 0) * 0.35;

@@ -115,6 +115,13 @@ AFRAME.registerSystem('mode-manager', {
     });
   },
 
+  /** Is there anything in the scene that Pause would stop, besides a vehicle? */
+  hasTraffic: function () {
+    return this.getPlayableCapabilities().some((name) =>
+      ['street-traffic', 'street-traffic-replay'].includes(name)
+    );
+  },
+
   hasPlayable: function () {
     return this.getPlayableCapabilities().length > 0;
   },

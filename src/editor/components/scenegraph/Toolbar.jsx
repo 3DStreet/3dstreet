@@ -15,7 +15,7 @@ import posthog from 'posthog-js';
 import useStore from '@/store';
 import { canCopyScene, canEditTeamScene } from '@/editor/lib/sceneAccess';
 import { useAuthContext } from '@/editor/contexts';
-import { useHasPlayable, useHasBuildArea } from '@/editor/hooks';
+import { useHasPlayable, useHasBuildArea, useHasTraffic } from '@/editor/hooks';
 import { openSceneInNewEditor } from '@/editor/lib/sceneHandoff';
 import { getCurrentCameraState } from '@/editor/lib/cameraUtils.js';
 import { getUserProfile } from '@shared/utils/username';
@@ -55,7 +55,7 @@ function useControlMode() {
 
 /**
  * Simulation clock pill, shown while playing. Displays
- * scene-timer.simulationTime (the canonical deterministic clock every
+ * play-mode.runTime() (scene-timer.simulationTime, the clock every
  * play feature reads) and doubles as the pause/resume toggle.
  */
 function SimClock() {
@@ -71,9 +71,7 @@ function SimClock() {
       rafRef.current = requestAnimationFrame(loop);
       if (now - lastUpdate < 100) return;
       lastUpdate = now;
-      const timer =
-        document.querySelector('a-scene')?.components?.['scene-timer'];
-      setSimMs(timer ? timer.simulationTime || 0 : 0);
+      setSimMs(getPlayModeSystem()?.runTime() || 0);
     };
     rafRef.current = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafRef.current);
@@ -165,6 +163,8 @@ function Toolbar() {
   const setModal = useStore((s) => s.setModal);
   const hasPlayable = useHasPlayable();
   const hasBuildArea = useHasBuildArea();
+  const hasTraffic = useHasTraffic();
+  const isShowingShots = useStore((s) => !!s.shotTour);
   // ?embed=true (docs/visitor-build.md): an <iframe> on another site gets
   // the scene and its play controls only — no app switcher, byline or
   // Edit action. A build scene's Open in 3DStreet stays: it is the
@@ -362,6 +362,10 @@ function Toolbar() {
   // game (drive mode: lap timing, crash penalties). Other simulations
   // (traffic, replay) get a plain pause toggle instead.
   const showSimClock = controlMode === 'drive';
+  // Pause only where something moves, or where the scene is paused already (a
+  // gamepad can do that).
+  const showPause =
+    hasTraffic || isPlayPaused || ['drive', 'fly'].includes(controlMode);
 
   return (
     <>
@@ -407,71 +411,70 @@ function Toolbar() {
             <Tooltip.Provider>
               {isPlaying ? (
                 <>
-                  {showSimClock ? (
-                    <SimClock />
-                  ) : (
-                    <ToolTip
-                      content={
-                        isPlayPaused
-                          ? intl.formatMessage({
-                              id: 'viewer.resumeTitle',
-                              defaultMessage: 'Resume the simulation'
-                            })
-                          : intl.formatMessage({
-                              id: 'viewer.pauseTitle',
-                              defaultMessage: 'Pause the simulation'
-                            })
-                      }
-                    >
+                  {showPause && (
+                    <>
+                      {showSimClock ? (
+                        <SimClock />
+                      ) : (
+                        <ToolTip
+                          content={
+                            isPlayPaused
+                              ? intl.formatMessage({
+                                  id: 'viewer.resumeTitle',
+                                  defaultMessage: 'Resume the simulation'
+                                })
+                              : intl.formatMessage({
+                                  id: 'viewer.pauseTitle',
+                                  defaultMessage: 'Pause the simulation'
+                                })
+                          }
+                        >
+                          <Button
+                            variant="toolbtn"
+                            onClick={() => getPlayModeSystem()?.togglePause()}
+                            leadingIcon={
+                              <AwesomeIcon
+                                icon={isPlayPaused ? faPlay : faPause}
+                                size={14}
+                              />
+                            }
+                          >
+                            {isPlayPaused ? (
+                              <FormattedMessage
+                                id="viewer.resume"
+                                defaultMessage="Resume"
+                              />
+                            ) : (
+                              <FormattedMessage
+                                id="viewer.pause"
+                                defaultMessage="Pause"
+                              />
+                            )}
+                          </Button>
+                        </ToolTip>
+                      )}
+                      <div className={primaryStyles.divider} />
+                    </>
+                  )}
+                  {/* A quick restart (t=0, running), paused or not: matches R /
+                    gamepad Y mid-drive. The shots have Start over instead. */}
+                  {!isShowingShots && (
+                    <>
                       <Button
                         variant="toolbtn"
-                        onClick={() => getPlayModeSystem()?.togglePause()}
+                        onClick={() => getPlayModeSystem()?.reset()}
                         leadingIcon={
-                          <AwesomeIcon
-                            icon={isPlayPaused ? faPlay : faPause}
-                            size={14}
-                          />
+                          <AwesomeIcon icon={faRotateRight} size={14} />
                         }
                       >
-                        {isPlayPaused ? (
-                          <FormattedMessage
-                            id="viewer.resume"
-                            defaultMessage="Resume"
-                          />
-                        ) : (
-                          <FormattedMessage
-                            id="viewer.pause"
-                            defaultMessage="Pause"
-                          />
-                        )}
+                        <FormattedMessage
+                          id="viewer.reset"
+                          defaultMessage="Reset"
+                        />
                       </Button>
-                    </ToolTip>
+                      <div className={primaryStyles.divider} />
+                    </>
                   )}
-                  <div className={primaryStyles.divider} />
-                  {/* Reset meaning depends on transport state: while
-                    playing it's a quick restart (t=0, still running —
-                    matches R / gamepad Y mid-drive); while paused it
-                    winds all the way back to the viewer's initial
-                    state — idle at frame zero, showing Start. Raw
-                    stop(), not stopPlaying(): Reset never changes
-                    mode, so it stays in the viewer even for an
-                    editor-origin session. */}
-                  <Button
-                    variant="toolbtn"
-                    onClick={() => {
-                      const playMode = getPlayModeSystem();
-                      if (!playMode) return;
-                      if (playMode.isPaused) playMode.stop();
-                      else playMode.reset();
-                    }}
-                    leadingIcon={<AwesomeIcon icon={faRotateRight} size={14} />}
-                  >
-                    <FormattedMessage
-                      id="viewer.reset"
-                      defaultMessage="Reset"
-                    />
-                  </Button>
-                  <div className={primaryStyles.divider} />
                   {/* Entry-aware (#1824 Q1): back to the editor if Play was
                     entered from there, else to View-idle. */}
                   <Button

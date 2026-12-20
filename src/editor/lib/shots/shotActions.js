@@ -166,8 +166,9 @@ export function setOpeningView() {
 }
 
 /**
- * Change what follows the last shot and how the scene plays. `ending` is
- * 'explore', 'drive', 'fly', or '' to go by what the scene has.
+ * Change what follows the last shot: 'explore', or 'drive' / 'fly' if the scene
+ * has a car / helicopter. `autoStart` and `freeLook` are settings of older
+ * scenes, which nothing turns on any more.
  */
 export function setPlaySettings({ ending, autoStart, freeLook }) {
   const options = modeManager().getEndingOptions();
@@ -185,13 +186,12 @@ export function setPlaySettings({ ending, autoStart, freeLook }) {
   if (Object.keys(changes).length) run('Change Play Settings', changes);
 }
 
-/** Play the shots from this one, as visitors see them; Stop returns here. */
+/** Play from this shot, as visitors see it; Stop returns here. */
 export function playFromShot(id) {
   const shotIndex = currentShots().indexOf(getShot(id));
   useStore.getState().enterViewerMode();
   AFRAME.scenes[0].systems['play-mode'].start({
     origin: 'editor',
-    action: 'shots',
     shotIndex
   });
 }
