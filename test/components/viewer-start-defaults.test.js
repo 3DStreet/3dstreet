@@ -86,3 +86,34 @@ describe('viewer-start fov', () => {
     expect(camera.fov).toBe(35);
   });
 });
+
+describe('the fixed camera', () => {
+  it('follows the shots, else an older scene’s own setting', async () => {
+    const controls = {};
+    const el = await elFactory();
+    mounted.push(el.sceneEl);
+    el.setAttribute('viewer-start', 'freeLook: false');
+    await new Promise((resolve) =>
+      el.hasLoaded ? resolve() : el.addEventListener('loaded', resolve)
+    );
+    window.AFRAME.INSPECTOR = { controls };
+    const { systems } = el.sceneEl;
+    const playMode = { isPlaying: true, action: 'explore' };
+    systems['play-mode'] = playMode;
+    systems['mode-manager'] = { getMode: () => 'viewer' };
+    const isLocked = () => {
+      systems['viewer-start'].applyInputLock();
+      return controls.inputLocked;
+    };
+    expect(isLocked()).toBe(true);
+    playMode.action = 'shots';
+    expect(isLocked()).toBe(true);
+    el.setAttribute('viewer-start', 'freeLook: true');
+    expect(isLocked()).toBe(true);
+    playMode.action = 'explore';
+    expect(isLocked()).toBe(false);
+    el.setAttribute('viewer-start', 'freeLook: false');
+    playMode.isPlaying = false;
+    expect(isLocked()).toBe(false);
+  });
+});

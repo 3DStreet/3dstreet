@@ -25,7 +25,7 @@
  * undoable `entityremove` command.
  */
 import { createUniqueId, ensureId } from './entity.jsx';
-import { isGroupableItem } from './groups/groupModel.js';
+import { isContainer, isGroupableItem } from './groups/groupModel.js';
 import {
   beginPlacement,
   copiedPlacement,
@@ -171,7 +171,7 @@ async function readFromSystemClipboard() {
  */
 export async function copySelectedEntity() {
   const entity = AFRAME.INSPECTOR.selectedEntity;
-  if (!entity) return false;
+  if (!entity || isContainer(entity)) return false;
 
   const data = STREET.utils.getElementData(entity);
   if (!data) {

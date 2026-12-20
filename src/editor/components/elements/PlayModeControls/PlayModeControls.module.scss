@@ -5,6 +5,13 @@
   // Below the viewer top bar (the marquee), which occupies the top strip.
   top: 64px;
   right: 12px;
+
+  // Under the play controls, which are a row of their own here
+  // (Toolbar.module.scss .shuttleDock).
+  @media (max-width: 1023px) {
+    top: 120px;
+  }
+
   z-index: 5;
   background: rgba(0, 0, 0, 0.6);
   color: variables.$lightgray-300;

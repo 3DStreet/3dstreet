@@ -193,6 +193,8 @@ Inspector.prototype = {
   selectEntity: function (entity, emit) {
     this.selectedEntity = entity;
     if (entity) {
+      // One selection at a time: an object or a Story row (selectStoryRow).
+      useStore.setState({ activeShotId: null });
       this.select(entity.object3D);
     } else {
       this.select(null);

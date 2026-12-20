@@ -41,8 +41,8 @@ export const PrimaryToolbar = () => {
   // traffic replay layer, ...) — a static scene gets no button, since a
   // bare "View" presentation confused users more than it helped. "Start"
   // avoids the media-player baggage "Play" carries ("Reproducir"/
-  // "Lecture") for a lay audience. (A future per-capability label can
-  // say "Drive" etc.)
+  // "Lecture") for a lay audience. One label whatever Start does
+  // in the scene, so instructions can name the button.
   const handlePlay = () => {
     useStore.getState().enterViewerMode();
     document

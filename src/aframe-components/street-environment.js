@@ -1,5 +1,8 @@
 /* global AFRAME, THREE */
-import { createSkyPlaceholderTexture } from '../sky-placeholder.js';
+import {
+  createSkyPlaceholderTexture,
+  isSkyPlaceholder
+} from '../sky-placeholder.js';
 import {
   DEFAULT_UNLIT_SHADOW_STRENGTH,
   setUnlitShadowStrength
@@ -129,9 +132,20 @@ AFRAME.registerSystem('street-environment', {
 // background unless `background` is `color`, and always the environment map
 // that lights and reflects off PBR materials), and the sun's position above
 // the origin. Presets without a sun of their own use the day sun: the light
-// would otherwise sit at the origin with no direction (#2125).
+// would otherwise sit at the origin with no direction (#2125). The sunny ones
+// put it where it is at that time of day (northern hemisphere), at the height
+// it has in their sky image. `skySunAzimuth` is where the sun shows in the
+// image as it loads: the sky is turned so that it sits behind the light. The
+// day image already agrees, and the others without one show no sun.
 const SKY_ROOT = '//assets.3dstreet.app/images/';
 const DAY_SUN = [-40, 56, -43];
+// How far from the origin a sun set by its angles sits; only its direction
+// matters.
+const SUN_DISTANCE = 80;
+const sunFrom = (azimuth, elevation) => {
+  const { x, y, z } = sunPositionFromAngles(azimuth, elevation, SUN_DISTANCE);
+  return [x, y, z];
+};
 const PRESETS = {
   day: {
     ambient: 0.8,
@@ -149,7 +163,8 @@ const PRESETS = {
     ambient: 0.8,
     sun: 2.2,
     sky: 'skies/2048-polyhaven-qwantani_puresky-sdr.jpeg',
-    sunAt: [-60, 56, -16]
+    sunAt: sunFrom(100, 29),
+    skySunAzimuth: 36
   },
   'cloudy-afternoon': {
     ambient: 2,
@@ -161,30 +176,32 @@ const PRESETS = {
     ambient: 2,
     sun: 2.2,
     sky: 'skies/2048-kloofendal_43d_clear_puresky-sdr.jpeg',
-    sunAt: [60, 56, -16]
+    sunAt: sunFrom(240, 39),
+    skySunAzimuth: 33
   },
   'sunny-noon': {
     ambient: 2,
     sun: 2.2,
     sky: 'skies/2048-kloppenheim_05_puresky-sdr.jpeg',
-    sunAt: [5, 56, -16]
+    sunAt: sunFrom(180, 75),
+    skySunAzimuth: 36
   },
   foggy: {
     ambient: 2,
     sun: 0.6,
     sky: 'skies/2048-kloofendal_misty_morning_puresky-sdr.jpeg',
     sunAt: DAY_SUN,
+    skySunAzimuth: 42,
     shadows: false
   },
   cloudy: {
     ambient: 2,
     sun: 0.6,
     sky: 'skies/2048-kloofendal_48d_partly_cloudy_puresky-sdr.jpeg',
-    sunAt: DAY_SUN
+    sunAt: DAY_SUN,
+    skySunAzimuth: 36
   }
 };
-// How far from the origin a custom sun sits; only its direction matters.
-const SUN_DISTANCE = 80;
 
 /** The preset's own sun as { azimuth, elevation } (sun-direction.js). */
 export function presetSunAngles(preset) {
@@ -286,6 +303,7 @@ AFRAME.registerComponent('street-environment', {
     this.setLights(preset.ambient, preset.sun, preset.shadows !== false);
     this.applySun();
     setUnlitShadowStrength(data.shadowStrength);
+    this.turnSky(preset.skySunAzimuth);
     this.setSky(SKY_ROOT + preset.sky);
     this.applyBackground();
   },
@@ -322,6 +340,20 @@ AFRAME.registerComponent('street-environment', {
     return presetSunAngles(this.data.preset);
   },
 
+  /**
+   * Turn the sky so the sun in its image, at `skySunAzimuth`, is where the
+   * preset's light comes from. A custom sun leaves the sky as it is.
+   */
+  turnSky: function (skySunAzimuth) {
+    const scene = this.el.sceneEl.object3D;
+    const turn =
+      skySunAzimuth === undefined
+        ? 0
+        : skySunAzimuth - presetSunAngles(this.data.preset).azimuth;
+    scene.backgroundRotation.y = THREE.MathUtils.degToRad(turn);
+    scene.environmentRotation.y = THREE.MathUtils.degToRad(turn);
+  },
+
   setLights: function (ambient, sun, castShadow) {
     const { mapSize, steps } = this.shadow;
     const h = steps[0].halfExtent;
@@ -342,14 +374,34 @@ AFRAME.registerComponent('street-environment', {
     }
   },
 
-  /** Make `texture` the sky (environment, and background unless colour). */
-  useSkyTexture: function (texture) {
-    if (this.skyTexture && this.skyTexture !== texture) {
-      this.skyTexture.dispose();
-    }
+  /**
+   * Make `texture` the sky: the background (unless colour) and the lighting.
+   * A placeholder does not take over the lighting from a downloaded sky: its
+   * size differs, which makes three.js rebuild every material's shader, a
+   * freeze of seconds in a full scene. `failed`: it does after all, as no
+   * better sky is coming.
+   */
+  useSkyTexture: function (texture, failed = false) {
+    const scene = this.el.sceneEl.object3D;
+    const previous = new Set([this.skyTexture, scene.environment]);
     this.skyTexture = texture;
-    this.el.sceneEl.object3D.environment = texture;
+    const lit = scene.environment && !isSkyPlaceholder(scene.environment);
+    if (failed || !lit || !isSkyPlaceholder(texture)) {
+      scene.environment = texture;
+    }
     this.applyBackground();
+    previous.forEach((old) => {
+      if (old && old !== texture && old !== scene.environment) old.dispose();
+    });
+  },
+
+  /** Resolves once the sky being downloaded, if any, is shown or failed. */
+  whenSkySettles: function () {
+    const load = this.pendingSky && this.skyLoads?.get(this.pendingSky);
+    return Promise.resolve(load).then(
+      () => {},
+      () => {}
+    );
   },
 
   notifySky: function (name, preset, imagePath) {
@@ -381,6 +433,13 @@ AFRAME.registerComponent('street-environment', {
       this.pendingSky = null;
       return;
     }
+    // Back to the sky still lighting the scene while another downloads.
+    const lighting = this.el.sceneEl.object3D.environment;
+    if (lighting?.userData.skySrc === imagePath) {
+      this.pendingSky = null;
+      this.useSkyTexture(lighting);
+      return;
+    }
     this.useSkyTexture(createSkyPlaceholderTexture(preset));
     this.pendingSky = imagePath;
     this.notifySky('texture-loading', preset, imagePath);
@@ -404,6 +463,7 @@ AFRAME.registerComponent('street-environment', {
         // Keep the placeholder: a gradient beats a black sky.
         if (this.pendingSky !== imagePath) return;
         this.pendingSky = null;
+        this.useSkyTexture(this.skyTexture, true);
         this.notifySky('texture-error', preset, imagePath);
       }
     );

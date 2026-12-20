@@ -1,3 +1,4 @@
+import { readStory } from './tested/story-model.js';
 import { create } from 'zustand';
 import { devtools, subscribeWithSelector } from 'zustand/middleware';
 import posthog from 'posthog-js';
@@ -466,6 +467,23 @@ const useStore = create(
         geoModalFromActivationGate: false,
         setGeoModalFromActivationGate: (value) =>
           set({ geoModalFromActivationGate: value }),
+        // The scene's story (#2230, docs/shots.md): its shots, ending and play
+        // settings, mirrored from the scene by aframe-components/story-store.js.
+        // Never set directly; edits go through lib/shots/shotActions.js.
+        story: readStory('').story,
+        // False while the story still comes from an old scene's Starting View.
+        storyConverted: false,
+        // The shots being played, mirrored from the shot-player system.
+        // Never set directly.
+        shotTour: null,
+        // The selected row of the Story tab: a shot's id or
+        // null. Set it with selectStoryRow (lib/shots/shotActions.js).
+        activeShotId: null,
+        // Shot id → picture, drawn while the Story tab is open.
+        shotImages: {},
+        shotLocationsVisible: false,
+        setShotLocationsVisible: (shotLocationsVisible) =>
+          set({ shotLocationsVisible }),
         isGridVisible: true,
         setIsGridVisible: (newIsGridVisible) => {
           Events.emit('gridvisibilitychanged', newIsGridVisible);
@@ -476,6 +494,9 @@ const useStore = create(
           set({ panelsVisible: newPanelsVisible }),
         togglePanelsVisible: () =>
           set((state) => ({ panelsVisible: !state.panelsVisible })),
+        // 'scene' | 'story' | 'assets'
+        leftPanelTab: 'scene',
+        setLeftPanelTab: (leftPanelTab) => set({ leftPanelTab }),
         rightPanelTab: 'properties',
         setRightPanelTab: (newTab) => set({ rightPanelTab: newTab }),
         // Play lifecycle state, mirrored from the play-mode A-Frame

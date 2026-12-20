@@ -126,6 +126,7 @@ AFRAME.registerComponent('fly-mode', {
       );
     }
     this.el.addEventListener('play-mode-start', this.onPlayModeStart);
+    this.el.addEventListener('play-mode-handover', this.onPlayModeStart);
     this.el.addEventListener('play-mode-stop', this.onPlayModeStop);
   },
 
@@ -136,6 +137,7 @@ AFRAME.registerComponent('fly-mode', {
       mgr.registerPlayableCheck('fly-controls', () => false);
     }
     this.el.removeEventListener('play-mode-start', this.onPlayModeStart);
+    this.el.removeEventListener('play-mode-handover', this.onPlayModeStart);
     this.el.removeEventListener('play-mode-stop', this.onPlayModeStop);
     if (this.cleanup) {
       this.cleanup();
@@ -145,11 +147,16 @@ AFRAME.registerComponent('fly-mode', {
 
   onPlayModeStart: function () {
     const mgr = this.el.systems['mode-manager'];
-    if (!mgr || !this.el.querySelector('[fly-controls]')) return;
-    // One player rig per session: when a driveable vehicle is also in
-    // the scene, drive-mode claims the play session (camera, gamepad,
-    // contact-listener slot) and the helicopter stays parked scenery.
-    if (this.el.querySelector('[drive-controls]')) return;
+    if (!mgr) return;
+    // One player rig per session: a car comes first, and the
+    // helicopter then stays parked (mode-manager.getEnding).
+    const { action } = this.el.systems['play-mode'];
+    // Have the rig ready when the visitor presses Fly. A failed load is
+    // retried, and reported, by the flight itself.
+    if (action === 'shots' && mgr.getEnding() === 'fly') {
+      loadRig().catch(() => {});
+    }
+    if (action !== 'fly') return;
     const cameraEl = document.getElementById('camera');
     this._savedCameraPose = cameraEl
       ? {

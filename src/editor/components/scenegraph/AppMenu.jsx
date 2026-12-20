@@ -25,11 +25,11 @@ import {
 } from '../../lib/clipboard.js';
 import {
   cloneSelectedEntity,
-  removeSelectedEntity,
-  ensureViewerStartAtCurrentView
+  removeSelectedEntity
 } from '../../lib/entity.jsx';
 import { editShortcuts } from '../../lib/editShortcuts.js';
 import { commonMessages } from '@/editor/i18n/commonMessages';
+import { isContainer } from '@/editor/lib/groups/groupModel.js';
 import { SUPPORTED_LOCALES } from '@/editor/i18n/config';
 import { changeLocale } from '@shared/i18n/changeLocale';
 import {
@@ -107,6 +107,11 @@ const AppMenu = ({ currentUser }) => {
   const [hasSelectedEntity, setHasSelectedEntity] = useState(
     !!AFRAME.INSPECTOR?.selectedEntity
   );
+  // The fixed top-level layers (geospatial) cannot be copied or removed.
+  const canEditSelection =
+    hasSelectedEntity &&
+    !!AFRAME.INSPECTOR.selectedEntity &&
+    !isContainer(AFRAME.INSPECTOR.selectedEntity);
 
   useEffect(() => {
     // Mirror the action bar's undo/redo enabled state and track the current
@@ -573,7 +578,7 @@ const AppMenu = ({ currentUser }) => {
             <Menubar.Separator className="MenubarSeparator" />
             <Menubar.Item
               className="MenubarItem"
-              disabled={!hasSelectedEntity}
+              disabled={!canEditSelection}
               onClick={() => {
                 cutSelectedEntity();
                 posthog.capture('cut_clicked');
@@ -584,7 +589,7 @@ const AppMenu = ({ currentUser }) => {
             </Menubar.Item>
             <Menubar.Item
               className="MenubarItem"
-              disabled={!hasSelectedEntity}
+              disabled={!canEditSelection}
               onClick={() => {
                 copySelectedEntity();
                 posthog.capture('copy_clicked');
@@ -606,7 +611,7 @@ const AppMenu = ({ currentUser }) => {
             <Menubar.Separator className="MenubarSeparator" />
             <Menubar.Item
               className="MenubarItem"
-              disabled={!hasSelectedEntity}
+              disabled={!canEditSelection}
               onClick={() => {
                 cloneSelectedEntity();
                 posthog.capture('duplicate_clicked');
@@ -617,7 +622,7 @@ const AppMenu = ({ currentUser }) => {
             </Menubar.Item>
             <Menubar.Item
               className="MenubarItem"
-              disabled={!hasSelectedEntity}
+              disabled={!canEditSelection}
               onClick={() => {
                 // No confirm prompt: like Cut, the removal is undoable.
                 removeSelectedEntity(true);
@@ -767,25 +772,6 @@ const AppMenu = ({ currentUser }) => {
             </Menubar.Item>
             <PlanViewMenuItem />
             <Menubar.Separator className="MenubarSeparator" />
-            <Menubar.Item
-              className="MenubarItem"
-              onClick={() => {
-                // The scene's Starting View (viewer-start): where visitors
-                // open the scene and where Start flies. Creates it on first
-                // use, moves it after, and selects it either way unless a
-                // group is open.
-                ensureViewerStartAtCurrentView({ select: true });
-                STREET.notify.successMessage(
-                  'Starting View set to current camera view'
-                );
-                posthog.capture('set_starting_view_clicked');
-              }}
-            >
-              <FormattedMessage
-                id="appMenu.view.setStartingView"
-                defaultMessage="Set as Starting View"
-              />
-            </Menubar.Item>
             <Menubar.Item
               className="MenubarItem"
               onClick={() => {

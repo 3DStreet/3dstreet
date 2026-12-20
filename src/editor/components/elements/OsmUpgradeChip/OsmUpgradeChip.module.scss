@@ -1,6 +1,6 @@
 .chip {
   position: fixed;
-  bottom: 96px;
+  bottom: calc(96px + var(--shots-panel-height, 0px));
   left: 50%;
   transform: translateX(-50%);
   display: flex;

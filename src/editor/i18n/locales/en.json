@@ -359,9 +359,6 @@
   "appMenu.view.navigationControls.standard": {
     "defaultMessage": "Standard"
   },
-  "appMenu.view.setStartingView": {
-    "defaultMessage": "Set as Starting View"
-  },
   "appMenu.view.showGrid": {
     "defaultMessage": "Show Grid"
   },
@@ -1608,10 +1605,10 @@
     "defaultMessage": "This kind of item cannot go inside a group, so it was added outside the open group."
   },
   "groups.placement.routeOutsideGroup": {
-    "defaultMessage": "This was added outside the open group. To put it in the group, drag it there in the Layers panel."
+    "defaultMessage": "This was added outside the open group. To put it in the group, drag it there in the Scene tab."
   },
   "groups.placement.routeTopLevel": {
-    "defaultMessage": "This was added at the top level of the scene, not inside the open group. To put it in the group, drag it there in the Layers panel."
+    "defaultMessage": "This was added at the top level of the scene, not inside the open group. To put it in the group, drag it there in the Scene tab."
   },
   "groups.placement.topLevel": {
     "defaultMessage": "This kind of item cannot go inside a group, so it was added at the top level of the scene."
@@ -2429,17 +2426,23 @@
   "sceneGraph.emptyStateMessage": {
     "defaultMessage": "Add a new layer to get started."
   },
+  "sceneGraph.geospatial": {
+    "defaultMessage": "Geospatial"
+  },
+  "sceneGraph.layersHeading": {
+    "defaultMessage": "Layers"
+  },
   "sceneGraph.newGroup": {
     "defaultMessage": "New group"
   },
   "sceneGraph.tabAssets": {
     "defaultMessage": "Assets"
   },
-  "sceneGraph.tabGeospatial": {
-    "defaultMessage": "Geospatial"
+  "sceneGraph.tabScene": {
+    "defaultMessage": "Scene"
   },
-  "sceneGraph.tabLayers": {
-    "defaultMessage": "Layers"
+  "sceneGraph.worldHeading": {
+    "defaultMessage": "World"
   },
   "sceneLink.decodeFailed": {
     "defaultMessage": "Could not open this scene link. It may be incomplete; try copying the whole link again."
@@ -2617,6 +2620,9 @@
   },
   "screenshotModal.thumbnailSaved": {
     "defaultMessage": "Scene thumbnail saved successfully!"
+  },
+  "screenshotModal.thumbnailSavedOpensHere": {
+    "defaultMessage": "Scene thumbnail saved. The scene now opens at this view."
   },
   "screenshotModal.tierTokens": {
     "defaultMessage": "{count,plural,one{# token} other{# tokens}}"
@@ -3197,6 +3203,48 @@
   "shareTeam.team": {
     "defaultMessage": "Team"
   },
+  "shotTour.drive": {
+    "defaultMessage": "Drive"
+  },
+  "shotTour.fly": {
+    "defaultMessage": "Fly"
+  },
+  "shotTour.next": {
+    "defaultMessage": "Next"
+  },
+  "shotTour.position": {
+    "defaultMessage": "{index} of {count}"
+  },
+  "shotTour.previous": {
+    "defaultMessage": "Previous shot"
+  },
+  "shotTour.startOver": {
+    "defaultMessage": "Start over"
+  },
+  "shots.add": {
+    "defaultMessage": "Add shot from current view"
+  },
+  "shots.delete": {
+    "defaultMessage": "Delete"
+  },
+  "shots.duplicate": {
+    "defaultMessage": "Duplicate"
+  },
+  "shots.options": {
+    "defaultMessage": "Shot options"
+  },
+  "shots.rename": {
+    "defaultMessage": "Rename"
+  },
+  "shots.showLocations": {
+    "defaultMessage": "Show shot locations"
+  },
+  "shots.title": {
+    "defaultMessage": "Shots"
+  },
+  "shots.update": {
+    "defaultMessage": "Update to current view"
+  },
   "sidebar.cloneEditHint": {
     "defaultMessage": "Editing this object detaches it from the generator. Undo puts it back."
   },
@@ -3256,6 +3304,24 @@
   },
   "signInModal.signingIn": {
     "defaultMessage": "Signing in"
+  },
+  "story.captures": {
+    "defaultMessage": "Captures"
+  },
+  "story.empty": {
+    "defaultMessage": "Frame a view and add it as a shot. The scene opens at the first shot, and visitors press Next to see the others."
+  },
+  "story.go": {
+    "defaultMessage": "Go"
+  },
+  "story.opensHere": {
+    "defaultMessage": "Scene opens here"
+  },
+  "story.playFrom": {
+    "defaultMessage": "Play from here"
+  },
+  "story.title": {
+    "defaultMessage": "Story"
   },
   "sunDial.azimuth": {
     "defaultMessage": "From {azimuth}°"
@@ -3573,7 +3639,7 @@
     "defaultMessage": "Rename layers by clicking on the layer, then the Rename button in the right-hand properties panel"
   },
   "userLayers.tipVisibility": {
-    "defaultMessage": "Toggle layer visibility with the eye icon that appears on the right when hovering a row of the layers panel"
+    "defaultMessage": "Toggle layer visibility with the eye icon that appears on the right when hovering a row of the Scene tab"
   },
   "userLayers.tipsHeading": {
     "defaultMessage": "Tips"
@@ -3679,23 +3745,5 @@
   },
   "viewer.stop": {
     "defaultMessage": "Stop"
-  },
-  "viewerStart.preview": {
-    "defaultMessage": "Preview Start"
-  },
-  "viewerStart.previewTitle": {
-    "defaultMessage": "Fly the camera to this start point now"
-  },
-  "viewerStart.removeConfirm": {
-    "defaultMessage": "Remove the Starting View? Visitors will open the scene at the default view instead."
-  },
-  "viewerStart.setToCurrentView": {
-    "defaultMessage": "Set To Current View"
-  },
-  "viewerStart.setToCurrentViewTitle": {
-    "defaultMessage": "Move this start point to the current editor camera position and direction"
-  },
-  "viewerStart.tip": {
-    "defaultMessage": "💡 Visitors open the scene from this view and Start flies here. Setting a scene thumbnail also moves it to the captured view. The marker is only visible while editing; you still edit from wherever you left off."
   }
 }

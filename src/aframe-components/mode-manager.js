@@ -36,6 +36,9 @@
  * With no checks registered (the foundation state), hasPlayable() is
  * always false and play controls stay hidden.
  */
+import useStore from '../store.js';
+import { endingFor } from '../tested/story-model.js';
+
 AFRAME.registerSystem('mode-manager', {
   init: function () {
     this.modes = {};
@@ -112,8 +115,33 @@ AFRAME.registerSystem('mode-manager', {
     });
   },
 
+  /** Is there anything in the scene that Pause would stop, besides a vehicle? */
+  hasTraffic: function () {
+    return this.getPlayableCapabilities().some((name) =>
+      ['street-traffic', 'street-traffic-replay'].includes(name)
+    );
+  },
+
   hasPlayable: function () {
     return this.getPlayableCapabilities().length > 0;
+  },
+
+  /* ---------------- start and ending ----------------
+   * Who gets the camera when Start is pressed, and what follows the last shot
+   * (docs/shots.md).
+   */
+
+  getEnding: function () {
+    return endingFor({
+      drive: !!this.playableChecks['drive-controls']?.(),
+      fly: !!this.playableChecks['fly-controls']?.()
+    });
+  },
+
+  // 'shots', or with fewer than two of them the ending right away.
+  getStartAction: function () {
+    const { shots } = useStore.getState().story;
+    return shots.length > 1 ? 'shots' : this.getEnding();
   },
 
   /* ---------------- render-camera ownership ----------------

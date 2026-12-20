@@ -14,7 +14,6 @@ const isSingleProperty = AFRAME.schema.isSingleProperty;
 // panel header reads e.g. "Clones 2" instead of "street-generated-clones__2".
 const GENERATED_COMPONENT_LABELS = {
   'focus-hotspot': 'Focus Hotspot',
-  'viewer-start': 'Starting View',
   'build-area': 'Build Area',
   'geo-flatten': 'Flatten Terrain',
   'street-generated-clones': 'Clones',

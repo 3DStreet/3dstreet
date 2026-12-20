@@ -93,11 +93,11 @@ export const PlayModeControls = () => {
       if (now - lastUpdate < 100) return;
       lastUpdate = now;
       if (pausedAtRef.current) return;
-      const timer =
-        document.querySelector('a-scene')?.components?.['scene-timer'];
+      const playMode =
+        document.querySelector('a-scene')?.systems?.['play-mode'];
       setTimes({
         wall: now - playStartRef.current,
-        sim: timer ? timer.simulationTime || 0 : 0
+        sim: playMode?.runTime() || 0
       });
     };
     rafRef.current = requestAnimationFrame(loop);
@@ -119,7 +119,8 @@ export const PlayModeControls = () => {
     }
   }, [isPlayPaused, isPlaying]);
 
-  // Re-anchor on toolbar Reset so wall time visually snaps to 0.
+  // Re-anchor on toolbar Reset, and when the shots hand over to the car, so
+  // wall time visually snaps to 0.
   useEffect(() => {
     if (!isPlaying) return undefined;
     const sceneEl = document.querySelector('a-scene');
@@ -130,7 +131,11 @@ export const PlayModeControls = () => {
       setTimes({ wall: 0, sim: 0 });
     };
     sceneEl.addEventListener('play-mode-reset', onReset);
-    return () => sceneEl.removeEventListener('play-mode-reset', onReset);
+    sceneEl.addEventListener('play-mode-handover', onReset);
+    return () => {
+      sceneEl.removeEventListener('play-mode-reset', onReset);
+      sceneEl.removeEventListener('play-mode-handover', onReset);
+    };
   }, [isPlaying]);
 
   if (!isPlaying || !data) return null;

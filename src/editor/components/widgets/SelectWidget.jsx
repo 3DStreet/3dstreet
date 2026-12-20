@@ -62,10 +62,25 @@ export default class SelectWidget extends React.Component {
     }
   }
 
+  // The same option objects for as long as the choices are the same, and the
+  // selected one among them: react-select matches by identity, and otherwise
+  // opens the menu with its first option highlighted.
+  getOptions() {
+    const choices = this.props.options;
+    const same =
+      this.options?.length === choices.length &&
+      this.options.every((option, i) => option.value === choices[i]);
+    if (!same) {
+      this.options = choices.map((value) => ({ value, label: value }));
+    }
+    return this.options;
+  }
+
   render() {
-    const options = this.props.options.map((value) => {
-      return { value: value, label: value };
-    });
+    const options = this.getOptions();
+    const toOption = (selected) =>
+      options.find((option) => option.value === selected?.value) ?? selected;
+    const { value } = this.state;
 
     return (
       <Select
@@ -77,7 +92,7 @@ export default class SelectWidget extends React.Component {
         isClearable={false}
         isSearchable
         placeholder=""
-        value={this.state.value}
+        value={Array.isArray(value) ? value.map(toOption) : toOption(value)}
         noOptionsMessage={() => 'No value found'}
         formatOptionLabel={this.props.formatOptionLabel}
         onChange={this.onChange}

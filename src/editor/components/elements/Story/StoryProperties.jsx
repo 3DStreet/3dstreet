@@ -1,0 +1,150 @@
+import { useContext, useEffect, useState } from 'react';
+import PropTypes from 'prop-types';
+import { FormattedMessage, useIntl } from 'react-intl';
+import { faFilm } from '@fortawesome/free-solid-svg-icons';
+import useStore from '@/store';
+import { AuthContext } from '@/editor/contexts';
+import { assetsService } from '@shared/assets';
+import {
+  activateShot,
+  isViewOnShot,
+  updateShotToCurrentView
+} from '@/editor/lib/shots/shotActions.js';
+import { findShotCaptures } from '@/editor/lib/shots/shotCaptures.js';
+import { AwesomeIcon } from '../AwesomeIcon';
+import { Button } from '../Button';
+import { act, storyMessages } from './storyUi.js';
+import styles from './Story.module.scss';
+
+const VIEW_POLL_MS = 300;
+
+// Polled: every camera move changes the answer, and it costs one comparison
+// while a shot is selected.
+function useIsViewOnShot(shot) {
+  const [isOnShot, setIsOnShot] = useState(false);
+  useEffect(() => {
+    const check = () => setIsOnShot(isViewOnShot(shot));
+    check();
+    const timer = setInterval(check, VIEW_POLL_MS);
+    return () => clearInterval(timer);
+  }, [shot]);
+  return isOnShot;
+}
+
+// Looked up, never read from the scene (docs/shots.md).
+function useCaptures(shotId) {
+  const { currentUser } = useContext(AuthContext) || {};
+  const sceneId = useStore((s) => s.sceneId);
+  const [captures, setCaptures] = useState([]);
+  useEffect(() => {
+    let current = true;
+    const load = () =>
+      findShotCaptures(shotId, currentUser, sceneId)
+        .then((found) => current && setCaptures(found))
+        .catch((error) =>
+          console.error('could not look up shot captures:', error)
+        );
+    setCaptures([]);
+    load();
+    // Snapshots are saved by this page, renders by the server.
+    const { events } = assetsService;
+    events.addEventListener('assetAdded', load);
+    events.addEventListener('assetDeleted', load);
+    window.addEventListener('assets:refresh', load);
+    return () => {
+      current = false;
+      events.removeEventListener('assetAdded', load);
+      events.removeEventListener('assetDeleted', load);
+      window.removeEventListener('assets:refresh', load);
+    };
+  }, [shotId, currentUser, sceneId]);
+  return captures;
+}
+
+const Captures = ({ shotId }) => {
+  const intl = useIntl();
+  const captures = useCaptures(shotId);
+  if (!captures.length) return null;
+  return (
+    <>
+      <h3 className={styles.sectionTitle}>
+        <FormattedMessage id="story.captures" defaultMessage="Captures" />
+      </h3>
+      <div className={styles.captures}>
+        {captures.map(({ owner, assetId, label, thumbnailUrl, createdAt }) => (
+          <button
+            key={`${owner}/${assetId}`}
+            type="button"
+            title={[label, createdAt && intl.formatDate(createdAt)]
+              .filter(Boolean)
+              .join(' · ')}
+            onClick={() => {
+              // Opens the asset's details (AssetDeepLinkModal).
+              window.location.hash = `asset:${encodeURIComponent(owner)}/${assetId}`;
+            }}
+          >
+            <img src={thumbnailUrl} alt={label} loading="lazy" />
+          </button>
+        ))}
+      </div>
+    </>
+  );
+};
+Captures.propTypes = { shotId: PropTypes.string.isRequired };
+
+const ShotProperties = ({ shot, isFirst }) => {
+  const image = useStore((s) => s.shotImages[shot.id]);
+  const isOnShot = useIsViewOnShot(shot);
+  return (
+    <div className={styles.properties}>
+      <h2 className={styles.title}>
+        <AwesomeIcon icon={faFilm} size={14} />
+        <span className={styles.name}>{shot.name}</span>
+      </h2>
+      <div className={styles.preview}>
+        {image && <img src={image} alt="" />}
+      </div>
+      {isFirst && (
+        <p className={styles.hint}>
+          <FormattedMessage {...storyMessages.opensHere} />
+        </p>
+      )}
+      <div className={styles.buttons}>
+        <Button
+          variant="toolbtn"
+          disabled={isOnShot}
+          onClick={() => act('update', () => updateShotToCurrentView(shot.id))}
+        >
+          <FormattedMessage {...storyMessages.update} />
+        </Button>
+        <Button
+          variant="toolbtn"
+          disabled={isOnShot}
+          onClick={() => act('activate', () => activateShot(shot.id))}
+        >
+          <FormattedMessage id="story.go" defaultMessage="Go" />
+        </Button>
+      </div>
+      <Captures shotId={shot.id} />
+    </div>
+  );
+};
+ShotProperties.propTypes = {
+  shot: PropTypes.object.isRequired,
+  isFirst: PropTypes.bool.isRequired
+};
+
+/** The right panel while a row of the Story tab is selected (#2230). */
+export const StoryProperties = () => {
+  const shots = useStore((s) => s.story.shots);
+  const activeShotId = useStore((s) => s.activeShotId);
+  const index = shots.findIndex((s) => s.id === activeShotId);
+  if (index === -1) return null;
+  return (
+    <ShotProperties
+      key={activeShotId}
+      shot={shots[index]}
+      isFirst={index === 0}
+    />
+  );
+};

@@ -39,11 +39,12 @@ import { isEditableTarget } from '@shared/utils/dom.js';
 import posthog from 'posthog-js';
 import AssetsPanel from './AssetsPanel';
 import PanelLoadSheen from './PanelLoadSheen';
-import GeoSidebar from '../elements/GeoSidebar';
+import WorldRow from './WorldRow';
 import AppMenu from './AppMenu';
 import { AppSwitcher } from '@shared/navigation/components';
 import { SceneEditTitle } from '../elements/SceneEditTitle';
 import { Save } from '../elements/Save';
+import { StoryTab } from '../elements/Story';
 import { Tabs } from '../elements';
 import useStore from '@/store';
 import { AuthContext } from '@/editor/contexts';
@@ -113,7 +114,7 @@ class SceneGraph extends React.Component {
       entities: [],
       expandedElements: expandedElementsAcrossMounts.set(props.scene, true),
       panelsVisible: useStore.getState().panelsVisible,
-      activeTab: 'layers',
+      activeTab: useStore.getState().leftPanelTab,
       selectedIndex: -1,
       // Drag and drop state
       draggedEntity: null,
@@ -166,6 +167,10 @@ class SceneGraph extends React.Component {
       (state) => state.panelsVisible,
       (panelsVisible) => this.setState({ panelsVisible })
     );
+    this.unsubscribeTab = useStore.subscribe(
+      (state) => state.leftPanelTab,
+      (activeTab) => this.setState({ activeTab })
+    );
     Events.on('groupscopechanged', this.onGroupScopeChanged);
     // The panel is unmounted while the editor is closed and misses scope
     // changes made then, so it shows whatever is open when it mounts.
@@ -194,6 +199,7 @@ class SceneGraph extends React.Component {
       this.onChildAttachedDetached
     );
     this.unsubscribePanels?.();
+    this.unsubscribeTab?.();
     Events.off('groupscopechanged', this.onGroupScopeChanged);
     // A pending scroll must not fire after the panel is gone (it reads
     // `document`, which a test environment has already torn down).
@@ -391,6 +397,8 @@ class SceneGraph extends React.Component {
       element.isInspector ||
       'aframeInspector' in element.dataset ||
       element.id === 'batch-models-root' ||
+      // An old scene's Starting View is shot 1 in the Story tab.
+      element.hasAttribute('viewer-start') ||
       HIDDEN_CLASSES.includes(element.className) ||
       HIDDEN_IDS.includes(element.id)
     );
@@ -400,8 +408,6 @@ class SceneGraph extends React.Component {
     return (
       !isContainer(entity) &&
       !entity.classList.contains('autocreated') &&
-      // Pinned to the top of the list (see rebuildEntityOptions).
-      !entity.hasAttribute('viewer-start') &&
       !isReparentInFlight(entity.id)
     );
   };
@@ -420,7 +426,6 @@ class SceneGraph extends React.Component {
       entity.id === 'reference-layers' ||
       entity.id === 'environment' ||
       entity.id === 'cameraRig' ||
-      entity.hasAttribute('viewer-start') ||
       (entity.hasAttribute('street-segment') &&
         !draggedEntity.hasAttribute('street-segment')) ||
       isReparentInFlight(draggedEntity.id) ||
@@ -456,11 +461,10 @@ class SceneGraph extends React.Component {
   };
 
   // Is a row listed below `entity` among its siblings? Children the list
-  // leaves out (such as the batch root) and the Starting View, which is
-  // listed first wherever it is, are not.
+  // leaves out (such as the batch root) are not.
   rowFollows = (entity) => {
     for (let el = entity.nextElementSibling; el; el = el.nextElementSibling) {
-      if (this.includeInSceneGraph(el) && !el.hasAttribute('viewer-start')) {
+      if (this.includeInSceneGraph(el)) {
         return true;
       }
     }
@@ -670,21 +674,7 @@ class SceneGraph extends React.Component {
       treeIterate(streetContainer, 0);
     }
 
-    // The Viewer Start is a scene-level setting that happens to be an
-    // entity (a pseudo-system, one per scene), so it sits at the top of the
-    // list regardless of DOM order. It has no children, so moving its row
-    // alone keeps every other subtree contiguous.
-    const isStart = (o) =>
-      o.depth === 1 && o.entity.hasAttribute('viewer-start');
-    const ordered = [
-      ...entities.filter(isStart),
-      ...entities.filter((o) => !isStart(o))
-    ];
-    ordered.forEach((o, i) => {
-      o.id = 'sgnode' + i;
-    });
-
-    this.setState({ entities: ordered });
+    this.setState({ entities });
   };
 
   selectIndex = (index) => {
@@ -694,6 +684,8 @@ class SceneGraph extends React.Component {
   };
 
   onKeyDown = (event) => {
+    // The arrow keys walk the list of layers.
+    if (this.state.activeTab !== 'scene') return;
     // Events from modals rendered via React portals (e.g. the asset gallery's
     // detail modal) bubble up through the React tree to this handler even though
     // they live elsewhere in the DOM. Never swallow arrow keys while the user is
@@ -713,7 +705,11 @@ class SceneGraph extends React.Component {
   };
 
   onKeyUp = (event) => {
-    if (this.props.selectedEntity === null || isEditableTarget(event.target)) {
+    if (
+      this.state.activeTab !== 'scene' ||
+      this.props.selectedEntity === null ||
+      isEditableTarget(event.target)
+    ) {
       return;
     }
 
@@ -801,7 +797,7 @@ class SceneGraph extends React.Component {
   };
 
   setActiveTab = (tab) => {
-    this.setState({ activeTab: tab });
+    useStore.getState().setLeftPanelTab(tab);
   };
 
   // Reveal the Assets tab on the library receiving the upload when an upload
@@ -843,22 +839,6 @@ class SceneGraph extends React.Component {
       definition.components.position = position;
     }
     AFRAME.INSPECTOR.execute('entitycreate', definition);
-  };
-
-  getEntityById = (id) => document.getElementById(id);
-
-  selectGeoTab = () => {
-    this.setState({ activeTab: 'geo' });
-    posthog.capture('geo_layer_clicked', { source: 'left_panel_tab' });
-    const currentUser = this.context?.currentUser;
-    const entity = this.getEntityById('reference-layers');
-    if (!currentUser) {
-      useStore.getState().openSignInForGeo();
-      return;
-    }
-    if (!entity?.hasAttribute?.('street-geo')) {
-      useStore.getState().setModal('geo');
-    }
   };
 
   renderEntities = () => {
@@ -994,24 +974,29 @@ class SceneGraph extends React.Component {
             <>
               <div className="left-panel-tabs-row">
                 <Tabs
+                  className="folder-tabs"
+                  selectedTabClassName="folder-tab-active"
                   tabs={[
                     {
                       label: intl.formatMessage({
-                        id: 'sceneGraph.tabLayers',
-                        defaultMessage: 'Layers'
+                        id: 'sceneGraph.tabScene',
+                        defaultMessage: 'Scene'
                       }),
-                      value: 'layers',
-                      isSelected: this.state.activeTab === 'layers',
-                      onClick: () => this.setActiveTab('layers')
+                      value: 'scene',
+                      isSelected: this.state.activeTab === 'scene',
+                      onClick: () => this.setActiveTab('scene')
                     },
                     {
                       label: intl.formatMessage({
-                        id: 'sceneGraph.tabGeospatial',
-                        defaultMessage: 'Geospatial'
+                        id: 'story.title',
+                        defaultMessage: 'Story'
                       }),
-                      value: 'geo',
-                      isSelected: this.state.activeTab === 'geo',
-                      onClick: this.selectGeoTab
+                      value: 'story',
+                      isSelected: this.state.activeTab === 'story',
+                      onClick: () => {
+                        this.setActiveTab('story');
+                        posthog.capture('story_tab_opened');
+                      }
                     },
                     {
                       label: intl.formatMessage({
@@ -1024,32 +1009,58 @@ class SceneGraph extends React.Component {
                     }
                   ]}
                 />
-                {this.state.activeTab === 'layers' && (
-                  <button
-                    type="button"
-                    className="left-panel-add-layer"
-                    onClick={() => this.openAddLayer('left_panel_plus')}
-                    aria-label={intl.formatMessage(commonMessages.addLayer)}
-                    title={intl.formatMessage(commonMessages.addLayer)}
-                  >
-                    {/* Cyan, like the scene's own entities; the white folder
-                        beside it makes a group, an organising feature. */}
-                    <Plus20Circle color="#00FFFF" />
-                  </button>
-                )}
-                {this.state.activeTab === 'layers' && (
-                  <button
-                    type="button"
-                    className="left-panel-add-layer"
-                    onClick={this.createGroup}
-                    aria-label={intl.formatMessage(messages.newGroup)}
-                    title={intl.formatMessage(messages.newGroup)}
-                  >
-                    <FolderPlusIcon />
-                  </button>
-                )}
               </div>
-              {this.state.activeTab === 'layers' && (
+              {this.state.activeTab === 'scene' && (
+                <>
+                  <div className="scene-section-header world-header">
+                    <span role="heading" aria-level={2}>
+                      <FormattedMessage
+                        id="sceneGraph.worldHeading"
+                        defaultMessage="World"
+                      />
+                    </span>
+                  </div>
+                  <WorldRow
+                    entityId="reference-layers"
+                    clickEvent="geo_layer_clicked"
+                    selectedEntity={this.props.selectedEntity}
+                  />
+                  <WorldRow
+                    entityId="environment"
+                    clickEvent="environment_layer_clicked"
+                    selectedEntity={this.props.selectedEntity}
+                  />
+                  <div className="scene-section-header layers-header">
+                    <span role="heading" aria-level={2}>
+                      <FormattedMessage
+                        id="sceneGraph.layersHeading"
+                        defaultMessage="Layers"
+                      />
+                    </span>
+                    <button
+                      type="button"
+                      className="left-panel-add-layer"
+                      onClick={() => this.openAddLayer('left_panel_plus')}
+                      aria-label={intl.formatMessage(commonMessages.addLayer)}
+                      title={intl.formatMessage(commonMessages.addLayer)}
+                    >
+                      {/* Cyan, like the scene's own entities; the white folder
+                          beside it makes a group, an organising feature. */}
+                      <Plus20Circle color="#00FFFF" />
+                    </button>
+                    <button
+                      type="button"
+                      className="left-panel-add-layer"
+                      onClick={this.createGroup}
+                      aria-label={intl.formatMessage(messages.newGroup)}
+                      title={intl.formatMessage(messages.newGroup)}
+                    >
+                      <FolderPlusIcon />
+                    </button>
+                  </div>
+                </>
+              )}
+              {this.state.activeTab === 'scene' && (
                 <div className="layers" onClick={this.clickBelowRows}>
                   {this.state.entities.length === 0 ? (
                     <div className="layers-empty-state">
@@ -1082,12 +1093,8 @@ class SceneGraph extends React.Component {
                   )}
                 </div>
               )}
+              {this.state.activeTab === 'story' && <StoryTab />}
               {this.state.activeTab === 'assets' && <AssetsPanel />}
-              {this.state.activeTab === 'geo' && (
-                <div className="left-panel-geo-content">
-                  <GeoSidebar entity={this.getEntityById('reference-layers')} />
-                </div>
-              )}
             </>
           )}
         </div>

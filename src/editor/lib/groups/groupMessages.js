@@ -51,12 +51,12 @@ export const groupMessages = defineMessages({
   routePlacedAtTopLevel: {
     id: 'groups.placement.routeTopLevel',
     defaultMessage:
-      'This was added at the top level of the scene, not inside the open group. To put it in the group, drag it there in the Layers panel.'
+      'This was added at the top level of the scene, not inside the open group. To put it in the group, drag it there in the Scene tab.'
   },
   routePlacedOutsideGroup: {
     id: 'groups.placement.routeOutsideGroup',
     defaultMessage:
-      'This was added outside the open group. To put it in the group, drag it there in the Layers panel.'
+      'This was added outside the open group. To put it in the group, drag it there in the Scene tab.'
   },
   drawnShapeAtTopLevel: {
     id: 'groups.placement.drawnShapeTopLevel',

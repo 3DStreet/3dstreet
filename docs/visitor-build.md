@@ -29,9 +29,8 @@ Visitor Build is a play-mode capability and follows every rule there.
      The cube badge on the shape's layers-list row selects the shape and
      opens this section (it does not move the camera, unlike the hotspot
      badge).
-3. Optionally set the **Starting View** (View › Set as Starting View) and
-   its `freeLook: false` for a fixed 45° vantage, so the visitor cannot
-   orbit away from the corner.
+3. Optionally add one shot in the **Story** tab: the scene opens there, and
+   Start returns to it ([shots](shots.md)).
 4. Press **Start**. A buildable area registers as a playable capability
    with mode-manager, so Start appears for build scenes that have no
    traffic or vehicle. The author gets exactly the visitor experience;

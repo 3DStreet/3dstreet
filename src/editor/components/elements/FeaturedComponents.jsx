@@ -1,11 +1,9 @@
 import PropTypes from 'prop-types';
 import { defineMessages, useIntl } from 'react-intl';
 import Component from './Component';
-import PropertyRow from './PropertyRow';
 import MaterialControls from './MaterialControls';
 import { FocusHotspotSectionControls } from './FocusHotspotSidebar';
 import { BuildAreaSectionControls } from './BuildAreaSidebar';
-import { ViewerStartSectionControls } from './ViewerStartSidebar';
 import { ShapeStyleSectionControls } from './ShapeStyleSectionControls';
 import { AwesomeIcon } from './AwesomeIcon';
 import { faBullseye, faCubes } from '@fortawesome/free-solid-svg-icons';
@@ -23,29 +21,6 @@ function getHiddenGeometryProps(component) {
       HIDDEN_GEOMETRY_PROPS.includes(name) || name.startsWith('segments')
   );
 }
-
-// The Starting View's fov is the one number row with a reset button: the
-// value is a lens setting whose "right" value is not obvious, so the row
-// offers the way back to the editor's resting fov (the schema default) the
-// same way the transform rows offer 0 0 0 / 1 1 1. Everything else about the
-// row is the generic widget.
-const VIEWER_START_PROPERTY_RENDERERS = {
-  fov: ({ name, schema, value, componentname, entity }) => (
-    <PropertyRow
-      name={name}
-      schema={schema}
-      data={value}
-      componentname={componentname}
-      isSingle={false}
-      entity={entity}
-      showReset
-    />
-  )
-};
-
-const PROPERTY_RENDERERS = {
-  'viewer-start': VIEWER_START_PROPERTY_RENDERERS
-};
 
 function getHiddenProps(name, component) {
   if (name === 'geometry') {
@@ -82,9 +57,6 @@ function getSectionChildren(name, entity) {
   if (name === 'focus-hotspot') {
     return <FocusHotspotSectionControls entity={entity} />;
   }
-  if (name === 'viewer-start') {
-    return <ViewerStartSectionControls entity={entity} />;
-  }
   if (name === 'build-area') {
     return <BuildAreaSectionControls entity={entity} />;
   }
@@ -115,16 +87,6 @@ const ROLE_SECTIONS = {
         id: 'buildArea.removeConfirm',
         defaultMessage:
           'Remove the build area from this shape? Visitors will no longer be able to place objects on it.'
-      }
-    }).m
-  },
-  'viewer-start': {
-    // No header icon: the layers-list type icon already says what it is.
-    removeConfirmMessage: defineMessages({
-      m: {
-        id: 'viewerStart.removeConfirm',
-        defaultMessage:
-          'Remove the Starting View? Visitors will open the scene at the default view instead.'
       }
     }).m
   }
@@ -171,7 +133,6 @@ const FeaturedComponents = ({ entity, only, exclude }) => {
                   : undefined
               }
               hideProperties={getHiddenProps(name, components[name])}
-              propertyRenderers={PROPERTY_RENDERERS[name]}
               icon={
                 ROLE_SECTIONS[name]?.icon ? (
                   <AwesomeIcon icon={ROLE_SECTIONS[name].icon} size={12} />

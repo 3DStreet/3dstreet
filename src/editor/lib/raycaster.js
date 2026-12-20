@@ -388,6 +388,9 @@ export function initRaycaster(inspector) {
   }
 
   function handleClick(evt) {
+    // The press picked a shot's marker (shots/shotLocations.js), which this
+    // raycaster cannot see.
+    if (inspector.shotMarkerClick) return;
     if (pressResolved) {
       // The container's mouseup ran first and resolved this press.
       mouseCursor.components.cursor.clearCurrentIntersection(false);
@@ -446,6 +449,7 @@ export function initRaycaster(inspector) {
     onDownPosition.set(event.clientX, event.clientY);
     pressSeen = true;
     pressResolved = false;
+    inspector.shotMarkerClick = false;
   }
 
   function onMouseUp(event) {
@@ -458,6 +462,7 @@ export function initRaycaster(inspector) {
     inspector.gizmoCapturedPress = false;
     const seen = pressSeen;
     pressSeen = false;
+    if (inspector.shotMarkerClick) return;
     if (seen && !pressResolved) handleEmptySpaceClick(event, gizmoCaptured);
   }
 
@@ -527,6 +532,8 @@ export function initRaycaster(inspector) {
   function onDoubleClick(event) {
     // The clicks of this double-click selected or opened a group: that was
     // the whole gesture, so the camera stays where it is.
+    // Both clicks picked a shot's marker; don't navigate past it.
+    if (inspector.shotMarkerClick) return;
     if (inspector.groupScope.consumeDoubleClick()) {
       return;
     }

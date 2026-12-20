@@ -816,6 +816,23 @@ class AssetsServiceV2 {
   }
 
   /**
+   * The pictures made from one shot of a scene (#2230), in no order: sorting
+   * here would need a composite index.
+   * @param {string} owner - owner key (assetOwner.js)
+   */
+  async getAssetsOfShot(owner, shotId, limitCount = 100) {
+    const snapshot = await getDocs(
+      query(
+        collection(db, ...assetOwnerSegments(owner), 'assets'),
+        where('generationMetadata.shotId', '==', shotId),
+        where('deleted', '==', false),
+        firestoreLimit(limitCount)
+      )
+    );
+    return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+
+  /**
    * Get one page of assets for a user, using Firestore cursor pagination
    * @param {string} userId - User ID
    * @param {object} options

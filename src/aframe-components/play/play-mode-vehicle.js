@@ -1325,6 +1325,7 @@ AFRAME.registerComponent('drive-mode', {
       );
     }
     this.el.addEventListener('play-mode-start', this.onPlayModeStart);
+    this.el.addEventListener('play-mode-handover', this.onPlayModeStart);
     this.el.addEventListener('play-mode-stop', this.onPlayModeStop);
   },
 
@@ -1335,6 +1336,7 @@ AFRAME.registerComponent('drive-mode', {
       mgr.registerPlayableCheck('drive-controls', () => false);
     }
     this.el.removeEventListener('play-mode-start', this.onPlayModeStart);
+    this.el.removeEventListener('play-mode-handover', this.onPlayModeStart);
     this.el.removeEventListener('play-mode-stop', this.onPlayModeStop);
     if (this.cleanup) {
       this.cleanup();
@@ -1344,7 +1346,7 @@ AFRAME.registerComponent('drive-mode', {
 
   onPlayModeStart: function () {
     const mgr = this.el.systems['mode-manager'];
-    if (!mgr || !this.el.querySelector('[drive-controls]')) return;
+    if (!mgr || this.el.systems['play-mode'].action !== 'drive') return;
     // Take the camera for the drive session; restore the rig camera's
     // pose when the session ends (the chase/fpv cameras move #camera
     // inside the rig, and WebXR entry expects its eye-height offset).

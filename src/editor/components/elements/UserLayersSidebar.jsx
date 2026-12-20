@@ -29,7 +29,7 @@ const UserLayersSidebar = ({ entity }) => {
                   •{' '}
                   <FormattedMessage
                     id="userLayers.tipVisibility"
-                    defaultMessage="Toggle layer visibility with the eye icon that appears on the right when hovering a row of the layers panel"
+                    defaultMessage="Toggle layer visibility with the eye icon that appears on the right when hovering a row of the Scene tab"
                   />
                 </li>
                 <li>

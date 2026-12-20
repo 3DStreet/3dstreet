@@ -1,11 +1,21 @@
 /* global AFRAME */
+import { refreshStory } from './story-store.js';
 
 /**
- * `shots` on #street-container: a scene's saved camera views (#2230), as one
- * JSON string. Nothing reads it yet. It is registered because saving writes
- * only registered components: without this, a version of the app older than
- * the feature (an old tab, a rollback) would erase a scene's shots on save.
+ * `shots` on #street-container: the scene's story (#2230), its ordered camera
+ * views, ending and play settings, as one JSON string, so it saves, exports,
+ * copies and loads with the scene data. The store holds the parsed copy that
+ * the app reads; every edit goes through src/editor/lib/shots/shotActions.js.
+ * Docs: docs/shots.md.
  */
 AFRAME.registerComponent('shots', {
-  schema: { type: 'string', default: '' }
+  schema: { type: 'string', default: '' },
+
+  update() {
+    refreshStory({ value: this.data });
+  },
+
+  remove() {
+    refreshStory({ value: '' });
+  }
 });

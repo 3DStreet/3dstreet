@@ -22,6 +22,7 @@ import { getToolDefinitions, dispatchToolCall } from '../commands/registry.js';
 import { mcpReadTools } from './readTools.js';
 import { mcpSceneTools, persistenceLines } from './sceneTools.js';
 import { mcpCameraTools } from './cameraTools.js';
+import { mcpShotTools } from './shotTools.js';
 import { entityBatchTools } from '../commands/entityBatchTools.js';
 import { noticesText, withEditorNotices } from './editorNotices.js';
 import useStore from '@/store';
@@ -69,6 +70,7 @@ function buildToolIndex() {
     ...mcpReadTools,
     ...mcpSceneTools,
     ...mcpCameraTools,
+    ...mcpShotTools,
     ...entityBatchTools
   ]) {
     if (index.has(tool.name)) {

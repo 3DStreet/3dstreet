@@ -17,7 +17,10 @@ import {
   saveScreenshotToGallery,
   setSnapshotAsSceneThumbnail
 } from '../../../api/snapshot';
-import { ensureViewerStartAtCurrentView } from '../../../lib/entity';
+import {
+  setOpeningView,
+  shotIdOfCurrentView
+} from '../../../lib/shots/shotActions.js';
 import { functions } from '@shared/services/firebase';
 import { useAuthContext } from '../../../contexts';
 import { httpsCallable } from 'firebase/functions';
@@ -383,16 +386,21 @@ function ScreenshotModal() {
         // For original screenshots, use the existing method
         await createSceneSnapshot(sceneId, true, 'Scene Thumbnail');
       }
-      // The thumbnail's view IS the scene's start view: move (or create)
-      // the Viewer Start entity to the captured pose. The camera hasn't
-      // moved since the capture, so the current view is the thumbnail's.
-      ensureViewerStartAtCurrentView();
+      // The thumbnail's view IS where the scene opens, so it becomes shot 1's
+      // (docs/shots.md). The camera hasn't moved since the capture.
+      const openingViewChanged = setOpeningView();
 
       STREET.notify.successMessage(
-        intl.formatMessage({
-          id: 'screenshotModal.thumbnailSaved',
-          defaultMessage: 'Scene thumbnail saved successfully!'
-        })
+        openingViewChanged
+          ? intl.formatMessage({
+              id: 'screenshotModal.thumbnailSavedOpensHere',
+              defaultMessage:
+                'Scene thumbnail saved. The scene now opens at this view.'
+            })
+          : intl.formatMessage({
+              id: 'screenshotModal.thumbnailSaved',
+              defaultMessage: 'Scene thumbnail saved successfully!'
+            })
       );
 
       posthog.capture('scene_thumbnail_set', {
@@ -573,6 +581,8 @@ function ScreenshotModal() {
         // The camera hasn't moved since the base capture, so this is the
         // render's vantage.
         cameraState: getCurrentCameraState(),
+        // The shot it was rendered from, if the view is one (#2230).
+        shotId: shotIdOfCurrentView() || null,
         isPro: currentUser?.isPro || false
       };
 
@@ -1075,6 +1085,8 @@ function ScreenshotModal() {
             console.log('User not logged in, skipping gallery save');
             return;
           }
+          // The shot this is a picture of, if the view is one (#2230).
+          const shotId = shotIdOfCurrentView();
           // Save to gallery in the background (never blocks the UI)
           saveScreenshotToGallery(
             dataUrl,
@@ -1083,7 +1095,8 @@ function ScreenshotModal() {
               model: 'Editor Snapshot',
               width,
               height,
-              isPro
+              isPro,
+              shotId
             },
             currentUserRef.current
           )
