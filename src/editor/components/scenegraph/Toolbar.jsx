@@ -9,7 +9,8 @@ import {
   faRotateRight,
   faFlagCheckered,
   faTriangleExclamation,
-  faArrowUpRightFromSquare
+  faArrowUpRightFromSquare,
+  faPenToSquare
 } from '@fortawesome/free-solid-svg-icons';
 import posthog from 'posthog-js';
 import useStore from '@/store';
@@ -268,6 +269,12 @@ function Toolbar() {
   // the editor. Local drafts (no authorId) keep Edit with no auth —
   // the visitor is effectively the author of their own unsaved work.
   const needsAuthToEdit = !authPending && !isAuthor && !currentUser;
+  const editLabel = needsAuthToEdit
+    ? intl.formatMessage({
+        id: 'viewer.signInToEdit',
+        defaultMessage: 'Sign in to Edit'
+      })
+    : intl.formatMessage({ id: 'toolbar.edit', defaultMessage: 'Edit' });
 
   // The action is always "Edit"; permission shows up as consequence,
   // not vocabulary. A signed-in non-author entering the editor gets a
@@ -606,19 +613,18 @@ function Toolbar() {
                         })
                 }
               >
+                {/* Only the icon on a phone, where the label would cover the
+                    scene's pill. */}
                 <Button
                   onClick={handleEnterEditor}
                   variant="toolbtn"
                   disabled={authPending}
+                  aria-label={editLabel}
                 >
-                  {needsAuthToEdit ? (
-                    <FormattedMessage
-                      id="viewer.signInToEdit"
-                      defaultMessage="Sign in to Edit"
-                    />
-                  ) : (
-                    <FormattedMessage id="toolbar.edit" defaultMessage="Edit" />
-                  )}
+                  <span className={styles.narrowOnly}>
+                    <AwesomeIcon icon={faPenToSquare} size={14} />
+                  </span>
+                  <span className={styles.wideOnly}>{editLabel}</span>
                 </Button>
               </ToolTip>
             )}

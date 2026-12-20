@@ -4,6 +4,12 @@
   position: fixed;
   top: 68px;
   left: 50%;
+
+  // Under the play controls, which are a row of their own here.
+  @media (max-width: 1023px) {
+    top: 124px;
+  }
+
   transform: translateX(-50%);
   z-index: 10;
   display: flex;

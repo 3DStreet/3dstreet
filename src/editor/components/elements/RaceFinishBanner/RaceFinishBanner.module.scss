@@ -4,6 +4,13 @@
   position: absolute;
   top: 56px;
   left: 50%;
+
+  // Under the play controls, which are a row of their own here
+  // (Toolbar.module.scss .shuttleDock).
+  @media (max-width: 1023px) {
+    top: 120px;
+  }
+
   transform: translateX(-50%);
   z-index: 6;
   min-width: 320px;

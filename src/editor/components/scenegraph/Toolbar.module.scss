@@ -10,6 +10,12 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
+
+  // Between the header pill and the right dock there is room only on wide
+  // screens: below them otherwise. The shot bar follows (ShotTourBar).
+  @media (max-width: 1023px) {
+    top: 68px;
+  }
 }
 
 // Identity + access, top-right like the editor's collapsed auth dock.
@@ -21,6 +27,21 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+// Edit / Sign in to Edit: the icon alone on a phone, the label elsewhere.
+.narrowOnly {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .narrowOnly {
+    display: inline-block;
+  }
+
+  .wideOnly {
+    display: none;
+  }
 }
 
 // Simulation clock pill — click to pause/resume.
