@@ -1,0 +1,394 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// #2231: agent render requests end to end in the editor, against a mocked
+// provider that behaves like the image callables: a request_id is the job id,
+// a retry of it returns that job, and only a new job charges tokens.
+
+const server = {
+  jobs: new Map(),
+  charges: 0,
+  balance: 10,
+  // Queue of failures for the next submit calls: a transport error thrown
+  // AFTER the job was made (the callable's answer was lost) or BEFORE.
+  failNext: [],
+  outcome: 'succeeded'
+};
+
+vi.mock('firebase/functions', () => ({
+  getFunctions: vi.fn(),
+  httpsCallable: vi.fn((_functions, name) => async (data) => {
+    if (name === 'generateReplicateImage' || name === 'generateFalImage') {
+      const failure = server.failNext.shift();
+      if (failure === 'before') {
+        throw Object.assign(new Error('unavailable'), {
+          code: 'functions/unavailable'
+        });
+      }
+      let job = server.jobs.get(data.request_id);
+      const duplicate = !!job;
+      if (!job) {
+        server.charges += 1;
+        server.balance -= data.resolution === '4K' ? 5 : 3;
+        job = { jobId: data.request_id, data, status: 'running' };
+        server.jobs.set(data.request_id, job);
+      }
+      if (failure === 'after') {
+        throw Object.assign(new Error('deadline'), {
+          code: 'functions/deadline-exceeded'
+        });
+      }
+      return {
+        data: {
+          success: true,
+          jobId: job.jobId,
+          status: job.status,
+          ...(duplicate
+            ? { duplicate: true }
+            : { remainingTokens: server.balance })
+        }
+      };
+    }
+    throw new Error(`unexpected callable ${name}`);
+  })
+}));
+
+vi.mock('@shared/utils/generationJobs', () => ({
+  pollGenerationJob: vi.fn((jobId) => ({
+    cancel: vi.fn(),
+    promise: (async () => {
+      await Promise.resolve();
+      if (server.outcome === 'failed') {
+        // The server refunds a provider failure.
+        server.balance += 3;
+        throw Object.assign(new Error('provider error'), {
+          jobStatus: 'failed'
+        });
+      }
+      const job = server.jobs.get(jobId);
+      job.status = 'succeeded';
+      job.assetId = `asset-${jobId}`;
+      return {
+        status: 'succeeded',
+        image_url: `https://example.test/${jobId}.jpg`,
+        assetId: job.assetId
+      };
+    })()
+  }))
+}));
+
+vi.mock('@shared/utils/tokens', () => ({
+  getTokenProfile: vi.fn(async () => ({ genToken: server.balance })),
+  canUseImageFeature: vi.fn(async () => true),
+  isTokenExhaustedError: vi.fn(
+    (error) => error?.code === 'functions/resource-exhausted'
+  )
+}));
+
+const gallery = [];
+vi.mock('@/editor/api/snapshot', () => ({
+  captureScreenshotAsJpeg: vi.fn(async () => ({
+    dataUrl: 'data:image/jpeg;base64,VIEW',
+    pngSrc: 'data:image/png;base64,VIEW',
+    width: 2400,
+    height: 1350
+  })),
+  saveScreenshotToGallery: vi.fn(async (dataUrl, metadata) => {
+    gallery.push({ dataUrl, metadata });
+    return { assetId: `capture-${gallery.length}`, orgId: null };
+  })
+}));
+
+vi.mock('@/editor/lib/cameraUtils', () => ({
+  getCurrentCameraState: vi.fn(() => ({
+    position: { x: 1, y: 1.2, z: 8 },
+    rotation: { x: 0, y: 0, z: 0 },
+    zoom: 50
+  }))
+}));
+
+vi.mock('@/editor/lib/shots/shotActions.js', () => ({
+  activateShot: vi.fn(async () => true),
+  getShot: vi.fn((id) => (id === 'shot-1' ? { id, name: 'Driver eye' } : null)),
+  shotIdOfCurrentView: vi.fn(() => null)
+}));
+
+vi.mock(
+  '@/editor/lib/aiRender/submitImageRender.js',
+  async (importOriginal) => ({
+    ...(await importOriginal()),
+    // jsdom has no 2D canvas: the bytes pass through unchanged.
+    prepareRenderInput: vi.fn(async (dataUrl) => dataUrl)
+  })
+);
+
+const { default: useStore } = await import('@/store');
+const requests = await import('@/editor/lib/aiRender/renderRequests.js');
+const { submitImageRender } =
+  await import('@/editor/lib/aiRender/submitImageRender.js');
+const { mcpRenderTools } = await import('@/editor/lib/mcp/renderTools.js');
+const { getWebMCPAnnotations, callToolAsMCPContent } =
+  await import('@/editor/lib/mcp/dispatch.js');
+
+const user = { uid: 'u1', isPro: true, orgs: [] };
+const tool = (name, args = {}) =>
+  mcpRenderTools.find((t) => t.name === name).handler(args, user);
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const state = (id) => requests.useRenderRequests.getState().requests[id];
+
+async function untilState(id, wanted) {
+  for (let i = 0; i < 50 && state(id).state !== wanted; i++) await settle();
+  expect(state(id).state).toBe(wanted);
+}
+
+class LoadingImage {
+  set src(value) {
+    this._src = value;
+    this.naturalWidth = 2400;
+    this.naturalHeight = 1350;
+    setTimeout(() => this.onload?.(), 0);
+  }
+  get src() {
+    return this._src;
+  }
+}
+
+beforeEach(() => {
+  server.jobs.clear();
+  server.charges = 0;
+  server.balance = 10;
+  server.failNext = [];
+  server.outcome = 'succeeded';
+  gallery.length = 0;
+  requests.resetRenderRequests();
+  useStore.setState({ modal: null, sceneTitle: 'Los Ranchos' });
+  globalThis.Image = LoadingImage;
+  globalThis.STREET = {
+    utils: { getCurrentSceneId: () => 'scene-1' },
+    notify: { successMessage: vi.fn(), errorMessage: vi.fn() }
+  };
+});
+
+afterEach(() => {
+  delete globalThis.STREET;
+});
+
+describe('agent render requests (#2231)', () => {
+  it('lists the shared registry models with tiers, costs and the default', async () => {
+    const list = await tool('listRenderModels');
+    const pro = list.models.find((m) => m.modelId === 'nano-banana-pro');
+    expect(list.defaultModelId).toBe('nano-banana-pro');
+    expect(pro.isDefault).toBe(true);
+    expect(pro.outputTiers).toEqual([
+      { resolution: '2K', tokenCost: 3, default: true },
+      { resolution: '4K', tokenCost: 5, default: false }
+    ]);
+    expect(list.account.signedIn).toBe(true);
+  });
+
+  it('previews the exact image and cost, and a cancel spends nothing', async () => {
+    const result = await tool('requestRender', {
+      source: { type: 'viewport' },
+      model: 'nano-banana-pro',
+      prompt: 'Photoreal; add nothing that is not in the scene.'
+    });
+    const { requestId } = result.metadata;
+    expect(result.imageData).toBe('data:image/png;base64,VIEW');
+    expect(result.metadata).toMatchObject({
+      state: 'awaiting-approval',
+      tokenCost: 3,
+      resolution: '2K',
+      tokensSpent: 0
+    });
+    expect(useStore.getState().modal).toBe(requests.RENDER_MODAL);
+
+    const cancelled = await tool('cancelRenderRequest', { requestId });
+    expect(cancelled.state).toBe('cancelled');
+    expect(cancelled.tokensSpent).toBe(0);
+    expect(server.charges).toBe(0);
+    expect(gallery).toHaveLength(0);
+    await expect(
+      requests.approveRenderRequest(
+        requestId,
+        state(requestId).fingerprint,
+        user
+      )
+    ).resolves.toMatchObject({ state: 'cancelled' });
+    expect(server.charges).toBe(0);
+  });
+
+  it('never substitutes a model or tier it was not asked for', async () => {
+    await expect(
+      tool('requestRender', { model: 'midjourney' })
+    ).rejects.toThrow(/not available.*No other model/);
+    await expect(
+      tool('requestRender', { model: 'nano-banana-2', resolution: '4K' })
+    ).rejects.toThrow(/renders at 2K, not 4K/);
+    expect(server.charges).toBe(0);
+  });
+
+  it('binds approval to what was shown and reconfirms changes', async () => {
+    const { metadata } = await tool('requestRender', {
+      model: 'nano-banana-pro'
+    });
+    const shown = state(metadata.requestId).fingerprint;
+    const updated = await tool('updateRenderRequest', {
+      requestId: metadata.requestId,
+      resolution: '4K'
+    });
+    expect(updated.metadata).toMatchObject({
+      tokenCost: 5,
+      changedSinceShown: ['resolution']
+    });
+    await expect(
+      requests.approveRenderRequest(metadata.requestId, shown, user)
+    ).rejects.toThrow(/changed/);
+    expect(server.charges).toBe(0);
+  });
+
+  it('succeeds once, with one render in the gallery carrying its framing', async () => {
+    const { metadata } = await tool('requestRender', {
+      source: { type: 'shot', shotId: 'shot-1' },
+      model: 'nano-banana-pro',
+      resolution: '4K'
+    });
+    const id = metadata.requestId;
+    const fingerprint = state(id).fingerprint;
+    // A double click approves once.
+    await Promise.all([
+      requests.approveRenderRequest(id, fingerprint, user),
+      requests.approveRenderRequest(id, fingerprint, user)
+    ]);
+    await untilState(id, 'succeeded');
+    expect(server.charges).toBe(1);
+    expect(server.balance).toBe(5);
+    const job = server.jobs.get(`${id}_1`);
+    expect(job.data).toMatchObject({
+      model_id: 'nano-banana-pro',
+      resolution: '4K',
+      input_image: 'data:image/png;base64,VIEW'
+    });
+    expect(job.data.gallery_metadata).toMatchObject({
+      source: 'ai-render',
+      modelKey: 'nano-banana-pro',
+      shotId: 'shot-1',
+      sourceType: 'shot',
+      sourceCaptureId: 'capture-1',
+      renderRequestId: id,
+      cameraState: { position: { x: 1, y: 1.2, z: 8 } }
+    });
+    // The source capture is saved with the pose it was taken from.
+    expect(gallery).toHaveLength(1);
+    expect(gallery[0].metadata).toMatchObject({ shotId: 'shot-1' });
+    const status = await tool('getRenderStatus', { requestId: id });
+    expect(status).toMatchObject({
+      state: 'succeeded',
+      assetId: `asset-${id}_1`,
+      jobId: `${id}_1`,
+      tokensSpent: 5
+    });
+  });
+
+  it('retries a lost submit answer with the same id: no duplicate debit', async () => {
+    // The first answer is lost after the server made (and charged) the job.
+    server.failNext = ['after'];
+    const { metadata } = await tool('requestRender', {
+      model: 'nano-banana-pro'
+    });
+    const id = metadata.requestId;
+    await requests.approveRenderRequest(id, state(id).fingerprint, user);
+    // submitImageRender resends after its first back-off (1.5 s).
+    for (let i = 0; i < 400 && state(id).state !== 'succeeded'; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    expect(state(id).state).toBe('succeeded');
+    expect(state(id).duplicateSubmit).toBe(true);
+    expect(server.charges).toBe(1);
+  }, 15000);
+
+  it('a refunded provider failure is retried as a new, approved attempt', async () => {
+    server.outcome = 'failed';
+    const { metadata } = await tool('requestRender', {
+      model: 'nano-banana-pro'
+    });
+    const id = metadata.requestId;
+    await requests.approveRenderRequest(id, state(id).fingerprint, user);
+    await untilState(id, 'failed');
+    const failed = await tool('getRenderStatus', { requestId: id });
+    expect(failed.error.code).toBe('render-failed');
+    expect(failed.tokensSpent).toBe(0);
+    expect(server.balance).toBe(10);
+
+    server.outcome = 'succeeded';
+    const retried = await tool('retryRender', { requestId: id });
+    expect(retried).toMatchObject({ state: 'awaiting-approval', attempt: 2 });
+    // Nothing is sent until the user approves again.
+    expect(server.charges).toBe(1);
+    await requests.approveRenderRequest(id, state(id).fingerprint, user);
+    await untilState(id, 'succeeded');
+    expect(server.jobs.has(`${id}_2`)).toBe(true);
+    expect(server.charges).toBe(2);
+    expect(server.balance).toBe(7);
+  });
+
+  it('getRenderStatus waits for the user decision', async () => {
+    const { metadata } = await tool('requestRender', {
+      model: 'nano-banana-pro'
+    });
+    const waiting = tool('getRenderStatus', {
+      requestId: metadata.requestId,
+      waitMs: 5000
+    });
+    requests.cancelRenderRequest(metadata.requestId, 'cancelled by the user');
+    await expect(waiting).resolves.toMatchObject({ state: 'cancelled' });
+  });
+
+  it('is consequential and blocked by the read-only gate', async () => {
+    expect(getWebMCPAnnotations('requestRender')).toEqual({
+      readOnlyHint: false,
+      consequentialHint: true
+    });
+    expect(getWebMCPAnnotations('getRenderStatus').readOnlyHint).toBe(true);
+    await expect(
+      callToolAsMCPContent(
+        'requestRender',
+        { model: 'nano-banana-pro' },
+        { currentUser: user, readOnly: true }
+      )
+    ).rejects.toThrow(/Read-only/);
+  });
+});
+
+describe('submitImageRender', () => {
+  it('resends a transient failure only with a request id', async () => {
+    const sleep = vi.fn(async () => {});
+    server.failNext = ['before'];
+    await expect(
+      submitImageRender({
+        modelId: 'nano-banana-pro',
+        prompt: 'p',
+        inputImage: 'data:image/jpeg;base64,X',
+        galleryMetadata: {},
+        sceneId: null,
+        libraryOrgId: null,
+        sleep
+      })
+    ).rejects.toMatchObject({ code: 'functions/unavailable' });
+
+    server.failNext = ['after'];
+    const data = await submitImageRender({
+      modelId: 'nano-banana-pro',
+      prompt: 'p',
+      inputImage: 'data:image/jpeg;base64,X',
+      galleryMetadata: {},
+      sceneId: null,
+      libraryOrgId: null,
+      requestId: 'render_abcdefghijklmnop_1',
+      sleep
+    });
+    expect(data).toMatchObject({
+      jobId: 'render_abcdefghijklmnop_1',
+      duplicate: true
+    });
+    expect(server.charges).toBe(1);
+  });
+});

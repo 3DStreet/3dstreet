@@ -5,6 +5,7 @@ import Events from '../lib/Events';
 import ModalTextures from './modals/ModalTextures';
 import SceneGraph from './scenegraph/SceneGraph';
 import { ScreenshotModal } from './modals/ScreenshotModal';
+import { AIRenderRequestModal } from './modals/AIRenderRequestModal';
 import { ShareModal } from './modals/ShareModal';
 import { ExportModal } from './modals/ExportModal';
 // import ViewportHUD from "./viewport/ViewportHUD";
@@ -236,6 +237,7 @@ export default function Main() {
         </div>
       )}
       <ScreenshotModal />
+      <AIRenderRequestModal />
       <ShareModal />
       <ExportModal />
       <SignInModal />

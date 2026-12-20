@@ -16,7 +16,7 @@ describe('WebMCP annotations (spec draft 2026-12-10)', () => {
     for (const name of names) expect(name).toMatch(SPEC_NAME);
   });
 
-  it('marks reads readOnly and scene changes not, and save/load as consequential', () => {
+  it('marks reads readOnly and scene changes not, and save/load and renders as consequential', () => {
     expect(getWebMCPAnnotations('getScene')).toEqual({
       readOnlyHint: true,
       consequentialHint: false
@@ -31,7 +31,14 @@ describe('WebMCP annotations (spec draft 2026-12-10)', () => {
     const consequential = listMCPTools()
       .map((t) => t.name)
       .filter((name) => getWebMCPAnnotations(name).consequentialHint);
-    expect(consequential.sort()).toEqual(['loadScene', 'saveScene']);
+    // The render requests spend the user's tokens (#2231).
+    expect(consequential.sort()).toEqual([
+      'loadScene',
+      'requestRender',
+      'retryRender',
+      'saveScene',
+      'updateRenderRequest'
+    ]);
   });
 
   it('readOnlyHint agrees with the read-only gate for every tool (fails if a tool advertised as read-only would be blocked)', async () => {

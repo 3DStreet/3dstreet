@@ -7,6 +7,12 @@ const { REPLICATE_MODELS } = require('./replicate-models.js');
 const { assertAppCheck } = require('./app-check.js');
 const { resolveLibraryOrg } = require('./generation-library.js');
 const { buildFalImagePayload } = require('./image-model-inputs.js');
+const {
+  parseRequestId,
+  requestFingerprint,
+  readExistingRequest,
+  isAlreadyExistsError
+} = require('./image-request.js');
 // Shared fal plumbing: webhook-attached queue submit URL, submit-failure
 // refund, and gallery-metadata sanitizer. One-directional require (fal-3d.js
 // requires nothing from this module), so there's no cycle.
@@ -61,7 +67,8 @@ const generateFalImage = functions
       image_size = { width: 1600, height: 900 }, // 16:9 widescreen default
       notify,
       gallery_metadata,
-      library_org_id
+      library_org_id,
+      request_id
     } = data;
 
     // Opt-in completion email — default OFF for images (they usually render
@@ -76,6 +83,27 @@ const generateFalImage = functions
     }
 
     const tokenCost = modelConfig.tokenCost || 2;
+
+    // Idempotent submit (#2231, image-request.js): a request_id is the job
+    // id, so a retry returns the first attempt's job and is not charged
+    // again. Checked before the balance: a retry after a successful charge
+    // must not be refused for the tokens that charge spent.
+    const parsedRequest = parseRequestId(request_id);
+    if (!parsedRequest.ok) {
+      throw new functions.https.HttpsError('invalid-argument', parsedRequest.reason);
+    }
+    const clientRequestId = parsedRequest.requestId;
+    const fingerprint = clientRequestId
+      ? requestFingerprint({ modelId: model_id, prompt, resolution: null, inputImage: input_image })
+      : null;
+    if (clientRequestId) {
+      const existing = await readExistingRequest(
+        admin.firestore().collection('users').doc(userId).collection('generationJobs').doc(clientRequestId),
+        fingerprint,
+        functions.https.HttpsError
+      );
+      if (existing) return existing;
+    }
 
     let tokenData;
     try {
@@ -114,7 +142,7 @@ const generateFalImage = functions
     const db = admin.firestore();
     // jobId (a uuid) is the Firestore doc id; the fal request_id is stored as
     // providerJobId. Frozen at submit so the webhook/poll/reconciler converge.
-    const jobId = crypto.randomUUID();
+    const jobId = clientRequestId || crypto.randomUUID();
     const webhookSecret = crypto.randomUUID();
     const jobRef = db
       .collection('users')
@@ -176,7 +204,7 @@ const generateFalImage = functions
 
       // Write the pending job BEFORE charging/submitting, mirroring the other
       // submit paths — a crash mid-submit becomes a visible, reconcilable row.
-      await jobRef.set({
+      const jobDoc = {
         status: 'queued',
         providerStatus: null,
         kind: 'image',
@@ -216,8 +244,27 @@ const generateFalImage = functions
           // batch produces at most one email (first finisher decides).
           ...sanitizeNotifyBatch(notify)
         },
+        ...(clientRequestId && { requestId: clientRequestId, requestFingerprint: fingerprint }),
         createdAt: FieldValue.serverTimestamp()
-      });
+      };
+      if (clientRequestId) {
+        try {
+          // create(), not set(): of two racing attempts only one makes the job.
+          await jobRef.create(jobDoc);
+        } catch (createError) {
+          if (!isAlreadyExistsError(createError)) throw createError;
+          if (tempImagePath) {
+            admin.storage().bucket().file(tempImagePath).delete().catch(() => {});
+          }
+          // Another attempt's job: never refund or fail it from here.
+          return await readExistingRequest(jobRef, fingerprint, functions.https.HttpsError).catch((readError) => {
+            readError.notThisAttemptsJob = true;
+            throw readError;
+          });
+        }
+      } else {
+        await jobRef.set(jobDoc);
+      }
 
       // Charge at submit and set `tokenCharged` in the same transaction
       // (chargeGenerationTokens), so every later refund path (poll, webhook,
@@ -293,6 +340,7 @@ const generateFalImage = functions
         remainingTokens
       };
     } catch (error) {
+      if (error.notThisAttemptsJob) throw error;
       console.error('Error submitting image to fal.ai:', error.message);
 
       // Refund if we already charged, and finalize the job as failed so it

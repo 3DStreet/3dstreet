@@ -693,6 +693,85 @@ spatial discovery and procedural placement (follow-ups per the issue).
 Verified with unit tests against the real commands and History; save/reload
 is covered only at the level of the entity's saved attributes.
 
+## AI renders (#2231)
+
+An agent can render a composition it has framed with the user through the
+same models, token accounting and gallery as Screenshot & Render, but it
+never spends: the user approves each render in the editor. Code:
+`src/editor/lib/aiRender/renderRequests.js` (requests, approval, submit,
+follow-up), `submitImageRender.js` (the submit the Screenshot modal also
+uses), `src/tested/render-request-model.js` (rules), the review modal
+`src/editor/components/modals/AIRenderRequestModal/`, the tools
+`src/editor/lib/mcp/renderTools.js`, and the server's idempotency
+`public/functions/image-request.js`. Tests:
+`test/editor/lib/aiRenderRequests.test.js`, `test/core/image-request.test.js`.
+
+| Tool                  | What it does                                                                    |
+| --------------------- | ------------------------------------------------------------------------------- |
+| `listRenderModels`    | Models from the shared picker registry: inputs, output tiers and costs, default |
+| `requestRender`       | Capture the source and open the review; returns the exact image sent            |
+| `getRenderStatus`     | State by `requestId` (waits up to 120 s for a change) or by `jobId`             |
+| `updateRenderRequest` | Change model, resolution or prompt before approval; the user approves again     |
+| `cancelRenderRequest` | Cancel before approval: nothing is spent                                        |
+| `retryRender`         | Put a failed request back to the user                                           |
+
+`requestRender`, `updateRenderRequest` and `retryRender` are `mutating`
+(blocked by the read-only gate) and `consequential`; the others are reads.
+None of them changes the scene, so they get no persistence line.
+
+**Models.** `listRenderModels` is `REPLICATE_MODELS` (the picker table,
+drift-guarded against the server's), with each model's output tiers
+(`resolution` default + `outputTiers`) and their token costs. `model` is
+required: an unknown model or a tier the model does not offer is an error
+naming the valid ones, never a substitute. Still images only (video: #2052).
+
+**Sources.** `viewport` (what the shared viewport shows: frame it first with
+`setCameraPose` or a shot, per the collaborative workflow of #2229), `shot`
+(`activateShot` moves the viewport to it and waits, then the viewport is
+captured; an unsettled view is refused) and `capture` (a gallery image of the
+user's or one of their teams', by asset id). Captures go through
+`captureScreenshotAsJpeg`, as the modal's do (watermark rules included), and
+the image is prepared for the model (`prepareRenderInput`: JPEG, the model's
+input cap) before it is shown, so the review shows the bytes that are sent.
+
+**Approval.** The review modal shows the image, model, resolution, source,
+prompt, token cost and balance, and Render / Cancel. Closing it before
+approval cancels. Approval is bound to a fingerprint of the material fields
+(model, resolution, prompt, source): if the agent changes one
+(`updateRenderRequest`), the modal says what changed and an approval of the
+older version is refused. A new `requestRender` cancels one still waiting.
+The Screenshot modal's token gate runs on approval (paywall for a short
+non-Pro balance, the Pro refill), and a server refusal for tokens opens the
+token pack modal, as there.
+
+**Charging once.** Each approved attempt submits with a request id
+(`<requestId>_<attempt>`). `generateReplicateImage` and `generateFalImage`
+take an optional `request_id`: it becomes the job's doc id, the job is made
+with `create()`, and a repeat of the id returns that job (`duplicate: true`)
+without checking the balance or charging. The job stores a fingerprint of
+model, prompt, tier and source image; the same id with a different request is
+refused (`already-exists`). `submitImageRender` resends a transient failure
+(unavailable, deadline, internal) under the same id. After a failure,
+`retryRender` makes a new attempt only when the provider failed the render
+(refunded); anything else resends the same attempt id, so one approval is
+never charged twice. The Screenshot modal sends a fresh id per click.
+
+**Results.** States: `awaiting-approval`, `submitting`, `rendering`,
+`succeeded` (with `jobId`, gallery `assetId`, `imageUrl`), `failed` (with
+`error.code`, `message` and `action`: `insufficient-tokens`, `signed-out`,
+`invalid-request`, `render-failed`, `still-rendering`, `submit-failed`) and
+`cancelled`. `tokensSpent` is 0 until a job runs. The server saves the render
+to the gallery as usual; its `generationMetadata` carries the camera pose,
+`shotId`, `sourceType`, `sourceCaptureId` (the source capture is saved to the
+gallery at approval, with its own pose), `renderRequestId`, model, prompt and
+`requestedBy: 'agent'`; the tier is in `resolution`. Requests live in the
+tab; a job is looked up by `jobId` after a reload. The scene is never
+changed.
+
+Not covered yet: renders of `captureView` (offscreen) images, and requests
+surviving a reload. Verified with unit tests against a mocked provider and
+the idempotency helpers; not against live providers here.
+
 ## Notes / future
 
 - The relay is the fallback for headless or out-of-browser clients (Claude
