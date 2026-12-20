@@ -3311,9 +3311,6 @@
   "story.empty": {
     "defaultMessage": "Frame a view and add it as a shot. The scene opens at the first shot, and visitors press Next to see the others."
   },
-  "story.go": {
-    "defaultMessage": "Go"
-  },
   "story.opensHere": {
     "defaultMessage": "Scene opens here"
   },
