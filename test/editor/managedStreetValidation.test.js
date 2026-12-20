@@ -70,7 +70,7 @@ describe('managed street segment validation', () => {
         0,
         enums
       )
-    ).toThrow(/unknown model\(s\) bus-x/);
+    ).toThrow(/unknown model\(s\) 'bus-x'/);
   });
 
   it('skips clone-model checks when mixins is null', () => {

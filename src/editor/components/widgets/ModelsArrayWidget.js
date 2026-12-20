@@ -4,6 +4,52 @@ import Select, { components } from 'react-select';
 import Events from '../../lib/Events';
 import { DropdownArrowIcon } from '@shared/icons';
 import { getGroupedMixinOptions } from '../../lib/mixinUtils';
+import {
+  isModelUrl,
+  readMixinIds,
+  unknownCloneModels
+} from '../../../tested/clone-models.js';
+
+// The file name of a model URL; Storage URLs encode the path's slashes.
+function fileNameOf(url) {
+  let path = url.split('?')[0];
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // keep the raw path
+  }
+  return path.split('/').pop() || url;
+}
+
+// A chip for a value that names no model (#2238): a scene saved with an
+// uploaded model's URL, or an unknown id, renders nothing for it.
+function chipForValue(value, unknown) {
+  if (!unknown.has(value)) return { label: value, value };
+  const url = isModelUrl(value);
+  const shortName = url ? fileNameOf(value) : value;
+  return {
+    label: `⚠ ${shortName}`,
+    value,
+    unresolved: true,
+    title: url
+      ? `Not found: uploaded models can't be repeated along a lane yet, so this renders nothing. Remove it and place copies of the model instead. (${value})`
+      : `Not found: '${value}' is not a known model, so it renders nothing. Remove it or pick a model from the list.`
+  };
+}
+
+const unresolvedChipStyles = {
+  multiValue: (base, { data }) =>
+    data.unresolved
+      ? { ...base, background: '#5c2323', outline: '1px solid #f87171' }
+      : base
+};
+
+const TitledMultiValueLabel = (props) => (
+  <components.MultiValueLabel
+    {...props}
+    innerProps={{ ...props.innerProps, title: props.data.title }}
+  />
+);
 
 export default class ModelsArrayWidget extends React.Component {
   static propTypes = {
@@ -55,11 +101,11 @@ export default class ModelsArrayWidget extends React.Component {
     const modelsArrayRaw =
       this.props.entity.getAttribute(this.props.componentname)?.modelsArray ??
       [];
-    const modelsArrayTransformed = modelsArrayRaw.map((v) => ({
-      label: v,
-      value: v
-    }));
-    return modelsArrayTransformed;
+    const mixinIds = readMixinIds();
+    const unknown = new Set(
+      mixinIds ? unknownCloneModels(modelsArrayRaw, mixinIds) : []
+    );
+    return modelsArrayRaw.map((v) => chipForValue(v, unknown));
   }
 
   updateModels = (value) => {
@@ -138,9 +184,11 @@ export default class ModelsArrayWidget extends React.Component {
                 GroupHeading: CustomGroupHeading,
                 DropdownIndicator: DropdownArrowIcon,
                 IndicatorSeparator: () => null,
+                MultiValueLabel: TitledMultiValueLabel,
                 ...(maxChips ? { MultiValue: CollapsedMultiValue } : {})
               }}
               formatGroupLabel={formatGroupLabel}
+              styles={unresolvedChipStyles}
               isMulti={true}
               isSearchable={true}
               isClearable={false}
