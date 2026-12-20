@@ -11,8 +11,15 @@ import {
   deleteShot,
   editShot,
   isViewOnShot,
-  updateShotToCurrentView
+  previewFov,
+  updateShotToCurrentView,
+  viewportFov
 } from '@/editor/lib/shots/shotActions.js';
+import { shotCameraState } from '@/tested/shot-model.js';
+import {
+  DEFAULT_POSE_FOV_DEGREES,
+  POSE_LIMITS
+} from '@/editor/lib/geo/cameraPose.js';
 import { findShotCaptures } from '@/editor/lib/shots/shotCaptures.js';
 import { editShortcuts } from '@/editor/lib/editShortcuts';
 import { commonMessages } from '@/editor/i18n/commonMessages';
@@ -25,6 +32,7 @@ import {
 import { Button } from '../Button';
 import { ActionTooltip, IconButton } from '../EntityActionButtons';
 import InlineEditInput from '../InlineEditInput';
+import OpacitySliderRow from '../../widgets/OpacitySliderRow';
 import { act, storyMessages } from './storyUi.js';
 import styles from './Story.module.scss';
 
@@ -42,6 +50,106 @@ function useIsViewOnShot(shot) {
   }, [shot]);
   return isOnShot;
 }
+
+// Polled like the view above: a glide, a WebMCP setCameraPose or Reset
+// Camera View can change the lens too.
+function useViewportFov() {
+  const [fov, setFov] = useState(viewportFov);
+  useEffect(() => {
+    const timer = setInterval(() => setFov(viewportFov()), VIEW_POLL_MS);
+    return () => clearInterval(timer);
+  }, []);
+  return [fov, setFov];
+}
+
+const FOV_PRESETS = [
+  {
+    fov: 84,
+    message: { id: 'story.fovWide', defaultMessage: 'Wide' }
+  },
+  {
+    fov: DEFAULT_POSE_FOV_DEGREES,
+    message: { id: 'story.fovStandard', defaultMessage: 'Standard' }
+  },
+  {
+    fov: 25,
+    message: { id: 'story.fovTelephoto', defaultMessage: 'Telephoto' }
+  }
+];
+
+const sameFov = (a, b) => Math.abs(a - b) <= 0.01;
+const formatFov = (fov) => `${Math.round(fov * 10) / 10}°`;
+
+// The lens (#2251): previews on the viewport only. Update to current view
+// saves it, like any other change to the view.
+const LensControl = ({ shot }) => {
+  const intl = useIntl();
+  const [fov, setFov] = useViewportFov();
+  if (fov === null) return null;
+  const savedFov = shotCameraState(shot).zoom;
+  // Not through act(): a slider drag would count one event per frame.
+  const preview = (value) => {
+    try {
+      setFov(previewFov(value));
+    } catch (error) {
+      console.error('could not preview the lens:', error);
+      STREET.notify.errorMessage(error.message);
+    }
+  };
+  return (
+    <div className={styles.lens}>
+      <OpacitySliderRow
+        id="shot-fov"
+        label={
+          <span
+            title={intl.formatMessage({
+              id: 'story.fovTitle',
+              defaultMessage: 'Vertical field of view, in degrees'
+            })}
+          >
+            <FormattedMessage id="story.fov" defaultMessage="Vertical FOV" />
+          </span>
+        }
+        min={POSE_LIMITS.fovMinDeg}
+        max={POSE_LIMITS.fovMaxDeg}
+        step={1}
+        value={fov}
+        onCommit={preview}
+        showNumberInput
+      />
+      <div className={styles.lensPresets}>
+        {FOV_PRESETS.map(({ fov: presetFov, message }) => (
+          <Button
+            key={presetFov}
+            variant="toolbtn"
+            aria-pressed={sameFov(fov, presetFov)}
+            title={
+              presetFov === DEFAULT_POSE_FOV_DEGREES
+                ? intl.formatMessage({
+                    id: 'story.fovDefault',
+                    defaultMessage: 'The default lens'
+                  })
+                : undefined
+            }
+            onClick={() => preview(presetFov)}
+          >
+            {intl.formatMessage(message)} {formatFov(presetFov)}
+          </Button>
+        ))}
+      </div>
+      {!sameFov(fov, savedFov) && (
+        <p className={styles.hint}>
+          <FormattedMessage
+            id="story.fovSaved"
+            defaultMessage="This shot is saved at {fov}."
+            values={{ fov: formatFov(savedFov) }}
+          />
+        </p>
+      )}
+    </div>
+  );
+};
+LensControl.propTypes = { shot: PropTypes.object.isRequired };
 
 // Looked up, never read from the scene (docs/shots.md).
 function useCaptures(shotId) {
@@ -233,6 +341,7 @@ const ShotProperties = ({ shot, index }) => {
             <FormattedMessage {...storyMessages.opensHere} />
           </p>
         )}
+        <LensControl shot={shot} />
         <div className={styles.buttons}>
           <Button
             variant="toolbtn"

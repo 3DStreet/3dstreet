@@ -61,8 +61,16 @@ the slide list in a presentation app.
   on purpose.
 - Drag to reorder. Row menu: Update to current view, Play from here, Rename,
   Duplicate, Delete.
-- A selected shot shows its properties in the **right panel**: preview, Update
-  to current view, Go, captures and, later, timing.
+- A selected shot shows its properties in the **right panel**: a header like an
+  entity's (rename, Focus, Duplicate, Delete), preview, the lens, Update to
+  current view, captures and, later, timing.
+- **The lens** (#2251): Vertical FOV, 5 to 120°, with Wide 84°, Standard 50°
+  (the default) and Telephoto 25°. It changes only the viewport camera's field
+  of view, never its position or direction, and saves nothing: Update to
+  current view (or a new shot) commits it to `cameraState.zoom`, the
+  `fovDeg` of the WebMCP pose. It reads the viewport every 300 ms, so lens
+  changes from WebMCP or a glide show up. Double-click travel, the street-level
+  teleport and Reset Camera View set the viewport back to 50°.
 - Clicking a row selects it and goes there, as in a slide list; clicking a
   marker only selects. Selecting a shot clears the selected object and the
   reverse, so Delete has one target.
