@@ -267,7 +267,17 @@ function toPropString(propData) {
     propData.isVector4 ||
     (propData.hasOwnProperty('x') && propData.hasOwnProperty('y')) // eslint-disable-line
   ) {
-    return AFRAME.utils.coordinates.stringify(propData);
+    // Six decimals (a micrometre, a millionth of a degree) is far below what
+    // anyone can see, and drops float noise like 22.620000000000005.
+    const round = (v) =>
+      typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v;
+    const { x, y, z, w } = propData;
+    return AFRAME.utils.coordinates.stringify({
+      x: round(x),
+      y: round(y),
+      ...(z !== undefined && { z: round(z) }),
+      ...(w !== undefined && { w: round(w) })
+    });
   }
   if (typeof propData === 'object') {
     return Object.entries(propData)
