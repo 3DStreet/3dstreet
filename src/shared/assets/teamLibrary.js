@@ -5,6 +5,8 @@
  */
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@shared/services/firebase.js';
+import assetsService from './services/assetsService.js';
+import { teamAssetOwner } from './assetOwner.js';
 
 const call = async (name, data) =>
   (await httpsCallable(functions, name)(data)).data;
@@ -17,9 +19,19 @@ export const addAssetToTeam = (orgId, assetId) =>
 export const replaceTeamAssetFile = (orgId, assetId, sourceAssetId) =>
   call('orgReplaceAssetFile', { orgId, assetId, sourceAssetId });
 
-/** Remove an asset from a team's library. */
-export const removeTeamAsset = (orgId, assetId) =>
-  call('orgRemoveAsset', { orgId, assetId });
+/**
+ * Remove an asset from a team's library: the team's version of
+ * assetsService.deleteAsset (a soft delete), announced with the same event.
+ */
+export const removeTeamAsset = async (orgId, assetId) => {
+  const result = await call('orgRemoveAsset', { orgId, assetId });
+  assetsService.events.dispatchEvent(
+    new CustomEvent('assetDeleted', {
+      detail: { assetId, userId: teamAssetOwner(orgId), hard: false }
+    })
+  );
+  return result;
+};
 
 const SEAT_ROLES = ['owner', 'admin', 'member'];
 const MANAGER_ROLES = ['owner', 'admin'];

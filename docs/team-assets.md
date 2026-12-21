@@ -46,7 +46,8 @@ leaving never takes an asset away from the team's scenes.
   asset keeps its id and name, so every scene using it gets the new file on
   its next load. Earlier files stay, for scenes opened by people outside
   the team (who can't read the team doc and use the saved URL).
-- **Removing** (`orgRemoveAsset`): soft delete. The weekly asset GC
+- **Removing** (`orgRemoveAsset`): the team's version of deleting, a soft
+  delete, announced with the same `assetDeleted` event (`removeTeamAsset`). The weekly asset GC
   (`scheduled/asset-gc.js`, a collection-group query) purges the current
   files after 30 days.
 
