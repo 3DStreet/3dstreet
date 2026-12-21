@@ -3,6 +3,7 @@ import { Command } from '../command.js';
 import { createUniqueId, updateEntity } from '../entity.jsx';
 import { describeUpdatedEntity } from './entityPose.js';
 import { checkCloneModelsWrite } from './cloneModelsCheck.js';
+import { detachedReplacement } from '../detachClone.js';
 
 /**
  * @param editor Editor
@@ -92,13 +93,24 @@ export class EntityUpdateCommand extends Command {
   // What a tool call returns (registry): the entity and what it now holds.
   // Read the id off the element the update targeted: an `id` update renames
   // it (value may be a number or come from expressionForValue).
+  // An edit to a street clone detaches it (routeCloneEdit): the clone element
+  // is gone and the result describes the entity it became.
   static llmResult({ message, args, entity, note }) {
-    const entityId = entity?.id || args.entityId;
+    const replacement = entity?.isConnected
+      ? null
+      : detachedReplacement(entity);
+    const entityId = replacement?.id || entity?.id || args.entityId;
+    const warnings = note ? [note] : [];
+    if (replacement) {
+      warnings.push(
+        `The clone ${args.entityId} was detached into a plain entity, ${entityId}; use that id from now on.`
+      );
+    }
     return describeUpdatedEntity(entityId, {
       message,
       component: args.component,
       property: args.property,
-      warnings: note ? [note] : []
+      warnings
     });
   }
 

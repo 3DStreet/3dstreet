@@ -26,6 +26,17 @@ vi.mock('firebase/functions', () => ({
         });
       }
       let job = server.jobs.get(data.request_id);
+      if (!job && failure === 'charge') {
+        // The job is made, then the charge is refused: failed, uncharged.
+        server.jobs.set(data.request_id, {
+          jobId: data.request_id,
+          data,
+          status: 'failed'
+        });
+        throw Object.assign(new Error('Not enough generation tokens.'), {
+          code: 'functions/resource-exhausted'
+        });
+      }
       const duplicate = !!job;
       if (!job) {
         server.charges += 1;
@@ -85,6 +96,9 @@ vi.mock('@shared/utils/generationJobs', () => ({
         });
       }
       const job = server.jobs.get(jobId);
+      if (job.status === 'failed') {
+        throw Object.assign(new Error('job failed'), { jobStatus: 'failed' });
+      }
       job.status = 'succeeded';
       job.assetId = `asset-${jobId}`;
       return {
@@ -143,7 +157,7 @@ vi.mock(
 
 const { default: useStore } = await import('@/store');
 const requests = await import('@/editor/lib/aiRender/renderRequests.js');
-const { submitImageRender } =
+const { submitImageRender, prepareRenderInput } =
   await import('@/editor/lib/aiRender/submitImageRender.js');
 const { mcpRenderTools } = await import('@/editor/lib/mcp/renderTools.js');
 const { getWebMCPAnnotations, callToolAsMCPContent } =
@@ -278,6 +292,48 @@ describe('agent render requests (#2231)', () => {
       requests.approveRenderRequest(metadata.requestId, shown, user)
     ).rejects.toThrow(/changed/);
     expect(server.charges).toBe(0);
+  });
+
+  it('an agent update racing the approval never changes what is sent', async () => {
+    const { metadata } = await tool('requestRender', {
+      model: 'nano-banana-pro'
+    });
+    const id = metadata.requestId;
+    const shown = state(id).fingerprint;
+    // The model change re-encodes the input; hold it until after approval.
+    let release;
+    vi.mocked(prepareRenderInput).mockImplementationOnce(
+      (dataUrl) => new Promise((resolve) => (release = () => resolve(dataUrl)))
+    );
+    const updating = requests.updateRenderRequest(id, {
+      model: 'nano-banana-2'
+    });
+    await settle();
+    await requests.approveRenderRequest(id, shown, user);
+    release();
+    await expect(updating).rejects.toThrow(/changed while this update/);
+    await untilState(id, 'succeeded');
+    expect(server.jobs.get(`${id}_1`).data.model_id).toBe('nano-banana-pro');
+    expect(server.charges).toBe(1);
+  });
+
+  it('a refused charge is retried as a new attempt once tokens are there', async () => {
+    server.failNext = ['charge'];
+    const { metadata } = await tool('requestRender', {
+      model: 'nano-banana-pro'
+    });
+    const id = metadata.requestId;
+    await requests.approveRenderRequest(id, state(id).fingerprint, user);
+    await untilState(id, 'failed');
+    expect(state(id).error.code).toBe('insufficient-tokens');
+    expect(server.charges).toBe(0);
+
+    const retried = await tool('retryRender', { requestId: id });
+    expect(retried).toMatchObject({ state: 'awaiting-approval', attempt: 2 });
+    await requests.approveRenderRequest(id, state(id).fingerprint, user);
+    await untilState(id, 'succeeded');
+    expect(server.jobs.get(`${id}_2`).status).toBe('succeeded');
+    expect(server.charges).toBe(1);
   });
 
   it('succeeds once, with one render in the gallery carrying its framing', async () => {

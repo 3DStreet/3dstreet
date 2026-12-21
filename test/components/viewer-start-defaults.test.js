@@ -116,4 +116,20 @@ describe('the fixed camera', () => {
     playMode.isPlaying = false;
     expect(isLocked()).toBe(false);
   });
+
+  it('unlocks when the shots hand over to Drive or Fly', async () => {
+    const controls = {};
+    const el = await elFactory();
+    mounted.push(el.sceneEl);
+    window.AFRAME.INSPECTOR = { controls };
+    const { systems } = el.sceneEl;
+    const playMode = { isPlaying: true, action: 'shots' };
+    systems['play-mode'] = playMode;
+    systems['mode-manager'] = { getMode: () => 'viewer' };
+    systems['viewer-start'].applyInputLock();
+    expect(controls.inputLocked).toBe(true);
+    playMode.action = 'fly';
+    el.sceneEl.emit('play-mode-handover', {}, false);
+    expect(controls.inputLocked).toBe(false);
+  });
 });

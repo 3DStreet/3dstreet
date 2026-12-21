@@ -122,9 +122,11 @@ AFRAME.registerSystem('viewer-start', {
     this.sceneEl.addEventListener('play-mode-stop', this._onPlayStop);
     this.sceneEl.addEventListener('play-mode-reset', this._onPlayReset);
     // The fixed-camera lock is a Play feature: re-evaluated on every play
-    // boundary and on mode changes (an editor reopen mid-play unlocks).
+    // boundary and on mode changes (an editor reopen mid-play unlocks), and
+    // when the shots hand over to Drive or Fly (the action is no longer shots).
     const relock = () => this.applyInputLock();
     this.sceneEl.addEventListener('play-mode-start', relock);
+    this.sceneEl.addEventListener('play-mode-handover', relock);
     this.sceneEl.addEventListener('play-mode-stop', relock);
     this.sceneEl.addEventListener('mode-changed', relock);
 
