@@ -372,6 +372,12 @@ const useStore = create(
             set({ modal: newModal });
           }
         },
+        // The Share modal opened on its settings view (team, project, move):
+        // from the save icon's hover card (#2248). ShareModal reads and
+        // clears the flag as it opens.
+        shareOpenSettings: false,
+        openShareSettings: () =>
+          set({ modal: 'share', shareOpenSettings: true }),
         returnToPreviousModal: () => {
           const { previousModal } = useStore.getState();
           if (previousModal) {

@@ -2429,23 +2429,95 @@
   "rightPanel.tabProperties": {
     "defaultMessage": "Properties"
   },
-  "save.failedRetry": {
-    "defaultMessage": "Not saved, press to try again"
+  "saveCard.access": {
+    "defaultMessage": "Who can open it"
   },
-  "save.notSavedSaveAs": {
-    "defaultMessage": "Scene not saved, press to save as..."
+  "saveCard.blockedTitle": {
+    "defaultMessage": "Not saved"
   },
-  "save.notSavedSignIn": {
-    "defaultMessage": "Scene not saved, sign in to save as..."
+  "saveCard.change": {
+    "defaultMessage": "Change"
   },
-  "save.savedSaveAgain": {
-    "defaultMessage": "Scene saved to cloud, press to save again"
+  "saveCard.copyBody": {
+    "defaultMessage": "Your changes aren't saved to this scene. Save a copy to keep them."
   },
-  "save.saving": {
-    "defaultMessage": "Saving..."
+  "saveCard.copyTitle": {
+    "defaultMessage": "Not saved: someone else’s scene"
   },
-  "save.teamSceneNotEditable": {
-    "defaultMessage": "Not saved: you can't edit this team scene right now"
+  "saveCard.failedBody": {
+    "defaultMessage": "The last save didn't go through. Your recent changes are only in this tab: don't close it."
+  },
+  "saveCard.failedTitle": {
+    "defaultMessage": "Not saved"
+  },
+  "saveCard.inactiveBody": {
+    "defaultMessage": "This team is inactive, so its scenes are read-only and changes here aren’t saved."
+  },
+  "saveCard.justNow": {
+    "defaultMessage": "just now"
+  },
+  "saveCard.lastSaved": {
+    "defaultMessage": "Last saved {time}"
+  },
+  "saveCard.location": {
+    "defaultMessage": "Saved in"
+  },
+  "saveCard.lockedBody": {
+    "defaultMessage": "{name} is editing this team scene, so changes here aren’t saved."
+  },
+  "saveCard.lockedBodyNoName": {
+    "defaultMessage": "Someone else is editing this team scene, so changes here aren’t saved."
+  },
+  "saveCard.move": {
+    "defaultMessage": "Move"
+  },
+  "saveCard.newBody": {
+    "defaultMessage": "Your changes are only in this tab. Save once and later changes save automatically."
+  },
+  "saveCard.newTitle": {
+    "defaultMessage": "Not saved yet"
+  },
+  "saveCard.personal": {
+    "defaultMessage": "My scenes"
+  },
+  "saveCard.saveCopy": {
+    "defaultMessage": "Save a copy"
+  },
+  "saveCard.saveScene": {
+    "defaultMessage": "Save scene"
+  },
+  "saveCard.savedBody": {
+    "defaultMessage": "Your changes save automatically. Click the icon to save now."
+  },
+  "saveCard.savedTitle": {
+    "defaultMessage": "Saved to cloud"
+  },
+  "saveCard.savingBody": {
+    "defaultMessage": "Your changes are being saved to the cloud."
+  },
+  "saveCard.savingTitle": {
+    "defaultMessage": "Saving…"
+  },
+  "saveCard.signIn": {
+    "defaultMessage": "Sign in to save"
+  },
+  "saveCard.signedOutBody": {
+    "defaultMessage": "Your changes are only in this tab. Sign in to save this scene to the cloud and keep working on it anywhere."
+  },
+  "saveCard.signedOutTitle": {
+    "defaultMessage": "Not saved"
+  },
+  "saveCard.teamProject": {
+    "defaultMessage": "{team} › {project}"
+  },
+  "saveCard.tryAgain": {
+    "defaultMessage": "Try again"
+  },
+  "saveCard.viewerBody": {
+    "defaultMessage": "You can view this team scene but not edit it, so changes here aren’t saved."
+  },
+  "saveCard.willSaveIn": {
+    "defaultMessage": "Will be saved in"
   },
   "saveStatus.dismiss": {
     "defaultMessage": "Dismiss"

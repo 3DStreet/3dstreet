@@ -79,6 +79,14 @@ answer to "can this tab save the open scene": `own`, `team`, `team-locked`,
 `team-viewer`, `team-inactive`, `copy` or `new`. Autosave, the Save button, File > Save,
 thumbnails, the title and the unsaved-changes warning all use it.
 
+The cloud save icon's hover card (#2248,
+`src/editor/components/elements/Save/SaveStatusCard.jsx`) explains the
+icon's state from it, names where the scene is saved (My scenes, or team ›
+project; for a new scene, where its first save puts it), who can open it,
+and offers the state's action (sign in, save a copy, try again). Its Move
+opens Share on its settings view (`store.openShareSettings`), where the
+team section moves the scene.
+
 ## Lists
 
 - My scenes: `author == uid` and `orgId == null`.

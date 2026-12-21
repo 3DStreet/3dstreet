@@ -204,7 +204,13 @@ function ShareModal() {
   const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
-    if (modal !== 'share') setShowSettings(false);
+    if (modal !== 'share') {
+      setShowSettings(false);
+    } else if (useStore.getState().shareOpenSettings) {
+      // Opened from the save icon's card to move the scene (#2248).
+      useStore.setState({ shareOpenSettings: false });
+      setShowSettings(true);
+    }
   }, [modal]);
 
   // Get current scene data
