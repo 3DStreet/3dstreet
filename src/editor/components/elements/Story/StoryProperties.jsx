@@ -163,12 +163,13 @@ LensControl.propTypes = { shot: PropTypes.object.isRequired };
 // Looked up, never read from the scene (docs/shots.md).
 function useCaptures(shotId) {
   const { currentUser } = useContext(AuthContext) || {};
-  const sceneId = useStore((s) => s.sceneId);
   const [captures, setCaptures] = useState([]);
   useEffect(() => {
     let current = true;
+    // Read at each load: the store's sceneId is never set, and a first save
+    // assigns the id after this mounts.
     const load = () =>
-      findShotCaptures(shotId, currentUser, sceneId)
+      findShotCaptures(shotId, currentUser, STREET.utils.getCurrentSceneId())
         .then((found) => current && setCaptures(found))
         .catch((error) =>
           console.error('could not look up shot captures:', error)
@@ -186,7 +187,7 @@ function useCaptures(shotId) {
       events.removeEventListener('assetDeleted', load);
       window.removeEventListener('assets:refresh', load);
     };
-  }, [shotId, currentUser, sceneId]);
+  }, [shotId, currentUser]);
   return captures;
 }
 
