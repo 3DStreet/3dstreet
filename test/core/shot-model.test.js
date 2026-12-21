@@ -7,6 +7,7 @@ import {
   removeShot,
   sameCameraState,
   shotCameraState,
+  shotLayers,
   updateShot
 } from '../../src/tested/shot-model.js';
 
@@ -63,6 +64,34 @@ describe('shot-model', () => {
     turned.rotation.y = 2 * Math.PI;
     assert.ok(sameCameraState(view(0), turned));
     assert.ok(!sameCameraState(view(0), view(0.01)));
+  });
+
+  it('shows, hides and stops setting layers, leaving the field out when empty', () => {
+    let shots = updateShot(three(), 'a', {
+      layers: { tiles: true, splat: false }
+    });
+    assert.deepStrictEqual(shotLayers(shots[0]), { tiles: true, splat: false });
+    shots = updateShot(shots, 'a', { layers: { splat: true } });
+    assert.deepStrictEqual(shotLayers(shots[0]), { tiles: true, splat: true });
+    shots = updateShot(shots, 'a', { layers: { tiles: null, splat: null } });
+    assert.ok(!('layers' in shots[0]));
+    assert.deepStrictEqual(shotLayers(shots[1]), {});
+  });
+
+  it('copies layers with the shot, and keeps them through a view change', () => {
+    const shots = updateShot(three(), 'a', { layers: { splat: false } });
+    const copied = duplicateShot(shots, 'a', 'z');
+    assert.deepStrictEqual(shotLayers(copied[1]), { splat: false });
+    const moved = updateShot(copied, 'z', { cameraState: view(5) });
+    assert.deepStrictEqual(shotLayers(moved[1]), { splat: false });
+  });
+
+  it('refuses a layer value other than true, false or null', () => {
+    assert.throws(
+      () => updateShot(three(), 'a', { layers: { splat: 'off' } }),
+      /true, false or null/
+    );
+    assert.throws(() => updateShot(three(), 'a', { layers: [] }), /object/);
   });
 
   it('rejects an unknown id', () => {

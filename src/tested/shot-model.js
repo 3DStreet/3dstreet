@@ -3,10 +3,14 @@
  * shared by the editor UI and the WebMCP tools; each returns a new list.
  * Design and storage: docs/shots.md.
  *
- * shot = { id, name, poses: [{ t, cameraState }] }
+ * shot = { id, name, poses: [{ t, cameraState }], layers? }
  * `cameraState` is the shape snapshots and gallery assets already store:
  * { position, rotation (radians, XYZ), zoom (vertical fov, degrees) }.
  * A still has one pose at t = 0; timed poses can follow later.
+ *
+ * `layers` (shot layers): { [entityId]: true | false }, the layers this shot
+ * shows or hides while the shots play. A layer it does not list is as the
+ * author left it in the editor. Left out when empty.
  */
 import { DEFAULT_FOV_DEGREES } from './scene-camera-pose.js';
 
@@ -96,11 +100,56 @@ export function addShot(shots, { id, name, cameraState }, index) {
   return shots.toSpliced(index ?? shots.length, 0, shot);
 }
 
-/** Change a shot's name and / or pose. A blank name keeps the old one. */
-export function updateShot(shots, id, { name, cameraState }) {
+/** A shot's layers: { [entityId]: shown }, empty when it sets none. */
+export const shotLayers = (shot) => shot?.layers || {};
+
+/**
+ * Apply a change to a shot's layers: `true` shows a layer, `false` hides it,
+ * `null` leaves it as the author left it in the editor again.
+ */
+export function patchShotLayers(layers, patch) {
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+    throw new Error(
+      'layers must be an object of layer id: true, false or null'
+    );
+  }
+  const next = { ...layers };
+  for (const [layerId, value] of Object.entries(patch)) {
+    if (!layerId) throw new Error('A layer needs an id');
+    if (value === null) delete next[layerId];
+    else if (typeof value === 'boolean') next[layerId] = value;
+    else {
+      throw new Error(`layers.${layerId} must be true, false or null`);
+    }
+  }
+  return next;
+}
+
+/** Only the entries a shot can use: true or false under a non-empty id. */
+export function cleanShotLayers(layers) {
+  if (!layers || typeof layers !== 'object' || Array.isArray(layers)) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(layers).filter(
+      ([layerId, value]) => layerId && typeof value === 'boolean'
+    )
+  );
+}
+
+/**
+ * Change a shot's name, pose and / or layers (a patch, see patchShotLayers).
+ * A blank name keeps the old one.
+ */
+export function updateShot(shots, id, { name, cameraState, layers }) {
   const index = indexOfShot(shots, id);
   const shot = { ...shots[index] };
   if (name !== undefined) shot.name = String(name).trim() || shot.name;
+  if (layers !== undefined) {
+    const next = patchShotLayers(shotLayers(shot), layers);
+    if (Object.keys(next).length) shot.layers = next;
+    else delete shot.layers;
+  }
   if (cameraState !== undefined) {
     // What a newer version saved with the pose stays.
     const [first, ...rest] = shot.poses;

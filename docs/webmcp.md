@@ -593,21 +593,28 @@ The scene's storyboard: ordered, named camera views, the same list the user
 sees in the Story tab (opened by every tool that changes or shows a shot).
 Edits are undoable. Design: [shots.md](shots.md).
 
-| Tool              | What it does                                                                   |
-| ----------------- | ------------------------------------------------------------------------------ |
-| `listShots`       | All shots with id, index, resolved `pose`, play settings; `includeCaptures`    |
-| `createShot`      | Save the user's current view, or an explicit `pose` (the viewport moves there) |
-| `activateShot`    | Move the viewport to a shot and wait for it to arrive                          |
-| `updateShot`      | Rename, and / or set the view from `pose` or `useCurrentView: true`            |
-| `duplicateShot`   | Copy a shot to the place after it                                              |
-| `reorderShot`     | Move a shot to its final `toIndex`                                             |
-| `deleteShot`      | Delete a shot; without the first, the scene opens at the next                  |
-| `setPlaySettings` | Clears an old scene's `autoStart` or fixed camera (`freeLook`)                 |
+| Tool              | What it does                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| `listShots`       | All shots with id, index, resolved `pose`, `layers`, play settings; `includeCaptures`, `includeLayerOptions` |
+| `createShot`      | Save the user's current view, or an explicit `pose` (the viewport moves there)                               |
+| `activateShot`    | Move the viewport to a shot and wait for it to arrive                                                        |
+| `updateShot`      | Rename, set the view from `pose` or `useCurrentView: true`, and / or show or hide `layers`                   |
+| `duplicateShot`   | Copy a shot to the place after it                                                                            |
+| `reorderShot`     | Move a shot to its final `toIndex`                                                                           |
+| `deleteShot`      | Delete a shot; without the first, the scene opens at the next                                                |
+| `setPlaySettings` | Clears an old scene's `autoStart` or fixed camera (`freeLook`)                                               |
 
 `pose` is the format of `setCameraPose`, perspective only, and the `pose` a shot
 returns can be passed back or given to `captureView`. To work with the user on
 framing: create the shots, let them adjust one, check `activeShotModified` in
 `listShots`, then call `updateShot` with `useCurrentView: true`.
+
+Shot layers: `updateShot { layers: { <layerId>: true | false | null } }` shows
+or hides a layer in that shot while the shots play (`null`: as the user left
+it in the editor). `listShots { includeLayerOptions: true }` lists the layers a
+shot can set: the Geospatial map (`reference-layers`) and the Scene tab's
+layers, groups included. Ids that are not one of them are refused. The editor
+shows them only while playing, so ask the user to use Play from here to check.
 
 ## Entity batches and ids (#2235)
 

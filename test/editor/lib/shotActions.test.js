@@ -248,6 +248,41 @@ describe('the shot tools', () => {
     );
   });
 
+  it('shows and hides layers per shot, refusing what a shot cannot set', async () => {
+    const scan = document.createElement('a-entity');
+    scan.id = 'scan';
+    scan.setAttribute('data-layer-name', 'Scan');
+    scene.root.append(scan);
+    const clone = document.createElement('a-entity');
+    clone.id = 'clone';
+    clone.classList.add('autocreated');
+    scan.append(clone);
+    const a = await tool('createShot', { name: 'A' });
+    const changed = await tool('updateShot', {
+      shotId: a.shotId,
+      layers: { scan: false }
+    });
+    expect(changed.layers).toEqual([
+      { layerId: 'scan', shown: false, name: 'Scan' }
+    ]);
+    const { layerOptions } = await tool('listShots', {
+      includeLayerOptions: true
+    });
+    expect(layerOptions.map((o) => o.layerId)).toEqual(['scan']);
+    await expect(
+      tool('updateShot', { shotId: a.shotId, layers: { clone: true } })
+    ).rejects.toThrow(/not a layer/);
+    scan.remove();
+    const listed = await tool('listShots');
+    expect(listed.shots[0].layers).toEqual([
+      { layerId: 'scan', shown: false, missing: true }
+    ]);
+    await tool('updateShot', { shotId: a.shotId, layers: { scan: null } });
+    expect(actions.getShot(a.shotId).layers).toBeUndefined();
+    undo();
+    expect(actions.getShot(a.shotId).layers).toEqual({ scan: false });
+  });
+
   it('only listing and activating are read-only', () => {
     const readOnly = mcpShotTools
       .map((t) => t.name)

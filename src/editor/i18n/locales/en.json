@@ -3413,6 +3413,45 @@
   "story.fovWide": {
     "defaultMessage": "Wide"
   },
+  "story.layerAsEdited": {
+    "defaultMessage": "As edited"
+  },
+  "story.layerAsEditedTitle": {
+    "defaultMessage": "As you left it in the editor"
+  },
+  "story.layerHidden": {
+    "defaultMessage": "Hidden"
+  },
+  "story.layerHiddenByGroup": {
+    "defaultMessage": "Hidden with its group, {name}"
+  },
+  "story.layerMissing": {
+    "defaultMessage": "A layer that no longer exists"
+  },
+  "story.layerRemove": {
+    "defaultMessage": "Leave as edited in this shot"
+  },
+  "story.layerSearch": {
+    "defaultMessage": "Search layers"
+  },
+  "story.layerShown": {
+    "defaultMessage": "Shown"
+  },
+  "story.layers": {
+    "defaultMessage": "Layers"
+  },
+  "story.layersAdd": {
+    "defaultMessage": "+ Show or hide a layer"
+  },
+  "story.layersDone": {
+    "defaultMessage": "Done"
+  },
+  "story.layersHint": {
+    "defaultMessage": "Show or hide layers in this shot, such as the map or a scan. They change when the shots play: use Play from here to see them."
+  },
+  "story.layersNone": {
+    "defaultMessage": "No layers match."
+  },
   "story.opensHere": {
     "defaultMessage": "Scene opens here"
   },

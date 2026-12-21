@@ -160,7 +160,8 @@ JSON in the `shots` component on `#street-container`:
   version: 1,
   shots: [{
     id, name,
-    poses: [{ t: 0, cameraState }]  // position, rotation, zoom (vertical fov)
+    poses: [{ t: 0, cameraState }], // position, rotation, zoom (vertical fov)
+    layers: { [entityId]: true | false }  // optional: shot layers, below
   }],
   autoStart: true,                  // older scenes only, when on
   freeLook: false,                  // older scenes only, when off
@@ -235,18 +236,20 @@ except from tabs opened before that release.
 
 ### Code
 
-| Part                                  | Where                                                        |
-| ------------------------------------- | ------------------------------------------------------------ |
-| List operations on the shots          | `src/tested/shot-model.js`                                   |
-| Saved format, reading order           | `src/tested/story-model.js`                                  |
-| Component, mirrored into the store    | `src/aframe-components/shots.js`, `story-store.js`           |
-| Every edit, for UI and tools alike    | `src/editor/lib/shots/shotActions.js`                        |
-| Conversion and undo                   | `src/editor/lib/commands/ShotsCommand.js`                    |
-| Story tab and its properties          | `src/editor/components/elements/Story/`                      |
-| Captures lookup                       | `src/editor/lib/shots/shotCaptures.js`                       |
-| Playing                               | `src/aframe-components/play/shot-player.js`                  |
-| Thumbnails, markers                   | `src/editor/lib/shots/shotThumbnails.js`, `shotLocations.js` |
-| WebMCP tools ([webmcp.md](webmcp.md)) | `src/editor/lib/mcp/shotTools.js`                            |
+| Part                                  | Where                                                              |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| List operations on the shots          | `src/tested/shot-model.js`                                         |
+| Saved format, reading order           | `src/tested/story-model.js`                                        |
+| Component, mirrored into the store    | `src/aframe-components/shots.js`, `story-store.js`                 |
+| Every edit, for UI and tools alike    | `src/editor/lib/shots/shotActions.js`                              |
+| Conversion and undo                   | `src/editor/lib/commands/ShotsCommand.js`                          |
+| Story tab and its properties          | `src/editor/components/elements/Story/`                            |
+| Captures lookup                       | `src/editor/lib/shots/shotCaptures.js`                             |
+| Playing                               | `src/aframe-components/play/shot-player.js`                        |
+| Shot layers: applying, saving         | `src/aframe-components/play/shot-layers.js`                        |
+| Shot layers: which, panel             | `src/editor/lib/shots/shotLayerOptions.js`, `Story/ShotLayers.jsx` |
+| Thumbnails, markers                   | `src/editor/lib/shots/shotThumbnails.js`, `shotLocations.js`       |
+| WebMCP tools ([webmcp.md](webmcp.md)) | `src/editor/lib/mcp/shotTools.js`                                  |
 
 - **Camera owner:** visitor, shots, hotspot or vehicle, tracked separately from
   whether the simulation runs. `play-mode.action` is `'shots'` first, then
@@ -274,7 +277,65 @@ except from tabs opened before that release.
 - **Markers** live in `inspector.sceneHelpers`, which captures already hide.
 - **Orthographic views:** `controls.focusCameraState` does nothing there, so
   emit `cameraperspectivetoggle` first.
-- **WebMCP:** `setPlaySettings` (to clear an old scene's `autoStart` and `freeLook`) is the only tool besides those for single shots.
+- **WebMCP:** `setPlaySettings` (to clear an old scene's `autoStart` and `freeLook`) is the only tool besides those for single shots. `updateShot` also sets a shot's layers.
+
+## Shot layers
+
+**Story:** an author shows the Google 3D tiles and hides a splat scan in an
+aerial shot, and the reverse in a street-level one; or builds a scene's
+alternatives (today, option A, option B) as groups in the same place and shows
+one per shot, for a before / after walkthrough or video (#2246, #2052).
+
+- **A shot sets only the layers it lists.** Each is **Shown** or **Hidden**;
+  any other layer is **as edited**, as the author left it in the editor. Going
+  to a shot first puts every layer back as edited and then applies that shot's
+  list, so the result never depends on the order shots are visited. Listing
+  both (show the tiles in shot A, hide them in B) also keeps a shot right
+  whatever the author last toggled while editing.
+- **Saved:** `layers: { [entityId]: true | false }` on the shot, left out when
+  empty. Malformed entries are dropped at load. Edited with `editShot(id, {
+layers })` (a change: `null` removes an entry), one undo step like any shot
+  edit; WebMCP `updateShot { layers }`.
+- **Which layers:** the Geospatial row, and the Scene tab's layers with the
+  contents of groups (`shotLayerOptions.js`). Not generated content (clones,
+  stencils, striping), a street's segments or the Environment: they have no
+  lasting id or would hide the scene. A group a shot hides hides what is in it,
+  whatever the shot sets for them; the panel says so ("Hidden with its group").
+  A layer that was deleted shows as one that no longer exists, with its ×.
+- **How a layer is hidden** (`src/aframe-components/play/shot-layers.js`): the
+  Geospatial row by its `street-geo` opacity (0 hides it and pauses metered
+  tile downloads; Shown puts back the author's opacity, or 100 if theirs is
+  0); anything else by `visible`. A new kind of data layer that needs its own
+  way gets a branch there, and nothing else changes.
+- **Only while the shots play.** The shot player applies a shot's layers as it
+  shows and puts every layer back when the shots end: Stop, Reset back to
+  shot 1, and the handover to a car or helicopter, which gets the layers as
+  edited. Applying is not an edit: no command, no undo step, no autosave. The
+  editor never shows a shot's layers, so clicking a shot row moves only the
+  camera; the author checks them with **Play from here**, which a video export
+  and the timeline will use too. This keeps editing and saving out of it: a
+  play session persists nothing.
+- **Saving while they show:** the serializer (`getAttributes` in
+  `json-utils_1.1.js`) writes each layer's own value, never the shot's
+  (`savedComponentsOf`), so a save during play (Visitor Build, an agent) cannot
+  keep a shot's look.
+- **UI:** the shot's properties have a **Layers** section that lists what the
+  shot sets, each with Shown / Hidden and an × (back to as edited), and
+  **+ Show or hide a layer**, which opens the Scene tab's tree (World, then
+  Layers, with search) with As edited / Shown / Hidden per row. Picking a layer
+  without an id gives it one.
+
+Known limits, for later:
+
+- With one shot, or none, nothing plays the shots, so a single shot's layers
+  never apply.
+- A visitor sees every layer as edited until the scene goes live on shot 1;
+  both a map and a scan start loading meanwhile.
+- Tiles a shot hid are paused, so they fill in after the glide to a shot that
+  shows them. Fading opacity during the glide would hide that, and gives a
+  crossfade between alternatives.
+- Story thumbnails show the layers as edited.
+- A hidden splat may keep streaming: `splat.js` pauses only for a hidden tab.
 
 ## Open gaps
 
@@ -349,7 +410,7 @@ Agreed in outline so that this PR does not block it.
 - Order is changed in the list; length is dragged in the drawer.
 
 Also deferred: shots in a headset (VR moves a different camera, so Next would do
-nothing there; #2186), movement within a shot, per-shot layer visibility, and glides
+nothing there; #2186), movement within a shot, and glides
 that avoid buildings. Known bug: an AI render whose dialog is closed early is
 missing from its shot's captures.
 

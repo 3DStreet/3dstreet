@@ -137,16 +137,29 @@ export function createShot({ name, cameraState = requireView(), index } = {}) {
   return getShot(id);
 }
 
-/** Change a shot's name and / or view. */
+function editName(changes) {
+  if (changes.cameraState !== undefined) return 'Update Shot';
+  if (changes.name !== undefined) return 'Rename Shot';
+  return 'Change Shot Layers';
+}
+
+/**
+ * Change a shot's name, view and / or layers. `layers` is a change:
+ * { [entityId]: true (shown) | false (hidden) | null (as in the editor) }.
+ */
 export function editShot(id, changes) {
   const moved = changes.cameraState !== undefined;
   run(
-    moved ? 'Update Shot' : 'Rename Shot',
+    editName(changes),
     { shots: updateShot(currentShots(), id, changes) },
     moved ? id : undefined
   );
   return getShot(id);
 }
+
+/** Show (true), hide (false) or stop setting (null) one layer in a shot. */
+export const setShotLayer = (id, layerId, shown) =>
+  editShot(id, { layers: { [layerId]: shown } });
 
 export const updateShotToCurrentView = (id) =>
   editShot(id, { cameraState: requireView() });

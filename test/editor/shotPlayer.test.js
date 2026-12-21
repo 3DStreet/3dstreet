@@ -114,6 +114,32 @@ describe('shot-player', () => {
     expect(checks.shots()).toBe(false);
   });
 
+  it('shows each shot’s layers, and the author’s again once the shots end', () => {
+    const scan = document.createElement('a-entity');
+    scan.id = 'scan';
+    scan.isEntity = true;
+    let visible = true;
+    scan.getAttribute = (name) => (name === 'visible' ? visible : null);
+    scan.setAttribute = (name, value) =>
+      name === 'visible' && (visible = value);
+    document.body.append(scan);
+    const { story } = useStore.getState();
+    const shots = story.shots.map((shot, i) =>
+      i === 1 ? { ...shot, layers: { scan: false } } : shot
+    );
+    useStore.setState({ story: { ...story, shots } });
+    emit('play-mode-start');
+    player.next();
+    expect(visible).toBe(false);
+    player.next();
+    expect(visible).toBe(true);
+    player.previous();
+    expect(visible).toBe(false);
+    emit('play-mode-stop');
+    expect(visible).toBe(true);
+    scan.remove();
+  });
+
   it('does nothing in a session with another action', () => {
     emit('play-mode-stop');
     playMode.action = 'drive';

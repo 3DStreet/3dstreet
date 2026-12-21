@@ -104,7 +104,10 @@ on `#street-container`, mirrored into `store.story` and edited only through
 `src/editor/lib/shots/shotActions.js` (UI and WebMCP tools alike). Shot 1 is
 where the scene opens; with two or more the scene opens live, each shot waits
 for Next with the camera fixed, and the last offers Drive or Fly if there is a car or helicopter.
-Playing is `src/aframe-components/play/shot-player.js`. `viewer-start` is the
+Playing is `src/aframe-components/play/shot-player.js`. A shot can show or
+hide layers (`layers` on the shot, "Shot layers" in docs/shots.md): applied
+only while the shots play by `play/shot-layers.js`, never as an edit, and the
+serializer saves the author's own values. `viewer-start` is the
 opening view of older scenes only: the Story tab shows it as shot 1, and the
 author's first Story edit converts the scene and deletes the entity, never a
 load. Never create one. Read

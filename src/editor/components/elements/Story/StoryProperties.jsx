@@ -35,6 +35,7 @@ import InlineEditInput from '../InlineEditInput';
 import OpacitySliderRow from '../../widgets/OpacitySliderRow';
 import Collapsible from '../../Collapsible';
 import { act, storyMessages } from './storyUi.js';
+import { ShotLayers } from './ShotLayers.jsx';
 import styles from './Story.module.scss';
 
 const VIEW_POLL_MS = 300;
@@ -361,6 +362,7 @@ const ShotProperties = ({ shot, index }) => {
             <FormattedMessage {...storyMessages.update} />
           </Button>
         </div>
+        <ShotLayers shot={shot} />
         <Captures shotId={shot.id} />
       </div>
       <LensControl shot={shot} />

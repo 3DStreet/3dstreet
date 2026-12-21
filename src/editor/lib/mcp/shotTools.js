@@ -7,7 +7,11 @@
  */
 import * as THREE from 'three';
 import useStore from '@/store';
-import { normalizeCameraState, shotCameraState } from '@/tested/shot-model.js';
+import {
+  normalizeCameraState,
+  shotCameraState,
+  shotLayers
+} from '@/tested/shot-model.js';
 import { resolvePose } from '../geo/cameraPose.js';
 import {
   activateShot,
@@ -23,6 +27,12 @@ import {
   setPlaySettings
 } from '../shots/shotActions.js';
 import { findShotCaptures } from '../shots/shotCaptures.js';
+import {
+  describeShotLayers,
+  isShotLayerId,
+  layerName,
+  shotLayerOptions
+} from '../shots/shotLayerOptions.js';
 import { poseSchema, readViewportPose } from './cameraTools.js';
 
 const ARRIVAL_NOTE =
@@ -59,8 +69,42 @@ function describeShot(shot) {
     cameraPosition: cameraState.position,
     sceneOpensHere: index === 0,
     isActive: activeShotId === shot.id,
+    layers: describeShotLayers(shotLayers(shot)).map(
+      ({ layerId, el, shown, missing }) => ({
+        layerId,
+        shown,
+        ...(missing ? { missing: true } : { name: layerName(el) })
+      })
+    ),
     ...(warnings.length ? { warnings } : {})
   };
+}
+
+// Every layer a shot can show or hide, for agents that pick one.
+const layerOptions = () =>
+  shotLayerOptions()
+    .filter(({ el }) => el.id)
+    .map(({ el, depth, section }) => ({
+      layerId: el.id,
+      name: layerName(el),
+      section,
+      depth
+    }));
+
+function checkLayers(layers) {
+  if (layers === undefined) return;
+  if (!layers || typeof layers !== 'object' || Array.isArray(layers)) {
+    throw new Error(
+      'layers must be an object of layerId: true, false or null.'
+    );
+  }
+  for (const [layerId, value] of Object.entries(layers)) {
+    if (value !== null && !isShotLayerId(layerId)) {
+      throw new Error(
+        `${layerId} is not a layer a shot can show or hide. listShots with includeLayerOptions lists them.`
+      );
+    }
+  }
 }
 
 /** The camera state of a `pose` argument, or undefined for "as it is". */
@@ -106,15 +150,20 @@ export const mcpShotTools = [
   {
     name: 'listShots',
     description:
-      "List the scene's shots: the ordered, named camera views in the Story tab. The scene opens at the first one, and with two or more, visitors go through them with Next. Each has its shotId, index, resolved reusable `pose`, and whether it is the active shot. `playSettings.ending` is what follows the last shot (with fewer than two, what Start does): `drive` or `fly` if the scene has a car or helicopter, else `explore`, which after shots means only Start over. It cannot be set. The other play settings: see setPlaySettings. `activeShotModified` is true when the user has moved the viewport away from the active shot. With `includeCaptures`, each shot also lists the gallery pictures made from it.",
+      "List the scene's shots: the ordered, named camera views in the Story tab. The scene opens at the first one, and with two or more, visitors go through them with Next. Each has its shotId, index, resolved reusable `pose`, and whether it is the active shot. `playSettings.ending` is what follows the last shot (with fewer than two, what Start does): `drive` or `fly` if the scene has a car or helicopter, else `explore`, which after shots means only Start over. It cannot be set. The other play settings: see setPlaySettings. `activeShotModified` is true when the user has moved the viewport away from the active shot. With `includeCaptures`, each shot also lists the gallery pictures made from it. Each shot's `layers` are the layers it shows (`shown: true`) or hides while the shots play; others stay as the user left them in the editor. With `includeLayerOptions`, `layerOptions` lists every layer a shot can show or hide.",
     inputSchema: schema({
       includeCaptures: {
         type: 'boolean',
         description:
           "Also look up the pictures made from each shot, in the user's own assets and their teams' libraries. Slower."
+      },
+      includeLayerOptions: {
+        type: 'boolean',
+        description:
+          'Also list the layers a shot can show or hide (see updateShot `layers`): the Geospatial map (layerId reference-layers) and the Scene tab layers, groups included.'
       }
     }),
-    handler: async ({ includeCaptures }, currentUser) => {
+    handler: async ({ includeCaptures, includeLayerOptions }, currentUser) => {
       const { story, activeShotId, sceneId } = useStore.getState();
       const active = story.shots.find((s) => s.id === activeShotId);
       const shots = await Promise.all(
@@ -129,7 +178,8 @@ export const mcpShotTools = [
         shots,
         activeShotId: active ? active.id : null,
         activeShotModified: active ? !isViewOnShot(active) : false,
-        playSettings: playSettings()
+        playSettings: playSettings(),
+        ...(includeLayerOptions && { layerOptions: layerOptions() })
       };
     }
   },
@@ -173,7 +223,7 @@ export const mcpShotTools = [
   {
     name: 'updateShot',
     description:
-      'Change a shot: its `name`, its view, or both. Pass `pose` for an explicit view (the viewport moves there), or `useCurrentView: true` to save what the user sees now, for example after they adjusted the framing.',
+      'Change a shot: its `name`, its view and / or its `layers`. Pass `pose` for an explicit view (the viewport moves there), or `useCurrentView: true` to save what the user sees now, for example after they adjusted the framing. `layers` shows or hides layers in this shot while the shots play, for example the Geospatial map in an aerial shot and a splat scan at street level, or one design alternative (a group) per shot: { layerId: true (shown), false (hidden) or null (as the user left it in the editor) }; entries you leave out are unchanged. The editor shows them only while the shots play, so ask the user to use Play from here on the shot to check them.',
     inputSchema: schema(
       {
         shotId: shotIdProperty,
@@ -182,21 +232,32 @@ export const mcpShotTools = [
         useCurrentView: {
           type: 'boolean',
           description: 'Save the current viewport view into the shot.'
+        },
+        layers: {
+          type: 'object',
+          description:
+            'layerId (from listShots includeLayerOptions) to true (shown), false (hidden) or null (as in the editor).'
         }
       },
       ['shotId']
     ),
     mutating: true,
-    handler: async ({ shotId, name, pose, useCurrentView }) => {
+    handler: async ({ shotId, name, pose, useCurrentView, layers }) => {
       if (pose && useCurrentView) {
         throw new Error('Pass either pose or useCurrentView, not both.');
       }
-      if (!pose && !useCurrentView && name === undefined) {
+      if (
+        !pose &&
+        !useCurrentView &&
+        name === undefined &&
+        layers === undefined
+      ) {
         throw new Error(
-          'Nothing to change: pass name, pose or useCurrentView.'
+          'Nothing to change: pass name, pose, useCurrentView or layers.'
         );
       }
       getShot(shotId);
+      checkLayers(layers);
       let cameraState = stateFromPose(pose);
       if (useCurrentView) {
         cameraState = currentView();
@@ -204,7 +265,8 @@ export const mcpShotTools = [
       }
       const shot = editShot(shotId, {
         ...(name !== undefined && { name }),
-        ...(cameraState && { cameraState })
+        ...(cameraState && { cameraState }),
+        ...(layers !== undefined && { layers })
       });
       reveal();
       return pose ? show(shot) : describeShot(shot);

@@ -1,7 +1,8 @@
 /* global AFRAME */
 import useStore from '../../store.js';
 import Events from '../../editor/lib/Events.js';
-import { shotCameraState } from '../../tested/shot-model.js';
+import { shotCameraState, shotLayers } from '../../tested/shot-model.js';
+import { applyShotLayers, clearShotLayers } from './shot-layers.js';
 
 /**
  * Shows a scene's shots during a play session whose action is `shots` (#2230,
@@ -10,7 +11,8 @@ import { shotCameraState } from '../../tested/shot-model.js';
  *
  * The camera is the author's: visitors cannot move it (the viewer-start system
  * locks the controls). With a car or helicopter, Next on the last shot hands
- * over to it. Mirrored into the store as `shotTour`: null | { index, count, name, ending }.
+ * over to it. Each shot shows and hides its layers (shot-layers.js) until the
+ * shots end. Mirrored into the store as `shotTour`: null | { index, count, name, ending }.
  */
 AFRAME.registerSystem('shot-player', {
   init() {
@@ -53,14 +55,18 @@ AFRAME.registerSystem('shot-player', {
     this.glideOnTick = true;
   },
 
+  // The vehicle after the last shot, and the editor after Stop, get the
+  // layers as the author left them.
   end() {
     this.shots = null;
     this.glideOnTick = false;
+    clearShotLayers();
     useStore.setState({ shotTour: null });
   },
 
   show(index) {
     this.index = index;
+    applyShotLayers(shotLayers(this.shots[index]));
     useStore.setState({
       shotTour: {
         index,

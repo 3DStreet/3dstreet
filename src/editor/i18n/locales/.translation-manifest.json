@@ -1281,7 +1281,20 @@
     "aiRenderRequest.stillRendering": "This render is taking longer than expected. It will be saved to your gallery when it finishes.",
     "aiRenderRequest.submitting": "Sending…",
     "aiRenderRequest.succeeded": "Saved to your gallery.",
-    "aiRenderRequest.title": "AI render requested by your agent"
+    "aiRenderRequest.title": "AI render requested by your agent",
+    "story.layerAsEdited": "As edited",
+    "story.layerAsEditedTitle": "As you left it in the editor",
+    "story.layerHidden": "Hidden",
+    "story.layerHiddenByGroup": "Hidden with its group, {name}",
+    "story.layerMissing": "A layer that no longer exists",
+    "story.layerRemove": "Leave as edited in this shot",
+    "story.layerSearch": "Search layers",
+    "story.layerShown": "Shown",
+    "story.layers": "Layers",
+    "story.layersAdd": "+ Show or hide a layer",
+    "story.layersDone": "Done",
+    "story.layersHint": "Show or hide layers in this shot, such as the map or a scan. They change when the shots play: use Play from here to see them.",
+    "story.layersNone": "No layers match."
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2565,7 +2578,20 @@
     "aiRenderRequest.stillRendering": "This render is taking longer than expected. It will be saved to your gallery when it finishes.",
     "aiRenderRequest.submitting": "Sending…",
     "aiRenderRequest.succeeded": "Saved to your gallery.",
-    "aiRenderRequest.title": "AI render requested by your agent"
+    "aiRenderRequest.title": "AI render requested by your agent",
+    "story.layerAsEdited": "As edited",
+    "story.layerAsEditedTitle": "As you left it in the editor",
+    "story.layerHidden": "Hidden",
+    "story.layerHiddenByGroup": "Hidden with its group, {name}",
+    "story.layerMissing": "A layer that no longer exists",
+    "story.layerRemove": "Leave as edited in this shot",
+    "story.layerSearch": "Search layers",
+    "story.layerShown": "Shown",
+    "story.layers": "Layers",
+    "story.layersAdd": "+ Show or hide a layer",
+    "story.layersDone": "Done",
+    "story.layersHint": "Show or hide layers in this shot, such as the map or a scan. They change when the shots play: use Play from here to see them.",
+    "story.layersNone": "No layers match."
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3849,6 +3875,19 @@
     "aiRenderRequest.stillRendering": "This render is taking longer than expected. It will be saved to your gallery when it finishes.",
     "aiRenderRequest.submitting": "Sending…",
     "aiRenderRequest.succeeded": "Saved to your gallery.",
-    "aiRenderRequest.title": "AI render requested by your agent"
+    "aiRenderRequest.title": "AI render requested by your agent",
+    "story.layerAsEdited": "As edited",
+    "story.layerAsEditedTitle": "As you left it in the editor",
+    "story.layerHidden": "Hidden",
+    "story.layerHiddenByGroup": "Hidden with its group, {name}",
+    "story.layerMissing": "A layer that no longer exists",
+    "story.layerRemove": "Leave as edited in this shot",
+    "story.layerSearch": "Search layers",
+    "story.layerShown": "Shown",
+    "story.layers": "Layers",
+    "story.layersAdd": "+ Show or hide a layer",
+    "story.layersDone": "Done",
+    "story.layersHint": "Show or hide layers in this shot, such as the map or a scan. They change when the shots play: use Play from here to see them.",
+    "story.layersNone": "No layers match."
   }
 }

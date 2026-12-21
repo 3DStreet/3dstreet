@@ -1,4 +1,5 @@
 import { parseStory } from './tested/story-model.js';
+import { savedComponentsOf } from './aframe-components/play/shot-layers.js';
 import useStore from './store';
 import { registerEntityBounds } from './model-bounds.js';
 import {
@@ -248,6 +249,9 @@ function getAttributes(entity, options = {}) {
         }
       }
     }
+    // While the shots play, a shot may show or hide this layer: save what the
+    // author left in the editor, never the shot's look (docs/shots.md).
+    elemObj['components'] = savedComponentsOf(entity, elemObj['components']);
   }
   return elemObj;
 }

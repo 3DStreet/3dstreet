@@ -87,6 +87,22 @@ describe('story-model: saved format', () => {
     });
   });
 
+  it('reads shot layers, dropping malformed entries', () => {
+    const saved = JSON.stringify({
+      shots: [
+        { ...shot('a'), layers: { tiles: true, splat: false, bad: 'yes' } },
+        { ...shot('b'), layers: { bad: 1 } },
+        { ...shot('c'), layers: 'nope' }
+      ]
+    });
+    const { shots } = parseStory(saved);
+    assert.deepStrictEqual(shots[0].layers, { tiles: true, splat: false });
+    assert.ok(!('layers' in shots[1]));
+    assert.ok(!('layers' in shots[2]));
+    const again = parseStory(stringifyStory(parseStory(saved)));
+    assert.deepStrictEqual(again.shots, shots);
+  });
+
   it('drops malformed and repeated shots', () => {
     const bad = [null, {}, { id: 'x' }, { id: 'y', poses: [] }, shot('a')];
     const value = JSON.stringify({ shots: [shot('a'), ...bad] });

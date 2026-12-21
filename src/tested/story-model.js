@@ -9,6 +9,7 @@
 import { DEFAULT_FOV_DEGREES } from './scene-camera-pose.js';
 import {
   addShot,
+  cleanShotLayers,
   normalizeCameraState,
   shotCameraState
 } from './shot-model.js';
@@ -26,9 +27,13 @@ function readShot(raw, shots) {
     name: raw.name,
     cameraState
   }).slice(-1);
+  // Malformed entries are dropped, like malformed shots.
+  const { layers: savedLayers, ...rest } = raw;
+  const layers = cleanShotLayers(savedLayers);
   return {
-    ...raw,
+    ...rest,
     ...shot,
+    ...(Object.keys(layers).length && { layers }),
     poses: [
       {
         ...pose,

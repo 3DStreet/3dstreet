@@ -335,3 +335,102 @@
   margin: 4px 0;
   background: variables.$gray-700;
 }
+
+// Shot layers
+.layerList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layerRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 2px 4px;
+  border-radius: 4px;
+
+  &:hover {
+    background: variables.$black-400;
+  }
+}
+
+.layerName {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.layerNote {
+  color: variables.$lightgray-700;
+  font-size: 11px;
+}
+
+.layerChoice {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+
+  button {
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+
+  button[aria-pressed='true'] {
+    border-color: variables.$blue-100;
+    color: variables.$white;
+  }
+}
+
+.layerRemove {
+  flex: 0 0 22px;
+  height: 22px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: variables.$lightgray-700;
+  cursor: pointer;
+
+  &:hover {
+    background: variables.$darkgray-600;
+    color: variables.$white;
+  }
+}
+
+.layerPicker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: variables.$darkgray-400;
+  border-radius: 6px;
+}
+
+.layerSearch {
+  box-sizing: border-box;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  background: variables.$black-400;
+  border: 1px solid variables.$gray-400;
+  border-radius: 4px;
+  color: variables.$white;
+  font-size: 12px;
+}
+
+.layerSection {
+  margin: 4px 0 0;
+  color: variables.$lightgray-700;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
