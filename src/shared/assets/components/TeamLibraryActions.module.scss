@@ -23,6 +23,9 @@
 }
 
 .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 7px 12px;
   background: transparent;
   color: variables.$lightgray-200;

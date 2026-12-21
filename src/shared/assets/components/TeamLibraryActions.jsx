@@ -16,6 +16,7 @@ import posthog from 'posthog-js';
 import { useAuthContext } from '@shared/contexts';
 import { useSharedMessages } from '@shared/i18n/sharedMessages';
 import { dialog } from '@shared/dialog';
+import { TrashIcon } from '@shared/icons';
 import { teamIdOfOwner } from '../assetOwner.js';
 import { canEditTeamItem } from '@shared/utils/teamPermissions.js';
 import {
@@ -150,6 +151,7 @@ const TeamLibraryActions = ({
                   }
                 }}
               >
+                <TrashIcon />
                 {t('teamLibraryRemove')}
               </button>
             )}

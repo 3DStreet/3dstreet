@@ -1,4 +1,4 @@
-import { assetsService } from '@shared/assets';
+import { assetsService, assetToDisplayItem } from '@shared/assets';
 import { teamAssetOwner } from '@shared/assets/assetOwner.js';
 import { OPENING_SHOT_ID } from '@/tested/story-model.js';
 
@@ -8,13 +8,15 @@ import { OPENING_SHOT_ID } from '@/tested/story-model.js';
 const isOfScene = ({ sceneId: madeIn, shotId }, sceneId) =>
   madeIn ? madeIn === sceneId : shotId !== OPENING_SHOT_ID;
 
+const createdAtOf = (asset) => asset.createdAt?.toDate?.() || null;
+
 /**
  * The pictures made from a shot, newest first: those in the user's own assets
  * and in the libraries of their teams. The scene stores no list, because a
  * public scene would then reveal them (docs/shots.md).
- * @returns {Promise<Array<{ owner, assetId, label, thumbnailUrl, createdAt }>>}
+ * @returns {Promise<Array<object>>} asset docs, each with its `owner` key
  */
-export async function findShotCaptures(shotId, user, sceneId) {
+async function findCaptureAssets(shotId, user, sceneId) {
   if (!user?.uid) return [];
   await assetsService.init();
   const owners = [
@@ -36,12 +38,32 @@ export async function findShotCaptures(shotId, user, sceneId) {
   return lists
     .flat()
     .filter((asset) => isOfScene(asset.generationMetadata || {}, sceneId))
-    .map((asset) => ({
-      owner: asset.owner,
-      assetId: asset.id,
-      label: asset.generationMetadata.model || asset.name || '',
-      thumbnailUrl: asset.thumbnailUrl || asset.storageUrl || '',
-      createdAt: asset.createdAt?.toDate?.() || null
-    }))
-    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    .sort((a, b) => (createdAtOf(b) || 0) - (createdAtOf(a) || 0));
+}
+
+/**
+ * A shot's captures, newest first, as an agent reads them (listShots).
+ * @returns {Promise<Array<{ owner, assetId, label, thumbnailUrl, createdAt }>>}
+ */
+export async function findShotCaptures(shotId, user, sceneId) {
+  const assets = await findCaptureAssets(shotId, user, sceneId);
+  return assets.map((asset) => ({
+    owner: asset.owner,
+    assetId: asset.id,
+    label: asset.generationMetadata.model || asset.name || '',
+    thumbnailUrl: asset.thumbnailUrl || asset.storageUrl || '',
+    createdAt: createdAtOf(asset)
+  }));
+}
+
+/**
+ * A shot's captures, newest first, as the gallery's display items, which
+ * AssetDetailModal opens and pages through.
+ */
+export async function findShotCaptureItems(shotId, user, sceneId) {
+  const assets = await findCaptureAssets(shotId, user, sceneId);
+  return assets.map((asset) => ({
+    ...assetToDisplayItem({ ...asset, assetId: asset.id }),
+    userId: asset.owner
+  }));
 }
