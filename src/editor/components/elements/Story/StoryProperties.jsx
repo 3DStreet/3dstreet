@@ -4,7 +4,13 @@ import { FormattedMessage, defineMessages, useIntl } from 'react-intl';
 import { Tooltip } from 'radix-ui';
 import useStore from '@/store';
 import { AuthContext } from '@/editor/contexts';
-import { assetsService } from '@shared/assets';
+import {
+  AssetDetailModal,
+  assetsService,
+  downloadAssetItem,
+  teamIdOfOwner
+} from '@shared/assets';
+import { formatSharedMessage } from '@shared/i18n/sharedMessages';
 import {
   activateShot,
   copyShot,
@@ -20,7 +26,11 @@ import {
   DEFAULT_POSE_FOV_DEGREES,
   POSE_LIMITS
 } from '@/editor/lib/geo/cameraPose.js';
-import { findShotCaptures } from '@/editor/lib/shots/shotCaptures.js';
+import { findShotCaptureItems } from '@/editor/lib/shots/shotCaptures.js';
+import {
+  focusSnapshotScene,
+  openInGenerator
+} from '@/editor/lib/asset-modal-handlers.js';
 import { editShortcuts } from '@/editor/lib/editShortcuts';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import {
@@ -169,7 +179,11 @@ function useCaptures(shotId) {
     // Read at each load: the store's sceneId is never set, and a first save
     // assigns the id after this mounts.
     const load = () =>
-      findShotCaptures(shotId, currentUser, STREET.utils.getCurrentSceneId())
+      findShotCaptureItems(
+        shotId,
+        currentUser,
+        STREET.utils.getCurrentSceneId()
+      )
         .then((found) => current && setCaptures(found))
         .catch((error) =>
           console.error('could not look up shot captures:', error)
@@ -191,32 +205,67 @@ function useCaptures(shotId) {
   return captures;
 }
 
+const isSameAsset = (a, b) => a.id === b?.id && a.userId === b?.userId;
+
 const Captures = ({ shotId }) => {
   const intl = useIntl();
   const captures = useCaptures(shotId);
-  if (!captures.length) return null;
+  // The open capture itself, not its index: the list can change under it.
+  const [openItem, setOpenItem] = useState(null);
+  const openIndex = captures.findIndex((item) => isSameAsset(item, openItem));
+
+  // A team's capture is removed from its details (TeamLibraryActions), which
+  // checks who may.
+  const deleteCapture = async () => {
+    try {
+      await assetsService.deleteAsset(openItem.id, openItem.userId);
+    } catch (error) {
+      console.error('could not delete a shot capture:', error);
+      STREET.notify.errorMessage(formatSharedMessage('meshDeleteFailed'));
+    }
+  };
+
+  if (!captures.length && !openItem) return null;
   return (
     <>
       <h3 className={styles.sectionTitle}>
         <FormattedMessage id="story.captures" defaultMessage="Captures" />
       </h3>
       <div className={styles.captures}>
-        {captures.map(({ owner, assetId, label, thumbnailUrl, createdAt }) => (
-          <button
-            key={`${owner}/${assetId}`}
-            type="button"
-            title={[label, createdAt && intl.formatDate(createdAt)]
-              .filter(Boolean)
-              .join(' · ')}
-            onClick={() => {
-              // Opens the asset's details (AssetDeepLinkModal).
-              window.location.hash = `asset:${encodeURIComponent(owner)}/${assetId}`;
-            }}
-          >
-            <img src={thumbnailUrl} alt={label} loading="lazy" />
-          </button>
-        ))}
+        {captures.map((item) => {
+          const label = item.metadata?.model || item.name || '';
+          return (
+            <button
+              key={`${item.userId}/${item.id}`}
+              type="button"
+              title={[label, intl.formatDate(item.metadata.timestamp)]
+                .filter(Boolean)
+                .join(' · ')}
+              onClick={() => setOpenItem(item)}
+            >
+              <img src={item.objectURL} alt={label} loading="lazy" />
+            </button>
+          );
+        })}
       </div>
+      {openItem && (
+        <AssetDetailModal
+          item={openItem}
+          currentIndex={openIndex}
+          totalItems={captures.length}
+          onClose={() => setOpenItem(null)}
+          onNavigate={(direction) => {
+            if (openIndex === -1) return;
+            const next = captures[openIndex + (direction === 'next' ? 1 : -1)];
+            if (next) setOpenItem(next);
+          }}
+          onDownload={downloadAssetItem}
+          onDelete={teamIdOfOwner(openItem.userId) ? undefined : deleteCapture}
+          onUseForGenerator={(item) => openInGenerator(item, 'image')}
+          onUseForVideo={(item) => openInGenerator(item, 'video')}
+          onFocusScene={focusSnapshotScene}
+        />
+      )}
     </>
   );
 };

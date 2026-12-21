@@ -18,7 +18,11 @@ export {
 export { default as assetsService } from './services/assetsService';
 
 // Hooks
-export { default as useAssets, assetToDisplayItem } from './hooks/useAssets';
+export {
+  default as useAssets,
+  assetToDisplayItem,
+  downloadAssetItem
+} from './hooks/useAssets';
 export { default as useStorageUsage } from './hooks/useStorageUsage';
 export { default as useTeamAssets } from './hooks/useTeamAssets';
 export { default as useAssetLibraryChoice } from './hooks/useAssetLibraryChoice';

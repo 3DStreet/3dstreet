@@ -95,6 +95,30 @@ const AssetsModal = ({
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [onNavigate, onClose]);
 
+  // Keys pressed here stay here: the editor's shortcuts listen on window, and
+  // Delete or Escape would act on the selection behind the modal. Stopped at
+  // document, so that dialogs opened from here still get theirs. A key held
+  // since before the modal opened keeps its key-up, or it would seem stuck.
+  useEffect(() => {
+    const pressed = new Set();
+    const onKeyDown = (e) => {
+      pressed.add(e.code);
+      e.stopPropagation();
+    };
+    const onKeyUp = (e) => {
+      if (pressed.delete(e.code)) e.stopPropagation();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keyup', onKeyUp);
+    return () => {
+      // Later: the Escape that closes the modal is still on its way here.
+      setTimeout(() => {
+        document.removeEventListener('keydown', onKeyDown);
+        document.removeEventListener('keyup', onKeyUp);
+      });
+    };
+  }, []);
+
   if (!item) return null;
 
   // Use mousedown, not click: a `click` fires on the common ancestor of
