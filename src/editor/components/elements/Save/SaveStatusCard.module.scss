@@ -1,0 +1,102 @@
+@use '../../../style/variables.scss';
+
+// The cloud save icon's hover card (#2248).
+.card {
+  box-sizing: border-box;
+  width: 280px;
+  padding: 12px 14px;
+  border: 1px solid #4b4b4b;
+  border-radius: 8px;
+  background: #2d2d2d;
+  color: white;
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.content {
+  z-index: 1000;
+}
+
+.arrow {
+  fill: #4b4b4b;
+}
+
+.title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.body {
+  margin: 4px 0 0;
+  color: #d4d4d4;
+}
+
+.meta {
+  margin: 4px 0 0;
+  color: #a3a3a3;
+  font-size: 12px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid #4b4b4b;
+
+  dt {
+    color: #a3a3a3;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  dd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 2px 0 0;
+  }
+}
+
+.value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #7dd3fc;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
+.action {
+  width: 100%;
+  margin-top: 12px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  background: variables.$purple;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: variables.$purple-100;
+  }
+}

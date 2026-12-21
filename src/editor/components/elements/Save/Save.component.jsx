@@ -16,34 +16,9 @@ import {
 } from '@shared/icons';
 import debounce from 'lodash-es/debounce';
 import Events from '@/editor/lib/Events';
-import { Tooltip } from 'radix-ui';
-
-const TooltipWrapper = ({ children, content, side = 'bottom', ...props }) => {
-  return (
-    <Tooltip.Root delayDuration={0}>
-      <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content
-          side={side}
-          sideOffset={5}
-          style={{
-            backgroundColor: '#2d2d2d',
-            color: 'white',
-            padding: '8px 12px',
-            borderRadius: '6px',
-            fontSize: '12px',
-            border: '1px solid #4b4b4b',
-            zIndex: 1000
-          }}
-          {...props}
-        >
-          {content}
-          <Tooltip.Arrow style={{ fill: '#2d2d2d' }} />
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
-  );
-};
+import { HoverCard } from 'radix-ui';
+import { SaveStatusCard, describeSaveState } from './SaveStatusCard';
+import cardStyles from './SaveStatusCard.module.scss';
 
 export const Save = ({ currentUser }) => {
   const intl = useIntl();
@@ -180,111 +155,77 @@ export const Save = ({ currentUser }) => {
     }
   }, [isSavingScene]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleUnsignedSave = () => {
-    openSignInToSave();
+  // The icon's state, which the hover card explains (#2248).
+  let state;
+  if (!currentUser) state = 'signedOut';
+  else if (isSavingScene) state = 'saving';
+  else if (isBlockedTeamScene) state = 'blocked';
+  else if (!isAuthor()) state = 'copy';
+  else if (saveFailure) state = 'failed';
+  else state = 'saved';
+
+  const [cardOpen, setCardOpen] = useState(false);
+  const editLock = useStore((s) => s.editLock);
+  const { title } = describeSaveState(intl, state, saveMode, editLock);
+
+  const runAction = (action) => {
+    setCardOpen(false);
+    if (action === 'signIn') openSignInToSave();
+    else if (action === 'saveAs') saveScene(true, true);
+    else if (action === 'save') saveScene(false);
+    else if (action === 'move') useStore.getState().openShareSettings();
+    else if (action === 'share') useStore.getState().setModal('share');
   };
+  // What clicking the icon does: the state's action, or save again. A team
+  // scene that can't be saved here, or a save in flight: nothing.
+  const onClick = {
+    signedOut: () => runAction('signIn'),
+    copy: () => runAction('saveAs'),
+    failed: () => runAction('save'),
+    saved: () => runAction('save')
+  }[state];
+
+  const Icon =
+    state === 'saving'
+      ? CloudSavingIcon
+      : state === 'saved'
+        ? CloudSavedIcon
+        : CloudNotSavedIcon;
 
   return (
-    <Tooltip.Provider>
-      <div>
-        {currentUser ? (
-          <div className="relative">
-            {isSavingScene ? (
-              <TooltipWrapper
-                content={intl.formatMessage({
-                  id: 'save.saving',
-                  defaultMessage: 'Saving...'
-                })}
-              >
-                <Button variant="save">
-                  <CloudSavingIcon />
-                </Button>
-              </TooltipWrapper>
-            ) : (
-              <>
-                {isBlockedTeamScene ? (
-                  // A team scene someone else is editing, or a viewer's:
-                  // nothing to save here (EditLockBanner says why).
-                  <TooltipWrapper
-                    content={intl.formatMessage({
-                      id: 'save.teamSceneNotEditable',
-                      defaultMessage:
-                        "Not saved: you can't edit this team scene right now"
-                    })}
-                  >
-                    <Button variant="save">
-                      <CloudNotSavedIcon />
-                    </Button>
-                  </TooltipWrapper>
-                ) : !isAuthor() ? (
-                  <TooltipWrapper
-                    content={intl.formatMessage({
-                      id: 'save.notSavedSaveAs',
-                      defaultMessage: 'Scene not saved, press to save as...'
-                    })}
-                  >
-                    <Button
-                      onClick={() => {
-                        saveScene(true, true);
-                      }}
-                      variant="save"
-                    >
-                      <CloudNotSavedIcon />
-                    </Button>
-                  </TooltipWrapper>
-                ) : saveFailure ? (
-                  <TooltipWrapper
-                    content={intl.formatMessage({
-                      id: 'save.failedRetry',
-                      defaultMessage: 'Not saved, press to try again'
-                    })}
-                  >
-                    <Button
-                      onClick={() => {
-                        saveScene(false);
-                      }}
-                      variant="save"
-                    >
-                      <CloudNotSavedIcon />
-                    </Button>
-                  </TooltipWrapper>
-                ) : (
-                  <TooltipWrapper
-                    content={intl.formatMessage({
-                      id: 'save.savedSaveAgain',
-                      defaultMessage:
-                        'Scene saved to cloud, press to save again'
-                    })}
-                  >
-                    <Button
-                      onClick={() => {
-                        saveScene(false);
-                      }}
-                      variant="save"
-                    >
-                      <CloudSavedIcon />
-                    </Button>
-                  </TooltipWrapper>
-                )}
-              </>
-            )}
-          </div>
-        ) : (
-          <TooltipWrapper
-            content={intl.formatMessage({
-              id: 'save.notSavedSignIn',
-              defaultMessage: 'Scene not saved, sign in to save as...'
-            })}
-          >
-            <Button
-              onClick={!isSavingScene ? handleUnsignedSave : undefined}
-              variant="save"
-            >
-              <CloudNotSavedIcon />
-            </Button>
-          </TooltipWrapper>
-        )}
-      </div>
-    </Tooltip.Provider>
+    <HoverCard.Root
+      open={cardOpen}
+      onOpenChange={setCardOpen}
+      openDelay={150}
+      closeDelay={200}
+    >
+      <HoverCard.Trigger asChild>
+        <Button
+          variant="save"
+          aria-label={title}
+          data-save-state={state}
+          onClick={onClick}
+        >
+          <Icon />
+        </Button>
+      </HoverCard.Trigger>
+      <HoverCard.Portal>
+        <HoverCard.Content
+          side="bottom"
+          align="end"
+          sideOffset={6}
+          collisionPadding={8}
+          className={cardStyles.content}
+        >
+          <SaveStatusCard
+            state={state}
+            saveMode={saveMode}
+            currentUser={currentUser}
+            onAction={runAction}
+          />
+          <HoverCard.Arrow className={cardStyles.arrow} />
+        </HoverCard.Content>
+      </HoverCard.Portal>
+    </HoverCard.Root>
   );
 };
