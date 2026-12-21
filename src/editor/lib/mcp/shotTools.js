@@ -115,7 +115,8 @@ export const mcpShotTools = [
       }
     }),
     handler: async ({ includeCaptures }, currentUser) => {
-      const { story, activeShotId, sceneId } = useStore.getState();
+      const { story, activeShotId } = useStore.getState();
+      const sceneId = includeCaptures && STREET.utils.getCurrentSceneId();
       const active = story.shots.find((s) => s.id === activeShotId);
       const shots = await Promise.all(
         story.shots.map(async (shot) => ({
