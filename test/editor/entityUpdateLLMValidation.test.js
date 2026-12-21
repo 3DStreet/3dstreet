@@ -130,3 +130,30 @@ describe('EntityUpdateCommand.transformLLMArgs schema validation', () => {
     ).not.toThrow();
   });
 });
+
+describe('EntityUpdateCommand.llmResult', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('describes the entity a detached clone became', async () => {
+    const { rememberDetached } =
+      await import('../../src/editor/lib/detachClone.js');
+    // The clone element is gone from the DOM; its replacement is there.
+    const clone = document.createElement('a-entity');
+    clone.id = 'clone-1';
+    const detached = document.createElement('a-entity');
+    detached.id = 'detached-1';
+    const THREE = await import('three');
+    detached.object3D = new THREE.Object3D();
+    document.body.appendChild(detached);
+    rememberDetached(clone, detached);
+    const result = EntityUpdateCommand.llmResult({
+      message: 'detachclone executed',
+      args: { entityId: 'clone-1', component: 'position' },
+      entity: clone
+    });
+    expect(result.entityId).toBe('detached-1');
+    expect(result.warnings.join(' ')).toMatch(/detached.*detached-1/);
+  });
+});

@@ -404,6 +404,17 @@ export async function updateRenderRequest(
       REPLICATE_MODELS[next.modelId]
     );
     next.inputSize = await imageSize(next.inputImage);
+    // Re-check: the user may have approved (or the request moved on) while
+    // the input was prepared, and an approved request never changes.
+    const now = getRequest(requestId);
+    if (
+      now.state !== S.AWAITING_APPROVAL ||
+      now.revision !== request.revision
+    ) {
+      throw new Error(
+        `Render request ${requestId} changed while this update was prepared (now ${now.state}). Read it with getRenderStatus and try again.`
+      );
+    }
   }
   const updated = patch(requestId, {
     ...next,
@@ -560,6 +571,18 @@ async function runSubmission(requestId, user) {
   let request = getRequest(requestId);
   const sourceCaptureId = await saveSourceCapture(request, user);
   request = getRequest(requestId);
+  // Send only what the user approved.
+  if (request.fingerprint !== request.approvedFingerprint) {
+    move(requestId, S.FAILED, {
+      error: {
+        code: 'invalid-request',
+        message: 'The request changed after it was approved; nothing was sent.',
+        action: 'Make a new one with requestRender.'
+      },
+      finishedAt: Date.now()
+    });
+    return;
+  }
   const serverRequestId = attemptRequestId(requestId, request.attempt);
   const galleryMetadata = {
     sceneId: request.sceneId,

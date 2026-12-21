@@ -224,10 +224,12 @@ export function describeRenderError(error) {
 
 /**
  * Whether a retry after this error is a new attempt or the same one resent.
- * Only a render the provider failed (and the server refunded) gets a new id.
- * Anything else is resent under its own id: a refused submit made no job, and
- * an unknown outcome is deduplicated by the server, so one approval is never
- * charged twice.
+ * A render the provider failed (and the server refunded) gets a new id, and
+ * so does a refused charge: the server marks that job failed without charging
+ * it, and resending its id would only return the failed job again. Anything
+ * else is resent under its own id: an unknown outcome is deduplicated by the
+ * server, so one approval is never charged twice.
  */
 export const retryIsNewAttempt = (renderError) =>
-  renderError?.code === 'render-failed';
+  renderError?.code === 'render-failed' ||
+  renderError?.code === 'insufficient-tokens';

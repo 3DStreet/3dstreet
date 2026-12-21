@@ -361,6 +361,12 @@ export function rememberDetached(cloneEl, detachedEl) {
   if (cloneEl && detachedEl) detachedFor.set(cloneEl, detachedEl);
 }
 
+/** The plain entity a detached clone element became, if it is still there. */
+export function detachedReplacement(cloneEl) {
+  const replacement = cloneEl ? detachedFor.get(cloneEl) : null;
+  return replacement?.isConnected ? replacement : null;
+}
+
 export function forgetDetached(cloneEl) {
   if (cloneEl) detachedFor.delete(cloneEl);
 }
