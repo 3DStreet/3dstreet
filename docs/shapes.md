@@ -32,6 +32,13 @@ textures they show.
   paints straight after its own material, whatever the sort. Both materials are
   transparent and non-depth-writing at every opacity, so both stay in the
   transparent list.
+- **Solid and translucent fills sit on either side of the splats.** At 100%
+  material opacity the fill paints before the splats and a depth-only pass
+  (`fillPassGroup`) makes it a surface; below that it paints after them, as a
+  tint, which also covers splats in front of it (splats have no depth). Both
+  paint before translucent map layers; while one is showing, a translucent fill
+  is painted again where it lies above the map, masked by the stencil buffer.
+  The rules are in `src/tested/transparent-layering.js` (#2219).
 - **Draw groups are the per-layer switch.** An unpainted layer has no group,
   so it is neither drawn nor exported; `visible` is never used (the editor's
   pick list and the exporter's restore pass both key off it). With neither

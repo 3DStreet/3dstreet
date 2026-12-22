@@ -26,19 +26,74 @@
  *    pixel exactly like opaque geometry does.
  * 2. Splats draw next (SPLAT_RENDER_ORDER): after every ordinary surface, but
  *    before the annotation-style overlays that already sit at 1 and above
- *    (model placeholders, shape fills, editor gizmos), which keep compositing
- *    over the splats.
+ *    (model placeholders, editor gizmos), which keep compositing over the
+ *    splats.
  * 3. Reference map layers at partial opacity (Google 3D Tiles, the 2D
  *    basemap, OSM buildings) are overlays too: at REFERENCE_OVERLAY_RENDER_ORDER
  *    they blend over the splats at their opacity and can never hide them. At
  *    opacity 1 they are opaque and leave the transparent queue altogether.
  *
- * Both values are fractions so they slot between ordinary content (0) and the
- * overlay band that starts at 1 (`FILL_ORDER_BASE` in shapeFillRender.js and
- * the model-placeholder mesh) without moving anything already there.
+ * 4. Shape fills never write depth in their colour pass (shapeFillRender.js
+ *    says why), so their slot decides what they mix with:
+ *    - A SOLID fill (material layer at 100%) paints before the splats, then a
+ *      depth-only pass (SOLID_FILL_DEPTH_RENDER_ORDER) makes it a surface to
+ *      everything after it: splats and translucent map layers in front show,
+ *      those behind are hidden.
+ *    - A TRANSLUCENT fill paints after the splats, tinting them. Splats have
+ *      no depth, so it also tints the ones in front of it.
+ *    - Both paint before the translucent map layers, which therefore blend
+ *      over a fill beneath them at their own opacity (#2219). A translucent
+ *      fill ABOVE such a layer is painted once more after it, only where the
+ *      layer was actually drawn (REFERENCE_STENCIL) and at a compensated
+ *      opacity (`fillOverReferenceOpacity`), so it still reads at its own.
+ *
+ * The values are fractions so they slot between ordinary content (0) and the
+ * overlay band that starts at 1 without moving anything already there.
  */
+export const SOLID_FILL_ORDER = { base: 0.05, scale: 0.05 };
+export const SOLID_FILL_DEPTH_RENDER_ORDER = 0.2;
 export const SPLAT_RENDER_ORDER = 0.25;
+export const TRANSLUCENT_FILL_ORDER = { base: 0.3, scale: 0.07 };
 export const REFERENCE_OVERLAY_RENDER_ORDER = 0.5;
+
+/**
+ * Stencil values (`stencil: true` on the scene's renderer). The low bits hold
+ * the rank of the solid fill covering a pixel; a translucent map layer
+ * overwrites them with REFERENCE_STENCIL where it is drawn. A render target
+ * without a stencil buffer passes every test, which costs only some tint.
+ */
+export const REFERENCE_STENCIL = 0x80;
+export const FILL_RANK_MAX = 0x7f;
+// three.js constants, spelled out because this module is THREE-free.
+const REPLACE_STENCIL_OP = 7681;
+const ALWAYS_STENCIL_FUNC = 519;
+
+/** Make a map layer's material mark the pixels it draws while translucent. */
+export function applyReferenceStencil(material, translucent) {
+  material.stencilWrite = translucent;
+  material.stencilRef = REFERENCE_STENCIL;
+  material.stencilFunc = ALWAYS_STENCIL_FUNC;
+  material.stencilZPass = REPLACE_STENCIL_OP;
+}
+
+// Opacity of each live map layer, so shape fills know whether one is
+// translucent and how much of a fill it covers.
+const referenceOpacities = new Map();
+
+/** Report a map layer's opacity; pass null when the layer is removed. */
+export function setReferenceOpacity(layer, opacity) {
+  if (opacity === null) referenceOpacities.delete(layer);
+  else referenceOpacities.set(layer, opacity);
+}
+
+/** The lowest opacity among visible translucent map layers, 1 if none. */
+export function translucentReferenceOpacity() {
+  let lowest = 1;
+  for (const opacity of referenceOpacities.values()) {
+    if (opacity > 0 && opacity < lowest) lowest = opacity;
+  }
+  return lowest;
+}
 
 /**
  * renderOrder for a reference map layer mesh drawn at `opacity`: the overlay
@@ -71,6 +126,7 @@ export function applyReferenceLayerOpacity(object, opacity) {
         material.needsUpdate = true;
       }
       material.opacity = opacity;
+      applyReferenceStencil(material, transparent);
     }
   });
 }

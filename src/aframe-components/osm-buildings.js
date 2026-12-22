@@ -2,7 +2,11 @@
 import { tilesWithinRadius, EQUATOR_M } from '../tested/osm-tile-math.js';
 import { BuildingTileClient } from '../osm/building-tile-client.js';
 import { VECTOR_TILE_SOURCES } from '../tested/basemap-providers.js';
-import { referenceLayerRenderOrder } from '../tested/transparent-layering.js';
+import {
+  applyReferenceStencil,
+  referenceLayerRenderOrder,
+  setReferenceOpacity
+} from '../tested/transparent-layering.js';
 
 const THREE = AFRAME.THREE;
 
@@ -93,6 +97,7 @@ AFRAME.registerComponent('osm-buildings', {
   },
 
   update: function (oldData) {
+    setReferenceOpacity(this, this.data.opacity);
     if (
       oldData.latitude !== undefined &&
       (oldData.latitude !== this.data.latitude ||
@@ -118,6 +123,7 @@ AFRAME.registerComponent('osm-buildings', {
       this.material.needsUpdate = true;
     }
     this.material.opacity = opacity;
+    applyReferenceStencil(this.material, transparent);
     const renderOrder = referenceLayerRenderOrder(opacity);
     for (const entry of this.loadedTiles.values()) {
       if (entry.mesh) entry.mesh.renderOrder = renderOrder;
@@ -295,6 +301,7 @@ AFRAME.registerComponent('osm-buildings', {
   },
 
   remove: function () {
+    setReferenceOpacity(this, null);
     this.reset();
     this.material.dispose();
   }

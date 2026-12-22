@@ -21,6 +21,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   your team's library from one menu, and browse the 3DStreet Library by
   folder. The + button in Layers takes you straight there
   ([#2216](https://github.com/3DStreet/3dstreet/pull/2216)).
+- **Shape fills mix correctly with splats and 3D Tiles.** A fill at 100%
+  opacity no longer paints over splats standing in front of it, and
+  see-through 3D Tiles no longer hide the fills beneath them
+  ([#2219](https://github.com/3DStreet/3dstreet/issues/2219)).
 
 ## 2026.12.0
 
