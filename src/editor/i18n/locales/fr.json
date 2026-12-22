@@ -491,7 +491,7 @@
   "geoLayerSidebar.creeks": "Ruisseaux",
   "geoLayerSidebar.detail": "Détail",
   "geoLayerSidebar.license": "Licence",
-  "geoLayerSidebar.pointSize": "Taille des points (m)",
+  "geoLayerSidebar.pointSize": "Taille des points",
   "geoLayerSidebar.provider": "Fournisseur",
   "geoLayerSidebar.radius": "Rayon (m)",
   "geoLayerSidebar.unknownSource": "La source de données de cette couche n’est plus disponible.",

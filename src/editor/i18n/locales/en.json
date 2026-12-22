@@ -1476,7 +1476,7 @@
     "defaultMessage": "License"
   },
   "geoLayerSidebar.pointSize": {
-    "defaultMessage": "Point Size (m)"
+    "defaultMessage": "Point Size"
   },
   "geoLayerSidebar.provider": {
     "defaultMessage": "Provider"

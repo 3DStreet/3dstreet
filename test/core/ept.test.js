@@ -4,9 +4,12 @@ import { readFileSync } from 'fs';
 import { createLazPerf } from 'laz-perf';
 import {
   parseEptMetadata,
-  projectedCircle,
-  nodeDistance,
-  planNodes,
+  parseKey,
+  keyName,
+  octantPath,
+  createToScene,
+  nodeBox,
+  EptHierarchy,
   decodeLazNode,
   colorPoints
 } from '../../src/tested/ept.js';
@@ -21,74 +24,93 @@ const EPT_JSON = {
   dataType: 'laszip',
   hierarchyType: 'json',
   points: 13088433078,
+  span: 128,
   srs: { authority: 'EPSG', horizontal: '3857' }
 };
-
-async function collect(plan) {
-  const nodes = [];
-  for await (const batch of plan) nodes.push(...batch.map((n) => n.key));
-  return nodes;
-}
 
 describe('ept', () => {
   it('reads the metadata and refuses formats it cannot decode', () => {
     const meta = parseEptMetadata(EPT_JSON);
     assert.strictEqual(meta.crs, 'EPSG:3857');
     assert.strictEqual(meta.size, 21110);
+    assert.strictEqual(meta.span, 128);
     assert.throws(
       () => parseEptMetadata({ ...EPT_JSON, dataType: 'zstandard' }),
       /zstandard/
     );
   });
 
-  it('measures the radius on the ground, not in Web Mercator metres', () => {
-    const circle = projectedCircle('EPSG:3857', -122.3937, 37.7955, 250);
-    const expected = 250 / Math.cos((37.7955 * Math.PI) / 180);
-    assert.ok(Math.abs(circle.radius - expected) < 1.5, `${circle.radius}`);
+  it('names nodes and their octree path', () => {
+    const key = { d: 3, x: 4, y: 7, z: 3 };
+    assert.strictEqual(keyName(key), '3-4-7-3');
+    assert.deepStrictEqual(parseKey('3-4-7-3'), key);
+    // x 100, y 111, z 011: one digit 4x + 2y + z per level.
+    assert.strictEqual(octantPath(key), '633');
+    assert.strictEqual(octantPath({ d: 0, x: 0, y: 0, z: 0 }), '');
   });
 
-  describe('planNodes', () => {
-    // A 100 m cube: node 1-0-0-0 is the near quarter, 1-1-1-0 the far one.
-    const meta = { min: [0, 0, 0], size: 100 };
+  it('puts a node box where the node is, in ground metres', () => {
+    const meta = parseEptMetadata(EPT_JSON);
+    // The node at the Ferry Building, whose points start at z = 0.
+    const key = { d: 7, x: 82, y: 88, z: 62 };
+    const frame = createSceneFrame({
+      longitude: -122.3937,
+      latitude: 37.7955,
+      ellipsoidalHeight: -29
+    });
+    const toScene = createToScene(meta.crs, frame, -32);
+    const { center, halfAxes } = nodeBox(meta, key, toScene);
+    const size = 21110 / 128;
+    const length = (v) => Math.hypot(...v);
+    // Web Mercator x is east (scene z) and y north (scene x), stretched.
+    const ground = (size / 2) * Math.cos((37.7955 * Math.PI) / 180);
+    assert.ok(Math.abs(halfAxes[0][2] - ground) < 0.5, `${halfAxes[0]}`);
+    assert.ok(Math.abs(halfAxes[1][0] - ground) < 0.5, `${halfAxes[1]}`);
+    assert.ok(Math.abs(halfAxes[2][1] - size / 2) < 0.01, `${halfAxes[2]}`);
+    // The origin is inside its column.
+    assert.ok(Math.abs(center[0]) < length(halfAxes[1]));
+    assert.ok(Math.abs(center[2]) < length(halfAxes[0]));
+  });
+
+  describe('EptHierarchy', () => {
     const files = {
-      '0-0-0-0': {
-        '0-0-0-0': 10,
-        '1-0-0-0': 10,
-        '1-1-0-0': 10,
-        '1-1-1-0': 10,
-        '2-0-0-0': -1
-      },
-      '2-0-0-0': { '2-0-0-0': 10, '3-0-0-0': 10 }
+      '0-0-0-0': { '0-0-0-0': 10, '1-0-0-0': -1, '1-1-1-0': 5 },
+      '1-0-0-0': { '1-0-0-0': 7, '2-1-0-0': 3 }
     };
-    const plan = (circle, budget, asked = []) =>
-      collect(
-        planNodes(meta, circle, budget, async (key) => {
-          asked.push(key);
-          return files[key];
-        })
-      );
 
-    it('goes coarse to fine, following split hierarchy files', async () => {
-      const nodes = await plan({ x: 5, y: 5, radius: 10 }, 1000);
-      assert.deepStrictEqual(nodes, [
-        '0-0-0-0',
-        '1-0-0-0',
-        '2-0-0-0',
-        '3-0-0-0'
-      ]);
-    });
-
-    it('takes the nearest nodes of a level first and stops at the budget', async () => {
+    it('reads the file of a split branch once, when asked about it', async () => {
       const asked = [];
-      const nodes = await plan({ x: 5, y: 5, radius: 200 }, 30, asked);
-      assert.deepStrictEqual(nodes, ['0-0-0-0', '1-0-0-0', '1-1-0-0']);
-      assert.deepStrictEqual(asked, ['0-0-0-0'], 'no hierarchy it cannot use');
+      const h = new EptHierarchy(async (key) => {
+        asked.push(key);
+        return files[key];
+      });
+      await h.loadFile('0-0-0-0');
+      const root = { d: 0, x: 0, y: 0, z: 0 };
+      assert.deepStrictEqual(h.children(root).map(keyName), [
+        '1-0-0-0',
+        '1-1-1-0'
+      ]);
+      const counts = await Promise.all([
+        h.count('1-0-0-0'),
+        h.count('1-0-0-0')
+      ]);
+      assert.deepStrictEqual(counts, [7, 7]);
+      assert.deepStrictEqual(h.children(parseKey('1-0-0-0')).map(keyName), [
+        '2-1-0-0'
+      ]);
+      assert.deepStrictEqual(asked, ['0-0-0-0', '1-0-0-0']);
     });
 
-    it('measures distance to the node box', () => {
-      const key = { d: 1, x: 1, y: 0, z: 0 };
-      assert.strictEqual(nodeDistance(meta, key, 20, 25), 30);
-      assert.strictEqual(nodeDistance(meta, key, 75, 25), 0);
+    it('asks again after a failed request', async () => {
+      let fail = true;
+      const h = new EptHierarchy(async (key) => {
+        if (fail) throw new Error('offline');
+        return files[key];
+      });
+      await assert.rejects(h.loadFile('0-0-0-0'), /offline/);
+      fail = false;
+      await h.loadFile('0-0-0-0');
+      assert.strictEqual(await h.count('1-1-1-0'), 5);
     });
   });
 
@@ -97,25 +119,25 @@ describe('ept', () => {
     const bytes = new Uint8Array(
       readFileSync(new URL('./fixtures/ept/3-4-7-3.laz', import.meta.url))
     );
-    // The node's own centre, so its points are near the scene origin.
+    // The scene's origin at the node's own centre.
     const size = 21110 / 8;
-    const centre = [-13638427 + 4.5 * size, 4536043 + 7.5 * size];
     const [longitude, latitude] = getProjection('EPSG:3857').toLonLat(
-      ...centre
+      -13638427 + 4.5 * size,
+      4536043 + 7.5 * size
     );
-    const place = (radius, geoidHeight = 0) => ({
-      crs: 'EPSG:3857',
-      circle: projectedCircle('EPSG:3857', longitude, latitude, radius),
-      frame: createSceneFrame({ longitude, latitude, ellipsoidalHeight: -30 }),
-      geoidHeight
+    const frame = createSceneFrame({
+      longitude,
+      latitude,
+      ellipsoidalHeight: -30
     });
+    const toScene = (geoid = 0) => createToScene('EPSG:3857', frame, geoid);
     let lazPerf;
     before(async () => {
       lazPerf = await createLazPerf();
     });
 
     it('decodes real points into the scene frame without noise', () => {
-      const node = decodeLazNode(lazPerf, bytes, place(5000, -32));
+      const node = decodeLazNode(lazPerf, bytes, toScene(-32), [0, 0, 0]);
       assert.strictEqual(node.count, 290);
       assert.strictEqual(node.positions.length, 870);
       assert.ok(!node.classes.includes(7));
@@ -129,21 +151,18 @@ describe('ept', () => {
       assert.ok(node.ground.distance > 0);
     });
 
-    it('applies the geoid height and clips to the circle', () => {
-      const all = decodeLazNode(lazPerf, bytes, place(5000));
-      const raised = decodeLazNode(lazPerf, bytes, place(5000, 10));
-      assert.ok(Math.abs(raised.positions[1] - all.positions[1] - 10) < 0.01);
-      const near = decodeLazNode(lazPerf, bytes, place(1230));
-      assert.ok(near.count > 0 && near.count < all.count);
-      for (let i = 0; i < near.count; i++) {
-        const r = Math.hypot(near.positions[i * 3], near.positions[i * 3 + 2]);
-        assert.ok(r < 1235, `${r}`);
-      }
+    it('applies the geoid height and the node centre', () => {
+      const all = decodeLazNode(lazPerf, bytes, toScene(), [0, 0, 0]);
+      const moved = decodeLazNode(lazPerf, bytes, toScene(10), [100, 0, 0]);
+      assert.ok(Math.abs(moved.positions[0] - all.positions[0] + 100) < 0.01);
+      assert.ok(Math.abs(moved.positions[1] - all.positions[1] - 10) < 0.01);
+      // The ground height is the scene's, whatever the centre.
+      assert.ok(Math.abs(moved.ground.height - all.ground.height - 10) < 0.01);
     });
 
     it('rejects something that is not LAZ', () => {
       assert.throws(
-        () => decodeLazNode(lazPerf, new Uint8Array(300), place(100)),
+        () => decodeLazNode(lazPerf, new Uint8Array(300), toScene(), [0, 0, 0]),
         /Not a LAS/
       );
     });

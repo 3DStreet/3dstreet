@@ -84,19 +84,32 @@ billion points) from its public bucket as
 [Entwine Point Tiles](https://entwine.io/entwine-point-tile.html), an octree of
 small LAZ files. Nothing is hosted or preprocessed by us.
 
-| File                                             | Role                                                                                             |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `src/tested/ept.js`                              | Octree walk under a point budget, LAZ decode and reprojection, colours. Pure, unit-tested.       |
-| `src/point-cloud/ept.worker.js`                  | Fetches and decodes off the main thread (laz-perf, WASM). Must never import `three`.             |
-| `src/aframe-components/geo-layer-point-cloud.js` | Spawns a worker per built layer, draws one `THREE.Points` per node, recolours without reloading. |
+**3d-tiles-renderer does the streaming**, as it does for Google 3D Tiles: which
+nodes the camera needs, download order, the cache and unloading, and drawing
+(`PointCloudEffectsPlugin`: each point sized by the finest node loaded around
+it). It cannot read EPT or LAZ, so we add:
 
-- **What loads:** a circle around the origin (`radius`, 250 m for a new layer),
-  coarse levels first and nearest first within a level, until `detail`'s point
-  budget is spent (0.5, 2 or 6 million points; 6 to 8 bytes each to download).
-  A larger radius ends at a coarser level rather than downloading more.
-- **What it is not yet:** view-dependent. Detail is fixed around the origin and
-  does not follow the camera. That is the next step; `PotreePlugin` in
-  3d-tiles-renderer 0.5.3+ is the model for it.
+| File                                              | Role                                                                                                                                         |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/point-cloud/ept-plugin.js`                   | `EptPlugin`, modeled on the library's `PotreePlugin`: presents the octree as an additive tileset whose geometric error is the point spacing. |
+| `src/point-cloud/ept.worker.js`, `ept-decoder.js` | Decode one node per request off the main thread (laz-perf, WASM). The worker must never import `three`.                                      |
+| `src/tested/ept.js`                               | The format and the maths: hierarchy files, node boxes, LAZ decode and reprojection, colours. Pure, unit-tested.                              |
+| `src/aframe-components/geo-layer-point-cloud.js`  | The layer kind: renderer setup, settings, vertical anchor.                                                                                   |
+
+- **`detail`** (`POINT_CLOUD_DETAIL`) is a quality target, not a point count: load
+  until points are at most 10, 6 or 3 px apart on screen, keeping at most 60, 120
+  or 300 MB in memory. At medium, a street-level view of the Ferry Building is
+  2.7 million points and a 28 MB download at 1280 × 800.
+- **Its own cache and parse queue.** Renderers share the library's defaults, so
+  a limit set on those would also apply to Google 3D Tiles.
+- **Tiles are added as soon as a hierarchy file lists them**, several levels at
+  once. `PotreePlugin` waits for each parent to load, which costs a round trip
+  per level.
+- **Node boxes are converted one by one.** The scene is not an affine image of
+  Web Mercator; across the city a single transform is off by metres.
+- **Hidden or at opacity 0**, a layer does not download.
+- **Nothing is saved with the scene** but the source id and settings. A reload
+  fetches again, from the browser's HTTP cache where it kept the files.
 - **Colour:** the survey has no RGB. `colorBy` is height above the origin's
   ground, laser intensity or class.
 - **Classes are thin:** the nodes sampled hold only ground, water, bridge deck,
@@ -179,8 +192,9 @@ identity, and in A-Frame and 3DStreet the unit of identity is an entity.
 
 ## Follow-ups
 
-- **Point clouds that follow the camera**, on 3d-tiles-renderer's tile
-  selection; round points and eye-dome lighting; sources from the USGS index.
+- **Point clouds:** eye-dome lighting (`edlStrength`, built into the library's
+  plugin, at the cost of a second pass); sources from the USGS index; offering
+  `EptPlugin` upstream.
 - **Parcels / zoning kind** (#1784): vector polygons, picking, the PMTiles
   container from #2090; custom sources from a URL (GeoJSON, PMTiles, COG,
   ArcGIS FeatureServer) behind the same descriptor shape.

@@ -16,7 +16,7 @@ const schema = {
   creeks: { type: 'boolean', default: true },
   detail: { type: 'string', default: 'medium', oneOf: ['low', 'medium'] },
   colorBy: { type: 'string', default: 'height', oneOf: ['height', 'class'] },
-  pointSize: { type: 'number', default: 0.5 }
+  pointSize: { type: 'number', default: 1 }
 };
 
 function show(source, geo) {
@@ -34,7 +34,7 @@ function show(source, geo) {
         creeks: true,
         detail: 'medium',
         colorBy: 'height',
-        pointSize: 0.5
+        pointSize: 1
       }
     }
   };
@@ -67,6 +67,7 @@ describe('data layer panel', () => {
     expect(screen.getByText('Color By')).toBeTruthy();
     expect(screen.getByText('Detail')).toBeTruthy();
     expect(screen.queryByText('Creeks')).toBeNull();
+    expect(screen.queryByText('Radius (m)')).toBeNull();
   });
 
   it('says when the scene is outside its coverage', () => {

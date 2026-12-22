@@ -33,9 +33,19 @@ export const GEO_LAYER_KINDS = {
   // class raster (land cover, habitat), a shade raster, water bodies and
   // linear features. Drawn as a draped terrain surface.
   TERRAIN_GRID: 'terrain-grid',
-  // A lidar survey as an octree of points (Entwine Point Tiles), streamed
-  // around the scene's origin.
+  // A lidar survey as an octree of points (Entwine Point Tiles), streamed as
+  // the camera moves.
   POINT_CLOUD: 'point-cloud'
+};
+
+/**
+ * A point cloud's `detail` setting: load nodes until their points are at most
+ * `spacingPx` apart on screen, keeping at most `cacheMB` of them in memory.
+ */
+export const POINT_CLOUD_DETAIL = {
+  low: { spacingPx: 10, cacheMB: 60 },
+  medium: { spacingPx: 6, cacheMB: 120 },
+  high: { spacingPx: 3, cacheMB: 300 }
 };
 
 /**
@@ -111,10 +121,7 @@ export const GEO_DATA_SOURCES = [
     attribution:
       'Data available from U.S. Geological Survey, National Geospatial Program',
     homepage: 'https://www.usgs.gov/3d-elevation-program',
-    confidence: GEO_CONFIDENCE.MEASURED,
-    // geo-layer settings a new layer starts with, where the component's own
-    // defaults do not suit the source.
-    defaults: { radius: 250 }
+    confidence: GEO_CONFIDENCE.MEASURED
   }
 ];
 

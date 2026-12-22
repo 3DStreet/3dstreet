@@ -1319,7 +1319,7 @@
     "geoLayerSidebar.license": "License",
     "geoLayerSidebar.colorBy": "Color By",
     "geoLayerSidebar.detail": "Detail",
-    "geoLayerSidebar.pointSize": "Point Size (m)"
+    "geoLayerSidebar.pointSize": "Point Size"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2641,7 +2641,7 @@
     "geoLayerSidebar.license": "License",
     "geoLayerSidebar.colorBy": "Color By",
     "geoLayerSidebar.detail": "Detail",
-    "geoLayerSidebar.pointSize": "Point Size (m)"
+    "geoLayerSidebar.pointSize": "Point Size"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3963,6 +3963,6 @@
     "geoLayerSidebar.license": "License",
     "geoLayerSidebar.colorBy": "Color By",
     "geoLayerSidebar.detail": "Detail",
-    "geoLayerSidebar.pointSize": "Point Size (m)"
+    "geoLayerSidebar.pointSize": "Point Size"
   }
 }

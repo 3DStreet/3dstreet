@@ -491,7 +491,7 @@
   "geoLayerSidebar.creeks": "Riachos",
   "geoLayerSidebar.detail": "Detalhe",
   "geoLayerSidebar.license": "Licença",
-  "geoLayerSidebar.pointSize": "Tamanho do ponto (m)",
+  "geoLayerSidebar.pointSize": "Tamanho do ponto",
   "geoLayerSidebar.provider": "Provedor",
   "geoLayerSidebar.radius": "Raio (m)",
   "geoLayerSidebar.unknownSource": "A fonte de dados desta camada não está mais disponível.",

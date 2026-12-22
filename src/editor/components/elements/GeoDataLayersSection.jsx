@@ -30,7 +30,7 @@ const DataSourceRow = ({ geoEl, source, layerEl }) => {
       AFRAME.INSPECTOR.execute('entitycreate', {
         parentEl: geoEl,
         'data-layer-name': source.name,
-        components: { 'geo-layer': { source: source.id, ...source.defaults } },
+        components: { 'geo-layer': `source: ${source.id}` },
         noSelectEntity: true
       });
     }

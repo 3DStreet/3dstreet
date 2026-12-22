@@ -27,22 +27,24 @@
  *   save with the scene; the meshes are built from the source at load and
  *   never serialized.
  * - **Kinds.** `GEO_LAYER_KINDS` maps a descriptor's `kind` to a renderer
- *   `{ load(source) → Promise<model>, build(model, geo, options) }`. `build`
- *   returns `{ object, info }`, and for a kind that keeps loading after it
- *   returns: `ready` (a promise for the end of the load), `cancel()`, and
- *   `restyle(data)` for display settings that need no rebuild.
+ *   `{ load(source) → Promise<model>, build(model, geo, options, callbacks) }`.
+ *   `build` returns `{ object, info }`. A kind that streams (`streams: true`)
+ *   also returns `ready` (a promise: the source opened), `tick(camera,
+ *   renderer)`, `applyOpacity(opacity)`, `restyle(data)` for display settings
+ *   that need no rebuild, and `dispose()`.
  *
  * Doc: docs/geo-data-layers.md.
  */
 import {
   getDataSource,
-  GEO_LAYER_KINDS as KIND_IDS
+  GEO_LAYER_KINDS as KIND_IDS,
+  POINT_CLOUD_DETAIL
 } from '../tested/geo-data-sources.js';
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
 import { NO_SCALE, YAW_ONLY, NO_REPARENT } from '../tested/transform-kinds.js';
 import { terrainGridKind } from './geo-layer-terrain-grid.js';
 import { pointCloudKind } from './geo-layer-point-cloud.js';
-import { COLOR_MODES, DETAIL_POINT_BUDGETS } from '../tested/ept.js';
+import { COLOR_MODES } from '../tested/ept.js';
 import { debugLog } from '../shared/utils/debug.js';
 
 export const GEO_LAYER_KINDS = {
@@ -137,15 +139,15 @@ AFRAME.registerComponent('geo-layer', {
     // Feature toggles for terrain-grid sources.
     water: { type: 'boolean', default: true },
     creeks: { type: 'boolean', default: true },
-    // For point-cloud sources: how many points to load, what colours them,
-    // and their size in metres.
+    // For point-cloud sources: how finely to load, what colours the points,
+    // and their size (1 just fills the gaps between them).
     detail: {
       type: 'string',
       default: 'medium',
-      oneOf: Object.keys(DETAIL_POINT_BUDGETS)
+      oneOf: Object.keys(POINT_CLOUD_DETAIL)
     },
     colorBy: { type: 'string', default: 'height', oneOf: COLOR_MODES },
-    pointSize: { type: 'number', default: 0.5, min: 0.05, max: 5 }
+    pointSize: { type: 'number', default: 1, min: 0.25, max: 4 }
   },
 
   init: function () {
@@ -179,11 +181,28 @@ AFRAME.registerComponent('geo-layer', {
     this.geoEl?.addEventListener('componentchanged', this.onGeoChanged);
     this.geoEl?.addEventListener('componentinitialized', this.onGeoChanged);
     activeLayers.add(this);
+    // The editor pauses the scene, but a streaming layer must tick there too:
+    // it resumes entities with this marker when it opens, and one added while
+    // it is open resumes itself.
+    el.setAttribute('data-no-pause', '');
+    const playInEditor = () => {
+      if (AFRAME.INSPECTOR?.opened) el.play();
+    };
+    if (el.hasLoaded) playInEditor();
+    else el.addEventListener('loaded', playInEditor, { once: true });
+  },
+
+  tick: function () {
+    const { camera, renderer } = this.el.sceneEl;
+    if (!this.layer?.tick || !camera || this.data.opacity <= 0) return;
+    // A hidden layer must not download.
+    for (let o = this.el.object3D; o; o = o.parent) if (!o.visible) return;
+    this.layer.tick(camera, renderer);
   },
 
   update: function (oldData) {
     const diff = AFRAME.utils.diff(oldData || {}, this.data);
-    const structural = ['source', 'radius', 'water', 'creeks', 'detail'].some(
+    const structural = ['source', 'radius', 'water', 'creeks'].some(
       (key) => key in diff
     );
     if (structural || !oldData || !Object.keys(oldData).length) {
@@ -226,11 +245,18 @@ AFRAME.registerComponent('geo-layer', {
       return;
     }
 
-    el.emit('stream-active', { kind: 'geo-layer' });
+    // A streaming kind reports its own activity.
+    if (!kind.streams) el.emit('stream-active', { kind: 'geo-layer' });
     try {
       const model = await kind.load(source);
       if (generation !== this.generation) return;
-      const layer = kind.build(model, origin, this.data);
+      const layer = kind.build(model, origin, this.data, {
+        onStreaming: (active) =>
+          el.emit(active ? 'stream-active' : 'stream-idle', {
+            kind: 'geo-layer'
+          }),
+        onDraw: () => el.sceneEl.systems['render-on-demand']?.requestFrame()
+      });
       const { object, info } = layer;
       this.replaceObject(object);
       this.layer = layer;
@@ -245,9 +271,9 @@ AFRAME.registerComponent('geo-layer', {
         );
       }
       renderCredits();
-      const loaded = await layer.ready;
+      await layer.ready;
       if (generation !== this.generation) return;
-      el.emit('geo-layer-built', { source: source.id, ...info, ...loaded });
+      el.emit('geo-layer-built', { source: source.id, ...info });
     } catch (err) {
       if (generation !== this.generation) return;
       console.warn(`geo-layer: could not load ${source.id}`, err);
@@ -255,14 +281,17 @@ AFRAME.registerComponent('geo-layer', {
     } finally {
       // A newer rebuild reports its own activity.
       if (generation === this.generation) {
-        el.emit('stream-idle', { kind: 'geo-layer' });
+        if (!kind.streams) el.emit('stream-idle', { kind: 'geo-layer' });
         renderCredits();
       }
     }
   },
 
   replaceObject: function (object) {
-    this.layer?.cancel?.();
+    if (this.layer?.dispose) {
+      this.layer.dispose();
+      this.el.emit('stream-idle', { kind: 'geo-layer' });
+    }
     this.layer = null;
     const old = this.el.getObject3D('mesh');
     if (old) {
@@ -280,7 +309,9 @@ AFRAME.registerComponent('geo-layer', {
     // entity's object3D: the entity's `visible` stays the user's show/hide
     // toggle, and this mesh is never batched.
     object.visible = opacity > 0;
-    if (opacity > 0) applyReferenceLayerOpacity(object, opacity);
+    if (opacity <= 0) return;
+    if (this.layer?.applyOpacity) this.layer.applyOpacity(opacity);
+    else applyReferenceLayerOpacity(object, opacity);
   },
 
   clear: function () {

@@ -5,22 +5,15 @@
  * `ept-hierarchy/D-X-Y-Z.json` lists the points in each node (-1: the counts
  * of that branch are in its own file); `ept-data/D-X-Y-Z.laz` holds a node's
  * points. Levels are **additive**: a node adds points to its parent's rather
- * than replacing them, so loading from the coarsest level down always shows a
- * complete, gradually sharper cloud.
+ * than replacing them.
  * Format: https://entwine.io/entwine-point-tile.html
  *
- * Pure module: no three, no DOM. Runs in src/point-cloud/ept.worker.js.
+ * This module knows the format and the maths. Which nodes to load for a camera
+ * is 3d-tiles-renderer's job, through src/point-cloud/ept-plugin.js.
+ *
+ * Pure module: no three, no DOM. Safe to import from workers.
  */
 import { getProjection } from './geo-reference.js';
-
-/** Points a layer may download, per `detail` setting. About 6 to 8 bytes each. */
-export const DETAIL_POINT_BUDGETS = {
-  low: 500000,
-  medium: 2000000,
-  high: 6000000
-};
-
-const HIERARCHY_BATCH = 8;
 
 /** ASPRS classes for noise (low and high): sensor errors, never drawn. */
 const NOISE_CLASSES = new Set([7, 18]);
@@ -39,6 +32,8 @@ export function parseEptMetadata(json) {
   return {
     min: [x0, y0, z0],
     size: x1 - x0,
+    // Points per side of a node: its point spacing is size / span.
+    span: json.span,
     crs: `${authority}:${horizontal}`,
     points: json.points
   };
@@ -46,7 +41,13 @@ export function parseEptMetadata(json) {
 
 export const keyName = ({ d, x, y, z }) => `${d}-${x}-${y}-${z}`;
 
-function childKeys({ d, x, y, z }) {
+export function parseKey(name) {
+  const [d, x, y, z] = name.split('-').map(Number);
+  return { d, x, y, z };
+}
+
+/** The eight possible children of a node. */
+export function childKeys({ d, x, y, z }) {
   const keys = [];
   for (let i = 0; i < 8; i++) {
     keys.push({
@@ -59,108 +60,102 @@ function childKeys({ d, x, y, z }) {
   return keys;
 }
 
-/** Horizontal distance from a projected point to a node's column. */
-export function nodeDistance(meta, key, px, py) {
-  const size = meta.size / 2 ** key.d;
-  const x0 = meta.min[0] + key.x * size;
-  const y0 = meta.min[1] + key.y * size;
-  const dx = Math.max(x0 - px, 0, px - x0 - size);
-  const dy = Math.max(y0 - py, 0, py - y0 - size);
-  return Math.hypot(dx, dy);
+/**
+ * A node's path from the root, one octant digit (4x + 2y + z) per level: how
+ * 3d-tiles-renderer names octree nodes for its adaptive point size.
+ */
+export function octantPath({ d, x, y, z }) {
+  let path = '';
+  for (let bit = d - 1; bit >= 0; bit--) {
+    path += 4 * ((x >> bit) & 1) + 2 * ((y >> bit) & 1) + ((z >> bit) & 1);
+  }
+  return path;
 }
 
-/**
- * The circle to load, in the source's projected units. Projected metres are
- * not ground metres (Web Mercator stretches by 1/cos(latitude): 26% in San
- * Francisco), so the radius is measured at the origin.
- */
-export function projectedCircle(crs, longitude, latitude, radiusM) {
+/** Source CRS coordinates (heights orthometric) to scene [x, y, z]. */
+export function createToScene(crs, frame, geoidHeight) {
   const projection = getProjection(crs);
-  const [x, y] = projection.fromLonLat(longitude, latitude);
-  const dLat = 0.001;
-  const [nx, ny] = projection.fromLonLat(longitude, latitude + dLat);
-  const metresPerDegreeLat =
-    111132.95 - 559.85 * Math.cos((latitude * Math.PI) / 90);
-  const scale = Math.hypot(nx - x, ny - y) / (dLat * metresPerDegreeLat);
-  return { x, y, radius: radiusM * scale };
+  return (x, y, z) => {
+    const [lon, lat] = projection.toLonLat(x, y);
+    return frame.toScene(lon, lat, z + geoidHeight);
+  };
 }
 
 /**
- * Walk the octree from the root, one level at a time and nearest first within
- * a level, yielding batches of nodes that touch the circle until the point
- * budget is spent. Any radius works: a wide one just ends at a coarser level.
- *
- * @param {object} meta from parseEptMetadata
- * @param {{x, y, radius}} circle from projectedCircle
- * @param {number} budget points to download at most (the root always loads)
- * @param {(key: string) => Promise<object>} fetchHierarchy
- * @yields {{ key: string, points: number }[]}
+ * A node's cube as an oriented box in the scene: its centre and three half
+ * axes. Each node is converted on its own because the scene is not an affine
+ * image of the source: Web Mercator's scale changes with latitude and the
+ * ground curves away, by metres across a city.
  */
-export async function* planNodes(meta, circle, budget, fetchHierarchy) {
-  const counts = new Map();
-  const merge = (json) => {
-    for (const [key, n] of Object.entries(json)) counts.set(key, n);
-  };
-  merge(await fetchHierarchy('0-0-0-0'));
-  let remaining = budget;
-  let level = [{ d: 0, x: 0, y: 0, z: 0 }];
+export function nodeBox(meta, { d, x, y, z }, toScene) {
+  const half = meta.size / 2 ** d / 2;
+  const c = [x, y, z].map((n, i) => meta.min[i] + (2 * n + 1) * half);
+  const halfAxes = [0, 1, 2].map((axis) => {
+    const at = (sign) =>
+      toScene(...c.map((v, i) => (i === axis ? v + sign * half : v)));
+    const a = at(1);
+    const b = at(-1);
+    return a.map((v, i) => (v - b[i]) / 2);
+  });
+  return { center: toScene(...c), halfAxes };
+}
 
-  while (level.length) {
-    const candidates = level
-      .map((key) => ({
-        key,
-        name: keyName(key),
-        distance: nodeDistance(meta, key, circle.x, circle.y)
-      }))
-      .filter((c) => c.distance <= circle.radius && counts.has(c.name))
-      .sort((a, b) => a.distance - b.distance);
+/** Point counts by node, fetching the files of split branches as needed. */
+export class EptHierarchy {
+  /** @param {(key: string) => Promise<object>} fetchFile */
+  constructor(fetchFile) {
+    this.fetchFile = fetchFile;
+    this.counts = new Map();
+    this.files = new Map();
+  }
 
-    const next = [];
-    for (let i = 0; i < candidates.length; i += HIERARCHY_BATCH) {
-      const batch = candidates.slice(i, i + HIERARCHY_BATCH);
-      await Promise.all(
-        batch
-          .filter((c) => counts.get(c.name) === -1)
-          .map(async (c) => merge(await fetchHierarchy(c.name)))
+  loadFile(name) {
+    if (!this.files.has(name)) {
+      const file = this.fetchFile(name).then(
+        (json) => {
+          for (const [key, n] of Object.entries(json)) this.counts.set(key, n);
+        },
+        (err) => {
+          // Let the next request try again.
+          this.files.delete(name);
+          throw err;
+        }
       );
-      const nodes = [];
-      let spent = false;
-      for (const c of batch) {
-        const points = counts.get(c.name);
-        if (points > remaining && c.key.d > 0) {
-          spent = true;
-          break;
-        }
-        next.push(...childKeys(c.key));
-        if (points > 0) {
-          remaining -= points;
-          nodes.push({ key: c.name, points });
-        }
-      }
-      if (nodes.length) yield nodes;
-      if (spent) return;
+      this.files.set(name, file);
     }
-    level = next;
+    return this.files.get(name);
+  }
+
+  /** Whether a node's branch is in a file of its own that is not read yet. */
+  isSplit(name) {
+    return this.counts.get(name) === -1;
+  }
+
+  /** A node's point count, once its children are known too. */
+  async count(name) {
+    if (this.isSplit(name)) await this.loadFile(name);
+    return this.counts.get(name) ?? 0;
+  }
+
+  children(key) {
+    return childKeys(key).filter((k) => this.counts.has(keyName(k)));
   }
 }
 
 /**
- * Decode one LAZ node into scene space.
- *
- * Drops points outside the circle, noise, and points the survey marks as
- * withheld.
+ * Decode one LAZ node into scene space, without noise and the points the
+ * survey marks as withheld.
  *
  * @param {object} lazPerf a laz-perf module instance
  * @param {Uint8Array} bytes the .laz file
- * @param {object} place `{ crs, circle, frame, geoidHeight }`; `frame` from
- *   createSceneFrame
+ * @param {(x, y, z) => number[]} toScene from createToScene
+ * @param {number[]} center scene point the positions are relative to, which
+ *   keeps them precise far from the scene's origin
  * @returns {{ count, positions: Float32Array, intensities: Uint16Array,
- *   classes: Uint8Array, ground: { distance, height } | null }} `ground` is the ground point nearest
- *   the circle's centre: its distance in projected units and scene y.
+ *   classes: Uint8Array, ground: { distance, height } | null }} `ground` is
+ *   the ground point nearest the scene's origin: how far, and its scene y.
  */
-export function decodeLazNode(lazPerf, bytes, place) {
-  const { crs, circle, frame, geoidHeight } = place;
-  const projection = getProjection(crs);
+export function decodeLazNode(lazPerf, bytes, toScene, center) {
   const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (bytes.length < 227 || header.getUint32(0, false) !== 0x4c415346) {
     throw new Error('Not a LAS/LAZ file');
@@ -198,17 +193,17 @@ export function decodeLazNode(lazPerf, bytes, place) {
       if (withheld || NOISE_CLASSES.has(cls)) continue;
       const px = view.getInt32(0, true) * scale[0] + offset[0];
       const py = view.getInt32(4, true) * scale[1] + offset[1];
-      const distance = Math.hypot(px - circle.x, py - circle.y);
-      if (distance > circle.radius) continue;
       const pz = view.getInt32(8, true) * scale[2] + offset[2];
-      const [lon, lat] = projection.toLonLat(px, py);
-      const p = frame.toScene(lon, lat, pz + geoidHeight);
-      positions.set(p, count * 3);
+      const p = toScene(px, py, pz);
+      for (let c = 0; c < 3; c++) positions[count * 3 + c] = p[c] - center[c];
       intensities[count] = view.getUint16(12, true);
       classes[count] = cls;
       count++;
-      if (cls === GROUND_CLASS && !(distance >= ground?.distance)) {
-        ground = { distance, height: p[1] };
+      if (cls === GROUND_CLASS) {
+        const distance = Math.hypot(p[0], p[2]);
+        if (!(distance >= ground?.distance)) {
+          ground = { distance, height: p[1] };
+        }
       }
     }
     return {
@@ -275,7 +270,8 @@ const srgbToLinear = Float32Array.from({ length: 256 }, (_, i) => {
 /**
  * Vertex colours (linear RGB, normalized bytes) for a decoded node. Height and
  * class are shaded by laser intensity, so kerbs, markings and roof edges read
- * in a cloud that has no colour of its own.
+ * in a cloud that has no colour of its own. `yOffset` turns the node's
+ * positions into heights above the origin's ground.
  */
 export function colorPoints(
   { positions, intensities, classes },

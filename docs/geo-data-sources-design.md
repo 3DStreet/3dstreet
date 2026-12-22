@@ -173,8 +173,7 @@ caps the rest, as the splat budget does.
   GeoTIFFs on our host, read window by window by a tiled `terrain-grid` adapter:
   the same kind as Yelamu, so 1769 and 2023 ground can be compared directly.
 
-_Built (first version):_ a point budget around the scene's origin, not yet
-following the camera ([Point clouds](geo-data-layers.md#point-clouds-2263)).
+_Built:_ streamed by 3d-tiles-renderer as the camera moves ([Point clouds](geo-data-layers.md#point-clouds-2263)).
 
 **Not yet checked:** speed and memory on a phone, and alignment against Google
 3D Tiles.

@@ -61,7 +61,7 @@
     "@stripe/react-stripe-js": "^6.0.0",
     "@stripe/stripe-js": "^9.0.0",
     "@tarikjabiri/dxf": "^2.8.9",
-    "3d-tiles-renderer": "^0.5.0",
+    "3d-tiles-renderer": "^0.5.5",
     "aframe-atlas-uvs-component": "^3.0.0",
     "classnames": "^2.5.1",
     "date-fns": "^4.4.0",

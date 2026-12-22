@@ -491,7 +491,7 @@
   "geoLayerSidebar.creeks": "Arroyos",
   "geoLayerSidebar.detail": "Detalle",
   "geoLayerSidebar.license": "Licencia",
-  "geoLayerSidebar.pointSize": "Tamaño de punto (m)",
+  "geoLayerSidebar.pointSize": "Tamaño de punto",
   "geoLayerSidebar.provider": "Proveedor",
   "geoLayerSidebar.radius": "Radio (m)",
   "geoLayerSidebar.unknownSource": "La fuente de datos de esta capa ya no está disponible.",
