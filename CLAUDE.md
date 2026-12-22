@@ -302,7 +302,8 @@ other transparent surfaces is pinned by `renderOrder` (A-Frame sorts the
 transparent queue by `renderOrder` alone, then scene-graph order). Ordinary
 content at 0 draws first (depth-writing surfaces occlude splats per pixel),
 splats next, then translucent reference map layers and the overlay band from 1
-up (placeholders, shape fills, gizmos).
+up (placeholders, gizmos). Shape fills draw before the splats when solid and
+after them when translucent, always before the translucent map layers (#2219).
 Blended glTF materials that are cutouts or mostly opaque get a depth write at
 load. Constants and helpers live in `src/tested/transparent-layering.js`;
 read its header before adding a transparent surface or a `renderOrder`.

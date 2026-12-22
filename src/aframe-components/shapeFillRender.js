@@ -1,5 +1,9 @@
 import { MARKING_SURFACE_OFFSET } from '../tested/street-segment-utils';
 import {
+  SOLID_FILL_ORDER,
+  TRANSLUCENT_FILL_ORDER
+} from '../tested/transparent-layering.js';
+import {
   FILL_MATERIALS,
   effectivePatternSize,
   patternKey,
@@ -35,9 +39,9 @@ import {
 //    above or - for two translucent fills, which depth-REJECT each other's
 //    fragments rather than blending - the overlap blending at all. Both are
 //    worse than being wrong from below, which is the rarer view.
-//  - A fill at full opacity no longer occludes anything in the depth buffer.
-//    Nothing in the scene depended on that, but it is why an editor overlay
-//    drawn in the opaque pass can be painted over by a 100% fill.
+//  - A fill's colour pass occludes nothing in the depth buffer. A solid fill
+//    (100%) gets its depth from a separate depth-only pass drawn after every
+//    solid fill has painted (SOLID_DEPTH_DROP_M below).
 export const FILL_ORDER_BASE = 1;
 
 // HEIGHT IS THE PRIMARY KEY, AREA THE TIE-BREAK. Two fills on the same surface
@@ -113,6 +117,10 @@ function areaTerm(area) {
 // The whole band tops out just above 3, which stays clear of every editor
 // overlay in the WebGL queue (the lowest is 100).
 //
+// This is the fill's place among FILLS. The pass over a translucent map layer
+// draws at it directly; the cap itself draws at fillCapOrder, the same order
+// scaled into the fill's slot around the splats (transparent-layering.js).
+//
 // `planeY` is the fill plane's WORLD height. Shapes can sit in different groups
 // as well as at the top level, so only a height in one frame orders them
 // against each other, and a group that moves reorders the fills inside it.
@@ -124,6 +132,18 @@ export function fillPaintOrder(planeY, area) {
     HEIGHT_PER_M * (clamp(y, HEIGHT_MIN_M, HEIGHT_MAX_M) - HEIGHT_MIN_M);
   return FILL_ORDER_BASE + heightTerm + areaTerm(area);
 }
+
+// The cap's renderOrder: `paintOrder` scaled into the solid or translucent slot.
+export function fillCapOrder(paintOrder, solid) {
+  const slot = solid ? SOLID_FILL_ORDER : TRANSLUCENT_FILL_ORDER;
+  return slot.base + (paintOrder - FILL_ORDER_BASE) * slot.scale;
+}
+
+// How far a solid fill's depth-only pass sits below the fill itself, so that a
+// coplanar translucent fill reliably passes the depth test against it. Which
+// of the two is on top is then decided by the stencil rank (the shape system's
+// _rankFills), exactly as paint order decides it between two alike fills.
+export const SOLID_DEPTH_DROP_M = 0.01;
 
 // How high the fill sits above the shape's own plane. EVERY fill gets the same
 // lift; it separates the fill from the ROAD, and takes no part in ordering one
@@ -157,8 +177,8 @@ export const FILL_LIFT_M = MARKING_SURFACE_OFFSET + 0.01;
 // value out of range can still arrive by setAttribute or from a hand-edited
 // scene, exactly as for lineWidth.
 //
-// There is deliberately no `opaque` flag: 100% is not a distinct render state.
-// See the material's construction in shape.js for why that matters.
+// There is deliberately no `opaque` flag: 100% is not a distinct state of the
+// fill's materials. See their construction in shape.js for why that matters.
 export function layerOpacityState(opacityPercent) {
   const opacity = opacityFraction(opacityPercent);
   return { opacity, painted: opacity > 0 };
@@ -176,6 +196,11 @@ function opacityFraction(percent) {
 // every frame.
 export function fillMaterialPainted(data) {
   return opacityFraction(data.fillOpacity) > 0;
+}
+
+// A solid fill hides what is behind it: its material layer is at 100%.
+export function fillIsSolid(data) {
+  return opacityFraction(data.fillOpacity) >= 1;
 }
 
 export function fillPatternPainted(data) {
@@ -197,6 +222,19 @@ export function fillLayerState(data) {
     painted: fillPatternPainted(data)
   };
   return { material, pattern, anyPainted: material.painted || pattern.painted };
+}
+
+// Opacities for repainting a translucent fill over a map layer drawn on top of
+// it at `referenceOpacity`. The layer left (1 - referenceOpacity) of the first
+// painting visible; these top each layer's share back up to exactly what one
+// painting over the map would have given it.
+export function fillOverReferenceOpacity(material, pattern, referenceOpacity) {
+  let left = 1 - referenceOpacity;
+  const topUp = (opacity) =>
+    opacity >= 1 ? 1 : 1 - (1 - opacity) / (1 - left * opacity);
+  const materialTopUp = topUp(material);
+  left *= 1 - materialTopUp;
+  return { material: materialTopUp, pattern: topUp(pattern) };
 }
 
 // What each layer needs loaded or drawn right now: a layer's texture is wanted
