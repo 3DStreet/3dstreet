@@ -22,11 +22,13 @@ import FlyControlsSidebar from './FlyControlsSidebar';
 import StreetTrafficReplaySidebar from './StreetTrafficReplaySidebar';
 import UserLayersSidebar from './UserLayersSidebar';
 import GeoSidebar from './GeoSidebar';
+import GeoLayerSidebar from './GeoLayerSidebar';
 import EnvironmentSidebar from './EnvironmentSidebar';
 import PanelFooter from './PanelFooter';
 import AssetInfoPanel from './AssetInfoPanel';
 import EntityLabel from '../scenegraph/EntityLabel';
 import CloneSidebarHeader from './CloneSidebarHeader';
+import { isDataLayer } from '../../lib/geo/dataLayers.js';
 
 export default class Sidebar extends React.Component {
   static propTypes = {
@@ -142,6 +144,9 @@ export default class Sidebar extends React.Component {
               <EntityLabel entity={entity} editable={canRename} />
             </div>
             {showEntityActions && <EntityActionButtons entity={entity} />}
+            {isDataLayer(entity) && (
+              <EntityActionButtons entity={entity} deleteOnly />
+            )}
           </div>
         )}
         {/* Sticky panel headers (the entity title row, and the segment /
@@ -242,7 +247,9 @@ export default class Sidebar extends React.Component {
               {entity.hasAttribute('street') && (
                 <LegacyStreetNotice entity={entity} />
               )}
-              {!entity.getAttribute('drive-controls') &&
+              {isDataLayer(entity) && <GeoLayerSidebar entity={entity} />}
+              {!isDataLayer(entity) &&
+                !entity.getAttribute('drive-controls') &&
                 !entity.getAttribute('fly-controls') &&
                 !entity.getAttribute('street-traffic-replay') && (
                   <ComponentsContainer entity={entity} />

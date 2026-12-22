@@ -248,7 +248,7 @@ export const PAYWALL_SURFACES = {
 
   // Geospatial lookups — fired by GeoModal.onSaveHandler when a free user
   // has burned through their initial geoToken allocation, and by the inline
-  // "Upgrade to Pro for unlimited geo lookups" button in GeoSidebar
+  // "Upgrade to Pro to change location" link in GeoSidebar
   // (rendered when geoToken === 0). Pro grants unlimited location changes;
   // the headline frames the uplift rather than "out of tokens" so both
   // trigger sites read the same way.

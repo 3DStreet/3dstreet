@@ -26,6 +26,7 @@
  */
 import { createUniqueId, ensureId } from './entity.jsx';
 import { isContainer, isGroupableItem } from './groups/groupModel.js';
+import { isDataLayer } from './geo/dataLayers.js';
 import {
   beginPlacement,
   copiedPlacement,
@@ -172,6 +173,8 @@ async function readFromSystemClipboard() {
 export async function copySelectedEntity() {
   const entity = AFRAME.INSPECTOR.selectedEntity;
   if (!entity || isContainer(entity)) return false;
+  // A data layer belongs to the geospatial entity; a paste would leave it.
+  if (isDataLayer(entity)) return false;
 
   const data = STREET.utils.getElementData(entity);
   if (!data) {

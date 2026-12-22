@@ -91,8 +91,6 @@ const GeoModal = () => {
   });
   const [isWorking, setIsWorking] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
-  const [showSuccessOverlay, setShowSuccessOverlay] = useState(false);
-  const [successData, setSuccessData] = useState(null);
   const [wasOpenedFromGeojson, setWasOpenedFromGeojson] = useState(false);
   const [currentLocationString, setCurrentLocationString] = useState('');
   // True once the user actively picks a new spot (map click, search, manual
@@ -110,6 +108,7 @@ const GeoModal = () => {
   const returnToPreviousModal = useStore(
     (state) => state.returnToPreviousModal
   );
+  const geoLocationApplied = useStore((state) => state.geoLocationApplied);
   const isOpen = useStore((state) => state.modal === 'geo');
   const [hasOpened, setHasOpened] = useState(false);
   const [{ isLoaded, loadError }, setMapsApi] = useState({
@@ -411,12 +410,18 @@ const GeoModal = () => {
       const data = result.data;
 
       // Activation succeeded — the gate's offer was taken, so the dismissal
-      // handling in onClose must not fire when the success overlay closes.
+      // event must not fire.
       setGeoModalFromActivationGate(false);
 
-      // Refresh token profile to get updated count after successful save
+      // Straight to the Geospatial panel, which setSceneLocation selects: its
+      // location card shows the result and marks it as new. The token count
+      // there follows when the refresh lands.
+      setIsWorking(false);
+      setWasOpenedFromGeojson(false);
+      geoLocationApplied();
+
       const previousTokenCount = tokenProfile?.geoToken || 0;
-      await refreshTokenProfile();
+      refreshTokenProfile();
 
       // Track successful geo location setting and token consumption
       posthog.capture('geo_location_set_success', {
@@ -454,20 +459,6 @@ const GeoModal = () => {
           scene_id: STREET.utils.getCurrentSceneId()
         });
       }
-
-      // Show success overlay instead of immediately closing
-      setSuccessData(data);
-      setShowSuccessOverlay(true);
-      setIsWorking(false);
-
-      // Auto-dismiss after 4 seconds
-      setTimeout(() => {
-        setShowSuccessOverlay(false);
-        setSuccessData(null);
-        // Reset GeoJSON import state after overlay is dismissed
-        setWasOpenedFromGeojson(false);
-        onClose();
-      }, 4000);
     } else {
       // Track failed geo location setting
       posthog.capture('geo_location_set_failed', {
@@ -491,12 +482,6 @@ const GeoModal = () => {
       onClose();
     }
   };
-
-  // Strip empty ", ," segments left by missing address parts — present in
-  // strings from older scenes and from the geoid function before its fix.
-  const successLocationString = formatLocationString(
-    successData?.location?.locationString
-  );
 
   return (
     <Tooltip.Provider>
@@ -879,111 +864,6 @@ const GeoModal = () => {
             defaultMessage: 'Working'
           })}
         />
-      )}
-
-      {/* Success Overlay */}
-      {showSuccessOverlay && successData && (
-        <div className={styles.successOverlay}>
-          <div className={styles.successContent}>
-            <div className={styles.successHeader}>
-              <span className={styles.successIcon}>✨</span>
-              <h3>
-                <FormattedMessage
-                  id="geoModal.locationSetSuccess"
-                  defaultMessage="Location Set Successfully!"
-                />
-              </h3>
-            </div>
-
-            <div className={styles.valueDemo}>
-              {successLocationString && (
-                <div className={styles.dataItem}>
-                  <span className={styles.icon}>📍</span>
-                  <div className={styles.dataContent}>
-                    <span className={styles.label}>
-                      <FormattedMessage
-                        id="geoModal.locationLabel"
-                        defaultMessage="Location:"
-                      />
-                    </span>
-                    <span className={styles.value}>
-                      {successLocationString}
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {successData.nearestIntersection?.intersectionString && (
-                <div className={styles.dataItem}>
-                  <span className={styles.icon}>🛣️</span>
-                  <div className={styles.dataContent}>
-                    <span className={styles.label}>
-                      <FormattedMessage
-                        id="geoModal.nearestIntersectionLabel"
-                        defaultMessage="Nearest Intersection:"
-                      />
-                    </span>
-                    <span className={styles.value}>
-                      {successData.nearestIntersection.intersectionString}
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {successData.orthometricHeight && (
-                <div className={styles.dataItem}>
-                  <span className={styles.icon}>📐</span>
-                  <div className={styles.dataContent}>
-                    <span className={styles.label}>
-                      <FormattedMessage
-                        id="geoModal.elevationLabel"
-                        defaultMessage="Elevation:"
-                      />
-                    </span>
-                    <span className={styles.value}>
-                      {Math.round(successData.orthometricHeight)}m
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {successData.tokenInfo &&
-              !successData.tokenInfo.isProUser &&
-              !wasOpenedFromGeojson && (
-                <div className={styles.tokenStatus}>
-                  <img
-                    src="/ui_assets/token-geo.png"
-                    alt="Geo Token"
-                    className={styles.tokenIcon}
-                    style={{
-                      width: '32px',
-                      height: '32px',
-                      display: 'inline-block',
-                      verticalAlign: 'middle'
-                    }}
-                  />
-                  <span className={styles.tokenText}>
-                    <FormattedMessage
-                      id="geoModal.geoTokensRemaining"
-                      defaultMessage="{count} geo tokens remaining"
-                      values={{
-                        count: successData.tokenInfo.remainingTokens
-                      }}
-                    />
-                  </span>
-                  {successData.tokenInfo.remainingTokens === 0 && (
-                    <span className={styles.upgradeHint}>
-                      <FormattedMessage
-                        id="geoModal.upgradeUnlimitedAccess"
-                        defaultMessage="Upgrade to Pro for unlimited access"
-                      />
-                    </span>
-                  )}
-                </div>
-              )}
-          </div>
-        </div>
       )}
     </Tooltip.Provider>
   );

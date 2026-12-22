@@ -1,0 +1,162 @@
+/**
+ * The Geospatial panel once a location is set: the location card, which marks
+ * a location the picker has just set, and the base map choice.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen
+} from '@testing-library/react';
+import { IntlProvider } from 'react-intl';
+import GeoSidebar, {
+  LocationCard
+} from '@/editor/components/elements/GeoSidebar.jsx';
+import useStore from '@/store.js';
+
+vi.mock('@/editor/contexts/index.js', () => ({
+  useAuthContext: () => ({ currentUser: null, tokenProfile: null })
+}));
+
+const geoData = {
+  latitude: 37.7793,
+  longitude: -122.4193,
+  ellipsoidalHeight: -16,
+  orthometricHeight: 0,
+  locationString: 'San Francisco, CA',
+  intersectionString: 'Market St & Van Ness Ave',
+  maps: 'google3d',
+  opacity: 100,
+  enableFlattening: true
+};
+
+const wrap = (ui) =>
+  render(
+    <IntlProvider locale="en" messages={{}}>
+      {ui}
+    </IntlProvider>
+  );
+
+const showCard = (props) =>
+  wrap(
+    <LocationCard
+      geoData={geoData}
+      onChangeLocation={vi.fn()}
+      onUpgrade={vi.fn()}
+      {...props}
+    />
+  );
+
+const card = () =>
+  screen.getByText('San Francisco, CA').closest('.card, div[class*=card]');
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  useStore.setState({ geoLocationSetAt: null });
+});
+
+describe('the location card', () => {
+  it('shows the place, its intersection, a sea-level elevation and the coordinates', () => {
+    showCard();
+    expect(screen.getByText('San Francisco, CA')).toBeTruthy();
+    expect(screen.getByText('Near Market St & Van Ness Ave')).toBeTruthy();
+    expect(screen.getByText('Elevation 0 m')).toBeTruthy();
+    expect(screen.getByText('37.77930, -122.41930')).toBeTruthy();
+  });
+
+  it('marks a location only when the picker has just set it, and once', () => {
+    showCard();
+    const plain = card().className;
+    act(() => useStore.getState().geoLocationApplied());
+    expect(card().className).not.toBe(plain);
+    act(() => vi.advanceTimersByTime(2000));
+    expect(card().className).toBe(plain);
+    expect(useStore.getState().geoLocationSetAt).toBe(null);
+  });
+
+  it('counts free tokens, and offers Pro instead of the picker only when there are none', () => {
+    const { unmount } = showCard({ geoToken: 2 });
+    expect(screen.getByText('2 free left')).toBeTruthy();
+    expect(screen.queryByText(/Upgrade to Pro/)).toBeNull();
+    unmount();
+    const onUpgrade = vi.fn();
+    showCard({ geoToken: 0, onUpgrade });
+    expect(screen.getByText(/out of free geo tokens/)).toBeTruthy();
+    expect(screen.queryByText('Change Location')).toBeNull();
+    expect(screen.queryByText(/free left/)).toBeNull();
+    fireEvent.click(screen.getByText(/Upgrade to Pro/));
+    expect(onUpgrade).toHaveBeenCalledTimes(1);
+    cleanup();
+    showCard({ geoToken: 2, isPro: true });
+    expect(screen.queryByText(/free left/)).toBeNull();
+  });
+});
+
+describe('setting a location', () => {
+  it('closes the picker onto the Properties tab, not back to another modal', () => {
+    useStore.setState({
+      modal: 'geo',
+      previousModal: 'new',
+      panelsVisible: false,
+      rightPanelTab: 'console'
+    });
+    useStore.getState().geoLocationApplied();
+    const state = useStore.getState();
+    expect(state.modal).toBe(null);
+    expect(state.previousModal).toBe(null);
+    expect(state.panelsVisible).toBe(true);
+    expect(state.rightPanelTab).toBe('properties');
+  });
+});
+
+describe('the base map', () => {
+  const showPanel = (maps) => {
+    const execute = vi.fn();
+    vi.stubGlobal('AFRAME', { INSPECTOR: { execute }, scenes: [] });
+    const entity = document.createElement('div');
+    entity.components = {
+      'street-geo': {
+        data: { ...geoData, maps },
+        hasSuggestedLocation: () => true,
+        isGeospatialActivated: () => true
+      }
+    };
+    wrap(<GeoSidebar entity={entity} />);
+    return { execute, entity };
+  };
+  const pressed = () =>
+    screen
+      .getAllByRole('button', { pressed: true })
+      .map((button) => button.textContent);
+
+  it('sets the chosen map without selecting', () => {
+    const { execute, entity } = showPanel('google3d');
+    expect(pressed()).toEqual(['Google 3D']);
+    fireEvent.click(screen.getByText('2.5D Buildings'));
+    expect(execute).toHaveBeenCalledWith('entityupdate', {
+      entity,
+      component: 'street-geo',
+      property: 'maps',
+      value: 'osm3d',
+      noSelectEntity: true
+    });
+  });
+
+  it('offers flattening for Google 3D only, and no opacity without a map', () => {
+    showPanel('google3d');
+    expect(screen.getByText('Terrain Flattening')).toBeTruthy();
+    cleanup();
+    showPanel('mapbox2d');
+    expect(pressed()).toEqual(['2D Satellite']);
+    expect(screen.queryByText('Terrain Flattening')).toBeNull();
+    expect(screen.getByText('Opacity (%)')).toBeTruthy();
+    cleanup();
+    showPanel('none');
+    expect(screen.queryByText('Opacity (%)')).toBeNull();
+  });
+});

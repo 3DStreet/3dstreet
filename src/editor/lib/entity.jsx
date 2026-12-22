@@ -10,6 +10,7 @@ import { captureFocusPose } from './focusPose.js';
 import { reseededGeneratorAttributes } from '../../tested/generator-seeds.js';
 import { retargetStreetPath } from '../../tested/copied-street-path.js';
 import { isContainer, isUserGroup } from './groups/groupModel.js';
+import { isDataLayer } from './geo/dataLayers.js';
 import {
   GeospatialIcon,
   ManagedStreetIcon,
@@ -201,7 +202,8 @@ export function reorderEntityRelativeTo(
  * @returns {Element} The clone
  */
 export function cloneEntity(entity) {
-  if (entity && isContainer(entity)) return;
+  // A scene draws a data source once: a data layer has no second copy.
+  if (entity && (isContainer(entity) || isDataLayer(entity))) return;
   // One start pose per scene: the viewer-start system only ever honors the
   // first, so a second copy would silently do nothing.
   if (entity?.hasAttribute?.('viewer-start')) {
@@ -815,6 +817,9 @@ export function getEntityIcon(entity) {
   }
   if (isUserGroup(entity)) {
     return <GroupIcon />;
+  }
+  if (isDataLayer(entity)) {
+    return <GeospatialIcon />;
   }
 
   // Check for class-based icons
