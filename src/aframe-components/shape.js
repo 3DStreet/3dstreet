@@ -29,9 +29,13 @@ import useStore from '../store.js';
 import { polygonCentroidXZ, ringSelfIntersects } from './polygonMath.js';
 import {
   FILL_LIFT_M,
+  SOLID_DEPTH_DROP_M,
   fillAnyPainted,
+  fillCapOrder,
+  fillIsSolid,
   fillLayerState,
   fillMaterialPainted,
+  fillOverReferenceOpacity,
   fillPaintOrder,
   fillPatternPainted
 } from './shapeFillRender.js';
@@ -43,6 +47,12 @@ import {
   resolveFillMaterial,
   writeFillUVs
 } from '../tested/shape-fill.js';
+import {
+  FILL_RANK_MAX,
+  REFERENCE_STENCIL,
+  SOLID_FILL_DEPTH_RENDER_ORDER,
+  translucentReferenceOpacity
+} from '../tested/transparent-layering.js';
 import { getAssetPlaceholderColor } from '../lazy-textures.js';
 import { buildCenterlinePoints } from '../tested/street-path-utils.js';
 
@@ -111,6 +121,9 @@ function anyChanged(oldData, data, props) {
 AFRAME.registerSystem('shape', {
   init: function () {
     this.shapes = new Set();
+    // Set by a shape whose fill's order or solidity may have changed.
+    this.fillRanksDirty = false;
+    this.referenceOpacity = 1;
   },
 
   register: function (shape) {
@@ -119,9 +132,41 @@ AFRAME.registerSystem('shape', {
 
   unregister: function (shape) {
     this.shapes.delete(shape);
+    this.fillRanksDirty = true;
+  },
+
+  // Number the solid fills in paint order. Each one's depth pass stencils its
+  // rank, and a translucent fill draws only where the rank is no higher than
+  // the solid fills it paints over, so a small solid marking stays clear of a
+  // large translucent zone at the same height although the zone draws later.
+  _rankFills: function () {
+    const solids = [];
+    this.shapes.forEach((shape) => {
+      if (shape.fillSolid && shape.fillGroup.children[0]) solids.push(shape);
+    });
+    solids.sort((a, b) => a.fillOrder - b.fillOrder);
+    solids.forEach((shape, i) => {
+      shape.setFillRank(Math.min(i + 1, FILL_RANK_MAX));
+    });
+    this.shapes.forEach((shape) => {
+      if (shape.fillSolid) return;
+      let rank = 0;
+      while (
+        rank < solids.length &&
+        solids[rank].fillOrder <= shape.fillOrder
+      ) {
+        rank++;
+      }
+      shape.setFillRank(Math.min(rank, FILL_RANK_MAX));
+    });
   },
 
   tick: function () {
+    const referenceOpacity = translucentReferenceOpacity();
+    if (referenceOpacity !== this.referenceOpacity) {
+      this.referenceOpacity = referenceOpacity;
+      this.shapes.forEach((shape) => shape.syncFillPasses());
+    }
     this.shapes.forEach((shape) => {
       // Unconditional, and NOT gated on updateEvent: the fill's draw order is
       // the one derived property that depends on the entity's own transform
@@ -141,6 +186,10 @@ AFRAME.registerSystem('shape', {
         shape.rederive();
       }
     });
+    if (this.fillRanksDirty) {
+      this.fillRanksDirty = false;
+      this._rankFills();
+    }
   }
 });
 
@@ -292,6 +341,16 @@ AFRAME.registerComponent('shape', {
     // content the user drew and belongs in the file, one with neither would be
     // an invisible occluder. Seeded here as "not painted"; _applyFillState
     // then confirms or clears it.
+    // The fill's extra passes (syncFillPasses): its depth, and its repaint over
+    // a translucent map layer. Render plumbing, so never exported.
+    this.fillPassGroup = new THREE.Group();
+    this.fillPassGroup.userData.source = 'INSPECTOR';
+    this.el.setObject3D('shapeFillPasses', this.fillPassGroup);
+    this.fillDepthMesh = null;
+    this.fillOverMesh = null;
+    this.fillSolid = false;
+    this.fillOrder = 0;
+
     this.fillGroup.userData.source = 'INSPECTOR';
     this.overlayGroup.userData.source = 'INSPECTOR';
 
@@ -325,10 +384,8 @@ AFRAME.registerComponent('shape', {
     // opacity, including 100%. That is what stops two overlapping fills
     // depth-fighting, and what lets one draw order rule them at every opacity
     // rather than only at the top of the range. It also keeps both layers in
-    // the transparent list together. Its cost, so this reads as a priced trade
-    // and not an oversight: a fill at 100% occludes nothing in the depth
-    // buffer, so an overlay drawn in the earlier opaque pass can be painted
-    // over by it. See shapeFillRender.js.
+    // the transparent list together. A solid fill's depth comes from a
+    // separate pass instead (syncFillPasses). See shapeFillRender.js.
     //
     // The state-dependent fields (color, opacity, colorWrite) are owned by
     // _applyFillState, and each material's map by fillTextures below.
@@ -540,6 +597,11 @@ AFRAME.registerComponent('shape', {
     this.clearGroup(this.vertexGroup);
     this.clearGroup(this.overlayGroup);
     this.clearGroup(this.fillGroup);
+    this.fillPassGroup.clear();
+    if (this.fillDepthMesh) this.fillDepthMesh.material.dispose();
+    if (this.fillOverMesh) {
+      this.fillOverMesh.material.forEach((m) => m.dispose());
+    }
     this.material.dispose();
     this.overlayMaterial.dispose();
     this.fillTextures.dispose();
@@ -554,6 +616,9 @@ AFRAME.registerComponent('shape', {
     }
     if (this.el.getObject3D('shapeFill')) {
       this.el.removeObject3D('shapeFill');
+    }
+    if (this.el.getObject3D('shapeFillPasses')) {
+      this.el.removeObject3D('shapeFillPasses');
     }
     if (this.el.getObject3D('shapeAreaLabel')) {
       this.el.removeObject3D('shapeAreaLabel');
@@ -624,7 +689,102 @@ AFRAME.registerComponent('shape', {
     const planeY = this._planeYOf(mesh);
     if (planeY === this._fillPlaneY) return;
     this._fillPlaneY = planeY;
-    mesh.renderOrder = fillPaintOrder(planeY, this.area);
+    this._setFillOrder(fillPaintOrder(planeY, this.area));
+  },
+
+  // Put every pass of the fill at its place for `order` (fillPaintOrder).
+  _setFillOrder: function (order) {
+    this.fillOrder = order;
+    const mesh = this.fillGroup.children[0];
+    if (mesh) mesh.renderOrder = fillCapOrder(order, this.fillSolid);
+    if (this.fillOverMesh) this.fillOverMesh.renderOrder = order;
+    this.el.sceneEl.systems.shape.fillRanksDirty = true;
+  },
+
+  // The solid fill this one paints over last, or a solid fill's own rank. See
+  // the system's _rankFills.
+  setFillRank: function (rank) {
+    this.fillLayerMaterials[0].stencilRef = rank;
+    this.fillLayerMaterials[1].stencilRef = rank;
+    if (this.fillDepthMesh) this.fillDepthMesh.material.stencilRef = rank;
+  },
+
+  // Bring the fill's extra passes in line with the cap, its appearance and the
+  // map layers' opacity (src/tested/transparent-layering.js, rule 4). Both
+  // passes share the cap's geometry, which clearGroup disposes.
+  syncFillPasses: function () {
+    const cap = this.fillGroup.children[0];
+    this.fillSolid = fillIsSolid(this.data);
+    this.fillPassGroup.clear();
+
+    if (cap && this.fillSolid) {
+      if (!this.fillDepthMesh) this.fillDepthMesh = this._createDepthMesh();
+      const mesh = this.fillDepthMesh;
+      mesh.geometry = cap.geometry;
+      mesh.position.y = cap.position.y - SOLID_DEPTH_DROP_M;
+      this.fillPassGroup.add(mesh);
+    }
+
+    const referenceOpacity = translucentReferenceOpacity();
+    if (
+      cap &&
+      !this.fillSolid &&
+      referenceOpacity < 1 &&
+      fillAnyPainted(this.data)
+    ) {
+      if (!this.fillOverMesh) this.fillOverMesh = this._createOverMesh();
+      const mesh = this.fillOverMesh;
+      mesh.geometry = cap.geometry;
+      mesh.position.y = cap.position.y;
+      const [material, pattern] = this.fillLayerMaterials;
+      const over = fillOverReferenceOpacity(
+        material.opacity,
+        pattern.opacity,
+        referenceOpacity
+      );
+      this._copyLayerLook(mesh.material[0], material, over.material);
+      this._copyLayerLook(mesh.material[1], pattern, over.pattern);
+      this.fillPassGroup.add(mesh);
+    }
+    this._setFillOrder(this.fillOrder);
+  },
+
+  _createDepthMesh: function () {
+    const material = new THREE.MeshBasicMaterial({
+      side: THREE.DoubleSide,
+      colorWrite: false,
+      // Nothing is blended; this puts it in the transparent queue, where its
+      // renderOrder is compared with the fills' and the splats'.
+      transparent: true,
+      stencilWrite: true,
+      stencilZPass: THREE.ReplaceStencilOp
+    });
+    const mesh = new THREE.Mesh(undefined, material);
+    mesh.renderOrder = SOLID_FILL_DEPTH_RENDER_ORDER;
+    mesh.raycast = noFillRaycast;
+    return mesh;
+  },
+
+  _createOverMesh: function () {
+    const materials = this.fillLayerMaterials.map((source) => {
+      const material = source.clone();
+      material.stencilFunc = THREE.EqualStencilFunc;
+      material.stencilRef = REFERENCE_STENCIL;
+      material.stencilFuncMask = 0xff;
+      return material;
+    });
+    const mesh = new THREE.Mesh(undefined, materials);
+    mesh.receiveShadow = true;
+    mesh.raycast = noFillRaycast;
+    return mesh;
+  },
+
+  _copyLayerLook: function (target, source, opacity) {
+    target.color.copy(source.color);
+    target.colorWrite = source.colorWrite;
+    target.opacity = opacity;
+    if (!target.map !== !source.map) target.needsUpdate = true;
+    target.map = source.map;
   },
 
   positionsChanged: function () {
@@ -721,7 +881,10 @@ AFRAME.registerComponent('shape', {
     this.clearGroup(this.lineGroup);
     this.clearGroup(this.vertexGroup);
     this.clearGroup(this.overlayGroup);
-    if (!holdFill) this.clearGroup(this.fillGroup);
+    if (!holdFill) {
+      this.fillPassGroup.clear();
+      this.clearGroup(this.fillGroup);
+    }
 
     // Sphere caps at each vertex — also smooth the joints between segments.
     for (let i = 0; i < verts.length; i++) {
@@ -943,7 +1106,12 @@ AFRAME.registerComponent('shape', {
       transparent: true,
       opacity: 0,
       depthWrite: false,
-      colorWrite: false
+      colorWrite: false,
+      // Draw only where no solid fill that belongs on top has been drawn (the
+      // system's _rankFills). Tests the stencil, never changes it.
+      stencilWrite: true,
+      stencilFunc: THREE.GreaterEqualStencilFunc,
+      stencilFuncMask: FILL_RANK_MAX
     });
   },
 
@@ -1022,6 +1190,7 @@ AFRAME.registerComponent('shape', {
     }
     const mesh = this.fillGroup.children[0];
     if (mesh) this._writeFillGroups(mesh.geometry);
+    this.syncFillPasses();
   },
 
   // One draw group per painted layer, [material, pattern], each over every
@@ -1113,7 +1282,7 @@ AFRAME.registerComponent('shape', {
     // The plane's height is a world height (see _planeYOf).
     this.el.object3D.updateWorldMatrix(true, false);
     this._fillPlaneY = this._planeYOf(mesh);
-    mesh.renderOrder = fillPaintOrder(this._fillPlaneY, area);
+    this.fillOrder = fillPaintOrder(this._fillPlaneY, area);
     // Same reason as the sphere/cylinder leaves: the inspector raycaster reads
     // the hit object's own `.el` and does not walk up parents.
     mesh.el = this.el;
@@ -1129,6 +1298,7 @@ AFRAME.registerComponent('shape', {
     // block selection of whatever is behind instead of passing through it.
     if (!this.data.selectInside) mesh.raycast = noFillRaycast;
     this.fillGroup.add(mesh);
+    this.syncFillPasses();
     // Deliberately no x-ray overlay twin — an always-on-top interior surface
     // would wash out everything drawn inside the shape's footprint.
   },

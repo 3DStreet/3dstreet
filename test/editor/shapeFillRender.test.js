@@ -3,14 +3,21 @@ import {
   FILL_LIFT_M,
   FILL_ORDER_BASE,
   fillAnyPainted,
+  fillCapOrder,
   fillLayerState,
   fillMaterialPainted,
+  fillOverReferenceOpacity,
   fillPaintOrder,
   fillPatternPainted,
   layerOpacityState,
   wantedPatternKey,
   wantedSurfaceId
 } from '../../src/aframe-components/shapeFillRender.js';
+import {
+  REFERENCE_OVERLAY_RENDER_ORDER,
+  SOLID_FILL_DEPTH_RENDER_ORDER,
+  SPLAT_RENDER_ORDER
+} from '../../src/tested/transparent-layering.js';
 import { MARKING_SURFACE_OFFSET } from '../../src/tested/street-segment-utils.js';
 
 // Three's default for everything that does not set one. The fill band exists to
@@ -366,6 +373,61 @@ describe('what each fill layer wants loaded', () => {
           closed && fillPatternPainted(data)
         );
         expect(wantedPatternKey(data) !== null).toBe(closed && row.p);
+      }
+    }
+  });
+});
+
+describe('fillCapOrder', () => {
+  const lowest = fillPaintOrder(-1e6, 0);
+  const highest = fillPaintOrder(1e6, Number.MIN_VALUE);
+
+  it('keeps solid fills between ordinary content and their depth pass', () => {
+    expect(fillCapOrder(lowest, true)).toBeGreaterThan(DEFAULT_RENDER_ORDER);
+    expect(fillCapOrder(highest, true)).toBeLessThan(
+      SOLID_FILL_DEPTH_RENDER_ORDER
+    );
+    expect(SOLID_FILL_DEPTH_RENDER_ORDER).toBeLessThan(SPLAT_RENDER_ORDER);
+  });
+
+  it('keeps translucent fills between the splats and the map layers', () => {
+    expect(fillCapOrder(lowest, false)).toBeGreaterThan(SPLAT_RENDER_ORDER);
+    expect(fillCapOrder(highest, false)).toBeLessThan(
+      REFERENCE_OVERLAY_RENDER_ORDER
+    );
+  });
+
+  it('still separates close areas at one height', () => {
+    for (const solid of [true, false]) {
+      expect(fillCapOrder(fillPaintOrder(0, 1000), solid)).toBeGreaterThan(
+        fillCapOrder(fillPaintOrder(0, 1001), solid)
+      );
+    }
+  });
+});
+
+describe('fillOverReferenceOpacity', () => {
+  // Weight each layer ends up with after: cap, map layer, repaint.
+  const weights = (m, p, map) => {
+    const over = fillOverReferenceOpacity(m, p, map);
+    const shown = (1 - map) * (1 - over.material) * (1 - over.pattern);
+    return {
+      material: over.material * (1 - over.pattern) + shown * m * (1 - p),
+      pattern: over.pattern + shown * p
+    };
+  };
+
+  it('adds up to one painting over the map, for both layers', () => {
+    for (const [m, p] of [
+      [0.4, 0],
+      [0, 1],
+      [0.4, 0.7],
+      [0.99, 0.5]
+    ]) {
+      for (const map of [0.05, 0.22, 0.9]) {
+        const w = weights(m, p, map);
+        expect(w.material).toBeCloseTo(m * (1 - p), 9);
+        expect(w.pattern).toBeCloseTo(p, 9);
       }
     }
   });
