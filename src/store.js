@@ -473,6 +473,19 @@ const useStore = create(
         geoModalFromActivationGate: false,
         setGeoModalFromActivationGate: (value) =>
           set({ geoModalFromActivationGate: value }),
+        // When the location picker last set the scene's location, until the
+        // Geospatial panel's location card has marked it as new; else null.
+        geoLocationSetAt: null,
+        // Closes the picker onto that panel, whatever it was opened from.
+        geoLocationApplied: () =>
+          set({
+            modal: null,
+            previousModal: null,
+            panelsVisible: true,
+            rightPanelTab: 'properties',
+            geoLocationSetAt: Date.now()
+          }),
+        clearGeoLocationSet: () => set({ geoLocationSetAt: null }),
         // The scene's story (#2230, docs/shots.md): its shots, ending and play
         // settings, mirrored from the scene by aframe-components/story-store.js.
         // Never set directly; edits go through lib/shots/shotActions.js.
