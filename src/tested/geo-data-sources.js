@@ -39,16 +39,6 @@ export const GEO_LAYER_KINDS = {
 };
 
 /**
- * A point cloud's `detail` setting: load nodes until their points are at most
- * `spacingPx` apart on screen, keeping at most `cacheMB` of them in memory.
- */
-export const POINT_CLOUD_DETAIL = {
-  low: { spacingPx: 10, cacheMB: 60 },
-  medium: { spacingPx: 6, cacheMB: 120 },
-  high: { spacingPx: 3, cacheMB: 300 }
-};
-
-/**
  * How much a source's content can be trusted, shown next to the layer.
  * Matches the vocabulary Yelamu uses per layer (documented / inferred /
  * illustrative) plus `measured` for survey-grade data.

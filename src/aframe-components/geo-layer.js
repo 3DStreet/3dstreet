@@ -27,8 +27,8 @@
  *   save with the scene; the meshes are built from the source at load and
  *   never serialized.
  * - **Kinds.** `GEO_LAYER_KINDS` maps a descriptor's `kind` to a renderer
- *   `{ load(source) → Promise<model>, build(model, geo, options, callbacks) }`.
- *   `build` returns `{ object, info }`. A kind that streams (`streams: true`)
+ *   `{ load(source) → Promise<build> }`, where `build(geo, options, callbacks)`
+ *   returns `{ object, info }`. A kind that streams (`streams: true`)
  *   also returns `ready` (a promise: the source opened), `tick(camera,
  *   renderer)`, `applyOpacity(opacity)`, `restyle(data)` for display settings
  *   that need no rebuild, and `dispose()`.
@@ -37,19 +37,33 @@
  */
 import {
   getDataSource,
-  GEO_LAYER_KINDS as KIND_IDS,
-  POINT_CLOUD_DETAIL
+  GEO_LAYER_KINDS as KIND_IDS
 } from '../tested/geo-data-sources.js';
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
 import { NO_SCALE, YAW_ONLY, NO_REPARENT } from '../tested/transform-kinds.js';
-import { terrainGridKind } from './geo-layer-terrain-grid.js';
-import { pointCloudKind } from './geo-layer-point-cloud.js';
-import { COLOR_MODES } from '../tested/ept.js';
+import {
+  COLOR_MODES,
+  POINT_CLOUD_DETAIL
+} from '../tested/point-cloud-settings.js';
 import { debugLog } from '../shared/utils/debug.js';
 
+// Each kind's code is a chunk of its own, fetched the first time a scene has a
+// layer of that kind.
 export const GEO_LAYER_KINDS = {
-  [KIND_IDS.TERRAIN_GRID]: terrainGridKind,
-  [KIND_IDS.POINT_CLOUD]: pointCloudKind
+  [KIND_IDS.TERRAIN_GRID]: {
+    load: async (source) => {
+      const { terrainGridKind } = await import('./geo-layer-terrain-grid.js');
+      const grid = await terrainGridKind.load(source);
+      return (...args) => terrainGridKind.build(grid, ...args);
+    }
+  },
+  [KIND_IDS.POINT_CLOUD]: {
+    streams: true,
+    load: async (source) => {
+      const { buildPointCloud } = await import('./geo-layer-point-cloud.js');
+      return (...args) => buildPointCloud(source, ...args);
+    }
+  }
 };
 
 // street-geo fields that move the layer; a change to any other street-geo
@@ -248,9 +262,9 @@ AFRAME.registerComponent('geo-layer', {
     // A streaming kind reports its own activity.
     if (!kind.streams) el.emit('stream-active', { kind: 'geo-layer' });
     try {
-      const model = await kind.load(source);
+      const build = await kind.load(source);
       if (generation !== this.generation) return;
-      const layer = kind.build(model, origin, this.data, {
+      const layer = build(origin, this.data, {
         onStreaming: (active) =>
           el.emit(active ? 'stream-active' : 'stream-idle', {
             kind: 'geo-layer'

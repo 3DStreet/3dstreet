@@ -107,6 +107,8 @@ it). It cannot read EPT or LAZ, so we add:
   per level.
 - **Node boxes are converted one by one.** The scene is not an affine image of
   Web Mercator; across the city a single transform is off by metres.
+- **Code loads on demand too.** Each layer kind is its own chunk
+  (`GEO_LAYER_KINDS` in `geo-layer.js`), fetched when a scene first has one.
 - **Hidden or at opacity 0**, a layer does not download.
 - **Nothing is saved with the scene** but the source id and settings. A reload
   fetches again, from the browser's HTTP cache where it kept the files.

@@ -8,10 +8,8 @@ import { LRUCache, PriorityQueue, TilesRenderer } from '3d-tiles-renderer';
 import { EptPlugin } from '../point-cloud/ept-plugin.js';
 import { colorPoints } from '../tested/ept.js';
 import { resolveVerticalAnchor } from '../tested/terrain-grid.js';
-import {
-  POINT_CLOUD_DETAIL,
-  sourceCovers
-} from '../tested/geo-data-sources.js';
+import { sourceCovers } from '../tested/geo-data-sources.js';
+import { POINT_CLOUD_DETAIL } from '../tested/point-cloud-settings.js';
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
 
 const THREE = AFRAME.THREE;
@@ -141,9 +139,3 @@ export function buildPointCloud(source, geo, options, { onStreaming, onDraw }) {
     }
   };
 }
-
-export const pointCloudKind = {
-  streams: true,
-  load: async (source) => source,
-  build: buildPointCloud
-};

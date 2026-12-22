@@ -224,9 +224,6 @@ export function decodeLazNode(lazPerf, bytes, toScene, center) {
 // Colour
 // ---------------------------------------------------------------------------
 
-/** What `colorBy` accepts. Surveys without RGB have only these. */
-export const COLOR_MODES = ['height', 'intensity', 'class'];
-
 // Scene height (metres from the ground at the origin) → sRGB. Steps are close
 // together near the street, where the detail is.
 const HEIGHT_RAMP = [
