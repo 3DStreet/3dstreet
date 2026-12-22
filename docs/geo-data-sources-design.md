@@ -165,16 +165,19 @@ caps the rest, as the splat budget does.
 - **What to build:** a `point-cloud` kind and an `ept@1` adapter. Hierarchy walk
   by view distance, LAZ decoding in a worker (laz-perf, WASM), and the existing
   per-vertex path in `geo-reference.js`, which already handles EPSG:3857.
-- **The survey has no color**, only intensity and class (ground, building,
-  vegetation, ...). Color by class, height or intensity.
+- **The survey has no color**, only intensity and class. Buildings and trees
+  turned out to be unclassified, so class is little use; color by height or
+  intensity.
 - **When to preprocess instead:** if USGS hosting proves slow, or for a solid
   surface rather than points. Then the DEM and DSM become Cloud-Optimized
   GeoTIFFs on our host, read window by window by a tiled `terrain-grid` adapter:
   the same kind as Yelamu, so 1769 and 2023 ground can be compared directly.
 
-**Not yet checked:** decode speed and memory in the browser, alignment against
-Google 3D Tiles, the survey's vertical datum (assumed NAVD88), and the exact
-license wording from USGS and the city.
+_Built (first version):_ a point budget around the scene's origin, not yet
+following the camera ([Point clouds](geo-data-layers.md#point-clouds-2263)).
+
+**Not yet checked:** speed and memory on a phone, and alignment against Google
+3D Tiles.
 
 ## Order of work
 

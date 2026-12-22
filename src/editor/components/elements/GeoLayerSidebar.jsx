@@ -15,12 +15,19 @@ import {
 const messages = defineMessages({
   radius: { id: 'geoLayerSidebar.radius', defaultMessage: 'Radius (m)' },
   water: { id: 'geoLayerSidebar.water', defaultMessage: 'Water' },
-  creeks: { id: 'geoLayerSidebar.creeks', defaultMessage: 'Creeks' }
+  creeks: { id: 'geoLayerSidebar.creeks', defaultMessage: 'Creeks' },
+  detail: { id: 'geoLayerSidebar.detail', defaultMessage: 'Detail' },
+  colorBy: { id: 'geoLayerSidebar.colorBy', defaultMessage: 'Color By' },
+  pointSize: {
+    id: 'geoLayerSidebar.pointSize',
+    defaultMessage: 'Point Size (m)'
+  }
 });
 
 // The settings each kind of layer has besides opacity: geo-layer properties.
 const KIND_SETTINGS = {
-  [GEO_LAYER_KINDS.TERRAIN_GRID]: ['radius', 'water', 'creeks']
+  [GEO_LAYER_KINDS.TERRAIN_GRID]: ['radius', 'water', 'creeks'],
+  [GEO_LAYER_KINDS.POINT_CLOUD]: ['radius', 'detail', 'colorBy', 'pointSize']
 };
 
 const AboutRow = ({ label, children }) => (

@@ -1463,11 +1463,20 @@
   "geoDataLayers.title": {
     "defaultMessage": "Data Layers"
   },
+  "geoLayerSidebar.colorBy": {
+    "defaultMessage": "Color By"
+  },
   "geoLayerSidebar.creeks": {
     "defaultMessage": "Creeks"
   },
+  "geoLayerSidebar.detail": {
+    "defaultMessage": "Detail"
+  },
   "geoLayerSidebar.license": {
     "defaultMessage": "License"
+  },
+  "geoLayerSidebar.pointSize": {
+    "defaultMessage": "Point Size (m)"
   },
   "geoLayerSidebar.provider": {
     "defaultMessage": "Provider"

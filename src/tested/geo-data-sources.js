@@ -32,7 +32,10 @@ export const GEO_LAYER_KINDS = {
   // A regular height grid in a projected CRS, optionally with a per-cell
   // class raster (land cover, habitat), a shade raster, water bodies and
   // linear features. Drawn as a draped terrain surface.
-  TERRAIN_GRID: 'terrain-grid'
+  TERRAIN_GRID: 'terrain-grid',
+  // A lidar survey as an octree of points (Entwine Point Tiles), streamed
+  // around the scene's origin.
+  POINT_CLOUD: 'point-cloud'
 };
 
 /**
@@ -83,6 +86,35 @@ export const GEO_DATA_SOURCES = [
     // cultural content needs the Association of Ramaytush Ohlone's
     // permission, so 3DStreet never draws them by default.
     optInFeatures: ['villages']
+  },
+  {
+    id: 'usgs-lidar-sf-2023',
+    name: 'San Francisco lidar 2023',
+    provider: 'USGS 3D Elevation Program',
+    description:
+      'Airborne laser survey of San Francisco: 13 billion measured points of ground, buildings, trees and water.',
+    kind: GEO_LAYER_KINDS.POINT_CLOUD,
+    format: 'ept@1',
+    // The survey as Entwine Point Tiles in the USGS public bucket (#2263).
+    // USGS names a dataset after its survey and does not version it.
+    baseUrl:
+      'https://s3-us-west-2.amazonaws.com/usgs-lidar-public/CA_SanFrancisco_1_B23/',
+    version: 'CA_SanFrancisco_1_B23',
+    era: '2023',
+    crs: 'EPSG:3857',
+    // Heights are orthometric metres; checked against known ground heights.
+    verticalDatum: 'NAVD88',
+    coverage: { west: -122.516, south: 37.697, east: -122.326, north: 37.837 },
+    license: 'US Government Public Domain',
+    licenseUrl:
+      'https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map',
+    attribution:
+      'Data available from U.S. Geological Survey, National Geospatial Program',
+    homepage: 'https://www.usgs.gov/3d-elevation-program',
+    confidence: GEO_CONFIDENCE.MEASURED,
+    // geo-layer settings a new layer starts with, where the component's own
+    // defaults do not suit the source.
+    defaults: { radius: 250 }
   }
 ];
 

@@ -10,8 +10,9 @@ A **data layer** draws one Geospatial Data Source (an open dataset with a
 known location, such as a historical terrain reconstruction, parcels or
 zoning) over the scene's base map. The first source is Yelamu, San Francisco
 around 1769 ([Yelamu](https://github.com/ThomasParas/yelamu)). This is a first slice of #2090:
-the registry, the georeferencing path, and the layer entity, with one layer
-kind (`terrain-grid`).
+the registry, the georeferencing path, and the layer entity, with two layer
+kinds: `terrain-grid` (Yelamu) and `point-cloud` (the 2023 San Francisco lidar
+survey, #2263).
 
 ## The model
 
@@ -75,6 +76,39 @@ The 2D/2.5D OSM layers use a Mercator-conformal approximation
 (`latLonToLocal`, osm-street-import.js) instead; the two agree to well under
 a metre within a couple of kilometres. New layers should use
 geo-reference.js.
+
+## Point clouds (#2263)
+
+`usgs-lidar-sf-2023` streams the USGS survey `CA_SanFrancisco_1_B23` (13
+billion points) from its public bucket as
+[Entwine Point Tiles](https://entwine.io/entwine-point-tile.html), an octree of
+small LAZ files. Nothing is hosted or preprocessed by us.
+
+| File                                             | Role                                                                                             |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `src/tested/ept.js`                              | Octree walk under a point budget, LAZ decode and reprojection, colours. Pure, unit-tested.       |
+| `src/point-cloud/ept.worker.js`                  | Fetches and decodes off the main thread (laz-perf, WASM). Must never import `three`.             |
+| `src/aframe-components/geo-layer-point-cloud.js` | Spawns a worker per built layer, draws one `THREE.Points` per node, recolours without reloading. |
+
+- **What loads:** a circle around the origin (`radius`, 250 m for a new layer),
+  coarse levels first and nearest first within a level, until `detail`'s point
+  budget is spent (0.5, 2 or 6 million points; 6 to 8 bytes each to download).
+  A larger radius ends at a coarser level rather than downloading more.
+- **What it is not yet:** view-dependent. Detail is fixed around the origin and
+  does not follow the camera. That is the next step; `PotreePlugin` in
+  3d-tiles-renderer 0.5.3+ is the model for it.
+- **Colour:** the survey has no RGB. `colorBy` is height above the origin's
+  ground, laser intensity or class.
+- **Classes are thin:** the nodes sampled hold only ground, water, bridge deck,
+  noise, ignored ground and _unclassified_; buildings and trees are all
+  unclassified, so they cannot be told apart by class.
+- **Noise** (classes 7 and 18) and withheld points are dropped.
+- **Heights** are orthometric metres: 2.95 m at the Ferry Building, and Mt
+  Davidson's top at its published 283 m. They use the same `geo` / `self`
+  anchors as terrain; `self` takes the ground point nearest the origin.
+
+Another survey from the [USGS index](https://usgs.entwine.io/) needs only a
+registry entry, if its CRS is one `geo-reference.js` supports.
 
 ## Why each layer is an entity
 
@@ -145,6 +179,8 @@ identity, and in A-Frame and 3DStreet the unit of identity is an entity.
 
 ## Follow-ups
 
+- **Point clouds that follow the camera**, on 3d-tiles-renderer's tile
+  selection; round points and eye-dome lighting; sources from the USGS index.
 - **Parcels / zoning kind** (#1784): vector polygons, picking, the PMTiles
   container from #2090; custom sources from a URL (GeoJSON, PMTiles, COG,
   ArcGIS FeatureServer) behind the same descriptor shape.

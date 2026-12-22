@@ -27,7 +27,10 @@
  *   save with the scene; the meshes are built from the source at load and
  *   never serialized.
  * - **Kinds.** `GEO_LAYER_KINDS` maps a descriptor's `kind` to a renderer
- *   `{ load(source) → Promise<model>, build(model, geo, options) }`.
+ *   `{ load(source) → Promise<model>, build(model, geo, options) }`. `build`
+ *   returns `{ object, info }`, and for a kind that keeps loading after it
+ *   returns: `ready` (a promise for the end of the load), `cancel()`, and
+ *   `restyle(data)` for display settings that need no rebuild.
  *
  * Doc: docs/geo-data-layers.md.
  */
@@ -38,10 +41,13 @@ import {
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
 import { NO_SCALE, YAW_ONLY, NO_REPARENT } from '../tested/transform-kinds.js';
 import { terrainGridKind } from './geo-layer-terrain-grid.js';
+import { pointCloudKind } from './geo-layer-point-cloud.js';
+import { COLOR_MODES, DETAIL_POINT_BUDGETS } from '../tested/ept.js';
 import { debugLog } from '../shared/utils/debug.js';
 
 export const GEO_LAYER_KINDS = {
-  [KIND_IDS.TERRAIN_GRID]: terrainGridKind
+  [KIND_IDS.TERRAIN_GRID]: terrainGridKind,
+  [KIND_IDS.POINT_CLOUD]: pointCloudKind
 };
 
 // street-geo fields that move the layer; a change to any other street-geo
@@ -130,7 +136,16 @@ AFRAME.registerComponent('geo-layer', {
     radius: { type: 'int', default: 20000, min: 250, max: 20000 },
     // Feature toggles for terrain-grid sources.
     water: { type: 'boolean', default: true },
-    creeks: { type: 'boolean', default: true }
+    creeks: { type: 'boolean', default: true },
+    // For point-cloud sources: how many points to load, what colours them,
+    // and their size in metres.
+    detail: {
+      type: 'string',
+      default: 'medium',
+      oneOf: Object.keys(DETAIL_POINT_BUDGETS)
+    },
+    colorBy: { type: 'string', default: 'height', oneOf: COLOR_MODES },
+    pointSize: { type: 'number', default: 0.5, min: 0.05, max: 5 }
   },
 
   init: function () {
@@ -146,6 +161,7 @@ AFRAME.registerComponent('geo-layer', {
 
     this.generation = 0;
     this.source = null;
+    this.layer = null;
     this.built = false;
     this.builtOrigin = null;
     // The street-geo entity is the parent (#reference-layers); a layer
@@ -167,13 +183,14 @@ AFRAME.registerComponent('geo-layer', {
 
   update: function (oldData) {
     const diff = AFRAME.utils.diff(oldData || {}, this.data);
-    const structural = ['source', 'radius', 'water', 'creeks'].some(
+    const structural = ['source', 'radius', 'water', 'creeks', 'detail'].some(
       (key) => key in diff
     );
     if (structural || !oldData || !Object.keys(oldData).length) {
       this.rebuild();
-    } else if ('opacity' in diff) {
-      this.applyOpacity();
+    } else {
+      this.layer?.restyle?.(this.data);
+      if ('opacity' in diff) this.applyOpacity();
     }
   },
 
@@ -213,12 +230,10 @@ AFRAME.registerComponent('geo-layer', {
     try {
       const model = await kind.load(source);
       if (generation !== this.generation) return;
-      const { object, info } = kind.build(model, origin, this.data);
-      if (generation !== this.generation) {
-        if (object) disposeObject(object);
-        return;
-      }
+      const layer = kind.build(model, origin, this.data);
+      const { object, info } = layer;
       this.replaceObject(object);
+      this.layer = layer;
       this.source = source;
       this.builtOrigin = origin;
       this.built = Boolean(object);
@@ -229,18 +244,26 @@ AFRAME.registerComponent('geo-layer', {
           `geo-layer: the scene location is outside ${source.name}'s coverage`
         );
       }
-      el.emit('geo-layer-built', { source: source.id, ...info });
+      renderCredits();
+      const loaded = await layer.ready;
+      if (generation !== this.generation) return;
+      el.emit('geo-layer-built', { source: source.id, ...info, ...loaded });
     } catch (err) {
       if (generation !== this.generation) return;
       console.warn(`geo-layer: could not load ${source.id}`, err);
       el.emit('geo-layer-error', { source: source.id, message: err.message });
     } finally {
-      el.emit('stream-idle', { kind: 'geo-layer' });
-      renderCredits();
+      // A newer rebuild reports its own activity.
+      if (generation === this.generation) {
+        el.emit('stream-idle', { kind: 'geo-layer' });
+        renderCredits();
+      }
     }
   },
 
   replaceObject: function (object) {
+    this.layer?.cancel?.();
+    this.layer = null;
     const old = this.el.getObject3D('mesh');
     if (old) {
       this.el.removeObject3D('mesh');
@@ -264,6 +287,7 @@ AFRAME.registerComponent('geo-layer', {
     this.replaceObject(null);
     this.built = false;
     this.builtOrigin = null;
+    this.el.emit('stream-idle', { kind: 'geo-layer' });
     renderCredits();
   }
 });

@@ -22,7 +22,9 @@ scene; their meshes are rebuilt from the source. Registry
 `src/tested/geo-data-sources.js` (descriptor → format adapter → kind
 renderer); every vertex goes through `src/tested/geo-reference.js` (source CRS
 → lon/lat → the exact ellipsoid tangent frame Google 3D Tiles use, +X north,
-+Z east). `#reference-layers` now saves its non-autocreated children. Read
++Z east). The SF 2023 lidar (#2263) is the `point-cloud` kind: EPT/LAZ decoded in
+`src/point-cloud/ept.worker.js`, which must never import `three`.
+`#reference-layers` now saves its non-autocreated children. Read
 [docs/geo-data-layers.md](../geo-data-layers.md) before adding a source or a
 layer kind, or changing how geo entities save.
 

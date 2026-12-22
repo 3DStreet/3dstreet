@@ -75,6 +75,7 @@
     "jsoncrush": "^1.1.8",
     "jspdf": "^4.2.1",
     "jszip": "^3.10.1",
+    "laz-perf": "^0.0.7",
     "lodash-es": "^4.17.23",
     "meshoptimizer": "^1.2.0",
     "nanoid": "^5.1.6",

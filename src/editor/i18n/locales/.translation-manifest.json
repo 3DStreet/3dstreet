@@ -1316,7 +1316,10 @@
     "geoLayerSidebar.creeks": "Creeks",
     "geoLayerSidebar.unknownSource": "This layer's data source is no longer available.",
     "geoLayerSidebar.provider": "Provider",
-    "geoLayerSidebar.license": "License"
+    "geoLayerSidebar.license": "License",
+    "geoLayerSidebar.colorBy": "Color By",
+    "geoLayerSidebar.detail": "Detail",
+    "geoLayerSidebar.pointSize": "Point Size (m)"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2635,7 +2638,10 @@
     "geoLayerSidebar.creeks": "Creeks",
     "geoLayerSidebar.unknownSource": "This layer's data source is no longer available.",
     "geoLayerSidebar.provider": "Provider",
-    "geoLayerSidebar.license": "License"
+    "geoLayerSidebar.license": "License",
+    "geoLayerSidebar.colorBy": "Color By",
+    "geoLayerSidebar.detail": "Detail",
+    "geoLayerSidebar.pointSize": "Point Size (m)"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3954,6 +3960,9 @@
     "geoLayerSidebar.creeks": "Creeks",
     "geoLayerSidebar.unknownSource": "This layer's data source is no longer available.",
     "geoLayerSidebar.provider": "Provider",
-    "geoLayerSidebar.license": "License"
+    "geoLayerSidebar.license": "License",
+    "geoLayerSidebar.colorBy": "Color By",
+    "geoLayerSidebar.detail": "Detail",
+    "geoLayerSidebar.pointSize": "Point Size (m)"
   }
 }

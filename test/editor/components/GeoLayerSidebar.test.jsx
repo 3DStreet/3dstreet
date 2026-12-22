@@ -13,7 +13,10 @@ vi.mock('@/editor/components/elements/PanelFooter', () => ({
 const schema = {
   radius: { type: 'int', default: 20000 },
   water: { type: 'boolean', default: true },
-  creeks: { type: 'boolean', default: true }
+  creeks: { type: 'boolean', default: true },
+  detail: { type: 'string', default: 'medium', oneOf: ['low', 'medium'] },
+  colorBy: { type: 'string', default: 'height', oneOf: ['height', 'class'] },
+  pointSize: { type: 'number', default: 0.5 }
 };
 
 function show(source, geo) {
@@ -23,7 +26,16 @@ function show(source, geo) {
   layer.components = {
     'geo-layer': {
       schema,
-      data: { source, opacity: 70, radius: 20000, water: true, creeks: true }
+      data: {
+        source,
+        opacity: 70,
+        radius: 20000,
+        water: true,
+        creeks: true,
+        detail: 'medium',
+        colorBy: 'height',
+        pointSize: 0.5
+      }
     }
   };
   parent.append(layer);
@@ -48,6 +60,13 @@ describe('data layer panel', () => {
     expect(screen.getByText('Thomas Paras')).toBeTruthy();
     expect(screen.getByText('GPL-3.0-or-later')).toBeTruthy();
     expect(screen.queryByText(/outside this layer/)).toBeNull();
+  });
+
+  it('shows point cloud settings for a lidar survey', () => {
+    show('usgs-lidar-sf-2023', { longitude: -122.3937, latitude: 37.7955 });
+    expect(screen.getByText('Color By')).toBeTruthy();
+    expect(screen.getByText('Detail')).toBeTruthy();
+    expect(screen.queryByText('Creeks')).toBeNull();
   });
 
   it('says when the scene is outside its coverage', () => {
