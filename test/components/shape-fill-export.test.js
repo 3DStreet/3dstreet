@@ -5,8 +5,14 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import {
   FILL_LIFT_M,
+  fillCapOrder,
   fillPaintOrder
 } from '../../src/aframe-components/shapeFillRender.js';
+import {
+  REFERENCE_OVERLAY_RENDER_ORDER,
+  SPLAT_RENDER_ORDER,
+  setReferenceOpacity
+} from '../../src/tested/transparent-layering.js';
 import { FILL_MATERIALS, fillUV } from '../../src/tested/shape-fill.js';
 import { SURFACE_ASSET_IDS } from '../../src/tested/street-segment-utils.js';
 import { normaliseShapeStyle } from '../../src/editor/lib/shapeStyle.js';
@@ -224,7 +230,9 @@ describe('shape fill — material state', () => {
     expect(comp.fillLayerMaterials[0].color.getHexString()).toBe('ff0000');
     expect(comp.area).toBeCloseTo(50, 5);
     expect(mesh.position.y).toBeCloseTo(FIXTURE_Y + FILL_LIFT_M, 12);
-    expect(mesh.renderOrder).toBe(fillPaintOrder(FIXTURE_Y, comp.area));
+    expect(mesh.renderOrder).toBe(
+      fillCapOrder(fillPaintOrder(FIXTURE_Y, comp.area), false)
+    );
   });
 
   it('reads the plane height from the entity AND the vertex, not either alone', async () => {
@@ -245,7 +253,10 @@ describe('shape fill — material state', () => {
     const raised = fillMeshes(el)[0].renderOrder;
     expect(raised).toBeGreaterThan(atGround);
     expect(raised).toBe(
-      fillPaintOrder(5 + FIXTURE_Y, el.components.shape.area)
+      fillCapOrder(
+        fillPaintOrder(5 + FIXTURE_Y, el.components.shape.area),
+        false
+      )
     );
     // And it did NOT rebuild the cap to do it: the geometry is entity-local, so
     // a translation cannot change it, and a rebuild every frame of a gizmo drag
@@ -318,7 +329,9 @@ describe('shape fill — material state', () => {
     const after = fillMeshes(el)[0].renderOrder;
     expect(comp.area).toBeGreaterThan(50);
     expect(after).toBeLessThan(before);
-    expect(after).toBe(fillPaintOrder(FIXTURE_Y, comp.area));
+    expect(after).toBe(
+      fillCapOrder(fillPaintOrder(FIXTURE_Y, comp.area), false)
+    );
   });
 
   it('clamps an out-of-range opacity to full colour, still transparent-queued', async () => {
@@ -338,6 +351,59 @@ describe('shape fill — material state', () => {
     expect(comp.fillLayerMaterials[0].colorWrite).toBe(false);
     expect(comp.fillGroup.visible).toBe(true);
     expect(fillMeshes(el)[0].visible).toBe(true);
+  });
+});
+
+describe('shape fill — passes around splats and map layers', () => {
+  const layer = {};
+  afterEach(() => setReferenceOpacity(layer, null));
+  const passes = (el) => el.components.shape.fillPassGroup.children;
+
+  it('gives a solid fill a depth pass before the splats, and only a solid one', async () => {
+    const el = await makeShape('closed: true; fillOpacity: 100');
+    expect(passes(el)).toHaveLength(1);
+    const [depth] = passes(el);
+    expect(depth.material.colorWrite).toBe(false);
+    expect(depth.material.depthWrite).toBe(true);
+    expect(depth.renderOrder).toBeGreaterThan(fillMeshes(el)[0].renderOrder);
+    expect(depth.renderOrder).toBeLessThan(SPLAT_RENDER_ORDER);
+
+    el.setAttribute('shape', 'fillOpacity', 99);
+    expect(passes(el)).toHaveLength(0);
+    expect(fillMeshes(el)[0].renderOrder).toBeGreaterThan(SPLAT_RENDER_ORDER);
+  });
+
+  it('repaints a translucent fill over a map layer only while one is translucent', async () => {
+    const el = await makeShape('closed: true; fillOpacity: 40');
+    expect(passes(el)).toHaveLength(0);
+    setReferenceOpacity(layer, 0.5);
+    await nextFrame();
+    expect(passes(el)).toHaveLength(1);
+    const [over] = passes(el);
+    const capOrder = fillMeshes(el)[0].renderOrder;
+    expect(capOrder).toBeLessThan(REFERENCE_OVERLAY_RENDER_ORDER);
+    expect(over.renderOrder).toBeGreaterThan(REFERENCE_OVERLAY_RENDER_ORDER);
+    // A rebuilt cap brings its passes along.
+    el.setAttribute('shape', 'lineWidth', 0.3);
+    await nextFrame();
+    await nextFrame();
+    expect(passes(el)).toHaveLength(1);
+    expect(passes(el)[0].geometry).toBe(fillMeshes(el)[0].geometry);
+    setReferenceOpacity(layer, 1);
+    await nextFrame();
+    expect(passes(el)).toHaveLength(0);
+  });
+
+  it('ranks a translucent fill between the solid ones it lies above and below', async () => {
+    const low = await makeShape('closed: true; fillOpacity: 100');
+    const mid = await addShapeToSceneOf(low, 'closed: true; fillOpacity: 40');
+    const high = await addShapeToSceneOf(low, 'closed: true; fillOpacity: 100');
+    mid.setAttribute('position', { x: 0, y: 1, z: 0 });
+    high.setAttribute('position', { x: 0, y: 2, z: 0 });
+    await nextFrame();
+    await nextFrame();
+    const ref = (el) => el.components.shape.fillLayerMaterials[0].stencilRef;
+    expect([ref(low), ref(mid), ref(high)]).toEqual([1, 1, 2]);
   });
 });
 

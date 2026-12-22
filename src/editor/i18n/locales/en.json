@@ -1496,17 +1496,11 @@
   "geoModal.currentLocationUnavailable": {
     "defaultMessage": "Could not get your current location. Please allow location access for this site, or click the map to set the location."
   },
-  "geoModal.elevationLabel": {
-    "defaultMessage": "Elevation:"
-  },
   "geoModal.freeDuringBeta": {
     "defaultMessage": "Free During Beta"
   },
   "geoModal.freeTokens": {
     "defaultMessage": "{count} free tokens"
-  },
-  "geoModal.geoTokensRemaining": {
-    "defaultMessage": "{count} geo tokens remaining"
   },
   "geoModal.geojsonImportDetected": {
     "defaultMessage": "GeoJSON Import Detected"
@@ -1532,23 +1526,14 @@
   "geoModal.locating": {
     "defaultMessage": "Locating…"
   },
-  "geoModal.locationLabel": {
-    "defaultMessage": "Location:"
-  },
   "geoModal.locationSearchNotFound": {
     "defaultMessage": "Could not find \"{query}\". Please select a suggestion from the search dropdown or click the map to set the location."
   },
   "geoModal.locationSearchUnavailable": {
     "defaultMessage": "Location search is temporarily unavailable. Please click the map or enter coordinates directly to set the location."
   },
-  "geoModal.locationSetSuccess": {
-    "defaultMessage": "Location Set Successfully!"
-  },
   "geoModal.mapLoadError": {
     "defaultMessage": "The map couldn't load. Check your connection or content blocker, then reload the page. You can still enter coordinates below."
-  },
-  "geoModal.nearestIntersectionLabel": {
-    "defaultMessage": "Nearest Intersection:"
   },
   "geoModal.none": {
     "defaultMessage": "None"
@@ -1598,9 +1583,6 @@
   "geoModal.upgradeToChangeLocation": {
     "defaultMessage": "Upgrade to Pro to Change Location"
   },
-  "geoModal.upgradeUnlimitedAccess": {
-    "defaultMessage": "Upgrade to Pro for unlimited access"
-  },
   "geoModal.useMyLocation": {
     "defaultMessage": "Use My Location"
   },
@@ -1619,6 +1601,9 @@
   "geoSidebar.backgroundColor": {
     "defaultMessage": "Background Color"
   },
+  "geoSidebar.baseMap": {
+    "defaultMessage": "Base Map"
+  },
   "geoSidebar.centerpointTooltip": {
     "defaultMessage": "This scene's centerpoint is {latitude}, {longitude}"
   },
@@ -1631,20 +1616,20 @@
   "geoSidebar.dropSceneCopy": {
     "defaultMessage": "Drop your scene onto real-world maps with 3D buildings, terrain, and satellite imagery."
   },
-  "geoSidebar.elevation": {
-    "defaultMessage": "Elevation"
+  "geoSidebar.elevationMeters": {
+    "defaultMessage": "Elevation {meters} m"
   },
   "geoSidebar.environment": {
     "defaultMessage": "Environment"
+  },
+  "geoSidebar.flattenTerrain": {
+    "defaultMessage": "Flatten terrain"
   },
   "geoSidebar.flatteningObjects": {
     "defaultMessage": "Flattening Objects"
   },
   "geoSidebar.geoTokenAlt": {
     "defaultMessage": "Geo Token"
-  },
-  "geoSidebar.location": {
-    "defaultMessage": "Location"
   },
   "geoSidebar.locationSet": {
     "defaultMessage": "Location Set"
@@ -1661,14 +1646,11 @@
   "geoSidebar.mapNotLoaded": {
     "defaultMessage": "Map not loaded yet"
   },
-  "geoSidebar.mapOpacity": {
-    "defaultMessage": "Map Opacity (%)"
-  },
   "geoSidebar.mapOsm3d": {
     "defaultMessage": "Open Street Map 2.5D Buildings"
   },
-  "geoSidebar.mapOsm3dAlt": {
-    "defaultMessage": "OSM 3D"
+  "geoSidebar.mapOsm3dName": {
+    "defaultMessage": "2.5D Buildings"
   },
   "geoSidebar.mapTiles2d": {
     "defaultMessage": "2D Satellite Map Tiles"
@@ -1676,14 +1658,8 @@
   "geoSidebar.mapTiles2dAlt": {
     "defaultMessage": "2D Satellite"
   },
-  "geoSidebar.mapType": {
-    "defaultMessage": "Map Type"
-  },
-  "geoSidebar.nearestIntersection": {
-    "defaultMessage": "Nearest<br></br> Intersection"
-  },
-  "geoSidebar.opacityFlattening": {
-    "defaultMessage": "Opacity & Flattening"
+  "geoSidebar.nearIntersection": {
+    "defaultMessage": "Near {intersection}"
   },
   "geoSidebar.outOfTokens": {
     "defaultMessage": "You're out of free geo tokens."
@@ -1706,11 +1682,11 @@
   "geoSidebar.terrainFlattening": {
     "defaultMessage": "Terrain Flattening"
   },
-  "geoSidebar.tokensFree": {
-    "defaultMessage": "{geoToken,plural,one{# free} other{# free}}"
+  "geoSidebar.tokensFreeLeft": {
+    "defaultMessage": "{geoToken,plural,one{# free left} other{# free left}}"
   },
-  "geoSidebar.upgradeForLookups": {
-    "defaultMessage": "Upgrade to Pro for unlimited geo lookups"
+  "geoSidebar.upgradeToChangeLocation": {
+    "defaultMessage": "Upgrade to Pro to change location"
   },
   "geoSidebar.usesFreeTokens": {
     "defaultMessage": "Uses 1 of {geoToken} free geo tokens to add real-world map data."

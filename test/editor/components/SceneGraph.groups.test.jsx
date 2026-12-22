@@ -194,8 +194,8 @@ function dragOver(target, fraction, clientX = 0) {
 }
 
 // A pointer 5 px into a level's band: a row's depth-1 content starts 6 px in
-// (2 px border, 4 px padding) and each level is indented 30 px.
-const atLevel = (level) => 6 + 30 * (level - 1) + 5;
+// (2 px border, 4 px padding) and each level is indented 16 px.
+const atLevel = (level) => 6 + 16 * (level - 1) + 5;
 
 function drop(target) {
   fireEvent.drop(target, { dataTransfer: dataTransfer() });
@@ -404,7 +404,7 @@ describe('layer panel drop zones', () => {
         expect(dragOver(row(name), fraction, x)).toBe(true);
         expect(dropLine()).toEqual({
           top: lineAbove(row('Group B')),
-          left: '36px',
+          left: '22px',
           chevron: true
         });
       }
@@ -475,7 +475,7 @@ describe('drop levels at a gap where groups end', () => {
         // The top level keeps a full-width line without a chevron.
         expect(dropLine()).toEqual({
           top: lineAbove(row('Later')),
-          left: { 3: '66px', 2: '36px', 1: '4px' }[level],
+          left: { 3: '38px', 2: '22px', 1: '4px' }[level],
           chevron: level > 1
         });
         expect(await dropAndUndo(row(name))).toEqual(expected[level]);
@@ -572,7 +572,7 @@ describe('drop levels at a gap where groups end', () => {
       expect(dragOver(strip(), 0.5, atLevel(level))).toBe(true);
       expect(dropLine()).toEqual({
         top: lineAbove(strip()),
-        left: { 3: '66px', 2: '36px', 1: '4px' }[level],
+        left: { 3: '38px', 2: '22px', 1: '4px' }[level],
         chevron: level > 1
       });
       expect(await dropAndUndo(strip())).toEqual(expected[level]);
@@ -610,7 +610,7 @@ describe('drop levels at a gap where groups end', () => {
         expect(dragOver(row(name), fraction, atLevel(level))).toBe(true);
         expect(dropLine()).toEqual({
           top: lineAbove(row('Lane 1')),
-          left: '36px',
+          left: '22px',
           chevron: true
         });
         expect(await dropAndUndo(row(name))).toEqual({
@@ -1007,7 +1007,7 @@ describe('one drop line per gap', () => {
       owner: 'list',
       className: level > 1 ? 'drop-line at-level' : 'drop-line',
       top: `${top - 1}px`,
-      left: level > 1 ? `${6 + 30 * (level - 1)}px` : '4px',
+      left: level > 1 ? `${6 + 16 * (level - 1)}px` : '4px',
       chevron: level > 1
     }
   ];

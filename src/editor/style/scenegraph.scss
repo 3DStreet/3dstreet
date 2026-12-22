@@ -592,7 +592,7 @@
 
   // Expand/collapse children arrow, left of the entity name (#1980). Every
   // row reserves the slot, so names at one depth line up whether or not the
-  // row has children. The slot is tucked 4px into the empty right edge of the
+  // row has children. The slot is tucked 2px into the empty right edge of the
   // drag handle, whose grip is narrower than the handle, to keep the row tight.
   .collapsespace {
     color: variables.$white !important;
@@ -601,8 +601,8 @@
     justify-content: center;
     flex: none;
     width: 16px;
-    margin-left: -4px;
-    margin-right: 0;
+    margin-left: -2px;
+    margin-right: 2px;
   }
 
   // Icons and buttons

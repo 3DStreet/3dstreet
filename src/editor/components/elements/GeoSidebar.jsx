@@ -1,48 +1,98 @@
 import PropTypes from 'prop-types';
-import { FormattedMessage, useIntl } from 'react-intl';
+import classNames from 'classnames';
+import { FormattedMessage, defineMessages, useIntl } from 'react-intl';
+import {
+  faBan,
+  faCheck,
+  faLocationDot
+} from '@fortawesome/free-solid-svg-icons';
 import { Button } from '../elements';
+import { AwesomeIcon } from './AwesomeIcon';
 import { useAuthContext } from '@/editor/contexts/index.js';
-import PropertyRow from './PropertyRow';
 import BooleanWidget from '../widgets/BooleanWidget';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
 import GeoDataLayersSection from './GeoDataLayersSection';
 import Collapsible from '../Collapsible';
-import { Magnifier20Icon } from '@shared/icons';
 import { geoSourcePhrase } from '@shared/constants/geoSources.js';
 import posthog from 'posthog-js';
 import useStore from '@/store';
 import { useState, useEffect } from 'react';
 import Events from '../../lib/Events';
-import { Tooltip } from 'radix-ui';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { formatLocationString } from '../../../utils.js';
+import styles from './GeoPanel/GeoPanel.module.scss';
 
-const TooltipWrapper = ({ children, content, side = 'bottom', ...props }) => {
-  return (
-    <Tooltip.Root delayDuration={0}>
-      <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content
-          side={side}
-          sideOffset={5}
-          style={{
-            backgroundColor: '#2d2d2d',
-            color: 'white',
-            padding: '8px 12px',
-            borderRadius: '6px',
-            fontSize: '12px',
-            border: '1px solid #4b4b4b',
-            zIndex: 1000
-          }}
-          {...props}
-        >
-          {content}
-          <Tooltip.Arrow style={{ fill: '#2d2d2d' }} />
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
-  );
-};
+// How long the location card marks a location that was just set; covers its
+// longest animation (GeoPanel.module.scss).
+const JUST_SET_MS = 1500;
+
+const messages = defineMessages({
+  geoTokenAlt: { id: 'geoSidebar.geoTokenAlt', defaultMessage: 'Geo Token' },
+  google3d: { id: 'geoSidebar.mapGoogle3dAlt', defaultMessage: 'Google 3D' },
+  google3dHint: {
+    id: 'geoSidebar.mapGoogle3d',
+    defaultMessage: 'Google 3D Map Tiles'
+  },
+  tiles2d: { id: 'geoSidebar.mapTiles2dAlt', defaultMessage: '2D Satellite' },
+  tiles2dHint: {
+    id: 'geoSidebar.mapTiles2d',
+    defaultMessage: '2D Satellite Map Tiles'
+  },
+  osm3d: {
+    id: 'geoSidebar.mapOsm3dName',
+    defaultMessage: '2.5D Buildings'
+  },
+  osm3dHint: {
+    id: 'geoSidebar.mapOsm3d',
+    defaultMessage: 'Open Street Map 2.5D Buildings'
+  },
+  none: { id: 'geoSidebar.mapNone', defaultMessage: 'No Map' },
+  outOfTokens: {
+    id: 'geoSidebar.outOfTokens',
+    defaultMessage: "You're out of free geo tokens."
+  }
+});
+
+const MAP_TYPES = [
+  {
+    value: 'google3d',
+    thumb: '/ui_assets/map-icon1.jpg',
+    name: messages.google3d,
+    hint: messages.google3dHint
+  },
+  {
+    value: 'tiles2d',
+    thumb: '/ui_assets/map-icon2.jpg',
+    name: messages.tiles2d,
+    hint: messages.tiles2dHint
+  },
+  {
+    value: 'osm3d',
+    thumb: '/ui_assets/map-icon3.jpg',
+    name: messages.osm3d,
+    hint: messages.osm3dHint
+  },
+  { value: 'none', thumb: null, name: messages.none, hint: messages.none }
+];
+
+const updateGeo = (entity, property, value) =>
+  AFRAME.INSPECTOR.execute('entityupdate', {
+    entity,
+    component: 'street-geo',
+    property,
+    value,
+    noSelectEntity: true
+  });
+
+const SectionHeader = ({ children }) => (
+  <div className="componentHeader collapsible-header">
+    <span className="componentTitle">
+      <span>{children}</span>
+    </span>
+  </div>
+);
+
+SectionHeader.propTypes = { children: PropTypes.node.isRequired };
 
 // Lists every entity contributing a terrain-flattening volume (any entity
 // carrying geo-flatten, #1476) and creates additional flattening boxes. Any
@@ -183,27 +233,18 @@ const FlatteningContributors = () => {
 // entityupdate re-render.
 const MapOpacityRow = ({ entity, opacity }) => {
   const intl = useIntl();
-  const setOpacity = (value) => {
-    AFRAME.INSPECTOR.execute('entityupdate', {
-      entity,
-      component: 'street-geo',
-      property: 'opacity',
-      value,
-      noSelectEntity: true
-    });
-  };
   return (
     <OpacitySliderRow
       id="street-geo-opacity"
       label={intl.formatMessage({
-        id: 'geoSidebar.mapOpacity',
-        defaultMessage: 'Map Opacity (%)'
+        id: 'geoDataLayers.opacity',
+        defaultMessage: 'Opacity (%)'
       })}
       min={0}
       max={100}
       step={1}
       value={opacity}
-      onCommit={setOpacity}
+      onCommit={(value) => updateGeo(entity, 'opacity', value)}
       showNumberInput
     />
   );
@@ -248,58 +289,39 @@ export const GeoHero = ({
           'This scene has a saved location. Add the geo layer to load 3D buildings, terrain, and satellite imagery.'
       });
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        textAlign: 'center',
-        gap: '8px',
-        margin: '4px 12px 16px',
-        padding: '18px 16px',
-        borderRadius: '10px',
-        background: 'rgba(119, 77, 238, 0.08)',
-        border: '1px solid rgba(119, 77, 238, 0.35)'
-      }}
-    >
-      <div style={{ fontSize: '30px', lineHeight: 1 }}>🌍</div>
-      <div style={{ fontWeight: 600, color: '#fff', fontSize: '14px' }}>
-        {hasLocation
-          ? intl.formatMessage({
-              id: 'geoSidebar.mapNotLoaded',
-              defaultMessage: 'Map not loaded yet'
-            })
-          : intl.formatMessage({
-              id: 'geoSidebar.addRealWorldLocation',
-              defaultMessage: 'Add a real-world location'
-            })}
-      </div>
-      <div style={{ fontSize: '12px', lineHeight: 1.45, color: '#b8b8b8' }}>
-        {hasLocation
-          ? savedLocationCopy
-          : intl.formatMessage({
-              id: 'geoSidebar.dropSceneCopy',
-              defaultMessage:
-                'Drop your scene onto real-world maps with 3D buildings, terrain, and satellite imagery.'
-            })}
+    <div className={styles.card}>
+      <div className={styles.place}>
+        <span className={styles.placeIcon}>
+          <AwesomeIcon icon={faLocationDot} size={14} />
+        </span>
+        <div className={styles.placeText}>
+          <div className={styles.placeName}>
+            {hasLocation
+              ? intl.formatMessage({
+                  id: 'geoSidebar.mapNotLoaded',
+                  defaultMessage: 'Map not loaded yet'
+                })
+              : intl.formatMessage({
+                  id: 'geoSidebar.addRealWorldLocation',
+                  defaultMessage: 'Add a real-world location'
+                })}
+          </div>
+          <div className={styles.placeDetail}>
+            {hasLocation
+              ? savedLocationCopy
+              : intl.formatMessage({
+                  id: 'geoSidebar.dropSceneCopy',
+                  defaultMessage:
+                    'Drop your scene onto real-world maps with 3D buildings, terrain, and satellite imagery.'
+                })}
+          </div>
+        </div>
       </div>
       <Button
         variant={outOfTokens ? 'upgrade' : 'toolbtn'}
-        style={{
-          width: '100%',
-          justifyContent: 'center',
-          marginTop: '4px',
-          fontSize: '13px',
-          padding: '10px 16px',
-          ...(outOfTokens
-            ? {}
-            : {
-                background: '#774dee',
-                border: 'none',
-                color: 'white',
-                fontWeight: 600
-              })
-        }}
+        className={classNames(styles.fullButton, {
+          [styles.primaryButton]: !outOfTokens
+        })}
         onClick={outOfTokens ? onUpgrade : onAdd}
       >
         {outOfTokens
@@ -316,32 +338,16 @@ export const GeoHero = ({
       </Button>
       {/* A signed-in user's tokens may still be loading: say nothing yet. */}
       {!isPro && (!isSignedIn || geoToken !== undefined) && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '4px',
-            fontSize: '11px',
-            color: '#9ca3af'
-          }}
-        >
+        <div className={styles.tokens}>
           <img
             src="/ui_assets/token-geo.png"
-            alt={intl.formatMessage({
-              id: 'geoSidebar.geoTokenAlt',
-              defaultMessage: 'Geo Token'
-            })}
-            style={{ width: '16px', height: '16px', verticalAlign: 'middle' }}
+            alt={intl.formatMessage(messages.geoTokenAlt)}
           />
           <span>
             {!isSignedIn
               ? intl.formatMessage(commonMessages.newAccountGeoTokens)
               : outOfTokens
-                ? intl.formatMessage({
-                    id: 'geoSidebar.outOfTokens',
-                    defaultMessage: "You're out of free geo tokens."
-                  })
+                ? intl.formatMessage(messages.outOfTokens)
                 : intl.formatMessage(
                     {
                       id: 'geoSidebar.usesFreeTokens',
@@ -367,8 +373,222 @@ GeoHero.propTypes = {
   onUpgrade: PropTypes.func.isRequired
 };
 
-const GeoSidebar = ({ entity }) => {
+// Where the scene is, first in the panel. When the location picker has just set
+// it (`geoLocationSetAt`), the card marks that once, instead of a message that
+// would cover the map as it loads.
+export const LocationCard = ({
+  geoData,
+  isPro,
+  geoToken,
+  onChangeLocation,
+  onUpgrade
+}) => {
   const intl = useIntl();
+  const setAt = useStore((state) => state.geoLocationSetAt);
+  const clearGeoLocationSet = useStore((state) => state.clearGeoLocationSet);
+
+  useEffect(() => {
+    if (!setAt) return undefined;
+    const timer = setTimeout(clearGeoLocationSet, JUST_SET_MS);
+    return () => clearTimeout(timer);
+  }, [setAt, clearGeoLocationSet]);
+
+  const { latitude, longitude, intersectionString, orthometricHeight } =
+    geoData;
+  const coordinates = [latitude, longitude]
+    .map((value) => value.toFixed(5))
+    .join(', ');
+
+  return (
+    <div className={classNames(styles.card, { [styles.justSet]: setAt })}>
+      <div className={styles.place}>
+        <span className={styles.placeIcon}>
+          <AwesomeIcon icon={faCheck} size={14} />
+        </span>
+        <div className={styles.placeText}>
+          <div className={styles.placeName} aria-live="polite">
+            {formatLocationString(geoData.locationString) || (
+              <FormattedMessage
+                id="geoSidebar.locationSet"
+                defaultMessage="Location Set"
+              />
+            )}
+          </div>
+          {intersectionString && (
+            <div className={styles.placeDetail}>
+              <FormattedMessage
+                id="geoSidebar.nearIntersection"
+                defaultMessage="Near {intersection}"
+                values={{ intersection: intersectionString }}
+              />
+            </div>
+          )}
+          {Number.isFinite(orthometricHeight) && (
+            <div className={styles.placeDetail}>
+              <FormattedMessage
+                id="geoSidebar.elevationMeters"
+                defaultMessage="Elevation {meters} m"
+                values={{ meters: Math.round(orthometricHeight) }}
+              />
+            </div>
+          )}
+          <div
+            className={styles.placeDetail}
+            title={intl.formatMessage(
+              {
+                id: 'geoSidebar.centerpointTooltip',
+                defaultMessage:
+                  "This scene's centerpoint is {latitude}, {longitude}"
+              },
+              { latitude, longitude }
+            )}
+          >
+            {coordinates}
+          </div>
+        </div>
+      </div>
+      {/* Out of free tokens the picker is a dead end, so the way to change the
+          location is Pro: said quietly, as the scene itself is fine. */}
+      {!isPro && geoToken === 0 ? (
+        <div className={styles.placeDetail}>
+          <div>
+            <FormattedMessage {...messages.outOfTokens} />
+          </div>
+          <button type="button" className={styles.textLink} onClick={onUpgrade}>
+            <FormattedMessage
+              id="geoSidebar.upgradeToChangeLocation"
+              defaultMessage="Upgrade to Pro to change location"
+            />{' '}
+            →
+          </button>
+        </div>
+      ) : (
+        <div className={styles.cardActions}>
+          <Button variant="toolbtn" onClick={onChangeLocation}>
+            <FormattedMessage
+              id="geoSidebar.changeLocation"
+              defaultMessage="Change Location"
+            />
+          </Button>
+          {!isPro && geoToken !== undefined && (
+            <span
+              className={styles.tokens}
+              title={intl.formatMessage(commonMessages.useGeoTokensTooltip)}
+            >
+              <img
+                src="/ui_assets/token-geo.png"
+                alt={intl.formatMessage(messages.geoTokenAlt)}
+              />
+              <FormattedMessage
+                id="geoSidebar.tokensFreeLeft"
+                defaultMessage="{geoToken, plural, one {# free left} other {# free left}}"
+                values={{ geoToken }}
+              />
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+LocationCard.propTypes = {
+  geoData: PropTypes.object.isRequired,
+  isPro: PropTypes.bool,
+  geoToken: PropTypes.number,
+  onChangeLocation: PropTypes.func.isRequired,
+  onUpgrade: PropTypes.func.isRequired
+};
+
+const BaseMapSection = ({ entity, geoData }) => {
+  const intl = useIntl();
+  // mapbox2d is the legacy alias of tiles2d.
+  const current = geoData.maps === 'mapbox2d' ? 'tiles2d' : geoData.maps;
+  return (
+    <Collapsible sectionKey="geo-base-map">
+      <SectionHeader>
+        <FormattedMessage id="geoSidebar.baseMap" defaultMessage="Base Map" />
+      </SectionHeader>
+      <div className="collapsible-content">
+        <div className={styles.mapTypes}>
+          {MAP_TYPES.map(({ value, thumb, name, hint }) => (
+            <button
+              key={value}
+              type="button"
+              className={classNames(styles.mapType, {
+                [styles.selected]: current === value
+              })}
+              aria-pressed={current === value}
+              title={intl.formatMessage(hint)}
+              onClick={() => updateGeo(entity, 'maps', value)}
+            >
+              <span className={styles.mapThumb}>
+                {thumb ? (
+                  <img src={thumb} alt="" />
+                ) : (
+                  <AwesomeIcon icon={faBan} size={20} />
+                )}
+              </span>
+              <span className={styles.mapName}>{intl.formatMessage(name)}</span>
+            </button>
+          ))}
+        </div>
+        {current !== 'none' && (
+          <MapOpacityRow entity={entity} opacity={geoData.opacity} />
+        )}
+      </div>
+    </Collapsible>
+  );
+};
+
+BaseMapSection.propTypes = {
+  entity: PropTypes.object.isRequired,
+  geoData: PropTypes.object.isRequired
+};
+
+// Collapsed until asked for: most scenes never need it.
+const TerrainFlatteningSection = ({ entity, enabled }) => (
+  <Collapsible sectionKey="geo-terrain-flattening" collapsed>
+    <SectionHeader>
+      <FormattedMessage
+        id="geoSidebar.terrainFlattening"
+        defaultMessage="Terrain Flattening"
+      />
+    </SectionHeader>
+    <div className="collapsible-content">
+      {/* The name takes the row: propertyRow's label column would cut it. */}
+      <div
+        className="propertyRow"
+        style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}
+      >
+        <label
+          className="text"
+          htmlFor="geo-enable-flattening"
+          style={{ textTransform: 'none', flex: '1 1 auto', width: 'auto' }}
+        >
+          <FormattedMessage
+            id="geoSidebar.flattenTerrain"
+            defaultMessage="Flatten terrain"
+          />
+        </label>
+        <BooleanWidget
+          id="geo-enable-flattening"
+          name="enableFlattening"
+          value={enabled}
+          onChange={(name, value) => updateGeo(entity, name, value)}
+        />
+      </div>
+      {enabled && <FlatteningContributors />}
+    </div>
+  </Collapsible>
+);
+
+TerrainFlatteningSection.propTypes = {
+  entity: PropTypes.object.isRequired,
+  enabled: PropTypes.bool.isRequired
+};
+
+const GeoSidebar = ({ entity }) => {
   const setModal = useStore((state) => state.setModal);
   const { currentUser, tokenProfile } = useAuthContext();
   const startCheckout = useStore((state) => state.startCheckout);
@@ -426,446 +646,45 @@ const GeoSidebar = ({ entity }) => {
   };
 
   return (
-    <Tooltip.Provider>
-      <div className="geo-sidebar">
-        <div className="geo-controls">
-          <div className="details">
-            {/* Empty / not-activated: single honest CTA, geo controls hidden */}
-            {!isActivated && (
-              <GeoHero
-                hasLocation={hasLocation}
+    <div className="geo-sidebar">
+      <div className="geo-controls">
+        <div className="details">
+          {isActivated ? (
+            <>
+              <LocationCard
+                geoData={geoData}
                 isPro={!!currentUser?.isPro}
-                isSignedIn={!!currentUser}
                 geoToken={tokenProfile?.geoToken}
-                source={geoData?.source}
-                onAdd={hasLocation ? activateFromCallout : openGeoModal}
+                onChangeLocation={openGeoModal}
                 onUpgrade={() => startCheckout('geo')}
               />
-            )}
-            {/* Map Source Selection */}
-            {isActivated && component && component.schema && component.data && (
-              <div className="propertyRow" style={{ marginBottom: '16px' }}>
-                <div className="fakePropertyRowLabel">
-                  <FormattedMessage
-                    id="geoSidebar.mapType"
-                    defaultMessage="Map Type"
-                  />
-                </div>
-                <div
-                  style={{ display: 'flex', gap: '8px', alignItems: 'center' }}
-                >
-                  {['none', 'google3d', 'tiles2d', 'osm3d'].map((mapType) => (
-                    <TooltipWrapper
-                      key={mapType}
-                      content={
-                        mapType === 'google3d'
-                          ? intl.formatMessage({
-                              id: 'geoSidebar.mapGoogle3d',
-                              defaultMessage: 'Google 3D Map Tiles'
-                            })
-                          : mapType === 'tiles2d'
-                            ? intl.formatMessage({
-                                id: 'geoSidebar.mapTiles2d',
-                                defaultMessage: '2D Satellite Map Tiles'
-                              })
-                            : mapType === 'osm3d'
-                              ? intl.formatMessage({
-                                  id: 'geoSidebar.mapOsm3d',
-                                  defaultMessage:
-                                    'Open Street Map 2.5D Buildings'
-                                })
-                              : intl.formatMessage({
-                                  id: 'geoSidebar.mapNone',
-                                  defaultMessage: 'No Map'
-                                })
-                      }
-                    >
-                      <button
-                        onClick={() => {
-                          if (window.AFRAME && window.AFRAME.INSPECTOR) {
-                            AFRAME.INSPECTOR.execute('entityupdate', {
-                              entity: entity,
-                              component: 'street-geo',
-                              property: 'maps',
-                              value: mapType,
-                              noSelectEntity: true
-                            });
-                          }
-                        }}
-                        style={{
-                          width: '50px',
-                          height: '40px',
-                          border:
-                            component.data['maps'] === mapType
-                              ? '2px solid #774dee'
-                              : '1px solid #4b4b4b',
-                          borderRadius: '6px',
-                          background:
-                            component.data['maps'] === mapType
-                              ? '#4c1d95'
-                              : '#2d2d2d',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: '16px',
-                          transition: 'all 0.2s',
-                          position: 'relative'
-                        }}
-                      >
-                        {/* Map icons */}
-                        {mapType === 'google3d' && (
-                          <>
-                            <img
-                              src="/ui_assets/map-icon1.jpg"
-                              alt={intl.formatMessage({
-                                id: 'geoSidebar.mapGoogle3dAlt',
-                                defaultMessage: 'Google 3D'
-                              })}
-                              style={{
-                                width: '24px',
-                                height: '24px',
-                                objectFit: 'cover',
-                                borderRadius: '2px'
-                              }}
-                            />
-                            <span
-                              style={{
-                                position: 'absolute',
-                                bottom: '4px',
-                                fontSize: '8px',
-                                color: '#ffffff',
-                                fontWeight: '600',
-                                textShadow:
-                                  '0 1px 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)',
-                                pointerEvents: 'none'
-                              }}
-                            >
-                              3D
-                            </span>
-                          </>
-                        )}
-                        {mapType === 'tiles2d' && (
-                          <>
-                            <img
-                              src="/ui_assets/map-icon2.jpg"
-                              alt={intl.formatMessage({
-                                id: 'geoSidebar.mapTiles2dAlt',
-                                defaultMessage: '2D Satellite'
-                              })}
-                              style={{
-                                width: '24px',
-                                height: '24px',
-                                objectFit: 'cover',
-                                borderRadius: '2px'
-                              }}
-                            />
-                            <span
-                              style={{
-                                position: 'absolute',
-                                bottom: '4px',
-                                fontSize: '8px',
-                                color: '#ffffff',
-                                fontWeight: '600',
-                                textShadow:
-                                  '0 1px 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)',
-                                pointerEvents: 'none'
-                              }}
-                            >
-                              2D
-                            </span>
-                          </>
-                        )}
-                        {mapType === 'osm3d' && (
-                          <>
-                            <img
-                              src="/ui_assets/map-icon3.jpg"
-                              alt={intl.formatMessage({
-                                id: 'geoSidebar.mapOsm3dAlt',
-                                defaultMessage: 'OSM 3D'
-                              })}
-                              style={{
-                                width: '24px',
-                                height: '24px',
-                                objectFit: 'cover',
-                                borderRadius: '2px'
-                              }}
-                            />
-                            <span
-                              style={{
-                                position: 'absolute',
-                                bottom: '4px',
-                                fontSize: '8px',
-                                color: '#ffffff',
-                                fontWeight: '600',
-                                textShadow:
-                                  '0 1px 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)',
-                                pointerEvents: 'none'
-                              }}
-                            >
-                              2.5D
-                            </span>
-                          </>
-                        )}
-                        {mapType === 'none' && '🚫'}
-                      </button>
-                    </TooltipWrapper>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Activated: location status + change-location entry point */}
-            {isActivated && (
-              <div className="propertyRow" style={{ marginBottom: '12px' }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    width: '100%',
-                    paddingRight: '12px'
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px'
-                    }}
-                  >
-                    <TooltipWrapper
-                      content={intl.formatMessage(
-                        {
-                          id: 'geoSidebar.centerpointTooltip',
-                          defaultMessage:
-                            "This scene's centerpoint is {latitude}, {longitude}"
-                        },
-                        {
-                          latitude: geoData.latitude,
-                          longitude: geoData.longitude
-                        }
-                      )}
-                    >
-                      <span
-                        className="success-badge"
-                        style={{
-                          background: '#2d2d2d',
-                          border: '1px solid #10b981',
-                          color: 'white',
-                          padding: '4px 8px',
-                          borderRadius: '4px',
-                          fontSize: '11px',
-                          fontWeight: '500'
-                        }}
-                      >
-                        ✅{' '}
-                        <FormattedMessage
-                          id="geoSidebar.locationSet"
-                          defaultMessage="Location Set"
-                        />
-                      </span>
-                    </TooltipWrapper>
-                    {!currentUser?.isPro && tokenProfile && (
-                      <TooltipWrapper
-                        content={intl.formatMessage(
-                          commonMessages.useGeoTokensTooltip
-                        )}
-                      >
-                        <span
-                          className="token-badge"
-                          style={{
-                            background: '#2d2d2d',
-                            color: '#9ca3af',
-                            padding: '4px 8px',
-                            borderRadius: '4px',
-                            fontSize: '10px'
-                          }}
-                        >
-                          <img
-                            src="/ui_assets/token-geo.png"
-                            alt={intl.formatMessage({
-                              id: 'geoSidebar.geoTokenAlt',
-                              defaultMessage: 'Geo Token'
-                            })}
-                            style={{
-                              width: '20px',
-                              height: '20px',
-                              marginRight: '3px',
-                              display: 'inline-block',
-                              verticalAlign: 'middle'
-                            }}
-                          />
-                          <FormattedMessage
-                            id="geoSidebar.tokensFree"
-                            defaultMessage="{geoToken, plural, one {# free} other {# free}}"
-                            values={{ geoToken: tokenProfile.geoToken }}
-                          />
-                        </span>
-                      </TooltipWrapper>
-                    )}
-                  </div>
-                  <Button variant="toolbtn" onClick={openGeoModal}>
-                    <Magnifier20Icon />
-                    <FormattedMessage
-                      id="geoSidebar.changeLocation"
-                      defaultMessage="Change Location"
-                    />
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {/* Upgrade prompt for activated scenes whose free user is out of
-                tokens (so they can still change location). Not-activated
-                scenes get the upsell inside GeoHero instead. */}
-            {isActivated &&
-              !currentUser?.isPro &&
-              tokenProfile?.geoToken === 0 && (
-                <div
-                  className="propertyRow"
-                  style={{ marginTop: '8px', paddingRight: '12px' }}
-                >
-                  <Button
-                    variant="upgrade"
-                    style={{
-                      width: '100%',
-                      fontSize: '12px',
-                      padding: '12px 16px',
-                      borderRadius: '8px'
-                    }}
-                    onClick={() => startCheckout('geo')}
-                  >
-                    <FormattedMessage
-                      id="geoSidebar.upgradeForLookups"
-                      defaultMessage="Upgrade to Pro for unlimited geo lookups"
-                    />
-                  </Button>
-                </div>
-              )}
-
-            {/* Location details using standard label/value format. Gated on
-                isActivated so a located-but-not-activated scene shows only the
-                GeoHero, not an orphaned details block with no status badge. */}
-            {isActivated &&
-              component &&
-              component.data &&
-              formatLocationString(component.data.locationString) && (
-                <>
-                  <div className="propertyRow">
-                    <div className="fakePropertyRowLabel">
-                      <FormattedMessage
-                        id="geoSidebar.location"
-                        defaultMessage="Location"
-                      />
-                    </div>
-                    <div
-                      className="fakePropertyRowValue"
-                      style={{ fontSize: '12px', color: '#ccc' }}
-                    >
-                      {formatLocationString(component.data.locationString)}
-                    </div>
-                  </div>
-
-                  {component.data.intersectionString && (
-                    <div className="propertyRow">
-                      <div className="fakePropertyRowLabel">
-                        <FormattedMessage
-                          id="geoSidebar.nearestIntersection"
-                          defaultMessage="Nearest<br></br> Intersection"
-                          values={{ br: () => <br /> }}
-                        />
-                      </div>
-                      <div
-                        className="fakePropertyRowValue"
-                        style={{ fontSize: '12px', color: '#ccc' }}
-                      >
-                        {component.data.intersectionString}
-                      </div>
-                    </div>
-                  )}
-
-                  {component.data.orthometricHeight && (
-                    <div className="propertyRow">
-                      <div className="fakePropertyRowLabel">
-                        <FormattedMessage
-                          id="geoSidebar.elevation"
-                          defaultMessage="Elevation"
-                        />
-                      </div>
-                      <div
-                        className="fakePropertyRowValue"
-                        style={{ fontSize: '12px', color: '#ccc' }}
-                      >
-                        {Math.round(component.data.orthometricHeight)}m
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-
-            {isActivated && component && component.schema && component.data && (
-              <>
-                {/* Opacity applies to google3d tiles, the tiles2d basemap
-                    (mapbox2d = legacy alias) and the osm3d ground +
-                    buildings; flattening remains google3d-only. */}
-                {['google3d', 'mapbox2d', 'tiles2d', 'osm3d'].includes(
-                  component.data['maps']
-                ) && (
-                  <Collapsible sectionKey="geo-opacity-flattening">
-                    <div className="componentHeader collapsible-header">
-                      <span
-                        className="componentTitle"
-                        title={intl.formatMessage(commonMessages.surface)}
-                      >
-                        <span>
-                          <FormattedMessage
-                            id="geoSidebar.opacityFlattening"
-                            defaultMessage="Opacity & Flattening"
-                          />
-                        </span>
-                      </span>
-                    </div>
-                    <div className="collapsible-content">
-                      <MapOpacityRow
-                        entity={entity}
-                        opacity={component.data['opacity']}
-                      />
-                      {component.data['maps'] === 'google3d' && (
-                        <>
-                          <PropertyRow
-                            key="enableFlattening"
-                            name="enableFlattening"
-                            label={intl.formatMessage({
-                              id: 'geoSidebar.terrainFlattening',
-                              defaultMessage: 'Terrain Flattening'
-                            })}
-                            schema={component.schema['enableFlattening']}
-                            data={component.data['enableFlattening']}
-                            componentname="street-geo"
-                            isSingle={false}
-                            entity={entity}
-                            noSelectEntity={true}
-                          />
-                          {component.data['enableFlattening'] && (
-                            <FlatteningContributors />
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </Collapsible>
-                )}
-                <GeoDataLayersSection
+              <BaseMapSection entity={entity} geoData={geoData} />
+              <GeoDataLayersSection
+                entity={entity}
+                latitude={geoData.latitude}
+                longitude={geoData.longitude}
+              />
+              {geoData.maps === 'google3d' && (
+                <TerrainFlatteningSection
                   entity={entity}
-                  latitude={component.data.latitude}
-                  longitude={component.data.longitude}
+                  enabled={geoData.enableFlattening}
                 />
-              </>
-            )}
-          </div>
+              )}
+            </>
+          ) : (
+            <GeoHero
+              hasLocation={hasLocation}
+              isPro={!!currentUser?.isPro}
+              isSignedIn={!!currentUser}
+              geoToken={tokenProfile?.geoToken}
+              source={geoData?.source}
+              onAdd={hasLocation ? activateFromCallout : openGeoModal}
+              onUpgrade={() => startCheckout('geo')}
+            />
+          )}
         </div>
       </div>
-    </Tooltip.Provider>
+    </div>
   );
 };
 

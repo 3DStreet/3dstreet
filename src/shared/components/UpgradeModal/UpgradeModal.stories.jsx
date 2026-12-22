@@ -130,7 +130,7 @@ export const ImageSurface = {
 
 // Surface variant — geospatial lookup gate. Triggered from GeoModal save
 // when a free user has used all their geoTokens, and from the inline
-// "Upgrade to Pro for unlimited geo lookups" button in GeoSidebar.
+// "Upgrade to Pro to change location" link in GeoSidebar.
 export const GeoSurface = {
   args: {
     isOpen: true,

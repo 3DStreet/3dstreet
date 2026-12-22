@@ -7,7 +7,10 @@ import {
   TileFlatteningPlugin,
   ReorientationPlugin
 } from '3d-tiles-renderer/plugins';
-import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
+import {
+  applyReferenceLayerOpacity,
+  setReferenceOpacity
+} from '../tested/transparent-layering.js';
 import { receiveShadowsOnUnlit } from './flat-shadow.js';
 
 // The pre-0.5.0 setLatLonToYUp() oriented the tileset with +Y altitude,
@@ -370,6 +373,7 @@ AFRAME.registerComponent('google-maps-aerial', {
   },
 
   remove: function () {
+    setReferenceOpacity(this, null);
     if (this.onVisibilityChange) {
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
       this.onVisibilityChange = null;
@@ -399,6 +403,7 @@ AFRAME.registerComponent('google-maps-aerial', {
   },
 
   update: function (oldData) {
+    setReferenceOpacity(this, this.data.opacity);
     // Handle property updates
     if (
       this.tiles &&

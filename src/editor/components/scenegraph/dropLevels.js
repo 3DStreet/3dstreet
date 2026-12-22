@@ -5,8 +5,10 @@
 
 import { isUserGroup } from '../../lib/groups/groupModel.js';
 
-// Width of one level of indent in the list (the spacer in each row).
-export const LEVEL_INDENT_PX = 30;
+// Width of one level of indent in the list (the spacer in each row). One drag
+// handle wide: a child's expand arrow starts under its parent's icon, and its
+// handle sits in the indent to the left of that.
+export const LEVEL_INDENT_PX = 16;
 // From a row's border-box left edge to its depth-1 content: the 2 px border
 // plus the 4 px left padding of `.entity.option`.
 const ROW_CONTENT_INSET_PX = 6;

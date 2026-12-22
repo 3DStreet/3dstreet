@@ -5,7 +5,10 @@ import {
   TilesFadePlugin,
   XYZTilesOverlay
 } from '3d-tiles-renderer/plugins';
-import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
+import {
+  applyReferenceLayerOpacity,
+  setReferenceOpacity
+} from '../tested/transparent-layering.js';
 
 // Web Mercator equatorial circumference in meters. GeneratedSurfacePlugin's
 // planar mode emits the whole world as a 1×1 normalized square centered at
@@ -182,6 +185,7 @@ AFRAME.registerComponent('tiled-basemap', {
   },
 
   update: function (oldData) {
+    setReferenceOpacity(this, this.data.opacity);
     const data = this.data;
 
     // A changed tile source invalidates every loaded tile: rebuild.
@@ -231,6 +235,7 @@ AFRAME.registerComponent('tiled-basemap', {
   },
 
   remove: function () {
+    setReferenceOpacity(this, null);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.disposeTiles();
   }
