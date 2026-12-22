@@ -192,6 +192,7 @@ Inspector.prototype = {
 
   selectEntity: function (entity, emit) {
     this.selectedEntity = entity;
+    useStore.setState({ baseMapSelected: false });
     if (entity) {
       // One selection at a time: an object or a Story row (selectStoryRow).
       useStore.setState({ activeShotId: null });

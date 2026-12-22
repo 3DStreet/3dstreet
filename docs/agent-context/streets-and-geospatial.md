@@ -26,6 +26,12 @@ renderer); every vertex goes through `src/tested/geo-reference.js` (source CRS
 [docs/geo-data-layers.md](../geo-data-layers.md) before adding a source or a
 layer kind, or changing how geo entities save.
 
+**Base map row:** `street-geo` holds one base map (`maps`), shown as a fixed
+row under Geospatial. `street-geo.mapVisible: false` (the row's eye) hides it
+without losing the choice or its opacity. Read the state with `baseMapType` /
+`baseMapOpacity` (`src/tested/base-map.js`), never `maps` and `opacity` alone:
+a hidden map is drawn at opacity 0, where the layers stop downloading.
+
 **Layer opacity (#1754):** `street-geo.opacity` (percent) fans out to every
 map layer as a 0–1 fraction. Each layer keeps its stock materials, flips
 `transparent` only below 1, keeps depth writes on (a translucent layer still

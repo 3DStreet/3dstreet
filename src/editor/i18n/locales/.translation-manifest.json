@@ -782,6 +782,8 @@
     "sceneGraph.tabAssets": "Assets",
     "sceneGraph.tabScene": "Scene",
     "sceneGraph.worldHeading": "World",
+    "sceneGraph.baseMap": "Base map: {name}",
+    "sceneGraph.baseMapNone": "Base map: None",
     "sceneLink.decodeFailed": "Could not open this scene link. It may be incomplete; try copying the whole link again.",
     "scenesModal.fetchError": "Error fetching scenes: {error}",
     "scenesModal.loadError": "Error trying to load 3DStreet scene from cloud. Error: Scene data is undefined or invalid.",
@@ -1308,7 +1310,9 @@
     "geoSidebar.mapOsm3dName": "2.5D Buildings",
     "geoSidebar.nearIntersection": "Near {intersection}",
     "geoSidebar.tokensFreeLeft": "{geoToken,plural,one{# free left} other{# free left}}",
-    "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location"
+    "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location",
+    "geoSidebar.baseMapHidden": "The base map is hidden.",
+    "geoSidebar.showBaseMap": "Show"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2093,6 +2097,8 @@
     "sceneGraph.tabAssets": "Assets",
     "sceneGraph.tabScene": "Scene",
     "sceneGraph.worldHeading": "World",
+    "sceneGraph.baseMap": "Base map: {name}",
+    "sceneGraph.baseMapNone": "Base map: None",
     "sceneLink.decodeFailed": "Could not open this scene link. It may be incomplete; try copying the whole link again.",
     "scenesModal.fetchError": "Error fetching scenes: {error}",
     "scenesModal.loadError": "Error trying to load 3DStreet scene from cloud. Error: Scene data is undefined or invalid.",
@@ -2619,7 +2625,9 @@
     "geoSidebar.mapOsm3dName": "2.5D Buildings",
     "geoSidebar.nearIntersection": "Near {intersection}",
     "geoSidebar.tokensFreeLeft": "{geoToken,plural,one{# free left} other{# free left}}",
-    "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location"
+    "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location",
+    "geoSidebar.baseMapHidden": "The base map is hidden.",
+    "geoSidebar.showBaseMap": "Show"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3404,6 +3412,8 @@
     "sceneGraph.tabAssets": "Assets",
     "sceneGraph.tabScene": "Scene",
     "sceneGraph.worldHeading": "World",
+    "sceneGraph.baseMap": "Base map: {name}",
+    "sceneGraph.baseMapNone": "Base map: None",
     "sceneLink.decodeFailed": "Could not open this scene link. It may be incomplete; try copying the whole link again.",
     "scenesModal.fetchError": "Error fetching scenes: {error}",
     "scenesModal.loadError": "Error trying to load 3DStreet scene from cloud. Error: Scene data is undefined or invalid.",
@@ -3930,6 +3940,8 @@
     "geoSidebar.mapOsm3dName": "2.5D Buildings",
     "geoSidebar.nearIntersection": "Near {intersection}",
     "geoSidebar.tokensFreeLeft": "{geoToken,plural,one{# free left} other{# free left}}",
-    "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location"
+    "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location",
+    "geoSidebar.baseMapHidden": "The base map is hidden.",
+    "geoSidebar.showBaseMap": "Show"
   }
 }

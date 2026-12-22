@@ -445,12 +445,13 @@ Code: `src/editor/lib/commands/mapLayerTools.js`.
   shape or a group above it is hidden. **Hiding does not stop flattening**:
   `geo-flatten`'s `isActive` ignores visibility, so a hidden shape or group
   keeps pressing the tiles down; disable it to stop.
-- **`setMapLayerVisibility { visible?, opacity? }`** — `street-geo.opacity`
-  through `entityupdate` (the Geo panel's slider): undoable and saved. Hiding
+- **`setMapLayerVisibility { visible?, opacity? }`** — `street-geo.mapVisible`
+  (the Base map row's eye) and `street-geo.opacity` (the Geo panel's slider)
+  through `entityupdate`: undoable and saved. Hiding
   keeps the location, `ellipsoidalHeight`, the geo frame (the tileset stays
   positioned once its root has loaded) and every coordinate, and the result
-  checks it (`locationPreserved`). `visible: true` restores the opacity it
-  had when hidden in this tab (100 after a reload). **`getMapLayers`** reads
+  checks it (`locationPreserved`). Hiding does not change the
+  opacity; `visible: true` on a layer at opacity 0 sets 100. **`getMapLayers`** reads
   the state.
 
 Verified in the editor (fake WebMCP host): flattening on with an invisible

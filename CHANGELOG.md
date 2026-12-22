@@ -16,6 +16,9 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   If your scene has a car or helicopter, they can drive or fly it after the
   last one. Presentation remotes work too
   ([#2230](https://github.com/3DStreet/3dstreet/issues/2230)).
+- **See and hide your base map from the Scene tab.** The map you chose (Google
+  3D, satellite or 2.5D buildings) now has its own row under Geospatial. Click
+  its eye to hide the map without losing your choice or its opacity.
 - **Add everything from the Assets tab.** The Add Layer panel has moved into
   the Assets tab on the left. Pick the 3DStreet Library, your own assets, or
   your team's library from one menu, and browse the 3DStreet Library by

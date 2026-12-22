@@ -22,6 +22,7 @@ import FlyControlsSidebar from './FlyControlsSidebar';
 import StreetTrafficReplaySidebar from './StreetTrafficReplaySidebar';
 import UserLayersSidebar from './UserLayersSidebar';
 import GeoSidebar from './GeoSidebar';
+import GeoPanelTitle from './GeoPanelTitle';
 import GeoLayerSidebar from './GeoLayerSidebar';
 import EnvironmentSidebar from './EnvironmentSidebar';
 import PanelFooter from './PanelFooter';
@@ -141,7 +142,11 @@ export default class Sidebar extends React.Component {
         {!hasOwnHeader && (
           <div id="layers-title">
             <div className="layersBlock">
-              <EntityLabel entity={entity} editable={canRename} />
+              {entity.id === 'reference-layers' ? (
+                <GeoPanelTitle entity={entity} />
+              ) : (
+                <EntityLabel entity={entity} editable={canRename} />
+              )}
             </div>
             {showEntityActions && <EntityActionButtons entity={entity} />}
             {isDataLayer(entity) && (

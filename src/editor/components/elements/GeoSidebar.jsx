@@ -16,6 +16,13 @@ import Collapsible from '../Collapsible';
 import { geoSourcePhrase } from '@shared/constants/geoSources.js';
 import posthog from 'posthog-js';
 import useStore from '@/store';
+import {
+  BASE_MAPS,
+  NO_BASE_MAP,
+  chooseBaseMap,
+  currentBaseMap,
+  updateGeo
+} from '../../lib/geo/baseMaps.js';
 import { useState, useEffect } from 'react';
 import Events from '../../lib/Events';
 import { commonMessages } from '@/editor/i18n/commonMessages';
@@ -28,61 +35,11 @@ const JUST_SET_MS = 1500;
 
 const messages = defineMessages({
   geoTokenAlt: { id: 'geoSidebar.geoTokenAlt', defaultMessage: 'Geo Token' },
-  google3d: { id: 'geoSidebar.mapGoogle3dAlt', defaultMessage: 'Google 3D' },
-  google3dHint: {
-    id: 'geoSidebar.mapGoogle3d',
-    defaultMessage: 'Google 3D Map Tiles'
-  },
-  tiles2d: { id: 'geoSidebar.mapTiles2dAlt', defaultMessage: '2D Satellite' },
-  tiles2dHint: {
-    id: 'geoSidebar.mapTiles2d',
-    defaultMessage: '2D Satellite Map Tiles'
-  },
-  osm3d: {
-    id: 'geoSidebar.mapOsm3dName',
-    defaultMessage: '2.5D Buildings'
-  },
-  osm3dHint: {
-    id: 'geoSidebar.mapOsm3d',
-    defaultMessage: 'Open Street Map 2.5D Buildings'
-  },
-  none: { id: 'geoSidebar.mapNone', defaultMessage: 'No Map' },
   outOfTokens: {
     id: 'geoSidebar.outOfTokens',
     defaultMessage: "You're out of free geo tokens."
   }
 });
-
-const MAP_TYPES = [
-  {
-    value: 'google3d',
-    thumb: '/ui_assets/map-icon1.jpg',
-    name: messages.google3d,
-    hint: messages.google3dHint
-  },
-  {
-    value: 'tiles2d',
-    thumb: '/ui_assets/map-icon2.jpg',
-    name: messages.tiles2d,
-    hint: messages.tiles2dHint
-  },
-  {
-    value: 'osm3d',
-    thumb: '/ui_assets/map-icon3.jpg',
-    name: messages.osm3d,
-    hint: messages.osm3dHint
-  },
-  { value: 'none', thumb: null, name: messages.none, hint: messages.none }
-];
-
-const updateGeo = (entity, property, value) =>
-  AFRAME.INSPECTOR.execute('entityupdate', {
-    entity,
-    component: 'street-geo',
-    property,
-    value,
-    noSelectEntity: true
-  });
 
 const SectionHeader = ({ children }) => (
   <div className="componentHeader collapsible-header">
@@ -500,46 +457,74 @@ LocationCard.propTypes = {
   onUpgrade: PropTypes.func.isRequired
 };
 
-const BaseMapSection = ({ entity, geoData }) => {
+const BaseMapControls = ({ entity, geoData }) => {
   const intl = useIntl();
-  // mapbox2d is the legacy alias of tiles2d.
-  const current = geoData.maps === 'mapbox2d' ? 'tiles2d' : geoData.maps;
+  const current = currentBaseMap(geoData).value;
   return (
-    <Collapsible sectionKey="geo-base-map">
-      <SectionHeader>
-        <FormattedMessage id="geoSidebar.baseMap" defaultMessage="Base Map" />
-      </SectionHeader>
-      <div className="collapsible-content">
-        <div className={styles.mapTypes}>
-          {MAP_TYPES.map(({ value, thumb, name, hint }) => (
-            <button
-              key={value}
-              type="button"
-              className={classNames(styles.mapType, {
-                [styles.selected]: current === value
-              })}
-              aria-pressed={current === value}
-              title={intl.formatMessage(hint)}
-              onClick={() => updateGeo(entity, 'maps', value)}
-            >
-              <span className={styles.mapThumb}>
-                {thumb ? (
-                  <img src={thumb} alt="" />
-                ) : (
-                  <AwesomeIcon icon={faBan} size={20} />
-                )}
-              </span>
-              <span className={styles.mapName}>{intl.formatMessage(name)}</span>
-            </button>
-          ))}
-        </div>
-        {current !== 'none' && (
-          <MapOpacityRow entity={entity} opacity={geoData.opacity} />
-        )}
+    <>
+      <div className={styles.mapTypes}>
+        {BASE_MAPS.map(({ value, thumb, name, hint }) => (
+          <button
+            key={value}
+            type="button"
+            className={classNames(styles.mapType, {
+              [styles.selected]: current === value
+            })}
+            aria-pressed={current === value}
+            title={intl.formatMessage(hint)}
+            onClick={() => chooseBaseMap(entity, geoData, value)}
+          >
+            <span className={styles.mapThumb}>
+              {thumb ? (
+                <img src={thumb} alt="" />
+              ) : (
+                <AwesomeIcon icon={faBan} size={20} />
+              )}
+            </span>
+            <span className={styles.mapName}>{intl.formatMessage(name)}</span>
+          </button>
+        ))}
       </div>
-    </Collapsible>
+      {current !== NO_BASE_MAP && geoData.mapVisible === false && (
+        <div className={styles.hiddenMap}>
+          <FormattedMessage
+            id="geoSidebar.baseMapHidden"
+            defaultMessage="The base map is hidden."
+          />
+          <button
+            type="button"
+            className={styles.textLink}
+            onClick={() => updateGeo(entity, 'mapVisible', true)}
+          >
+            <FormattedMessage
+              id="geoSidebar.showBaseMap"
+              defaultMessage="Show"
+            />
+          </button>
+        </div>
+      )}
+      {current !== NO_BASE_MAP && (
+        <MapOpacityRow entity={entity} opacity={geoData.opacity} />
+      )}
+    </>
   );
 };
+
+BaseMapControls.propTypes = {
+  entity: PropTypes.object.isRequired,
+  geoData: PropTypes.object.isRequired
+};
+
+const BaseMapSection = ({ entity, geoData }) => (
+  <Collapsible sectionKey="geo-base-map">
+    <SectionHeader>
+      <FormattedMessage id="geoSidebar.baseMap" defaultMessage="Base Map" />
+    </SectionHeader>
+    <div className="collapsible-content">
+      <BaseMapControls entity={entity} geoData={geoData} />
+    </div>
+  </Collapsible>
+);
 
 BaseMapSection.propTypes = {
   entity: PropTypes.object.isRequired,
@@ -589,6 +574,7 @@ TerrainFlatteningSection.propTypes = {
 };
 
 const GeoSidebar = ({ entity }) => {
+  const baseMapSelected = useStore((state) => state.baseMapSelected);
   const setModal = useStore((state) => state.setModal);
   const { currentUser, tokenProfile } = useAuthContext();
   const startCheckout = useStore((state) => state.startCheckout);
@@ -644,6 +630,21 @@ const GeoSidebar = ({ entity }) => {
     posthog.capture('geo_activation_callout_clicked');
     openGeoModal();
   };
+
+  // The Base map row: the map alone, without the rest of Geospatial.
+  if (isActivated && baseMapSelected) {
+    return (
+      <div className="geo-sidebar">
+        <div className="geo-controls">
+          <div className="details">
+            <div className="collapsible-content">
+              <BaseMapControls entity={entity} geoData={geoData} />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="geo-sidebar">
