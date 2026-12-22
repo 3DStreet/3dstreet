@@ -20,6 +20,7 @@ import {
   canReparent,
   isUserGroup
 } from '../../lib/groups/groupModel.js';
+import { isDataLayer } from '../../lib/geo/dataLayers.js';
 import { isReparentInFlight } from '../../lib/commands/EntityReparentCommand.js';
 import { newGroupPlacement } from '../../lib/groups/groupPlacement.js';
 import {
@@ -263,6 +264,10 @@ class SceneGraph extends React.Component {
         }
       }
     }
+    // Show a data layer just added, under the Geospatial row.
+    if (isDataLayer(entity)) {
+      this.state.expandedElements.set(entity.parentNode, true);
+    }
     // Also re-renders rows whose move has just settled, so they can be
     // dragged again.
     this.setState({ expandedElements: this.state.expandedElements });
@@ -297,6 +302,8 @@ class SceneGraph extends React.Component {
 
     if (!found) {
       this.setState({ selectedIndex: -1 });
+      // Not in the Layers list, but shown under the Geospatial row.
+      if (isDataLayer(entity)) this.expandToRoot(entity);
     }
   };
 
@@ -1024,6 +1031,8 @@ class SceneGraph extends React.Component {
                     entityId="reference-layers"
                     clickEvent="geo_layer_clicked"
                     selectedEntity={this.props.selectedEntity}
+                    isExpanded={this.isExpanded}
+                    onToggleExpanded={this.toggleExpandedCollapsed}
                   />
                   <WorldRow
                     entityId="environment"

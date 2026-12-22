@@ -1305,7 +1305,18 @@
     "saveCard.teamProject": "{team} › {project}",
     "saveCard.tryAgain": "Try again",
     "saveCard.viewerBody": "You can view this team scene but not edit it, so changes here aren’t saved.",
-    "saveCard.willSaveIn": "Will be saved in"
+    "saveCard.willSaveIn": "Will be saved in",
+    "geoDataLayers.title": "Data Layers",
+    "geoDataLayers.opacity": "Opacity (%)",
+    "geoDataLayers.none": "No data layers cover this location yet.",
+    "geoDataLayers.outsideCoverage": "This scene's location is outside this layer's coverage.",
+    "geoDataLayers.sourceLink": "About this source",
+    "geoLayerSidebar.radius": "Radius (m)",
+    "geoLayerSidebar.water": "Water",
+    "geoLayerSidebar.creeks": "Creeks",
+    "geoLayerSidebar.unknownSource": "This layer's data source is no longer available.",
+    "geoLayerSidebar.provider": "Provider",
+    "geoLayerSidebar.license": "License"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2613,7 +2624,18 @@
     "saveCard.teamProject": "{team} › {project}",
     "saveCard.tryAgain": "Try again",
     "saveCard.viewerBody": "You can view this team scene but not edit it, so changes here aren’t saved.",
-    "saveCard.willSaveIn": "Will be saved in"
+    "saveCard.willSaveIn": "Will be saved in",
+    "geoDataLayers.title": "Data Layers",
+    "geoDataLayers.opacity": "Opacity (%)",
+    "geoDataLayers.none": "No data layers cover this location yet.",
+    "geoDataLayers.outsideCoverage": "This scene's location is outside this layer's coverage.",
+    "geoDataLayers.sourceLink": "About this source",
+    "geoLayerSidebar.radius": "Radius (m)",
+    "geoLayerSidebar.water": "Water",
+    "geoLayerSidebar.creeks": "Creeks",
+    "geoLayerSidebar.unknownSource": "This layer's data source is no longer available.",
+    "geoLayerSidebar.provider": "Provider",
+    "geoLayerSidebar.license": "License"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3921,6 +3943,17 @@
     "saveCard.teamProject": "{team} › {project}",
     "saveCard.tryAgain": "Try again",
     "saveCard.viewerBody": "You can view this team scene but not edit it, so changes here aren’t saved.",
-    "saveCard.willSaveIn": "Will be saved in"
+    "saveCard.willSaveIn": "Will be saved in",
+    "geoDataLayers.title": "Data Layers",
+    "geoDataLayers.opacity": "Opacity (%)",
+    "geoDataLayers.none": "No data layers cover this location yet.",
+    "geoDataLayers.outsideCoverage": "This scene's location is outside this layer's coverage.",
+    "geoDataLayers.sourceLink": "About this source",
+    "geoLayerSidebar.radius": "Radius (m)",
+    "geoLayerSidebar.water": "Water",
+    "geoLayerSidebar.creeks": "Creeks",
+    "geoLayerSidebar.unknownSource": "This layer's data source is no longer available.",
+    "geoLayerSidebar.provider": "Provider",
+    "geoLayerSidebar.license": "License"
   }
 }

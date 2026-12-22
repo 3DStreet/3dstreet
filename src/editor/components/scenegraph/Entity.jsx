@@ -9,14 +9,13 @@ import { AwesomeIcon } from '../elements/AwesomeIcon';
 import EntityContextMenu from './EntityContextMenu';
 import EntityLabel from './EntityLabel';
 import EntityLoadSheen from './EntityLoadSheen';
+import VisibilityToggle from './VisibilityToggle';
 import { isContainer, isUserGroup } from '../../lib/groups/groupModel.js';
 import { LEVEL_INDENT_PX } from './dropLevels.js';
 import { revealSection } from '../../lib/panelPrefs';
 import {
   faCaretDown,
   faCaretRight,
-  faEye,
-  faEyeSlash,
   faGripVertical
 } from '@fortawesome/free-solid-svg-icons';
 
@@ -150,18 +149,6 @@ class Entity extends React.Component {
       return;
     }
     Events.emit('objectfocus', this.props.entity.object3D);
-  };
-
-  toggleVisibility = (event) => {
-    // The eye lives inside the clickable row — don't also select/focus it.
-    event.stopPropagation();
-    const entity = this.props.entity;
-    const visible = entity.object3D.visible;
-    AFRAME.INSPECTOR.execute('entityupdate', {
-      entity,
-      component: 'visible',
-      value: !visible
-    });
   };
 
   // The open group's row cannot be dragged: it is being worked inside. A row
@@ -370,26 +357,7 @@ class Entity extends React.Component {
       );
     }
 
-    // Visibility toggle: eye icon in the row's right-justified badge bar,
-    // revealed on hover — except a hidden entity's slashed eye, which stays
-    // visible as the row's state indicator.
     const visible = entity.object3D.visible;
-    const visibilityButton = (
-      <button
-        type="button"
-        title={intl.formatMessage({
-          id: 'entity.toggleVisibility',
-          defaultMessage: 'Toggle entity visibility'
-        })}
-        className={
-          'entityVisibilityToggle' + (visible ? '' : ' is-entity-hidden')
-        }
-        onClick={this.toggleVisibility}
-        onDoubleClick={(event) => event.stopPropagation()}
-      >
-        <AwesomeIcon icon={visible ? faEye : faEyeSlash} size={12} />
-      </button>
-    );
 
     // Drag handle - always reserve space for consistent alignment
     const dragHandle = (
@@ -434,7 +402,7 @@ class Entity extends React.Component {
     const badgeBar = (
       <span className="entityRowBar">
         {badgesNode}
-        {visibilityButton}
+        <VisibilityToggle entity={entity} />
       </span>
     );
 

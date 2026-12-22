@@ -1,0 +1,64 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { IntlProvider } from 'react-intl';
+import GeoLayerSidebar from '@/editor/components/elements/GeoLayerSidebar.jsx';
+
+// Its imports include JSX in a .js file, which the test transform refuses.
+vi.mock('@/editor/components/elements/PanelFooter', () => ({
+  default: () => null
+}));
+
+// The properties panel of a selected geospatial data layer.
+
+const schema = {
+  radius: { type: 'int', default: 20000 },
+  water: { type: 'boolean', default: true },
+  creeks: { type: 'boolean', default: true }
+};
+
+function show(source, geo) {
+  const parent = document.createElement('a-entity');
+  parent.getAttribute = () => geo;
+  const layer = document.createElement('a-entity');
+  layer.components = {
+    'geo-layer': {
+      schema,
+      data: { source, opacity: 70, radius: 20000, water: true, creeks: true }
+    }
+  };
+  parent.append(layer);
+  render(
+    <IntlProvider locale="en">
+      <GeoLayerSidebar entity={layer} />
+    </IntlProvider>
+  );
+}
+
+beforeEach(() => vi.stubGlobal('AFRAME', { INSPECTOR: { execute: vi.fn() } }));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('data layer panel', () => {
+  it('shows the settings of its kind and where the data is from', () => {
+    show('yelamu-1769', { longitude: -122.3937, latitude: 37.7955 });
+    expect(screen.getByLabelText('Opacity (%)').value).toBe('70');
+    expect(screen.getByText('Creeks')).toBeTruthy();
+    expect(screen.getByText('Thomas Paras')).toBeTruthy();
+    expect(screen.getByText('GPL-3.0-or-later')).toBeTruthy();
+    expect(screen.queryByText(/outside this layer/)).toBeNull();
+  });
+
+  it('says when the scene is outside its coverage', () => {
+    show('yelamu-1769', { longitude: 13.4, latitude: 52.5 });
+    expect(screen.getByText(/outside this layer/)).toBeTruthy();
+  });
+
+  it('says when its source is gone, and keeps opacity', () => {
+    show('retired', { longitude: -122.3937, latitude: 37.7955 });
+    expect(screen.getByText(/no longer available/)).toBeTruthy();
+    expect(screen.getByLabelText('Opacity (%)')).toBeTruthy();
+    expect(screen.queryByText('Creeks')).toBeNull();
+  });
+});

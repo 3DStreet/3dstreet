@@ -5,6 +5,7 @@ import {
   findClosestEntity,
   prepareForSerialization
 } from '../entity.jsx';
+import { isDataLayer } from '../geo/dataLayers.js';
 
 export class EntityRemoveCommand extends Command {
   static llmTool = {
@@ -54,7 +55,10 @@ export class EntityRemoveCommand extends Command {
   }
 
   execute(nextCommandCallback) {
-    const closest = findClosestEntity(this.entity);
+    // A data layer's siblings are the generated map: go up to Geospatial.
+    const closest = isDataLayer(this.entity)
+      ? this.entity.parentNode
+      : findClosestEntity(this.entity);
 
     // Keep a clone not attached to DOM for undo
     this.entity.flushToDOM();

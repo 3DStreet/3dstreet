@@ -88,6 +88,11 @@ real meshes for terrain flattening. Research notes on external projects
 (prior art) live in a separate repo,
 [kfarr/3d-geospatial-prior-art](https://github.com/kfarr/3d-geospatial-prior-art),
 not here.
+**Data layers** (#2090, `geo-layer` entities under `#reference-layers`, e.g.
+SF c. 1769): read [docs/geo-data-layers.md](docs/geo-data-layers.md) before
+adding a source or layer kind; the proposed source catalog, base map rows and
+streaming are in
+[docs/geo-data-sources-design.md](docs/geo-data-sources-design.md).
 
 **Environment:** `street-environment`, `viewer-mode`, `ocean`
 
@@ -161,7 +166,9 @@ Geospatial (`#reference-layers`, controls in `GeoSidebar`) and Environment
 (`#environment`, controls in `EnvironmentSidebar`). They select like any entity,
 with their controls in the right panel's Properties, and can never be moved,
 copied or removed (`isContainer`). **Layers** holds everything a user adds; a new
-kind of thing that can be added or deleted is a layer, never a World row.
+kind of thing that can be added or deleted is a layer, never a World row. The
+one exception is geospatial data layers, which geography places: they are listed
+under the expandable Geospatial row (`GeoLayerSidebar`).
 
 **Assets tab = Add Layer:** there is no bottom Add Layer panel. The left panel's Assets tab has one library picker (`assetsSource` in the store): **3DStreet Library** shows the catalog (`AddLayerCatalog`, `src/editor/components/elements/AddLayerPanel/`) as folders (one per category, with a back button and path; the open folder is `catalogCategory`), and the other entries show the user's own assets or a team's library (shared `AssetsPanelBody`). The cyan + opens the tab on the catalog; an upload opens it on the library. Card behaviour goes by library, never by file type: a 3DStreet Library card places on click (hover shows the placement arrow); a card in the user's or a team's library opens its details on click and places on drag, and each footer says so. Scene drops (catalog card drags, files, asset cards) are handled by the always-mounted `SceneDropTarget` (Main.jsx), never by the catalog, so they work from any tab.
 

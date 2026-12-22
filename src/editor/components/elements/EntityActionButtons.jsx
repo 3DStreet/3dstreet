@@ -73,34 +73,46 @@ ActionTooltip.propTypes = {
  * sidepanel header — the managed-street panel's inline treatment,
  * generalized. Long-pressing Focus stores the entity's focus camera pose.
  * `onDuplicate` / `onDelete` override the default actions so panels can
- * add analytics (the segment panel) while keeping one look.
+ * add analytics (the segment panel) while keeping one look. `deleteOnly` is
+ * for an entity with one place and no second copy (a geospatial data layer).
  */
-const EntityActionButtons = ({ entity, onDuplicate, onDelete }) => {
+const EntityActionButtons = ({
+  entity,
+  onDuplicate,
+  onDelete,
+  deleteOnly = false
+}) => {
   const intl = useIntl();
   return (
     <Tooltip.Provider>
       <div className="segment-actions entity-action-buttons">
-        <ActionTooltip
-          label={intl.formatMessage(commonMessages.focus)}
-          kbd={editShortcuts.focus}
-        >
-          <IconButton
-            onClick={() => Events.emit('objectfocus', entity.object3D)}
-            onLongPress={() => setFocusCameraPose(entity)}
-          >
-            <ArrowsPointingInwardIcon />
-          </IconButton>
-        </ActionTooltip>
-        <ActionTooltip
-          label={intl.formatMessage(commonMessages.duplicate)}
-          kbd={editShortcuts.duplicate}
-        >
-          <IconButton
-            onClick={() => (onDuplicate ? onDuplicate() : cloneEntity(entity))}
-          >
-            <Copy32Icon />
-          </IconButton>
-        </ActionTooltip>
+        {!deleteOnly && (
+          <>
+            <ActionTooltip
+              label={intl.formatMessage(commonMessages.focus)}
+              kbd={editShortcuts.focus}
+            >
+              <IconButton
+                onClick={() => Events.emit('objectfocus', entity.object3D)}
+                onLongPress={() => setFocusCameraPose(entity)}
+              >
+                <ArrowsPointingInwardIcon />
+              </IconButton>
+            </ActionTooltip>
+            <ActionTooltip
+              label={intl.formatMessage(commonMessages.duplicate)}
+              kbd={editShortcuts.duplicate}
+            >
+              <IconButton
+                onClick={() =>
+                  onDuplicate ? onDuplicate() : cloneEntity(entity)
+                }
+              >
+                <Copy32Icon />
+              </IconButton>
+            </ActionTooltip>
+          </>
+        )}
         <ActionTooltip
           label={intl.formatMessage(commonMessages.delete)}
           kbd={editShortcuts.delete}
@@ -119,7 +131,8 @@ const EntityActionButtons = ({ entity, onDuplicate, onDelete }) => {
 EntityActionButtons.propTypes = {
   entity: PropTypes.object.isRequired,
   onDuplicate: PropTypes.func,
-  onDelete: PropTypes.func
+  onDelete: PropTypes.func,
+  deleteOnly: PropTypes.bool
 };
 
 export default EntityActionButtons;

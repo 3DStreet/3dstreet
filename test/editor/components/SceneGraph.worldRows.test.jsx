@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import * as THREE from 'three';
+import Events from '@/editor/lib/Events';
 import { cloneEntity, removeEntity } from '@/editor/lib/entity.jsx';
 import { copySelectedEntity } from '@/editor/lib/clipboard.js';
 import {
   findRow,
   renderPanel,
+  settle,
   streetUtilsStub
 } from './_sceneGraphHarness.jsx';
 
@@ -59,6 +61,65 @@ describe.each([
     inspector.selectedEntity = getEntity();
     await removeEntity(getEntity(), true);
     cloneEntity(getEntity());
+    expect(await copySelectedEntity()).toBe(false);
+    expect(inspector.execute).not.toHaveBeenCalled();
+  });
+});
+
+describe('data layers under the Geospatial row', () => {
+  let layer;
+
+  beforeEach(() => {
+    layer = document.createElement('a-entity');
+    layer.object3D = new THREE.Group();
+    layer.setAttribute('geo-layer', 'source: yelamu-1769');
+    layer.setAttribute('data-layer-name', 'SF 1769');
+    // The map street-geo builds is not a data layer.
+    const map = document.createElement('a-entity');
+    map.className = 'autocreated';
+    map.setAttribute('data-layer-name', 'Google 3D Tiles');
+    geo.append(map, layer);
+  });
+
+  const caret = () =>
+    findRow(/Geospatial/).querySelector('.collapsespace[role="button"]');
+
+  it('are listed when the row is expanded, without the generated map', async () => {
+    await renderPanel(sceneEl);
+    expect(screen.queryByText(/SF 1769/)).toBeNull();
+    fireEvent.click(caret());
+    expect(findRow(/SF 1769/)).toBeTruthy();
+    expect(screen.queryByText(/Google 3D Tiles/)).toBeNull();
+    // The caret does not also select Geospatial.
+    expect(inspector.selectEntity).not.toHaveBeenCalled();
+  });
+
+  it('select and toggle visibility from their own row', async () => {
+    await renderPanel(sceneEl);
+    fireEvent.click(caret());
+    fireEvent.click(findRow(/SF 1769/));
+    expect(inspector.selectEntity).toHaveBeenCalledWith(layer);
+    fireEvent.click(
+      findRow(/SF 1769/).querySelector('.entityVisibilityToggle')
+    );
+    expect(inspector.execute).toHaveBeenCalledWith('entityupdate', {
+      entity: layer,
+      component: 'visible',
+      value: false
+    });
+    expect(inspector.selectEntity).toHaveBeenCalledTimes(1);
+  });
+
+  it('appear when one is added', async () => {
+    await renderPanel(sceneEl);
+    act(() => Events.emit('entitycreated', layer));
+    await settle();
+    expect(findRow(/SF 1769/)).toBeTruthy();
+  });
+
+  it('cannot be duplicated or copied', async () => {
+    inspector.selectedEntity = layer;
+    cloneEntity(layer);
     expect(await copySelectedEntity()).toBe(false);
     expect(inspector.execute).not.toHaveBeenCalled();
   });
