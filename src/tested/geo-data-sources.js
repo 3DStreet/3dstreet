@@ -77,7 +77,8 @@ export const GEO_DATA_SOURCES = [
     attribution:
       'Yelamu by Thomas Paras (GPL-3.0-or-later), built from SFEI Hidden Nature SF, USGS 3DEP and NOAA Shoreline Data Rescue Project data',
     homepage: 'https://yelamu.thomasparas.com/',
-    sourceRepository: 'https://github.com/ThomasParas/yelamu',
+    dataUrl: 'https://github.com/ThomasParas/yelamu',
+    icon: 'historic-terrain',
     confidence: GEO_CONFIDENCE.INFERRED,
     caveat:
       'A historical-ecology reconstruction, not a survey. Not for navigation, engineering or legal use. Shorelines, landforms and ponds are partly inferred.',
@@ -111,6 +112,8 @@ export const GEO_DATA_SOURCES = [
     attribution:
       'Data available from U.S. Geological Survey, National Geospatial Program',
     homepage: 'https://www.usgs.gov/3d-elevation-program',
+    dataUrl: 'https://registry.opendata.aws/usgs-lidar/',
+    icon: 'point-cloud',
     confidence: GEO_CONFIDENCE.MEASURED
   }
 ];
@@ -126,7 +129,13 @@ const REQUIRED_FIELDS = [
   'crs',
   'coverage',
   'license',
-  'attribution'
+  'attribution',
+  // Pages a person can read: who made it, and where the data is published.
+  'homepage',
+  'dataUrl',
+  // Its own icon (src/editor/lib/geo/dataLayerIcons.jsx); the Geospatial icon
+  // is for the Geospatial row only.
+  'icon'
 ];
 
 /**

@@ -185,11 +185,15 @@ identity, and in A-Frame and 3DStreet the unit of identity is an entity.
 1. Add a descriptor to `GEO_DATA_SOURCES`; the registry test validates every
    field. Pin `baseUrl` to an immutable version (a commit, a dated archive)
    and put the `version` in it. The host must send CORS headers.
-2. If the format is new, add an adapter to `TERRAIN_GRID_FORMATS` (or a new
+   `homepage` and `dataUrl` are pages people open from the panels (More info,
+   Source data).
+2. Give it an `icon` of its own, in `src/editor/lib/geo/dataLayerIcons.jsx`. The
+   Geospatial icon is for the Geospatial row only.
+3. If the format is new, add an adapter to `TERRAIN_GRID_FORMATS` (or a new
    kind with its own model and renderer in `GEO_LAYER_KINDS`).
-3. Record the license and attribution as published; mark anything that needs
+4. Record the license and attribution as published; mark anything that needs
    consent (cultural sites) in `optInFeatures` and do not read it by default.
-4. Add a note to the prior-art repo if the source has its own pipeline worth
+5. Add a note to the prior-art repo if the source has its own pipeline worth
    learning from.
 
 ## Follow-ups

@@ -92,7 +92,7 @@ function renderCredits() {
   for (const source of sources) {
     const line = document.createElement('div');
     const link = document.createElement('a');
-    link.href = source.homepage || source.sourceRepository || source.baseUrl;
+    link.href = source.homepage;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.textContent = source.name;

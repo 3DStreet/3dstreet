@@ -1296,6 +1296,7 @@
     "geoDataLayers.none": "No data layers cover this location yet.",
     "geoDataLayers.outsideCoverage": "This scene's location is outside this layer's coverage.",
     "geoDataLayers.sourceLink": "About this source",
+    "geoDataLayers.moreInfoAbout": "More info about {name}",
     "geoLayerSidebar.radius": "Radius (m)",
     "geoLayerSidebar.water": "Water",
     "geoLayerSidebar.creeks": "Creeks",
@@ -1311,7 +1312,9 @@
     "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location",
     "geoLayerSidebar.colorBy": "Color By",
     "geoLayerSidebar.detail": "Detail",
-    "geoLayerSidebar.pointSize": "Point Size"
+    "geoLayerSidebar.pointSize": "Point Size",
+    "geoLayerSidebar.moreInfo": "More info",
+    "geoLayerSidebar.sourceData": "Source data"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2610,6 +2613,7 @@
     "geoDataLayers.none": "No data layers cover this location yet.",
     "geoDataLayers.outsideCoverage": "This scene's location is outside this layer's coverage.",
     "geoDataLayers.sourceLink": "About this source",
+    "geoDataLayers.moreInfoAbout": "More info about {name}",
     "geoLayerSidebar.radius": "Radius (m)",
     "geoLayerSidebar.water": "Water",
     "geoLayerSidebar.creeks": "Creeks",
@@ -2625,7 +2629,9 @@
     "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location",
     "geoLayerSidebar.colorBy": "Color By",
     "geoLayerSidebar.detail": "Detail",
-    "geoLayerSidebar.pointSize": "Point Size"
+    "geoLayerSidebar.pointSize": "Point Size",
+    "geoLayerSidebar.moreInfo": "More info",
+    "geoLayerSidebar.sourceData": "Source data"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3924,6 +3930,7 @@
     "geoDataLayers.none": "No data layers cover this location yet.",
     "geoDataLayers.outsideCoverage": "This scene's location is outside this layer's coverage.",
     "geoDataLayers.sourceLink": "About this source",
+    "geoDataLayers.moreInfoAbout": "More info about {name}",
     "geoLayerSidebar.radius": "Radius (m)",
     "geoLayerSidebar.water": "Water",
     "geoLayerSidebar.creeks": "Creeks",
@@ -3939,6 +3946,8 @@
     "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location",
     "geoLayerSidebar.colorBy": "Color By",
     "geoLayerSidebar.detail": "Detail",
-    "geoLayerSidebar.pointSize": "Point Size"
+    "geoLayerSidebar.pointSize": "Point Size",
+    "geoLayerSidebar.moreInfo": "More info",
+    "geoLayerSidebar.sourceData": "Source data"
   }
 }

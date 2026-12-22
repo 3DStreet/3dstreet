@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import GeoLayerSidebar from '@/editor/components/elements/GeoLayerSidebar.jsx';
+import { DATA_LAYER_ICONS } from '@/editor/lib/geo/dataLayerIcons.jsx';
+import { GEO_DATA_SOURCES } from '@/tested/geo-data-sources.js';
 
 // Its imports include JSX in a .js file, which the test transform refuses.
 vi.mock('@/editor/components/elements/PanelFooter', () => ({
@@ -68,6 +70,19 @@ describe('data layer panel', () => {
     expect(screen.getByText('Detail')).toBeTruthy();
     expect(screen.queryByText('Creeks')).toBeNull();
     expect(screen.queryByText('Radius (m)')).toBeNull();
+  });
+
+  it.each(GEO_DATA_SOURCES)('links to pages about $id and its data', (s) => {
+    show(s.id, { longitude: -122.3937, latitude: 37.7955 });
+    const href = (name) => screen.getByRole('link', { name }).href;
+    expect(href(/More info/)).toBe(s.homepage);
+    expect(href(/Source data/)).toBe(s.dataUrl);
+  });
+
+  it('has an icon of its own for every source', () => {
+    const icons = GEO_DATA_SOURCES.map((s) => s.icon);
+    expect(icons.filter((icon) => !DATA_LAYER_ICONS[icon])).toEqual([]);
+    expect(new Set(icons).size).toBe(icons.length);
   });
 
   it('says when the scene is outside its coverage', () => {
