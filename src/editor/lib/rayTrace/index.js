@@ -21,13 +21,20 @@ export const RAY_TRACED_MODEL = Object.freeze({
 export async function startRayTrace(options = {}) {
   const { renderRayTraced } = await import('./rayTraceRender.js');
   const sceneEl = AFRAME.scenes[0];
-  return renderRayTraced({
+  const job = renderRayTraced({
     scene: sceneEl.object3D,
     camera: sceneEl.camera,
     width: sceneEl.canvas.width,
     height: sceneEl.canvas.height,
     ...options
   });
+  // The viewport redraws the same picture behind the dialog, at the expense of
+  // the ray tracer: stop its draws (its ticks go on) until the job ends.
+  const viewport = sceneEl.systems['render-on-demand'];
+  viewport?.suspend();
+  const resume = () => viewport?.resume();
+  job.promise.then(resume, resume);
+  return job;
 }
 
 // Console handle for tuning the look (look.js) on a real scene:

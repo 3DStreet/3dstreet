@@ -10,6 +10,7 @@ import { WebGLPathTracer } from 'three-gpu-pathtracer';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { bakeScene } from './bakeScene.js';
 import { createFinishMaterial } from './finishMaterial.js';
+import { debugLog } from '@shared/utils/debug.js';
 import { resolveLook } from './look.js';
 import {
   buildSkyLight,
@@ -28,9 +29,8 @@ const BOUNCES = 5;
 // Memory for the texture array: every texture is resized to one size.
 const TEXTURE_BUDGET_BYTES = 512 * 1024 * 1024;
 // GPU time to aim for per step: longer makes the page stutter and Stop feel
-// dead, shorter wastes a fast card.
-const SLOW_STEP_MS = 90;
-const FAST_STEP_MS = 30;
+// dead, shorter spends the time on waiting between steps.
+const STEP_MS = 120;
 const MAX_TILES = 8;
 const MAX_BATCH = 8;
 
@@ -53,42 +53,55 @@ export function textureSizeFor(count, budget = TEXTURE_BUDGET_BYTES) {
 }
 
 /**
- * How much to draw in the next step, from the GPU time of the last one: slow
- * cards draw a sample in tiles (`tiles` per side), fast ones several samples
- * (`batch`) at once.
+ * How much to draw per step, from the time one whole sample takes: slow cards
+ * draw a sample in `tiles` x `tiles` steps, fast ones `batch` samples at once.
  */
-export function nextWork({ tiles, batch }, gpuMs) {
-  if (gpuMs > SLOW_STEP_MS) {
-    return batch > 1
-      ? { tiles, batch: batch >> 1 }
-      : { tiles: Math.min(MAX_TILES, tiles + 1), batch };
-  }
-  if (gpuMs < FAST_STEP_MS) {
-    return tiles > 1
-      ? { tiles: tiles - 1, batch }
-      : { tiles, batch: Math.min(MAX_BATCH, batch + 1) };
-  }
-  return { tiles, batch };
+export function nextWork(sampleMs) {
+  const tiles = Math.ceil(Math.sqrt(sampleMs / STEP_MS));
+  if (tiles > 1) return { tiles: Math.min(MAX_TILES, tiles), batch: 1 };
+  const batch = Math.floor(STEP_MS / Math.max(1, sampleMs));
+  return { tiles: 1, batch: Math.min(MAX_BATCH, Math.max(1, batch)) };
 }
 
 const nextFrame = () =>
   new Promise((resolve) => requestAnimationFrame(resolve));
 
+const nextTask = () => new Promise((resolve) => setTimeout(resolve));
+
 /**
- * Wait until the GPU has finished what it was given. Without this, frames
+ * Wait until the GPU has finished what it was given. Without this, steps
  * queue up faster than a slow card draws them, and Stop waits for them all.
+ * Never waits for a frame: at many steps per sample that is most of the time,
+ * and it would count as GPU time and cause even smaller steps.
  */
 async function gpuIdle(gl) {
   const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   if (!fence) return; // context lost: the caller checks
   gl.flush();
   do {
-    await nextFrame();
+    await nextTask();
   } while (
     !gl.isContextLost() &&
     gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED
   );
   gl.deleteSync(fence);
+}
+
+/**
+ * The path tracer aims sun rays at the centres of sky pixels, a handful for
+ * the sun's disk, so a soft shadow comes out as a few overlapping sharp ones.
+ * Spread them over the whole pixel. (Random numbers 7.zw are otherwise unused.)
+ */
+export function smoothSunSampling(shader) {
+  const from = 'vec2 uv = vec2( u, v );';
+  if (!shader.includes(from)) {
+    throw new Error('three-gpu-pathtracer changed: see smoothSunSampling');
+  }
+  return shader.replace(
+    from,
+    `${from}
+    uv += ( rand4( 7 ).zw - 0.5 ) / vec2( textureSize( envMapInfo.map, 0 ) );`
+  );
 }
 
 /**
@@ -206,11 +219,13 @@ async function run(options, control) {
       await compileSettled(tracer);
       tracer.dispose();
     });
+    const { material } = tracer._pathTracer;
+    material.fragmentShader = smoothSunSampling(material.fragmentShader);
     tracer.renderToCanvas = false;
     tracer.renderDelay = 0;
     tracer.bounces = BOUNCES;
     tracer.filterGlossyFactor = 0.5;
-    tracer.tiles.set(2, 2);
+    tracer.tiles.set(4, 4);
     const size = textureSizeFor(baked.textures);
     tracer.textureSize.set(size, size);
 
@@ -247,8 +262,9 @@ async function run(options, control) {
     const gl = renderer.getContext();
     let work = { tiles: tracer.tiles.x, batch: 1 };
     let shown = 0;
+    let firstSeconds = 0;
+    let timed = { at: performance.now(), samples: 0 };
     while (tracer.samples < total && !(control.finish && shown > 0)) {
-      const stepStart = performance.now();
       for (let i = 0; i < work.batch && tracer.samples < total; i++) {
         tracer.renderSample();
       }
@@ -258,7 +274,10 @@ async function run(options, control) {
       const whole = Math.floor(tracer.samples + 1e-6);
       // Tiles may only change between samples.
       if (tracer.samples > 0 && Number.isInteger(tracer.samples)) {
-        work = nextWork(work, performance.now() - stepStart);
+        const now = performance.now();
+        const drawn = tracer.samples - timed.samples;
+        if (drawn > 0) work = nextWork((now - timed.at) / drawn);
+        timed = { at: now, samples: tracer.samples };
         tracer.tiles.set(work.tiles, work.tiles);
       }
       // Redraw at every doubling and every eighth sample after that.
@@ -266,13 +285,23 @@ async function run(options, control) {
         const first = shown === 0;
         show();
         shown = whole;
-        if (first) onStart?.(canvas);
+        if (first) {
+          firstSeconds = (performance.now() - startedAt) / 1000;
+          onStart?.(canvas);
+        }
       }
       onProgress?.({ samples: tracer.samples, total });
     }
     show();
     if (lost) throw new Error('The graphics card stopped the ray trace');
 
+    const seconds = (performance.now() - startedAt) / 1000;
+    debugLog(
+      `[ray trace] ${Math.floor(tracer.samples)} samples at ${width}x${height}`,
+      `in ${seconds.toFixed(1)} s; first picture after ${firstSeconds.toFixed(1)} s;`,
+      `${work.tiles}x${work.tiles} tiles, batch ${work.batch};`,
+      `${baked.triangles} triangles`
+    );
     const output = document.createElement('canvas');
     output.width = width;
     output.height = height;
@@ -284,7 +313,7 @@ async function run(options, control) {
       samples: Math.floor(tracer.samples),
       triangles: baked.triangles,
       dropped: baked.dropped,
-      seconds: (performance.now() - startedAt) / 1000
+      seconds
     };
   } finally {
     for (const undo of cleanup.reverse()) await undo();

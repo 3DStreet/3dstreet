@@ -17,6 +17,7 @@ import {
 import {
   nextWork,
   renderSize,
+  smoothSunSampling,
   textureSizeFor
 } from '../../../../src/editor/lib/rayTrace/rayTraceRender.js';
 
@@ -217,6 +218,50 @@ describe('materials', () => {
     });
   });
 
+  it('turns two-sided triangles to face along their normals', () => {
+    const geometry = new THREE.PlaneGeometry();
+    geometry.index.array.reverse();
+    const bakedFacing = (side) => {
+      const scene = new THREE.Scene();
+      scene.add(
+        new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ side }))
+      );
+      scene.updateMatrixWorld(true);
+      return facing(
+        tracedMeshes(bakeScene(scene, camera(), DEFAULT_LOOK))[0].geometry
+      );
+    };
+    expect(bakedFacing(THREE.DoubleSide)).toBeCloseTo(1);
+    expect(bakedFacing(THREE.FrontSide)).toBeCloseTo(-1);
+  });
+
+  it('ignores the metalness exporters write without meaning it', () => {
+    for (const value of [0.5, 1]) {
+      const source = new THREE.MeshStandardMaterial({
+        metalness: value,
+        roughness: value
+      });
+      expect(convertMaterial(source, DEFAULT_LOOK).metalness).toBe(0);
+      source.metalnessMap = new THREE.Texture();
+      expect(convertMaterial(source, DEFAULT_LOOK).metalness).toBe(value);
+    }
+  });
+
+  it('turns see-through mirrors into glass', () => {
+    const source = new THREE.MeshStandardMaterial({
+      metalness: 1,
+      roughness: 0,
+      transparent: true,
+      opacity: 0.3
+    });
+    expect(convertMaterial(source, DEFAULT_LOOK)).toMatchObject({
+      metalness: 0,
+      transmission: 1,
+      opacity: 1,
+      transparent: false
+    });
+  });
+
   it('skips invisible surfaces', () => {
     const faded = new THREE.MeshBasicMaterial({
       transparent: true,
@@ -224,6 +269,14 @@ describe('materials', () => {
     });
     expect(isTraceableMaterial(faded)).toBe(false);
     expect(isTraceableMaterial(undefined)).toBe(false);
+  });
+});
+
+describe('path tracer patch', () => {
+  it('still finds its place in the pinned library', async () => {
+    const { equirect_functions: shader } =
+      await import('three-gpu-pathtracer/src/shader/sampling/equirect_sampling_functions.glsl.js');
+    expect(smoothSunSampling(shader)).toContain('rand4( 7 ).zw');
   });
 });
 
@@ -338,19 +391,10 @@ describe('render sizing', () => {
   });
 
   it('splits samples on slow cards and batches them on fast ones', () => {
-    expect(nextWork({ tiles: 1, batch: 1 }, 500)).toEqual({
-      tiles: 2,
-      batch: 1
-    });
-    expect(nextWork({ tiles: 1, batch: 4 }, 500)).toEqual({
-      tiles: 1,
-      batch: 2
-    });
-    expect(nextWork({ tiles: 2, batch: 1 }, 5)).toEqual({ tiles: 1, batch: 1 });
-    expect(nextWork({ tiles: 1, batch: 1 }, 5)).toEqual({ tiles: 1, batch: 2 });
-    expect(nextWork({ tiles: 3, batch: 1 }, 60)).toEqual({
-      tiles: 3,
-      batch: 1
-    });
+    expect(nextWork(1000)).toEqual({ tiles: 3, batch: 1 });
+    expect(nextWork(60000)).toEqual({ tiles: 8, batch: 1 });
+    expect(nextWork(100)).toEqual({ tiles: 1, batch: 1 });
+    expect(nextWork(30)).toEqual({ tiles: 1, batch: 4 });
+    expect(nextWork(0)).toEqual({ tiles: 1, batch: 8 });
   });
 });

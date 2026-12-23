@@ -43,6 +43,17 @@ A-Frame build. Revisit the pin when A-Frame is upgraded.
 - **The sun is in the environment map**, as a disk, not a light: that is what
   gives penumbrae. Its direction is light minus target, as the shadow follow
   system moves both.
+- **Catalog materials lie to a path tracer**, and `bakeScene` corrects them:
+  0.5 / 0.5 and 1 / 1 metalness and roughness without a map are exporter
+  defaults, not metal; vehicle windows are 30% opaque white mirrors and become
+  real glass; two-sided triangles are turned to face along their normals and
+  leaf cards use their own normal, as both otherwise shade black.
+- **The library is patched in one place**, `smoothSunSampling`, or soft
+  shadows come out as a few overlapping sharp ones. A test fails if an upgrade
+  moves the code it changes.
+- **Steps never wait for a screen frame, and the viewport stops drawing**
+  (`render-on-demand` `suspend()`) while a render runs. Both cost far more than
+  the ray tracing on a laptop. `?debug=true` logs samples, seconds and tiles.
 - Not rendered: splats, anything with a custom `ShaderMaterial` (text labels,
   the grid, placeholders), lines, sprites. Photographic (unlit) surfaces such
   as 3D Tiles are lit as matte surfaces, on top of the light in the photo.

@@ -52,6 +52,31 @@ export function isTraceableMaterial(material) {
 }
 
 /**
+ * Exporters that know nothing about metal write 0.5 / 0.5 (SketchUp) or leave
+ * glTF's defaults, 1 / 1. The viewport hides it; path traced, half-metal
+ * leaves are nearly black.
+ */
+function hasPlaceholderMetalness({ metalness, roughness, metalnessMap }) {
+  return (
+    !metalnessMap &&
+    metalness === roughness &&
+    (metalness === 0.5 || metalness === 1)
+  );
+}
+
+/** A smooth, untextured, see-through surface: the catalog's vehicle windows. */
+function isGlass(source) {
+  return (
+    source.transparent &&
+    source.opacity <= 0.6 &&
+    source.roughness <= 0.2 &&
+    !source.transmission &&
+    !source.map &&
+    !source.alphaMap
+  );
+}
+
+/**
  * A physically based copy of any built-in material. Unlit and Lambert
  * surfaces have no roughness, which the path tracer would read as a mirror:
  * they become fully matte.
@@ -67,7 +92,11 @@ export function convertMaterial(source, look, cloneTexture = (t) => t) {
   material.transparent = source.transparent;
   material.alphaTest = source.alphaTest;
   material.side = source.side;
-  material.flatShading = !!source.flatShading;
+  // Leaf cards carry normals of an imagined round crown. Seen from behind
+  // those, the path tracer shades a card black: use the card's own.
+  material.flatShading =
+    !!source.flatShading ||
+    (source.side === THREE.DoubleSide && source.alphaTest > 0 && !!source.map);
   // Vertex colours also carry per-instance tints, see bakeScene.
   material.vertexColors = true;
   for (const key of SCALARS) {
@@ -77,6 +106,20 @@ export function convertMaterial(source, look, cloneTexture = (t) => t) {
     if (source[key]?.isColor) material[key].copy(source[key]);
   }
   if (source.normalScale) material.normalScale.copy(source.normalScale);
+  if (hasPlaceholderMetalness(source)) {
+    material.metalness = 0;
+    material.roughness = Math.max(source.roughness, 0.7);
+  } else if (isGlass(source)) {
+    // A mostly clear mirror to a rasterizer; the path tracer would show it as
+    // grainy milk. A real pane lets light through and reflects at an angle.
+    material.metalness = 0;
+    material.color.multiplyScalar(1 - source.opacity / 2);
+    material.opacity = 1;
+    material.transparent = false;
+    material.transmission = 1;
+    material.thinFilm = true;
+    material.ior = 1.5;
+  }
   for (const key of [...COLOR_MAPS, ...DATA_MAPS]) {
     const texture = source[key];
     if (isReadableTexture(texture)) material[key] = cloneTexture(texture);
@@ -275,7 +318,8 @@ export function bakeScene(
     const geometry = mergePieces(
       pieces,
       !!source.vertexColors,
-      !!material.normalMap
+      !!material.normalMap,
+      source.side === THREE.DoubleSide
     );
     const mesh = new THREE.Mesh(geometry, material);
     mesh.matrixAutoUpdate = false;
@@ -315,7 +359,7 @@ function copyLamps(scene, baked) {
 }
 
 /** One indexed, world-space geometry from pieces that share a material. */
-function mergePieces(pieces, useVertexColors, needsTangents) {
+function mergePieces(pieces, useVertexColors, needsTangents, doubleSided) {
   // Vertices each piece uses, renumbered: a batch's buffer holds every model.
   let vertexTotal = 0;
   let indexTotal = 0;
@@ -395,6 +439,8 @@ function mergePieces(pieces, useVertexColors, needsTangents) {
     }
     if (!attributes.normal || posed) {
       addNormals(position, normal, index, indexOffset, map.index.length);
+    } else if (doubleSided) {
+      faceNormals(position, normal, index, indexOffset, map.index.length);
     }
     vertexOffset += map.vertices.length;
     indexOffset += map.index.length;
@@ -412,6 +458,31 @@ function mergePieces(pieces, useVertexColors, needsTangents) {
   if (needsTangents) geometry.computeTangents();
   else set('tangent', new Float32Array(vertexTotal * 4), 4);
   return geometry;
+}
+
+/**
+ * Turn triangles whose winding opposes their stored normals. On a two-sided
+ * surface winding shows nowhere, so many models have it wrong, but the path
+ * tracer takes such a triangle for unlit and shades it black.
+ */
+function faceNormals(position, normal, index, start, count) {
+  const at = (array, vertex, target) => target.fromArray(array, vertex * 3);
+  const [a, b, c, stored, sum] = Array.from(
+    { length: 5 },
+    () => new THREE.Vector3()
+  );
+  for (let i = start; i < start + count; i += 3) {
+    at(position, index[i], a);
+    at(position, index[i + 1], b).sub(a);
+    at(position, index[i + 2], c).sub(a);
+    sum.set(0, 0, 0);
+    for (let k = 0; k < 3; k++) sum.add(at(normal, index[i + k], stored));
+    if (b.cross(c).dot(sum) < 0) {
+      const swap = index[i + 1];
+      index[i + 1] = index[i + 2];
+      index[i + 2] = swap;
+    }
+  }
 }
 
 /** The vertices an index range uses, and the range renumbered to them. */
