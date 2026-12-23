@@ -55,7 +55,11 @@
 
 .content {
   min-width: 240px;
-  max-height: 400px;
+  // Scroll rather than run off a short window.
+  max-height: min(
+    400px,
+    var(--radix-dropdown-menu-content-available-height, 400px)
+  );
   overflow-y: auto;
   background-color: rgba(30, 30, 30, 0.95);
   color: white;

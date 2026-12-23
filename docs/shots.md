@@ -356,8 +356,33 @@ Agreed in outline so that this PR does not block it.
 
 Also deferred: shots in a headset (VR moves a different camera, so Next would do
 nothing there; #2186), movement within a shot, per-shot layer visibility, and glides
-that avoid buildings. Known bug: an AI render whose dialog is closed early is
-missing from its shot's captures.
+that avoid buildings. Known bug: an AI render whose Capture & Render dialog is
+closed early is missing from its shot's captures until they are looked up
+again.
+
+## Selecting shots and bulk actions (#2267)
+
+Adding, ordering and playing shots is what the Story tab is for, and none of it
+needs AI, so nothing about rendering shows until the user selects shots.
+
+- A click on a row still goes to the shot. A row's number becomes a checkbox on
+  hover or focus, on every row once a shot is selected, and always on touch.
+  Ctrl/Cmd-click selects too, and Shift-click selects a range.
+- Selecting is separate from the shot being viewed (`activeShotId`). It is local
+  to the tab: never saved, no undo step, cleared by leaving the tab.
+- While shots are selected, a bar at the bottom of the tab offers **Render…**
+  and **Delete** (one undo step), with Select all and Clear. The list scrolls
+  above it.
+- Approved renders show their progress at the bottom of the left panel, on every
+  tab, since an agent can start one from anywhere. It stays mounted
+  while the panel is collapsed, to keep following them.
+- **Render…** captures up to 16 shots and opens one review with one model,
+  resolution and style, and an editable prompt per shot. One approval sends them
+  all, and the renders appear under their shots' Captures. It is the same batch
+  an agent makes with `requestRenderBatch`: see "AI renders" in
+  [webmcp.md](webmcp.md).
+- It is called Render, not AI render: a raycaster is planned as a second way to
+  render, to be chosen after Render…, not as a second bulk action.
 
 ## Why this design
 

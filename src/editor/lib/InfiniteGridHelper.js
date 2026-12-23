@@ -6,9 +6,8 @@
 // them the grid's fragment depth is written on the plain gl_FragCoord.z
 // scale while every built-in material writes log depth: the grid then loses
 // (or wins) the depth test at random against real geometry, so objects below
-// y = 0 draw over the grid lines and the lines never occlude anything (#1988).
-// With matching depth the plane at y = 0 correctly hides fragments beneath it
-// when viewed from above, and fragments above it when viewed from below.
+// y = 0 draw over the grid lines (#1988). With matching depth the lines show
+// over opaque geometry behind the plane and hide behind geometry in front of it.
 
 import * as THREE from 'three';
 
@@ -39,6 +38,10 @@ class InfiniteGridHelper extends THREE.Mesh {
         }
       },
       transparent: true,
+      // The lines are an overlay, not a surface. Writing depth would hide
+      // everything see-through that draws later (dimmed map and data layers,
+      // splats, shape fills) at or below the ground, gaps between lines too.
+      depthWrite: false,
       vertexShader: `
         #include <common>
         #include <logdepthbuf_pars_vertex>

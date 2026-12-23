@@ -38,6 +38,7 @@ import {
   getWebMCPAnnotations,
   listMCPTools
 } from './dispatch.js';
+import { useConsoleSession } from '../consoleSession.js';
 
 const MAX_TRANSCRIPT = 200;
 
@@ -59,7 +60,7 @@ export function useWebMCP({ currentUser, readOnly }) {
     getModelContext() ? 'registering' : 'unavailable'
   );
   const [toolCount, setToolCount] = useState(0);
-  const [transcript, setTranscript] = useState([]);
+  const [transcript, setTranscript] = useConsoleSession('webmcpTranscript');
 
   // Refs so execute closures see live values without re-registering the
   // tool set on every auth/read-only flip.
@@ -72,19 +73,25 @@ export function useWebMCP({ currentUser, readOnly }) {
     readOnlyRef.current = !!readOnly;
   }, [readOnly]);
 
-  const appendTranscript = useCallback((entry) => {
-    setTranscript((prev) => {
-      const next = prev.concat(entry);
-      if (next.length <= MAX_TRANSCRIPT) return next;
-      return next.slice(next.length - MAX_TRANSCRIPT);
-    });
-  }, []);
+  const appendTranscript = useCallback(
+    (entry) => {
+      setTranscript((prev) => {
+        const next = prev.concat(entry);
+        if (next.length <= MAX_TRANSCRIPT) return next;
+        return next.slice(next.length - MAX_TRANSCRIPT);
+      });
+    },
+    [setTranscript]
+  );
 
-  const updateTranscript = useCallback((id, patch) => {
-    setTranscript((prev) =>
-      prev.map((e) => (e.id === id ? { ...e, ...patch } : e))
-    );
-  }, []);
+  const updateTranscript = useCallback(
+    (id, patch) => {
+      setTranscript((prev) =>
+        prev.map((e) => (e.id === id ? { ...e, ...patch } : e))
+      );
+    },
+    [setTranscript]
+  );
 
   useEffect(() => {
     const mc = getModelContext();
@@ -246,7 +253,7 @@ export function useWebMCP({ currentUser, readOnly }) {
         console.warn('[webmcp] cleanup failed:', err);
       }
     };
-  }, [appendTranscript, updateTranscript]);
+  }, [appendTranscript, setTranscript, updateTranscript]);
 
   return {
     available: status !== 'unavailable',

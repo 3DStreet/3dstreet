@@ -37,6 +37,7 @@ describe('WebMCP annotations (spec draft 2026-12-10)', () => {
       'captureShot',
       'loadScene',
       'requestRender',
+      'requestRenderBatch',
       'retryRender',
       'saveScene',
       'updateRenderRequest'

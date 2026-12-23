@@ -11,6 +11,7 @@
 export const CAPTURE_KINDS = {
   SNAPSHOT: 'Snapshot',
   AI_RENDER: 'AI-Render',
+  RAY_TRACE: 'Ray-Traced',
   AI_VIDEO: 'AI-Video',
   AI_MODEL: 'AI-3D-Model',
   AI_SPLAT: 'AI-Splat'

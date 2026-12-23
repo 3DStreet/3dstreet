@@ -1,0 +1,43 @@
+name: Set up Node and dependencies
+description: >-
+  Installs Node and restores node_modules from cache, running `npm ci` only
+  when package-lock.json has changed. Requires the repo to be checked out.
+
+inputs:
+  node-version:
+    description: Node major version. Part of the cache key, since native modules are built per major.
+    default: '22'
+
+runs:
+  using: composite
+  steps:
+    # Exact key only (no restore-keys): a node_modules from another lockfile
+    # must never be used.
+    - name: Restore node_modules
+      id: modules
+      uses: actions/cache/restore@v4
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-node${{ inputs.node-version }}-${{ hashFiles('package-lock.json') }}
+
+    # The npm download cache only helps `npm ci`, so skip it on a hit.
+    - name: Use Node.js
+      uses: actions/setup-node@v6
+      with:
+        node-version: ${{ inputs.node-version }}.x
+        cache: ${{ steps.modules.outputs.cache-hit != 'true' && 'npm' || '' }}
+        cache-dependency-path: 'package-lock.json'
+
+    - name: Install dependencies
+      if: steps.modules.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
+
+    # Save right after the install, before tools write their own caches into
+    # node_modules.
+    - name: Save node_modules
+      if: steps.modules.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: node_modules
+        key: ${{ steps.modules.outputs.cache-primary-key }}

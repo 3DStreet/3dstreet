@@ -15,6 +15,11 @@ vi.mock('@/editor/api/scene', () => ({
     setTimeout(() => img.dispatchEvent(new Event('load')), 0);
   })
 }));
+// Registers an A-Frame component on import; the dialog's ray tracer uses it.
+vi.mock('@/aframe-components/screentock.js', () => ({
+  drawCaptureLogo: vi.fn(),
+  drawCommunityWatermark: vi.fn()
+}));
 const map = vi.hoisted(() => ({ wait: null }));
 vi.mock('@/editor/lib/geo/mapReadiness.js', async (importOriginal) => ({
   ...(await importOriginal()),

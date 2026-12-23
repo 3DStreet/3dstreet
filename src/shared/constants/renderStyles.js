@@ -195,3 +195,26 @@ export const composePrompt = ({ instructions, style } = {}) => {
   const separator = /[.!?,;:]$/.test(first) ? ' ' : '. ';
   return `${first}${separator}${second}`;
 };
+
+// The preset style sentence a one-field prompt ends with, or undefined.
+const presetSentenceOf = (prompt) =>
+  [...STYLE_ID_BY_SENTENCE.keys()].find((s) => prompt.trim().endsWith(s));
+
+/**
+ * The style of a prompt kept as one string (the AI render reviews): the style
+ * ID of the preset sentence it ends with, 'none' when empty, else 'custom'.
+ */
+export const describePromptStyle = (prompt) =>
+  describeStyleText(presetSentenceOf(prompt) || prompt);
+
+/** The prompt with its preset style sentence, if any, swapped for another. */
+export const withStyle = (prompt, styleId) => {
+  const instructions = prompt.trim();
+  const sentence = presetSentenceOf(instructions);
+  return composePrompt({
+    instructions: sentence
+      ? instructions.slice(0, -sentence.length)
+      : instructions,
+    style: getStyleSentence(styleId)
+  });
+};
