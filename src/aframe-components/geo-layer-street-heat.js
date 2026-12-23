@@ -18,7 +18,8 @@ import {
 } from './street-strip-meshes.js';
 
 const STRIP_WIDTH_M = 8;
-// Metres above the ground: higher on 3D Tiles, whose ground is bumpy.
+// Metres above the ground: over the bike-lanes layer, and higher on 3D Tiles,
+// whose ground is bumpy.
 const LIFT_M = { flat: 0.3, draped: 1.5 };
 
 // One fetch per file, shared by every layer instance and rebuild.

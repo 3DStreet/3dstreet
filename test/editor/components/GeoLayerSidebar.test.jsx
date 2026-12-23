@@ -73,6 +73,14 @@ describe('data layer panel', () => {
     expect(screen.queryByText(/no data near/)).toBeNull();
   });
 
+  it('explains the colours of a bike lane layer', () => {
+    show('bike-bureau-lanes', { longitude: -71.06, latitude: 42.36 });
+    expect(screen.getByText('Painted')).toBeTruthy();
+    expect(screen.getByText('Separated path')).toBeTruthy();
+    expect(screen.getByText('Radius (m)')).toBeTruthy();
+    expect(screen.queryByText('Period')).toBeNull();
+  });
+
   it('says when there is no data near the scene', () => {
     show(
       'bike-bureau-reports',

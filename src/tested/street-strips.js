@@ -1,6 +1,6 @@
 /**
- * Strips along streets, flat or raised, and putting them on the ground. For
- * layer kinds that draw lines on streets, such as `street-heat`.
+ * Strips along streets, flat or raised, and putting them on the ground. Shared by
+ * the layer kinds that draw lines on streets: `street-heat` and `bike-lanes`.
  *
  * Strips are collected per mesh as `{ positions, indices, shades }`, here called
  * tiers. A chain is the strips that follow one another along a street, each

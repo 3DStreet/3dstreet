@@ -10,8 +10,9 @@ A **data layer** draws one Geospatial Data Source (an open dataset with a
 known location, such as a historical terrain reconstruction, parcels or
 zoning) over the scene's base map. The first source is Yelamu, San Francisco
 around 1769 ([Yelamu](https://github.com/ThomasParas/yelamu)). This is a first slice of #2090:
-the registry, the georeferencing path, and the layer entity, with two layer
-kinds: `terrain-grid` (Yelamu) and `street-heat` (Bike Bureau reports, #2266).
+the registry, the georeferencing path, and the layer entity, with three
+layer kinds: `terrain-grid` (Yelamu), `street-heat` (Bike Bureau reports, #2266)
+and `bike-lanes`.
 
 ## The model
 
@@ -111,6 +112,21 @@ fetched whole and cut to `radius`.
   includes trees and trucks, so `roadProfile` lowers any point that a 20% grade
   could not reach from its neighbours. Overpasses and long rows of trees can still
   lift a strip.
+
+## Bike lanes
+
+`bike-bureau-lanes` draws bike lanes in about 80 cities, coloured by how well they
+are protected (painted, protected, separated), from the per-city OpenStreetMap
+extracts behind Bike Bureau's own map. Only cities within `radius` are fetched.
+
+- **Code:** model, format adapter and line joining in `src/tested/bike-lanes.js`;
+  renderer in `src/aframe-components/geo-layer-bike-lanes.js`. Strip geometry and
+  ground following are shared with `street-heat` (`src/tested/street-strips.js`,
+  `src/aframe-components/street-strip-meshes.js`).
+- **Under the reports:** strips are wider (20 m, against 8 m) and only a 1 m curb,
+  so `street-heat` is on top whatever order the layers were added in.
+- **Sharrows** (`shared`) are in the files but not drawn: they are not lanes.
+- **`legend`** on the descriptor lists the colours for the layer's panel.
 
 ## Why each layer is an entity
 

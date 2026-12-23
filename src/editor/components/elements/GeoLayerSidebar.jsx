@@ -27,7 +27,8 @@ const messages = defineMessages({
 // The settings each kind of layer has besides opacity: geo-layer properties.
 const KIND_SETTINGS = {
   [GEO_LAYER_KINDS.TERRAIN_GRID]: ['radius', 'water', 'creeks'],
-  [GEO_LAYER_KINDS.STREET_HEAT]: ['radius', 'period', 'pieceLength', 'height']
+  [GEO_LAYER_KINDS.STREET_HEAT]: ['radius', 'period', 'pieceLength', 'height'],
+  [GEO_LAYER_KINDS.BIKE_LANES]: ['radius']
 };
 
 const AboutRow = ({ label, children }) => (
@@ -149,6 +150,27 @@ const GeoLayerSidebar = ({ entity }) => {
               entity={entity}
               noSelectEntity={true}
             />
+          ))}
+          {source?.legend?.map(({ color, label }) => (
+            <div
+              key={label}
+              style={{
+                ...noteStyle,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+            >
+              <span
+                style={{
+                  width: '24px',
+                  height: '8px',
+                  borderRadius: '2px',
+                  background: color
+                }}
+              />
+              {label}
+            </div>
           ))}
           {source && (
             <Collapsible sectionKey="geo-layer-about">

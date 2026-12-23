@@ -27,7 +27,7 @@
  *   save with the scene; the meshes are built from the source at load and
  *   never serialized.
  * - **Kinds.** `GEO_LAYER_KINDS` maps a descriptor's `kind` to a renderer
- *   `{ load(source, options) → Promise<model>, build(model, geo, options) }`.
+ *   `{ load(source, options, geo) → Promise<model>, build(model, geo, options) }`.
  * - **Following the ground.** A kind whose source has no heights can return a
  *   `drape` from build: `follow(meshes, viewer)`, a generator that moves its
  *   geometry onto the surface those make, and `flatten()`. Google 3D Tiles are the only
@@ -45,11 +45,13 @@ import { NO_SCALE, YAW_ONLY, NO_REPARENT } from '../tested/transform-kinds.js';
 import { HEAT_PERIODS, HEAT_PIECE_LENGTHS } from '../tested/street-heat.js';
 import { terrainGridKind } from './geo-layer-terrain-grid.js';
 import { streetHeatKind } from './geo-layer-street-heat.js';
+import { bikeLanesKind } from './geo-layer-bike-lanes.js';
 import { debugLog } from '../shared/utils/debug.js';
 
 export const GEO_LAYER_KINDS = {
   [KIND_IDS.TERRAIN_GRID]: terrainGridKind,
-  [KIND_IDS.STREET_HEAT]: streetHeatKind
+  [KIND_IDS.STREET_HEAT]: streetHeatKind,
+  [KIND_IDS.BIKE_LANES]: bikeLanesKind
 };
 
 // street-geo fields that move the layer; a change to any other street-geo
@@ -246,7 +248,7 @@ AFRAME.registerComponent('geo-layer', {
 
     el.emit('stream-active', { kind: 'geo-layer' });
     try {
-      const model = await kind.load(source, this.data);
+      const model = await kind.load(source, this.data, origin);
       if (generation !== this.generation) return;
       const { object, info, drape } = kind.build(model, origin, this.data);
       if (generation !== this.generation) {

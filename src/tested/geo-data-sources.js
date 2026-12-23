@@ -29,6 +29,8 @@
  * Pure module: no AFRAME/DOM.
  */
 
+import { LANE_CLASSES } from './bike-lanes.js';
+
 /** Layer kinds: how a normalized model is drawn. */
 export const GEO_LAYER_KINDS = {
   // A regular height grid in a projected CRS, optionally with a per-cell
@@ -37,7 +39,9 @@ export const GEO_LAYER_KINDS = {
   TERRAIN_GRID: 'terrain-grid',
   // Report counts along streets, one count per short piece of street. Drawn
   // as flat strips coloured by count.
-  STREET_HEAT: 'street-heat'
+  STREET_HEAT: 'street-heat',
+  // Bike lanes, drawn as flat strips coloured by how protected they are.
+  BIKE_LANES: 'bike-lanes'
 };
 
 /**
@@ -114,6 +118,30 @@ export const GEO_DATA_SOURCES = [
     confidence: GEO_CONFIDENCE.DOCUMENTED,
     caveat:
       'Counts depend on where people use the app: a street with no reports is not necessarily clear.'
+  },
+  {
+    id: 'bike-bureau-lanes',
+    name: 'Bike lanes (Bike Bureau)',
+    provider: 'Bike Bureau by Loud Bicycle',
+    description:
+      'Bike lanes in about 80 cities, by how well they are protected from traffic. Shared lanes (sharrows) are not shown.',
+    kind: GEO_LAYER_KINDS.BIKE_LANES,
+    format: 'bike-bureau-lanes-geojson@1',
+    // index.json lists one GeoJSON file per city with its bounding box
+    // (CORS-enabled). Rebuilt from OpenStreetMap from time to time.
+    baseUrl: 'https://loudbicycle.com/bb/geo/lanes/',
+    version: 'latest',
+    live: true,
+    crs: 'EPSG:4326',
+    // The cities are scattered; the panel says when none is near.
+    coverage: { west: -180, south: -90, east: 180, north: 90 },
+    license: 'ODbL-1.0',
+    licenseUrl: 'https://www.openstreetmap.org/copyright',
+    attribution: '© OpenStreetMap contributors, classified by Bike Bureau',
+    homepage: 'https://loudbicycle.com/bb',
+    dataUrl: 'https://loudbicycle.com/bb/geo/lanes/index.json',
+    confidence: GEO_CONFIDENCE.DOCUMENTED,
+    legend: LANE_CLASSES.map(({ color, label }) => ({ color, label }))
   }
 ];
 

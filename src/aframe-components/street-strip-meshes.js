@@ -1,8 +1,8 @@
 /* global AFRAME */
 /**
  * Meshes for the strips of src/tested/street-strips.js, and their `drape`:
- * following the ground of Google 3D Tiles (see geo-layer.js). For
- * layer kinds that draw lines on streets.
+ * following the ground of Google 3D Tiles (see geo-layer.js). Shared by the
+ * street-heat and bike-lanes layer kinds.
  */
 import {
   createSurfaceSampler,
