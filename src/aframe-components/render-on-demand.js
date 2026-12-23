@@ -29,6 +29,9 @@
  *    that raised no signal).
  * Outside the editor (viewer, Play, WebXR) every frame draws.
  *
+ * suspend() / resume() skip the loop's draws outright, whatever changed: the
+ * ray traced render (src/editor/lib/rayTrace) takes the GPU meanwhile.
+ *
  * Diagnose with STREET.splatDebug.snapshot().renderOnDemand; A/B with
  * STREET.splatDebug.setRenderOnDemand(false).
  */
@@ -71,6 +74,7 @@ AFRAME.registerSystem('render-on-demand', {
   init: function () {
     this.enabled = true;
     this.holders = 0;
+    this.suspensions = 0;
     this.active = false;
     this.installed = false;
     this.inLoop = false;
@@ -133,6 +137,10 @@ AFRAME.registerSystem('render-on-demand', {
     const originalRender = renderer.render;
     renderer.render = function (scene, camera) {
       if (system.inLoop && scene === sceneEl.object3D) {
+        if (system.suspensions > 0) {
+          system.stats.skipped++;
+          return;
+        }
         const reason = system.frameDrawReason(camera);
         if (!reason) {
           system.stats.skipped++;
@@ -178,6 +186,17 @@ AFRAME.registerSystem('render-on-demand', {
   /** A splat left the scene. */
   release: function () {
     this.holders = Math.max(0, this.holders - 1);
+    this.invalidate();
+  },
+
+  /** Skip every loop draw until resume(): something else needs the GPU. */
+  suspend: function () {
+    this.suspensions++;
+    this.activate();
+  },
+
+  resume: function () {
+    this.suspensions = Math.max(0, this.suspensions - 1);
     this.invalidate();
   },
 
