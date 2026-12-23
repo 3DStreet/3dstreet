@@ -251,6 +251,66 @@
   "aiChatPanel.inputPlaceholder": {
     "defaultMessage": "Type a command or type /help for options"
   },
+  "aiRenderBatch.approve": {
+    "defaultMessage": "{renders,plural,one{{tokens,plural,one{Approve {renders, number} render — # token} other{Approve {renders, number} render — # tokens}}} other{{tokens,plural,one{Approve {renders, number} renders — # token} other{Approve {renders, number} renders — # tokens}}}}"
+  },
+  "aiRenderBatch.blockedTokens": {
+    "defaultMessage": "Not enough tokens for these renders. Nothing was charged. Deselect some, or get more tokens."
+  },
+  "aiRenderBatch.cancelled": {
+    "defaultMessage": "Your agent cancelled this request. Nothing was charged."
+  },
+  "aiRenderBatch.changed": {
+    "defaultMessage": "Your agent changed this render. Review it again."
+  },
+  "aiRenderBatch.copyPrompt": {
+    "defaultMessage": "Use this prompt for all"
+  },
+  "aiRenderBatch.note": {
+    "defaultMessage": "Nothing is charged until you approve. You can keep working while the renders are made; they are saved to your gallery and listed under their shots."
+  },
+  "aiRenderBatch.promptFor": {
+    "defaultMessage": "Prompt for {name}"
+  },
+  "aiRenderBatch.titleAgent": {
+    "defaultMessage": "AI renders requested by your agent"
+  },
+  "aiRenderBatch.titleUser": {
+    "defaultMessage": "Render shots"
+  },
+  "aiRenderProgress.collapse": {
+    "defaultMessage": "Collapse"
+  },
+  "aiRenderProgress.dismiss": {
+    "defaultMessage": "Dismiss finished renders"
+  },
+  "aiRenderProgress.done": {
+    "defaultMessage": "Done"
+  },
+  "aiRenderProgress.expand": {
+    "defaultMessage": "Expand"
+  },
+  "aiRenderProgress.failed": {
+    "defaultMessage": "Failed"
+  },
+  "aiRenderProgress.generating": {
+    "defaultMessage": "Generating"
+  },
+  "aiRenderProgress.queued": {
+    "defaultMessage": "Queued"
+  },
+  "aiRenderProgress.retry": {
+    "defaultMessage": "{count,plural,one{Retry # failed render…} other{Retry # failed renders…}}"
+  },
+  "aiRenderProgress.sending": {
+    "defaultMessage": "Sending"
+  },
+  "aiRenderProgress.title": {
+    "defaultMessage": "Renders: {done} of {total} finished"
+  },
+  "aiRenderProgress.titleDone": {
+    "defaultMessage": "Renders finished"
+  },
   "aiRenderRequest.approve": {
     "defaultMessage": "{count,plural,one{Render · # token} other{Render · # tokens}}"
   },
@@ -328,6 +388,12 @@
   },
   "aiRenderRequest.title": {
     "defaultMessage": "AI render requested by your agent"
+  },
+  "aiRenderRequest.titleUser": {
+    "defaultMessage": "Render"
+  },
+  "aiRenderReview.style": {
+    "defaultMessage": "Style for all"
   },
   "appMenu.edit": {
     "defaultMessage": "Edit"
@@ -3527,11 +3593,20 @@
   "signInModal.signingIn": {
     "defaultMessage": "Signing in"
   },
+  "story.bulkActions": {
+    "defaultMessage": "Actions for the selected shots"
+  },
   "story.camera": {
     "defaultMessage": "Camera"
   },
   "story.captures": {
     "defaultMessage": "Captures"
+  },
+  "story.capturingShots": {
+    "defaultMessage": "Capturing shots…"
+  },
+  "story.clearSelection": {
+    "defaultMessage": "Clear selection"
   },
   "story.empty": {
     "defaultMessage": "Frame a view and add it as a shot. The scene opens at the first shot, and visitors press Next to see the others."
@@ -3562,6 +3637,21 @@
   },
   "story.playFrom": {
     "defaultMessage": "Play from here"
+  },
+  "story.render": {
+    "defaultMessage": "Render…"
+  },
+  "story.renderLimit": {
+    "defaultMessage": "Render up to {max} shots at a time."
+  },
+  "story.selectAll": {
+    "defaultMessage": "Select all"
+  },
+  "story.selectShot": {
+    "defaultMessage": "Select {name}"
+  },
+  "story.selectedCount": {
+    "defaultMessage": "{count} selected"
   },
   "story.title": {
     "defaultMessage": "Story"

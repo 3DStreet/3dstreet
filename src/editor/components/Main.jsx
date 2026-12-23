@@ -1,11 +1,10 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import PropTypes from 'prop-types';
 import { useIntl } from 'react-intl';
 import RightPanel from './scenegraph/RightPanel';
 import Events from '../lib/Events';
 import ModalTextures from './modals/ModalTextures';
 import SceneGraph from './scenegraph/SceneGraph';
-import { ScreenshotModal } from './modals/ScreenshotModal';
-import { AIRenderRequestModal } from './modals/AIRenderRequestModal';
 import { ShareModal } from './modals/ShareModal';
 import { ExportModal } from './modals/ExportModal';
 // import ViewportHUD from "./viewport/ViewportHUD";
@@ -38,17 +37,45 @@ import { RaceFinishBanner } from './elements/RaceFinishBanner';
 import { FocusHotspotPanel } from './elements/FocusHotspotPanel/FocusHotspotPanel.jsx';
 import { BuildPalette } from './elements/BuildPalette';
 import useStore from '@/store';
+import { RENDER_MODAL } from '../lib/aiRender/renderRequests.js';
 import UnofficialDeploymentBanner from './UnofficialDeploymentBanner.jsx';
 import { useNavMode } from '../lib/nav-experimental/useNavMode';
 
-// The Open window loads the first time it opens (bundle budget), then stays.
-const ScenesModal = lazy(() =>
-  import('./modals/ScenesModal').then((m) => ({ default: m.ScenesModal }))
-);
 import { RecoveryCue } from '../lib/nav-experimental/RecoveryCue.jsx';
 import { isStreetLevelNav } from '../lib/nav-experimental/index.js';
 import { useProfileLocaleSync } from '../i18n/useProfileLocaleSync';
 import styles from './Main.module.scss';
+
+// These load the first time they open (bundle budget), then stay mounted.
+const ScenesModal = lazy(() =>
+  import('./modals/ScenesModal').then((m) => ({ default: m.ScenesModal }))
+);
+const ScreenshotModal = lazy(() =>
+  import('./modals/ScreenshotModal').then((m) => ({
+    default: m.ScreenshotModal
+  }))
+);
+const AIRenderRequestModal = lazy(() =>
+  import('./modals/AIRenderRequestModal').then((m) => ({
+    default: m.AIRenderRequestModal
+  }))
+);
+const AIRenderBatchModal = lazy(() =>
+  import('./modals/AIRenderBatchModal').then((m) => ({
+    default: m.AIRenderBatchModal
+  }))
+);
+
+function LoadOnOpen({ modal, children }) {
+  const isOpen = useStore((state) => state.modal === modal);
+  const [hasOpened, setHasOpened] = useState(false);
+  if (isOpen && !hasOpened) setHasOpened(true);
+  return hasOpened && <Suspense fallback={null}>{children}</Suspense>;
+}
+LoadOnOpen.propTypes = {
+  modal: PropTypes.string.isRequired,
+  children: PropTypes.node.isRequired
+};
 
 export default function Main() {
   const [state, setState] = useState({
@@ -91,9 +118,6 @@ export default function Main() {
 
   const scene = state.sceneEl;
   const isInspectorEnabled = useStore((state) => state.isInspectorEnabled);
-  const isScenesModalOpen = useStore((state) => state.modal === 'scenes');
-  const [hasOpenedScenesModal, setHasOpenedScenesModal] = useState(false);
-  if (isScenesModalOpen && !hasOpenedScenesModal) setHasOpenedScenesModal(true);
   const sceneTitle = useStore((state) => state.sceneTitle);
 
   // Browser tab / history title: "Scene Title · 3DStreet" (GitHub-style), or
@@ -236,8 +260,16 @@ export default function Main() {
           <OsmUpgradeChip />
         </div>
       )}
-      <ScreenshotModal />
-      <AIRenderRequestModal />
+      {/* Where screentock puts every capture: snapshots, scene thumbnails and
+          shot renders need it without the modal. */}
+      <img id="screentock-destination" alt="" style={{ display: 'none' }} />
+      <LoadOnOpen modal="screenshot">
+        <ScreenshotModal />
+      </LoadOnOpen>
+      <LoadOnOpen modal={RENDER_MODAL}>
+        <AIRenderRequestModal />
+        <AIRenderBatchModal />
+      </LoadOnOpen>
       <ShareModal />
       <ExportModal />
       <SignInModal />
@@ -246,11 +278,9 @@ export default function Main() {
       <EditorBuyTokensModal />
       <EditorProjectPassModal />
       <EditorRedeemPassModal />
-      {hasOpenedScenesModal && (
-        <Suspense fallback={null}>
-          <ScenesModal />
-        </Suspense>
-      )}
+      <LoadOnOpen modal="scenes">
+        <ScenesModal />
+      </LoadOnOpen>
       <EditorSettingsModal />
       <NewModal />
       <LoadingSceneModal />

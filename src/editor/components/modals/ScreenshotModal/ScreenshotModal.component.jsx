@@ -644,18 +644,11 @@ function ScreenshotModal() {
       // handler; here we only derive the analytics label for the style field.
       const promptStyle = describeStyleText(promptStyleText);
 
-      const screentockImgElement = document.getElementById(
-        'screentock-destination'
-      );
-
-      if (!screentockImgElement || !screentockImgElement.src) {
-        // Fallback to originalImageUrl if the img element isn't available
-        if (!originalImageUrl) {
-          throw new Error('No image source available for rendering');
-        }
+      if (!originalImageUrl) {
+        throw new Error('No image source available for rendering');
       }
 
-      let inputImageSrc = screentockImgElement?.src || originalImageUrl;
+      let inputImageSrc = originalImageUrl;
 
       // Convert to JPEG with 90% quality to reduce upload time
       if (inputImageSrc && inputImageSrc.startsWith('data:image/')) {
@@ -1725,14 +1718,6 @@ function ScreenshotModal() {
         </div>
 
         <div className={styles.imageContainer} ref={imageContainerRef}>
-          {/* Always render the screentock-destination img for screenshot functionality */}
-          <img
-            id="screentock-destination"
-            src={originalImageUrl}
-            alt="Screenshot destination"
-            style={{ display: 'none', position: 'absolute' }}
-          />
-
           {renderMode === '1x' ? (
             rayTrace?.canvas ? (
               <div className={styles.imageContent}>

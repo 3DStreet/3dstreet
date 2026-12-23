@@ -109,6 +109,19 @@ describe('shot edits', () => {
     expect(actions.getShot(a.id).poses[0].cameraState.position.x).toBe(0);
   });
 
+  it('several shots are deleted as one undo step, or none are', () => {
+    const [a, b, c] = ['A', 'B', 'C'].map((name) =>
+      actions.createShot({ name })
+    );
+    expect(() => actions.deleteShots([a.id, 'nope'])).toThrow();
+    expect(names()).toEqual(['A', 'B', 'C']);
+    actions.deleteShots([a.id, c.id]);
+    expect(names()).toEqual(['B']);
+    expect(story().shots[0].id).toBe(b.id);
+    undo();
+    expect(names()).toEqual(['A', 'B', 'C']);
+  });
+
   it('a moved view changes a shot only on update', () => {
     const { id } = actions.createShot();
     expect(actions.shotIdOfCurrentView()).toBe(id);
