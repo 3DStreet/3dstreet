@@ -1,4 +1,12 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi
+} from 'vitest';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter';
 import { elFactory } from './helpers.js';
 import { NodeIO } from '@gltf-transform/core';
@@ -59,25 +67,50 @@ const exportGltf = (root) =>
     new GLTFExporter().parse(root, resolve, reject, { binary: false });
   });
 
-// Every elFactory() call mounts its own a-scene, and each one keeps a WebGL
-// render loop running for as long as it is in the document. Left to accumulate,
-// they starve the browser and the export case times out. Torn down per test.
+// Compiling shaders is by far the most expensive thing this file does: it
+// stalls the next frame for a quarter of a second or more, in software on CI. A
+// new a-scene has a new WebGL context and compiles them all again, so tests
+// share one plain scene, emptied after each test, that keeps its programs. A
+// test that puts something on the scene itself - assets, a stubbed loadTexture,
+// a count of the renderer's textures - calls elFactory() for its own, and lists
+// it here to be torn down: a mounted scene keeps rendering, and left to
+// accumulate they starve the browser until the export case times out.
 const mounted = [];
+let sharedScene = null;
 afterEach(() => {
   while (mounted.length) mounted.pop().remove();
+  if (!sharedScene) return;
+  // three deletes a program along with the last material using it. Counting one
+  // use more than there are keeps it for the next test's shapes.
+  for (const program of sharedScene.renderer.info.programs) program.usedTimes++;
+  // A-Frame marks its own default camera and lights; the rest is the test's.
+  sharedScene
+    .querySelectorAll(':scope > a-entity:not([aframe-injected])')
+    .forEach((el) => el.remove());
+  // Nothing may carry over into the next test's fill ranks.
+  expect(sharedScene.systems.shape.shapes.size).toBe(0);
 });
+afterAll(() => sharedScene?.remove());
+
+// A loaded, empty entity in the shared scene.
+async function sharedEntity() {
+  if (!sharedScene) sharedScene = (await elFactory()).sceneEl;
+  const el = document.createElement('a-entity');
+  const loaded = new Promise((resolve) =>
+    el.addEventListener('loaded', resolve, { once: true })
+  );
+  sharedScene.appendChild(el);
+  await loaded;
+  return el;
+}
 
 // A shape has a fill only if it has three shape-vertex CHILDREN — positions on
 // the entity are not vertices — and only after a frame has passed.
 async function makeShape(attrs) {
-  const el = await elFactory();
-  mounted.push(el.sceneEl);
-  return addShape(el, attrs);
+  return addShape(await sharedEntity(), attrs);
 }
 
-// Mounting an a-scene is by far the most expensive thing this file does, so a
-// test needing two shapes puts the second in the first one's scene rather than
-// standing up another.
+// For a test needing two shapes in one scene, whichever scene the first is in.
 async function addShapeToSceneOf(el, attrs) {
   const sibling = document.createElement('a-entity');
   el.sceneEl.appendChild(sibling);
@@ -467,8 +500,7 @@ describe('shape fill - draw order across parents', () => {
     // A filled shape inside a plain entity raised 0.2 m, and one at the top
     // level raised 0.1 m, over each other with the same area. Their own local
     // heights are both 0; only the world heights tell them apart.
-    const root = await elFactory();
-    mounted.push(root.sceneEl);
+    const root = await sharedEntity();
     const holder = document.createElement('a-entity');
     holder.setAttribute('position', { x: 0, y: 0.2, z: 0 });
     root.sceneEl.appendChild(holder);
@@ -527,10 +559,8 @@ async function addRing(el, attrs, points = RING5) {
   return el;
 }
 
-async function makeRing(attrs, opts) {
-  const el = await elFactory(opts);
-  mounted.push(el.sceneEl);
-  return addRing(el, attrs);
+async function makeRing(attrs) {
+  return addRing(await sharedEntity(), attrs);
 }
 
 const layerMats = (el) => el.components.shape.fillLayerMaterials;
@@ -1399,7 +1429,10 @@ describe('shape fill layers - shapes created with a texture already set', () => 
 
 describe('shape fill layers - spacing and width edits on a built shape', () => {
   it('swaps the tile a frame later, frees the old one, and frees all on removal', async () => {
-    const el = await makeShape('closed: true; fillOpacity: 40');
+    // Its own scene: it counts the renderer's textures.
+    const el = await elFactory();
+    mounted.push(el.sceneEl);
+    await addShape(el, 'closed: true; fillOpacity: 40');
     const { sceneEl } = el;
     const camera = overheadCamera();
     const textures = () => {
