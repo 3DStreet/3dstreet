@@ -1,8 +1,8 @@
 // The editor grid is a raw ShaderMaterial drawn into a scene that renders
 // with a logarithmic depth buffer (index.html). Without three's logdepthbuf
 // chunks its depth is written on the plain gl_FragCoord.z scale while every
-// built-in material writes log depth, so the grid never occludes geometry
-// below y = 0 and objects beneath the ground draw over the lines (#1988).
+// built-in material writes log depth, so objects beneath the ground draw over
+// the lines (#1988).
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import InfiniteGridHelper from '@/editor/lib/InfiniteGridHelper.js';
@@ -38,5 +38,9 @@ describe('InfiniteGridHelper', () => {
     expect(grid.material.side).toBe(THREE.DoubleSide);
     expect(grid.material.depthTest).toBe(true);
     expect(grid.frustumCulled).toBe(false);
+  });
+
+  it('writes no depth, so it hides nothing see-through that draws after it', () => {
+    expect(grid.material.depthWrite).toBe(false);
   });
 });

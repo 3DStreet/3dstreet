@@ -1,0 +1,150 @@
+@use '../../../style/variables.scss';
+
+.wrapper {
+  &:global(.modal-content) {
+    width: 95%;
+    max-width: 860px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    row-gap: 8px;
+  }
+
+  :global(.modal-body) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    max-height: none;
+    margin-bottom: 16px;
+  }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  gap: 14px;
+  padding: 10px;
+  background: variables.$black-400;
+  border: 1px solid variables.$darkgray-400;
+  border-radius: 8px;
+
+  &.off {
+    opacity: 0.5;
+  }
+}
+
+.pick {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+
+  // The editor hides native checkboxes (index.scss): show this one.
+  input[type='checkbox'] {
+    margin: 0;
+    visibility: visible !important;
+    accent-color: variables.$purple-100;
+  }
+
+  img {
+    display: block;
+    width: 200px;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 4px;
+  }
+}
+
+.rowText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rowHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.name {
+  overflow: hidden;
+  color: variables.$white;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spec,
+.note,
+.balance {
+  color: #a0a0a0;
+  font-size: 12px;
+}
+
+.note {
+  margin: 0;
+}
+
+.link {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: variables.$purple-300;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.warning,
+.error {
+  margin: 0;
+  color: #ffd75e;
+  font-size: 12px;
+}
+
+.error {
+  color: #ff7a7a;
+}
+
+.footer {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.balance {
+  margin-left: auto;
+}

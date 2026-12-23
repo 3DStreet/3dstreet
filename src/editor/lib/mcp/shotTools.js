@@ -22,7 +22,9 @@ import {
   reorderShot,
   setPlaySettings
 } from '../shots/shotActions.js';
+import { captureShot } from '../shots/captureShot.js';
 import { findShotCaptures } from '../shots/shotCaptures.js';
+import { renderImageForAgent } from '../aiRender/renderRequests.js';
 import { poseSchema, readViewportPose } from './cameraTools.js';
 
 const ARRIVAL_NOTE =
@@ -169,6 +171,59 @@ export const mcpShotTools = [
       const shot = getShot(shotId);
       reveal();
       return show(shot);
+    }
+  },
+  {
+    name: 'captureShot',
+    description:
+      'Save a still of a shot to its captures, where the user sees it in the Story tab and listShots { includeCaptures: true } lists it: the same picture opening Screenshot & Render on the shot saves, with no dialog, AI render or tokens. Each call saves ONE new picture, so use captureView to preview. It takes what the viewport shows, at its size, and never moves the camera: the viewport must be on the shot (activateShot first). If the camera or the selected shot changes meanwhile, or the map does not finish loading, it fails and saves nothing. Returns `shotId`, `captureId` (a gallery asset id, which requestRender takes as a source), `owner` and the picture. Needs a signed-in user and a saved scene.',
+    inputSchema: schema({
+      shotId: {
+        type: 'string',
+        description: 'The shot id, from listShots. Default: the active shot.'
+      },
+      readyTimeoutMs: {
+        type: 'number',
+        description:
+          'Longest wait for the map to load, milliseconds (default 10000, max 30000).'
+      },
+      requireReady: {
+        type: 'boolean',
+        description:
+          'Default true: save nothing if the map is not ready in time. false saves the picture anyway, with a warning in `mapReadiness`.'
+      }
+    }),
+    mutating: true,
+    consequential: true,
+    handler: async (args, currentUser) => {
+      if (!currentUser?.uid) {
+        useStore.getState().setModal('signin');
+        throw new Error(
+          "Not signed in, and captures are saved to the user's assets. The sign-in modal is now open in the 3DStreet tab: ask the user to sign in, then call captureShot again."
+        );
+      }
+      const { dataUrl, orgId, ...metadata } = await captureShot(
+        args,
+        currentUser
+      );
+      const result = {
+        ...metadata,
+        savedTo: orgId ? 'team library' : "the user's own assets"
+      };
+      // It is saved by now: a failed preview must not read as a failed capture.
+      try {
+        return {
+          caption: `Saved as capture ${result.captureId} of shot ${result.shotId}.`,
+          imageData: await renderImageForAgent(dataUrl),
+          metadata: result
+        };
+      } catch (error) {
+        console.warn('could not prepare the capture for the agent:', error);
+        return {
+          ...result,
+          warnings: ['Saved, but the picture could not be attached.']
+        };
+      }
     }
   },
   {

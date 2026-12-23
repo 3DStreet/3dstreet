@@ -44,7 +44,10 @@ import {
   getDataSource,
   GEO_LAYER_KINDS as KIND_IDS
 } from '../tested/geo-data-sources.js';
-import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
+import {
+  applyReferenceLayerOpacity,
+  setReferenceOpacity
+} from '../tested/transparent-layering.js';
 import { NO_SCALE, YAW_ONLY, NO_REPARENT } from '../tested/transform-kinds.js';
 import {
   HEAT_PERIODS,
@@ -250,11 +253,24 @@ AFRAME.registerComponent('geo-layer', {
   },
 
   tick: function () {
+    const shown = this.data.opacity > 0 && this.isVisible();
+    // Shape fills are repainted over a translucent layer. Reported each tick
+    // because hiding the layer, or a parent, does not update this component.
+    setReferenceOpacity(
+      this,
+      this.built && shown ? this.data.opacity / 100 : null
+    );
     const { camera, renderer } = this.el.sceneEl;
-    if (!this.layer?.tick || !camera || this.data.opacity <= 0) return;
     // A hidden layer must not download.
-    for (let o = this.el.object3D; o; o = o.parent) if (!o.visible) return;
+    if (!this.layer?.tick || !camera || !shown) return;
     this.layer.tick(camera, renderer);
+  },
+
+  isVisible: function () {
+    for (let o = this.el.object3D; o; o = o.parent) {
+      if (!o.visible) return false;
+    }
+    return true;
   },
 
   update: function (oldData) {
@@ -282,6 +298,7 @@ AFRAME.registerComponent('geo-layer', {
     this.geoEl?.removeEventListener('componentinitialized', this.onGeoChanged);
     this.generation++;
     this.clear();
+    setReferenceOpacity(this, null);
     activeLayers.delete(this);
     renderCredits();
   },

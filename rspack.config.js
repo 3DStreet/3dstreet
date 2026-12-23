@@ -71,6 +71,11 @@ const config = {
       }
     ]
   },
+  // `rspack serve` turns this on by default for import(). After rebuilds it can
+  // wire a file's static import to the lazy proxy (a promise) instead of the
+  // module: SceneUtils.js got an undefined `db`, so saves failed with
+  // "Expected first argument to doc()" until the server was restarted.
+  lazyCompilation: false,
   devtool: 'source-map',
   entry: {
     core: { import: './src/index.js', filename: 'aframe-street-component.js' },

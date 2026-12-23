@@ -227,8 +227,10 @@ identity, and in A-Frame and 3DStreet the unit of identity is an entity.
 - Unlit (the source's shade is baked in), shadow-receiving via `flat-shadow`
   like 3D Tiles. Opacity through `applyReferenceLayerOpacity`, so a
   translucent layer moves to the reference-overlay `renderOrder` band and
-  blends over splats. Opacity 0 skips the draw on the layer's own inner group;
-  the entity's `visible` remains the user's hide toggle.
+  blends over splats. The layer reports its opacity (`setReferenceOpacity`) each
+  tick, so shape fills above it are repainted over it. Opacity 0 skips the draw
+  on the layer's own inner group; the entity's `visible` remains the user's hide
+  toggle.
 - Selecting a layer behaves like selecting the base map: no orbiting about it, no
   framing, no selection box. Its origin is only the scene's (`isBackdrop` in
   `src/editor/lib/geo/dataLayers.js`).

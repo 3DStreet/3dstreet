@@ -11,7 +11,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import useStore from '@/store';
 import { commonMessages } from '@/editor/i18n/commonMessages';
-import { Loader } from '@shared/icons';
+import { SceneCardsSkeleton } from '../LoadOnOpen';
 import { Button } from '../../elements';
 import { SceneCard } from '../../elements/SceneCard';
 import { getTeamScenes } from '../../../api/scene';
@@ -313,9 +313,7 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
       </div>
 
       {isLoading && scenes.length === 0 ? (
-        <div className={styles.loadingSpinner}>
-          <Loader className={styles.spinner} />
-        </div>
+        <SceneCardsSkeleton />
       ) : scenes.length === 0 ? (
         <p className={styles.teamEmpty}>
           <FormattedMessage

@@ -3,7 +3,6 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import '../../style/AppMenu.scss';
 import useStore from '@/store';
 import { canCopyScene, sceneSaveMode } from '@/editor/lib/sceneAccess';
-import { makeScreenshot } from '@/editor/lib/SceneUtils';
 import posthog from 'posthog-js';
 import Events from '../../lib/Events.js';
 import { uploadAndPlaceAsset } from '@/editor/lib/asset-upload/uploadAndPlaceAsset.js';
@@ -772,10 +771,7 @@ const AppMenu = ({ currentUser }) => {
             <Menubar.Separator className="MenubarSeparator" />
             <Menubar.Item
               className="MenubarItem"
-              onClick={() => {
-                makeScreenshot();
-                setModal('screenshot');
-              }}
+              onClick={() => setModal('screenshot')}
             >
               <FormattedMessage
                 id="appMenu.view.snapshotRender"

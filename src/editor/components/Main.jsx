@@ -1,11 +1,14 @@
-import { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import RightPanel from './scenegraph/RightPanel';
 import Events from '../lib/Events';
 import ModalTextures from './modals/ModalTextures';
 import SceneGraph from './scenegraph/SceneGraph';
-import { ScreenshotModal } from './modals/ScreenshotModal';
-import { AIRenderRequestModal } from './modals/AIRenderRequestModal';
+import {
+  LoadOnOpen,
+  ScenesSkeleton,
+  ScreenshotSkeleton
+} from './modals/LoadOnOpen';
 import { PdfPageModal } from './modals/PdfPageModal';
 import { ShareModal } from './modals/ShareModal';
 import { ExportModal } from './modals/ExportModal';
@@ -40,17 +43,33 @@ import { RaceFinishBanner } from './elements/RaceFinishBanner';
 import { FocusHotspotPanel } from './elements/FocusHotspotPanel/FocusHotspotPanel.jsx';
 import { BuildPalette } from './elements/BuildPalette';
 import useStore from '@/store';
+import { RENDER_MODAL } from '../lib/aiRender/renderRequests.js';
 import UnofficialDeploymentBanner from './UnofficialDeploymentBanner.jsx';
 import { useNavMode } from '../lib/nav-experimental/useNavMode';
 
-// The Open window loads the first time it opens (bundle budget), then stays.
-const ScenesModal = lazy(() =>
-  import('./modals/ScenesModal').then((m) => ({ default: m.ScenesModal }))
-);
 import { RecoveryCue } from '../lib/nav-experimental/RecoveryCue.jsx';
 import { isStreetLevelNav } from '../lib/nav-experimental/index.js';
 import { useProfileLocaleSync } from '../i18n/useProfileLocaleSync';
 import styles from './Main.module.scss';
+
+// These load the first time they open (LoadOnOpen).
+const loadScenesModal = () =>
+  import('./modals/ScenesModal').then((m) => m.ScenesModal);
+const loadScreenshotModal = () =>
+  import('./modals/ScreenshotModal').then((m) => m.ScreenshotModal);
+const loadRenderModals = () =>
+  Promise.all([
+    import('./modals/AIRenderRequestModal'),
+    import('./modals/AIRenderBatchModal')
+  ]).then(([{ AIRenderRequestModal }, { AIRenderBatchModal }]) => {
+    const RenderModals = () => (
+      <>
+        <AIRenderRequestModal />
+        <AIRenderBatchModal />
+      </>
+    );
+    return RenderModals;
+  });
 
 export default function Main() {
   const [state, setState] = useState({
@@ -93,9 +112,6 @@ export default function Main() {
 
   const scene = state.sceneEl;
   const isInspectorEnabled = useStore((state) => state.isInspectorEnabled);
-  const isScenesModalOpen = useStore((state) => state.modal === 'scenes');
-  const [hasOpenedScenesModal, setHasOpenedScenesModal] = useState(false);
-  if (isScenesModalOpen && !hasOpenedScenesModal) setHasOpenedScenesModal(true);
   const sceneTitle = useStore((state) => state.sceneTitle);
 
   // Browser tab / history title: "Scene Title · 3DStreet" (GitHub-style), or
@@ -239,8 +255,15 @@ export default function Main() {
           <PlanAlignPanel />
         </div>
       )}
-      <ScreenshotModal />
-      <AIRenderRequestModal />
+      {/* Where screentock puts every capture: snapshots, scene thumbnails and
+          shot renders need it without the modal. */}
+      <img id="screentock-destination" alt="" style={{ display: 'none' }} />
+      <LoadOnOpen
+        modal="screenshot"
+        load={loadScreenshotModal}
+        skeleton={ScreenshotSkeleton}
+      />
+      <LoadOnOpen modal={RENDER_MODAL} load={loadRenderModals} />
       <PdfPageModal />
       <ShareModal />
       <ExportModal />
@@ -250,11 +273,11 @@ export default function Main() {
       <EditorBuyTokensModal />
       <EditorProjectPassModal />
       <EditorRedeemPassModal />
-      {hasOpenedScenesModal && (
-        <Suspense fallback={null}>
-          <ScenesModal />
-        </Suspense>
-      )}
+      <LoadOnOpen
+        modal="scenes"
+        load={loadScenesModal}
+        skeleton={ScenesSkeleton}
+      />
       <EditorSettingsModal />
       <NewModal />
       <LoadingSceneModal />
