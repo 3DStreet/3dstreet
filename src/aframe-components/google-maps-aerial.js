@@ -170,6 +170,17 @@ AFRAME.registerComponent('google-maps-aerial', {
     document.addEventListener('visibilitychange', this.onVisibilityChange);
   },
 
+  /** The meshes of the tiles on display, for layers that follow the ground. */
+  getSurfaceMeshes: function () {
+    const meshes = [];
+    if (!this.tiles) return meshes;
+    this.tiles.group.updateMatrixWorld();
+    this.tiles.group.traverse((node) => {
+      if (node.isMesh) meshes.push(node);
+    });
+    return meshes;
+  },
+
   // Set opacity on every material under `object`, once — tiles keep their
   // stock materials (no custom shader), so there is no extra draw cost when
   // opacity is 1 and only standard alpha blending when it is below 1. While

@@ -491,6 +491,7 @@
   "geoLayerSidebar.empty": "Cette couche n’a pas de données près de cette scène avec ces réglages.",
   "geoLayerSidebar.license": "Licence",
   "geoLayerSidebar.period": "Période",
+  "geoLayerSidebar.pieceLength": "Longueur (m)",
   "geoLayerSidebar.provider": "Fournisseur",
   "geoLayerSidebar.radius": "Rayon (m)",
   "geoLayerSidebar.unknownSource": "La source de données de cette couche n’est plus disponible.",

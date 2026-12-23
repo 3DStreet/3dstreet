@@ -79,11 +79,12 @@ geo-reference.js.
 ## Street heat (#2266)
 
 `bike-bureau-reports` draws where people reported vehicles parked in bike lanes,
-from [Bike Bureau](https://loudbicycle.com/bb)'s CSV export: one row per 25 m
+from [Bike Bureau](https://loudbicycle.com/bb)'s CSV export: one row per
 piece of street with counts for all time and the last year, month and week, and
 the piece's shape as WKT
-([columns](https://loudbicycle.com/bb/heat-data/export/README.txt)). The whole
-world is about 700 KB, so it is fetched whole and cut to `radius`.
+([columns](https://loudbicycle.com/bb/heat-data/export/README.txt)). There is
+one file per piece length; each covers the whole world in about 700 KB, so it is
+fetched whole and cut to `radius`.
 
 - **Code:** model, format adapter and strip geometry in
   `src/tested/street-heat.js` (pure, unit-tested); renderer in
@@ -94,13 +95,21 @@ world is about 700 KB, so it is fetched whole and cut to `radius`.
   are joined. Hotter tiers sit slightly higher, so they win at crossings.
   A report that matched no street is a dot.
 - **`period`** picks the count; the tiers apply to it.
+- **`pieceLength`** (25 to 400 m, default 100) picks the file. Short pieces look
+  like scattered dots from above. Tier thresholds grow with the square root of the
+  length, as on Bike Bureau's map. Pieces with no reports are not in the files, so
+  long pieces can't be made by joining short ones.
 - **Live, not pinned:** the file is rebuilt daily at a fixed URL, so the
   descriptor says `live: true` and a saved scene shows current data.
 - **Worldwide coverage:** reports can come from anywhere, so the source is offered
   everywhere, and its panel says when there is nothing near the scene.
-- **Heights:** the source has none. Strips lie flat 0.3 m above y = 0, which fits
-  flat scenes and base maps; on hilly Google 3D Tiles they float or sink away from
-  the origin. Draping them needs a ground height per vertex.
+- **Heights:** the source has none. On flat scenes and 2D base maps, strips lie
+  0.3 m above y = 0. On Google 3D Tiles they follow the ground: each time tiles
+  finish streaming in, the layer reads the surface under its strips (4 km around the
+  camera) from the tiles' triangles, a few milliseconds per frame. That surface
+  includes trees and trucks, so `roadProfile` lowers any point that a 20% grade
+  could not reach from its neighbours. Overpasses and long rows of trees can still
+  lift a strip.
 
 ## Why each layer is an entity
 

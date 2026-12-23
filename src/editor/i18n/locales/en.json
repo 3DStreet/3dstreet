@@ -1475,6 +1475,9 @@
   "geoLayerSidebar.period": {
     "defaultMessage": "Period"
   },
+  "geoLayerSidebar.pieceLength": {
+    "defaultMessage": "Length (m)"
+  },
   "geoLayerSidebar.provider": {
     "defaultMessage": "Provider"
   },

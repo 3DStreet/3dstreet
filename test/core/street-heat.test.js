@@ -7,7 +7,12 @@ import {
   parseCsv,
   parseWktPoints,
   getStreetHeatFormat,
-  buildStreetHeat
+  buildStreetHeat,
+  createSurfaceSampler,
+  drapeChain,
+  groundPoints,
+  roadProfile,
+  tierMin
 } from '../../src/tested/street-heat.js';
 
 const HEADER =
@@ -38,9 +43,21 @@ const build = (options) =>
 describe('street-heat', () => {
   it('puts counts in tiers', () => {
     assert.deepStrictEqual(
-      [0, 1, 2, 4, 5, 9, 10, 500].map(heatTier),
+      [0, 1, 2, 4, 5, 9, 10, 500].map((n) => heatTier(n)),
       [-1, 0, 1, 1, 2, 2, 3, 3]
     );
+  });
+
+  it('asks more reports of longer pieces for the same tier', () => {
+    const mins = (m) => HEAT_TIERS.map((_, tier) => tierMin(tier, m));
+    assert.deepStrictEqual(mins(25), [1, 2, 5, 10]);
+    assert.deepStrictEqual(mins(100), [1, 4, 10, 20]);
+    assert.deepStrictEqual(mins(400), [1, 8, 20, 40]);
+    assert.strictEqual(heatTier(12, 100), 2);
+    // 12 reports: the top tier on 25 m of street, the one below on 100 m.
+    assert.strictEqual(build({ lengthM: 100 }).tiers[3].indices.length, 0);
+    assert.strictEqual(adapter.file(25), 'bike-bureau-heat.csv');
+    assert.strictEqual(adapter.file(100), 'bike-bureau-heat-100m.csv');
   });
 
   it('parses quoted CSV fields', () => {
@@ -118,6 +135,62 @@ describe('street-heat', () => {
         assert.ok(up > 0);
       }
     }
+  });
+
+  it('keeps hills and cuts bumps out of a road profile', () => {
+    const along = Array.from({ length: 21 }, (_, i) => i * 6);
+    // Up a 15% grade and down again.
+    const hill = along.map((s) => 0.15 * Math.min(s, 120 - s));
+    const same = hill.slice();
+    assert.ok(roadProfile(same, along));
+    assert.deepStrictEqual(same, hill);
+    // A 10 m tree over two points, and a gap in the surface.
+    const surface = hill.slice();
+    surface[4] += 10;
+    surface[5] += 10;
+    surface[15] = NaN;
+    roadProfile(surface, along);
+    surface.forEach((h, i) =>
+      assert.ok(Math.abs(h - hill[i]) < 1.3, String(i))
+    );
+    // Nothing measured, and gaps at the ends.
+    assert.strictEqual(roadProfile([NaN, NaN], [0, 6]), false);
+    const ends = [NaN, 5, 5, NaN];
+    roadProfile(ends, [0, 6, 12, 18]);
+    assert.deepStrictEqual(ends, [5, 5, 5, 5]);
+  });
+
+  it('puts every vertex of a street on the ground', () => {
+    const { tiers, chains } = build({ stepM: 5 });
+    // The three touching pieces are one chain of two strips, plus the dot.
+    assert.deepStrictEqual(
+      chains.map((c) => c.map((s) => s.tier)),
+      [[1, 3], [0]]
+    );
+    const ground = (x) => 20 + x * 0.1;
+    for (const chain of chains) {
+      const points = groundPoints(chain);
+      const heights = points.filter((_, i) => i % 2 === 0).map(ground);
+      assert.ok(drapeChain(tiers, chain, heights));
+    }
+    for (const { positions: p } of tiers) {
+      for (let i = 0; i < p.length; i += 3) {
+        // Level across the strip, and the lowest of the road's width.
+        assert.ok(Math.abs(p[i + 1] - ground(p[i])) < 1, String(p[i + 1]));
+      }
+    }
+    assert.strictEqual(drapeChain(tiers, chains[0], []), false);
+  });
+
+  it('finds the topmost surface over each point', () => {
+    const { heights, addTriangle } = createSurfaceSampler([1, 1, -9, -9, 2, 2]);
+    // A slope, wound either way, and a roof over one of the points.
+    addTriangle(0, 0, 0, 100, 100, 0, 0, 0, 100);
+    addTriangle(1.5, 30, 1.5, 1.5, 30, 9, 9, 30, 1.5);
+    addTriangle(0, -5, 0, 0, -5, 100, 100, -5, 0);
+    assert.ok(Math.abs(heights[0] - 1) < 1e-9);
+    assert.ok(Number.isNaN(heights[1]));
+    assert.ok(Math.abs(heights[2] - 30) < 1e-9);
   });
 
   it('counts only the chosen period', () => {

@@ -14,7 +14,8 @@ const schema = {
   radius: { type: 'int', default: 20000 },
   water: { type: 'boolean', default: true },
   creeks: { type: 'boolean', default: true },
-  period: { type: 'string', default: 'all', oneOf: ['all', 'year'] }
+  period: { type: 'string', default: 'all', oneOf: ['all', 'year'] },
+  pieceLength: { type: 'string', default: '100', oneOf: ['25', '100'] }
 };
 
 function show(source, geo, info = null) {
@@ -31,7 +32,8 @@ function show(source, geo, info = null) {
         radius: 20000,
         water: true,
         creeks: true,
-        period: 'all'
+        period: 'all',
+        pieceLength: '100'
       }
     }
   };
@@ -62,6 +64,7 @@ describe('data layer panel', () => {
   it('shows the settings of a street heat layer', () => {
     show('bike-bureau-reports', { longitude: -71.06, latitude: 42.36 });
     expect(screen.getByText('Period')).toBeTruthy();
+    expect(screen.getByText('Length (m)')).toBeTruthy();
     expect(screen.getByText('Radius (m)')).toBeTruthy();
     expect(screen.queryByText('Creeks')).toBeNull();
     expect(screen.queryByText(/no data near/)).toBeNull();

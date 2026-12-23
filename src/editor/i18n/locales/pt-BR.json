@@ -491,6 +491,7 @@
   "geoLayerSidebar.empty": "Esta camada não tem dados perto desta cena com estas configurações.",
   "geoLayerSidebar.license": "Licença",
   "geoLayerSidebar.period": "Período",
+  "geoLayerSidebar.pieceLength": "Comprimento (m)",
   "geoLayerSidebar.provider": "Provedor",
   "geoLayerSidebar.radius": "Raio (m)",
   "geoLayerSidebar.unknownSource": "A fonte de dados desta camada não está mais disponível.",

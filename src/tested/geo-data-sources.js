@@ -94,10 +94,10 @@ export const GEO_DATA_SOURCES = [
     name: 'Blocked bike lanes (Bike Bureau)',
     provider: 'Bike Bureau by Loud Bicycle',
     description:
-      'Where people have reported vehicles parked in bike lanes, counted along each 25 m of street. Updated daily.',
+      'Where people have reported vehicles parked in bike lanes, counted along each stretch of street. Updated daily.',
     kind: GEO_LAYER_KINDS.STREET_HEAT,
     format: 'bike-bureau-heat-csv@1',
-    // Rebuilt daily at a fixed URL (CORS-enabled, about 700 KB). README.txt
+    // Rebuilt daily at a fixed URL (CORS-enabled, about 700 KB per file). README.txt
     // beside it documents the columns.
     baseUrl: 'https://loudbicycle.com/bb/heat-data/export/',
     version: 'daily',
