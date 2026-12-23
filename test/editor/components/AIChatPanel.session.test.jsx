@@ -71,21 +71,48 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('keeps the pills through Play and Stop, and they still follow undo', () => {
+const messages = () => useConsoleSessionStore.getState().messages;
+const say = (content) =>
+  act(() =>
+    useConsoleSessionStore.setState((s) => ({
+      messages: [
+        ...s.messages,
+        { role: 'assistant', content, timestamp: new Date() }
+      ]
+    }))
+  );
+
+it('keeps the chat, with the pills in place between its messages', () => {
   const { unmount } = mount();
   act(() => history.execute(command('Move bench')));
-  expect(screen.getByText('Move bench')).toBeTruthy();
-
+  say('Done moving');
+  act(() => history.execute(command('Add light')));
   unmount();
   mount();
-  expect(screen.getByText('Move bench')).toBeTruthy();
+  expect(
+    messages()
+      .filter((m) => m.type !== 'help')
+      .map((m) => m.name || m.content)
+  ).toEqual(['Move bench', 'Done moving', 'Add light']);
+});
 
-  act(() => history.undo());
-  const pills = useConsoleSessionStore
-    .getState()
-    .messages.filter((m) => m.type === 'commandPill');
-  expect(pills).toHaveLength(1);
-  expect(pills[0].undone).toBe(true);
+it('matches the pills to edits and undos made while unmounted', () => {
+  const { unmount } = mount();
+  act(() => history.execute(command('Move bench')));
+  act(() => history.execute(command('Add light')));
+  unmount();
+  history.undo();
+  history.execute(command('Edit during play'));
+  history.undo();
+  mount();
+  expect(
+    messages()
+      .filter((m) => m.type === 'commandPill')
+      .map((m) => [m.name, m.undone])
+  ).toEqual([
+    ['Move bench', false],
+    ['Edit during play', true]
+  ]);
 });
 
 it('keeps read-only mode for agents through Play and Stop', () => {

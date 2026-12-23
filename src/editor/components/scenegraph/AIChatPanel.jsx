@@ -775,6 +775,53 @@ const getEnhancedSystemPrompt = () => {
   );
 };
 
+const createCommandPill = (cmd, undone, timestamp) => ({
+  type: 'commandPill',
+  id: `cmd_${cmd.id}`,
+  commandId: cmd.id,
+  name: cmd.name || cmd.type || 'Command',
+  commandType: cmd.type,
+  ...describeCommand(cmd),
+  timestamp,
+  undone
+});
+
+function readCommandPills() {
+  // Play unmounts the Console, but the inspector keeps its undo/redo stacks.
+  // Redos pop from the end, so reverse them to restore chronological order.
+  const history = globalThis.AFRAME?.INSPECTOR?.history;
+  if (!history) return [];
+  const redos = history.redos.slice(0, MAX_PILLS).reverse();
+  const undos = history.undos.slice(-MAX_PILLS);
+  return [
+    ...undos.map((cmd) => [cmd, false]),
+    ...redos.map((cmd) => [cmd, true])
+  ]
+    .slice(-MAX_PILLS)
+    .filter(([cmd]) => cmd?.id != null)
+    .map(([cmd, undone]) => createCommandPill(cmd, undone, new Date()));
+}
+
+// Match the kept messages to the history when the panel mounts again: known
+// pills stay where they are between the chat messages, edits made meanwhile
+// (an AI reply that finished during play) are added, and pills whose command
+// is gone are dropped.
+function syncCommandPills(messages) {
+  const current = new Map(readCommandPills().map((p) => [p.commandId, p]));
+  const kept = [];
+  for (const m of messages) {
+    if (m.type !== 'commandPill') {
+      kept.push(m);
+      continue;
+    }
+    const pill = current.get(m.commandId);
+    if (!pill) continue;
+    current.delete(m.commandId);
+    kept.push({ ...pill, timestamp: m.timestamp });
+  }
+  return [...kept, ...current.values()];
+}
+
 function AIChatPanel() {
   const intl = useIntl();
   // Survives the panel unmounting while the viewer is open (#2281).
@@ -971,7 +1018,7 @@ function AIChatPanel() {
       if (!history) return;
       const isInUndos = history.undos.includes(cmd);
 
-      const { target, detail } = describeCommand(cmd);
+      const pill = createCommandPill(cmd, !isInUndos, new Date());
 
       setMessages((prev) => {
         const existingIdx = prev.findIndex(
@@ -980,17 +1027,6 @@ function AIChatPanel() {
 
         if (existingIdx === -1) {
           if (!isInUndos) return prev;
-          const pill = {
-            type: 'commandPill',
-            id: `cmd_${cmd.id}`,
-            commandId: cmd.id,
-            name: cmd.name || cmd.type || 'Command',
-            commandType: cmd.type,
-            target,
-            detail,
-            timestamp: new Date(),
-            undone: false
-          };
           const next = [...prev, pill];
           // Cap pill count: drop the oldest pill (chat messages are untouched)
           // so a long editing session can't grow the list without bound.
@@ -1007,14 +1043,15 @@ function AIChatPanel() {
         const updated = [...prev];
         updated[existingIdx] = {
           ...updated[existingIdx],
-          target,
-          detail,
-          undone: !isInUndos
+          target: pill.target,
+          detail: pill.detail,
+          undone: pill.undone
         };
         return updated;
       });
     };
 
+    setMessages(syncCommandPills);
     Events.on('historychanged', handleHistoryChanged);
     return () => {
       Events.off('historychanged', handleHistoryChanged);
