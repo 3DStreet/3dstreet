@@ -9,6 +9,11 @@ import {
   ChatbotIcon,
   ArrowUp24Icon
 } from '@shared/icons';
+import {
+  CAPTURE_KINDS,
+  captureFilename,
+  downloadUrl
+} from '@shared/utils/captureDownload.js';
 import { useAuthContext } from '../../contexts';
 import useStore from '@/store';
 import styles from './AIChatPanel.module.scss';
@@ -250,7 +255,7 @@ const FunctionCallMessage = ({ functionCall }) => {
 
 // Snapshot message component
 const SnapshotMessage = ({ snapshot }) => {
-  const { caption, imageData } = snapshot;
+  const { caption, imageData, timestamp } = snapshot;
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -301,13 +306,14 @@ const SnapshotMessage = ({ snapshot }) => {
   };
 
   const handleDownload = () => {
-    // Create a temporary anchor element to trigger download
-    const link = document.createElement('a');
-    link.href = imageData;
-    link.download = `${caption || 'snapshot'}.jpg`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadUrl(imageData, (extension) =>
+      captureFilename({
+        kind: CAPTURE_KINDS.SNAPSHOT,
+        extension: extension || 'jpg',
+        sceneTitle: useStore.getState().sceneTitle,
+        capturedAt: timestamp
+      })
+    );
 
     // Show success notification
     STREET.notify.successMessage('Image download started');

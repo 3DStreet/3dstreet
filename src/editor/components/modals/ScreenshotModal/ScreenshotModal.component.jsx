@@ -31,6 +31,11 @@ import {
   getTokenProfile,
   isTokenExhaustedError
 } from '@shared/utils/tokens';
+import {
+  CAPTURE_KINDS,
+  captureFilename,
+  downloadUrl
+} from '@shared/utils/captureDownload.js';
 import { TokenDisplayInner } from '@shared/auth/components';
 import {
   REPLICATE_MODELS,
@@ -119,6 +124,9 @@ function ScreenshotModal() {
     : null;
   const [renderMode, setRenderMode] = useState('1x'); // '1x' or '4x'
   const [aiImages, setAiImages] = useState({}); // Store multiple AI images with model keys
+  // When each shown image was made and by which model, by URL, for its
+  // download name: the model picker may have moved on since.
+  const imageInfoRef = useRef(new Map());
   const [renderTimers, setRenderTimers] = useState({}); // Individual timers for each model
   const [renderingStates, setRenderingStates] = useState({}); // Track which models are rendering
   const [renderErrors, setRenderErrors] = useState({}); // Track which models had errors
@@ -206,6 +214,7 @@ function ScreenshotModal() {
   }, [currentUser, tokenProfile, refreshTokenProfile]);
 
   const resetModalState = () => {
+    imageInfoRef.current.clear();
     setOriginalImageUrl(null);
     setSourceSize(null);
     setAiImageUrl(null);
@@ -264,26 +273,22 @@ function ScreenshotModal() {
   };
 
   const performDownloadScreenshot = (targetImageUrl, modelKey) => {
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
     const isOriginal = targetImageUrl === originalImageUrl;
-    // 4x slots use compound keys like 'nano-banana-2-3'; strip the numeric
-    // slot suffix if the key doesn't match a model id directly.
-    const modelName = modelKey
-      ? (AI_MODELS[modelKey] || AI_MODELS[modelKey.replace(/-\d+$/, '')])
-          ?.name || 'ai-render'
-      : 'ai-render';
+    const { capturedAt, model } =
+      imageInfoRef.current.get(targetImageUrl) || {};
 
-    const filename = isOriginal
-      ? `3dstreet-screenshot-${timestamp}.jpg`
-      : `3dstreet-${modelName.toLowerCase().replace(/\s+/g, '-')}-${timestamp}.jpg`;
-
-    const link = document.createElement('a');
-    link.href = targetImageUrl;
-    link.target = '_blank';
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadUrl(targetImageUrl, (extension) =>
+      captureFilename({
+        kind: isOriginal ? CAPTURE_KINDS.SNAPSHOT : CAPTURE_KINDS.AI_RENDER,
+        extension: extension || 'jpg',
+        sceneTitle: useStore.getState().sceneTitle,
+        model,
+        capturedAt
+      })
+    ).catch((error) => {
+      console.error('Failed to download, opening in new tab:', error);
+      window.open(targetImageUrl, '_blank');
+    });
 
     posthog.capture('screenshot_downloaded', {
       scene_id: STREET.utils.getCurrentSceneId(),
@@ -641,6 +646,10 @@ function ScreenshotModal() {
           return;
         }
         const renderedImageUrl = jobData.image_url;
+        imageInfoRef.current.set(renderedImageUrl, {
+          capturedAt: new Date(),
+          model: selectedModelConfig.name
+        });
 
         // Store image in the appropriate place based on render mode
         if (renderMode === '1x') {
@@ -1039,6 +1048,7 @@ function ScreenshotModal() {
       // viewer's snapshot button) — see editor/api/snapshot.js.
       captureScreenshotAsJpeg(isPro)
         .then(({ dataUrl, width, height, pngSrc }) => {
+          imageInfoRef.current.set(pngSrc, { capturedAt: new Date() });
           setOriginalImageUrl(pngSrc);
           setSourceSize({ width, height });
           if (!currentUser?.uid) {
