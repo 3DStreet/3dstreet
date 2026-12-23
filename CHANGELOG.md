@@ -25,6 +25,11 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   opacity no longer paints over splats standing in front of it, and
   see-through 3D Tiles no longer hide the fills beneath them
   ([#2219](https://github.com/3DStreet/3dstreet/issues/2219)).
+- **Clearer names for downloaded images.** Snapshots, AI renders, videos and
+  3D models you download are now named after 3DStreet, your scene, the type of
+  capture, the AI model, and when you made it, like
+  `3DStreet_Market-Street_AI-Render_Nano-Banana-Pro_2026-12-21_14-22-02.jpg`
+  ([#2268](https://github.com/3DStreet/3dstreet/issues/2268)).
 
 ## 2026.12.0
 
