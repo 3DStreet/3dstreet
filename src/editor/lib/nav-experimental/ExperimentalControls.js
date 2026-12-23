@@ -70,6 +70,7 @@ import {
   FOCUS_EMPTY_BBOX_DISTANCE_METRES,
   DEFAULT_FOV_DEGREES
 } from './constants.js';
+import { snapshotLookDistance } from './navMath.js';
 import { captureNavDiscovery } from '../navAnalytics.js';
 import { isDebugEnabled } from '../../../shared/utils/debug.js';
 // Frozen import path: the Compass widget imports `needleScreenAngle` from this
@@ -707,10 +708,10 @@ export class ExperimentalControls extends THREE.EventDispatcher {
   }
 
   // Reconstruct the look-at target of a stored pose (position + Euler
-  // rotation): cast the pose's forward ray and, where it dips below the
-  // horizon, intersect the ground plane — the legacy EditorControls
-  // heuristic, so arrival orbit centers match saved vantages. Returns the
-  // look point and the pose's world quaternion.
+  // rotation): cast the pose's forward ray out to navMath.snapshotLookDistance.
+  // The result becomes `center`, whose distance sets the toolbar zoom step, so
+  // it has to match the scale of the view (#2280). Returns the look point and
+  // the pose's world quaternion.
   _snapshotLookAt(endPos, rot) {
     const scratch = new THREE.PerspectiveCamera();
     scratch.position.copy(endPos);
@@ -719,11 +720,7 @@ export class ExperimentalControls extends THREE.EventDispatcher {
     const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(
       scratch.quaternion
     );
-    let t = 30;
-    if (Math.abs(forward.y) > 0.001) {
-      const ground = -endPos.y / forward.y;
-      if (ground > 0 && ground <= 1000) t = ground;
-    }
+    const t = snapshotLookDistance(endPos.y, forward.y);
     const look = endPos.clone().addScaledVector(forward, t);
     if (look.y < 0) look.y = 0;
     return { look, quaternion: scratch.quaternion.clone() };

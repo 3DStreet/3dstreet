@@ -37,6 +37,9 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   If your scene has a car or helicopter, they can drive or fly it after the
   last one. Presentation remotes work too
   ([#2230](https://github.com/3DStreet/3dstreet/issues/2230)).
+- **AI agents can save stills of your shots.** An agent working in your scene can
+  add a capture to a shot without opening Capture & Render or spending tokens
+  ([#2275](https://github.com/3DStreet/3dstreet/issues/2275)).
 - **Work on several shots at once.** In the Story tab, tick the shots you want,
   then delete or render them together. Rendering uses AI: choose one style for
   all of them, check each image, prompt and token cost, and approve them all
