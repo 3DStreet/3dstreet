@@ -114,6 +114,15 @@ panel, so what the Console must keep (chat, tool-call feed, read-only toggle)
 lives in `src/editor/lib/consoleSession.js`, not in component state. The command
 pills are matched to the undo and redo stacks on every mount. A scene load clears the pills and chat, even with the panel unmounted.
 
+**Modals loaded on first open (#2293):** a click must show something at once.
+Heavy modals (Open, Screenshot & Render) load through `LoadOnOpen`
+(`src/editor/components/modals/LoadOnOpen/`) with a skeleton: the same window
+with sheens for content, never a `null` fallback. Heavy main-thread work on
+opening (the capture, a save) goes through `afterNextPaint`
+(`src/editor/lib/afterNextPaint.js`), since React flushes a click's effects
+before the paint. The Screenshot modal takes its own capture; openers only call
+`setModal('screenshot')`.
+
 **Properties panel & scene graph UI (#1979–#1982):** every entity panel shares
 one compact footer (`PanelFooter.jsx`: Add Component select + Advanced pill;
 the raw component list in `AdvancedComponents.jsx` always opens with a

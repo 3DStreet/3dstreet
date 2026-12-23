@@ -2150,6 +2150,9 @@
   "managedStreetSidebar.toShapes": {
     "defaultMessage": "To shapes…"
   },
+  "modal.loadFailed": {
+    "defaultMessage": "Could not open this window. Check your connection and try again."
+  },
   "modalTextures.back": {
     "defaultMessage": "BACK"
   },
