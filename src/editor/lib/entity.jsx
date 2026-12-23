@@ -11,6 +11,7 @@ import { reseededGeneratorAttributes } from '../../tested/generator-seeds.js';
 import { retargetStreetPath } from '../../tested/copied-street-path.js';
 import { isContainer, isUserGroup } from './groups/groupModel.js';
 import { isDataLayer } from './geo/dataLayers.js';
+import { dataSourceIcon } from './geo/dataLayerIcons.jsx';
 import {
   GeospatialIcon,
   ManagedStreetIcon,
@@ -819,7 +820,7 @@ export function getEntityIcon(entity) {
     return <GroupIcon />;
   }
   if (isDataLayer(entity)) {
-    return <GeospatialIcon />;
+    return dataSourceIcon(entity.getAttribute('geo-layer')?.source);
   }
 
   // Check for class-based icons

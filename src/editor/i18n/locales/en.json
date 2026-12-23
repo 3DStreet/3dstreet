@@ -1448,6 +1448,9 @@
   "focusHotspot.tip": {
     "defaultMessage": "💡 In view mode visitors click this to fly in and read the info panel (the layer name is its title), then return to the overview. See-through hotspots pulse and hide themselves while focused."
   },
+  "geoDataLayers.moreInfoAbout": {
+    "defaultMessage": "More info about {name}"
+  },
   "geoDataLayers.none": {
     "defaultMessage": "No data layers cover this location yet."
   },
@@ -1463,17 +1466,32 @@
   "geoDataLayers.title": {
     "defaultMessage": "Data Layers"
   },
+  "geoLayerSidebar.colorBy": {
+    "defaultMessage": "Color By"
+  },
   "geoLayerSidebar.creeks": {
     "defaultMessage": "Creeks"
   },
+  "geoLayerSidebar.detail": {
+    "defaultMessage": "Detail"
+  },
   "geoLayerSidebar.license": {
     "defaultMessage": "License"
+  },
+  "geoLayerSidebar.moreInfo": {
+    "defaultMessage": "More info"
+  },
+  "geoLayerSidebar.pointSize": {
+    "defaultMessage": "Point Size"
   },
   "geoLayerSidebar.provider": {
     "defaultMessage": "Provider"
   },
   "geoLayerSidebar.radius": {
     "defaultMessage": "Radius (m)"
+  },
+  "geoLayerSidebar.sourceData": {
+    "defaultMessage": "Source data"
   },
   "geoLayerSidebar.unknownSource": {
     "defaultMessage": "This layer's data source is no longer available."

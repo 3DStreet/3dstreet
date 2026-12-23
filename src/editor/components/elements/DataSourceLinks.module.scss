@@ -1,0 +1,21 @@
+@use '../../style/variables.scss';
+
+// #aframeInspector sets every link to 16px, so it takes that id to change it.
+:global(#aframeInspector) a.link {
+  font-size: 12px;
+  color: variables.$purple-300;
+  text-decoration: none;
+
+  &:hover {
+    color: variables.$white;
+    text-decoration: underline;
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 4px 12px;
+  font-size: 12px;
+}

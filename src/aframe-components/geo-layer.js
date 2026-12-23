@@ -27,7 +27,11 @@
  *   save with the scene; the meshes are built from the source at load and
  *   never serialized.
  * - **Kinds.** `GEO_LAYER_KINDS` maps a descriptor's `kind` to a renderer
- *   `{ load(source) → Promise<model>, build(model, geo, options) }`.
+ *   `{ load(source) → Promise<build> }`, where `build(geo, options, callbacks)`
+ *   returns `{ object, info }`. A kind that streams (`streams: true`)
+ *   also returns `ready` (a promise: the source opened), `tick(camera,
+ *   renderer)`, `applyOpacity(opacity)`, `restyle(data)` for display settings
+ *   that need no rebuild, and `dispose()`.
  *
  * Doc: docs/geo-data-layers.md.
  */
@@ -37,11 +41,29 @@ import {
 } from '../tested/geo-data-sources.js';
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
 import { NO_SCALE, YAW_ONLY, NO_REPARENT } from '../tested/transform-kinds.js';
-import { terrainGridKind } from './geo-layer-terrain-grid.js';
+import {
+  COLOR_MODES,
+  POINT_CLOUD_DETAIL
+} from '../tested/point-cloud-settings.js';
 import { debugLog } from '../shared/utils/debug.js';
 
+// Each kind's code is a chunk of its own, fetched the first time a scene has a
+// layer of that kind.
 export const GEO_LAYER_KINDS = {
-  [KIND_IDS.TERRAIN_GRID]: terrainGridKind
+  [KIND_IDS.TERRAIN_GRID]: {
+    load: async (source) => {
+      const { terrainGridKind } = await import('./geo-layer-terrain-grid.js');
+      const grid = await terrainGridKind.load(source);
+      return (...args) => terrainGridKind.build(grid, ...args);
+    }
+  },
+  [KIND_IDS.POINT_CLOUD]: {
+    streams: true,
+    load: async (source) => {
+      const { buildPointCloud } = await import('./geo-layer-point-cloud.js');
+      return (...args) => buildPointCloud(source, ...args);
+    }
+  }
 };
 
 // street-geo fields that move the layer; a change to any other street-geo
@@ -70,7 +92,7 @@ function renderCredits() {
   for (const source of sources) {
     const line = document.createElement('div');
     const link = document.createElement('a');
-    link.href = source.homepage || source.sourceRepository || source.baseUrl;
+    link.href = source.homepage;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.textContent = source.name;
@@ -130,7 +152,16 @@ AFRAME.registerComponent('geo-layer', {
     radius: { type: 'int', default: 20000, min: 250, max: 20000 },
     // Feature toggles for terrain-grid sources.
     water: { type: 'boolean', default: true },
-    creeks: { type: 'boolean', default: true }
+    creeks: { type: 'boolean', default: true },
+    // For point-cloud sources: how finely to load, what colours the points,
+    // and their size (1 just fills the gaps between them).
+    detail: {
+      type: 'string',
+      default: 'medium',
+      oneOf: Object.keys(POINT_CLOUD_DETAIL)
+    },
+    colorBy: { type: 'string', default: 'height', oneOf: COLOR_MODES },
+    pointSize: { type: 'number', default: 1, min: 0.25, max: 4 }
   },
 
   init: function () {
@@ -146,6 +177,7 @@ AFRAME.registerComponent('geo-layer', {
 
     this.generation = 0;
     this.source = null;
+    this.layer = null;
     this.built = false;
     this.builtOrigin = null;
     // The street-geo entity is the parent (#reference-layers); a layer
@@ -163,6 +195,23 @@ AFRAME.registerComponent('geo-layer', {
     this.geoEl?.addEventListener('componentchanged', this.onGeoChanged);
     this.geoEl?.addEventListener('componentinitialized', this.onGeoChanged);
     activeLayers.add(this);
+    // The editor pauses the scene, but a streaming layer must tick there too:
+    // it resumes entities with this marker when it opens, and one added while
+    // it is open resumes itself.
+    el.setAttribute('data-no-pause', '');
+    const playInEditor = () => {
+      if (AFRAME.INSPECTOR?.opened) el.play();
+    };
+    if (el.hasLoaded) playInEditor();
+    else el.addEventListener('loaded', playInEditor, { once: true });
+  },
+
+  tick: function () {
+    const { camera, renderer } = this.el.sceneEl;
+    if (!this.layer?.tick || !camera || this.data.opacity <= 0) return;
+    // A hidden layer must not download.
+    for (let o = this.el.object3D; o; o = o.parent) if (!o.visible) return;
+    this.layer.tick(camera, renderer);
   },
 
   update: function (oldData) {
@@ -172,8 +221,9 @@ AFRAME.registerComponent('geo-layer', {
     );
     if (structural || !oldData || !Object.keys(oldData).length) {
       this.rebuild();
-    } else if ('opacity' in diff) {
-      this.applyOpacity();
+    } else {
+      this.layer?.restyle?.(this.data);
+      if ('opacity' in diff) this.applyOpacity();
     }
   },
 
@@ -209,16 +259,21 @@ AFRAME.registerComponent('geo-layer', {
       return;
     }
 
-    el.emit('stream-active', { kind: 'geo-layer' });
+    // A streaming kind reports its own activity.
+    if (!kind.streams) el.emit('stream-active', { kind: 'geo-layer' });
     try {
-      const model = await kind.load(source);
+      const build = await kind.load(source);
       if (generation !== this.generation) return;
-      const { object, info } = kind.build(model, origin, this.data);
-      if (generation !== this.generation) {
-        if (object) disposeObject(object);
-        return;
-      }
+      const layer = build(origin, this.data, {
+        onStreaming: (active) =>
+          el.emit(active ? 'stream-active' : 'stream-idle', {
+            kind: 'geo-layer'
+          }),
+        onDraw: () => el.sceneEl.systems['render-on-demand']?.requestFrame()
+      });
+      const { object, info } = layer;
       this.replaceObject(object);
+      this.layer = layer;
       this.source = source;
       this.builtOrigin = origin;
       this.built = Boolean(object);
@@ -229,18 +284,29 @@ AFRAME.registerComponent('geo-layer', {
           `geo-layer: the scene location is outside ${source.name}'s coverage`
         );
       }
+      renderCredits();
+      await layer.ready;
+      if (generation !== this.generation) return;
       el.emit('geo-layer-built', { source: source.id, ...info });
     } catch (err) {
       if (generation !== this.generation) return;
       console.warn(`geo-layer: could not load ${source.id}`, err);
       el.emit('geo-layer-error', { source: source.id, message: err.message });
     } finally {
-      el.emit('stream-idle', { kind: 'geo-layer' });
-      renderCredits();
+      // A newer rebuild reports its own activity.
+      if (generation === this.generation) {
+        if (!kind.streams) el.emit('stream-idle', { kind: 'geo-layer' });
+        renderCredits();
+      }
     }
   },
 
   replaceObject: function (object) {
+    if (this.layer?.dispose) {
+      this.layer.dispose();
+      this.el.emit('stream-idle', { kind: 'geo-layer' });
+    }
+    this.layer = null;
     const old = this.el.getObject3D('mesh');
     if (old) {
       this.el.removeObject3D('mesh');
@@ -257,13 +323,16 @@ AFRAME.registerComponent('geo-layer', {
     // entity's object3D: the entity's `visible` stays the user's show/hide
     // toggle, and this mesh is never batched.
     object.visible = opacity > 0;
-    if (opacity > 0) applyReferenceLayerOpacity(object, opacity);
+    if (opacity <= 0) return;
+    if (this.layer?.applyOpacity) this.layer.applyOpacity(opacity);
+    else applyReferenceLayerOpacity(object, opacity);
   },
 
   clear: function () {
     this.replaceObject(null);
     this.built = false;
     this.builtOrigin = null;
+    this.el.emit('stream-idle', { kind: 'geo-layer' });
     renderCredits();
   }
 });
