@@ -128,7 +128,12 @@ const config = {
         // Draco's Emscripten loader fetches its WASM relative to publicPath
         // (/dist/). Copy both decoder + encoder blobs alongside the bundle.
         { from: 'node_modules/draco3dgltf/draco_decoder_gltf.wasm' },
-        { from: 'node_modules/draco3dgltf/draco_encoder.wasm' }
+        { from: 'node_modules/draco3dgltf/draco_encoder.wasm' },
+        // What pdf.js fetches for some PDFs (src/editor/lib/asset-upload/pdfPages.js).
+        ...['cmaps', 'iccs', 'standard_fonts', 'wasm'].map((dir) => ({
+          from: `node_modules/pdfjs-dist/${dir}`,
+          to: `pdfjs/${dir}`
+        }))
       ]
     })
   ],

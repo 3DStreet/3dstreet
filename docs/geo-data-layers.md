@@ -14,6 +14,9 @@ the registry, the georeferencing path, and the layer entity, with four layer
 kinds: `terrain-grid` (Yelamu), `point-cloud` (the 2023 San Francisco lidar
 survey, #2263), `street-heat` (Bike Bureau reports, #2266) and `bike-lanes`.
 
+An image the user pins to the map is a [plan layer](plan-layers.md): listed
+beside these, but not a registry source.
+
 ## The model
 
 ```

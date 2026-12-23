@@ -45,6 +45,7 @@ import { isDetachableClone, poseFromObject3D } from './detachClone.js';
 import { captureNavDiscovery } from './navAnalytics.js';
 import Events from './Events';
 import { isBackdrop, isDataLayer } from './geo/dataLayers.js';
+import { isTransformLocked } from './transformLock.js';
 import { isBatched, syncBatchedSubtree } from '../../batch-models';
 import useStore from '@/store';
 import { pickLoadCameraState } from '@/tested/scene-camera-pose.js';
@@ -1522,7 +1523,8 @@ export function Viewport(inspector) {
     if (
       !el ||
       !inspector.cursor.isPlaying ||
-      el.hasAttribute('data-no-transform')
+      el.hasAttribute('data-no-transform') ||
+      isTransformLocked(el)
     ) {
       return;
     }
@@ -1584,6 +1586,15 @@ export function Viewport(inspector) {
     if (attached ? hidden : !hidden) attachControlsForSelection();
   }
   Events.on('historychanged', followSelectedGroupVisibility);
+
+  // Locking the selected item takes its handles away; unlocking returns them.
+  const followLock = ({ entity, component }) => {
+    if (component === 'transform-lock' && entity === inspector.selectedEntity) {
+      attachControlsForSelection();
+    }
+  };
+  Events.on('componentadd', followLock);
+  Events.on('componentremove', followLock);
 
   Events.on('transformmodechange', (mode) => {
     transformMode = mode;

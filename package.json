@@ -80,6 +80,7 @@
     "meshoptimizer": "^1.2.0",
     "nanoid": "^5.1.6",
     "pbf": "^5.1.2",
+    "pdfjs-dist": "^5.7.284",
     "posthog-js": "^1.356.1",
     "prop-types": "^15.8.1",
     "radix-ui": "^1.4.3",

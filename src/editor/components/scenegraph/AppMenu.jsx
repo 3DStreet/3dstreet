@@ -5,10 +5,8 @@ import useStore from '@/store';
 import { canCopyScene, sceneSaveMode } from '@/editor/lib/sceneAccess';
 import posthog from 'posthog-js';
 import Events from '../../lib/Events.js';
-import {
-  uploadAndPlaceAsset,
-  FILE_PICKER_ACCEPT
-} from '@/editor/lib/asset-upload/uploadAndPlaceAsset.js';
+import { uploadAndPlaceAsset } from '@/editor/lib/asset-upload/uploadAndPlaceAsset.js';
+import { SCENE_FILE_ACCEPT } from '@/editor/lib/asset-upload/planFile.js';
 import {
   faCheck,
   faChevronRight,
@@ -149,7 +147,7 @@ const AppMenu = ({ currentUser }) => {
     const ticket = beginPlacement();
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = FILE_PICKER_ACCEPT;
+    input.accept = SCENE_FILE_ACCEPT;
     input.onchange = async (event) => {
       const file = event.target.files?.[0];
       if (file) {

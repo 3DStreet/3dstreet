@@ -4,6 +4,7 @@ import { captureNavDiscovery } from './navAnalytics.js';
 import { resolveClickSelection } from './cascadingSelection.js';
 import { hoverTargetOf } from './groups/groupScope.js';
 import { isUserGroup } from './groups/groupModel.js';
+import { NOT_LOCKED_SELECTOR } from './transformLock.js';
 import useStore from '@/store';
 
 // OSM click-to-upgrade (#1930): an empty-space click in osm3d mode probes
@@ -44,7 +45,8 @@ export function initRaycaster(inspector) {
   mouseCursor.setAttribute('raycaster', {
     interval: 100,
     objects:
-      'a-scene :not([data-aframe-inspector]):not([data-ignore-raycaster])'
+      'a-scene :not([data-aframe-inspector]):not([data-ignore-raycaster])' +
+      NOT_LOCKED_SELECTOR
   });
   mouseCursor.setAttribute('cursor', 'rayOrigin', 'mouse');
   mouseCursor.setAttribute('data-aframe-inspector', 'true');
@@ -73,6 +75,12 @@ export function initRaycaster(inspector) {
   Events.on('entityupdate', (detail) => {
     if (detail.component === 'visible') raycaster.setDirty();
   });
+  // Locking or unlocking an item changes whether clicks go through it.
+  const onLockChange = (detail) => {
+    if (detail.component === 'transform-lock') raycaster.setDirty();
+  };
+  Events.on('componentadd', onLockChange);
+  Events.on('componentremove', onLockChange);
 
   inspector.sceneEl.appendChild(mouseCursor);
   inspector.cursor = mouseCursor;

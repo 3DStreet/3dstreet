@@ -131,7 +131,8 @@ function renderCredits() {
   el.hidden = !credits.size;
 }
 
-function readOrigin(geoEl) {
+/** A street-geo entity's location fields, or null when it has none. */
+export function readOrigin(geoEl) {
   const geo = geoEl?.components?.['street-geo']?.data;
   if (!geo) return null;
   const origin = {};

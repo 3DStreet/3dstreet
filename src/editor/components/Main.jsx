@@ -9,6 +9,7 @@ import {
   ScenesSkeleton,
   ScreenshotSkeleton
 } from './modals/LoadOnOpen';
+import { PdfPageModal } from './modals/PdfPageModal';
 import { ShareModal } from './modals/ShareModal';
 import { ExportModal } from './modals/ExportModal';
 // import ViewportHUD from "./viewport/ViewportHUD";
@@ -36,6 +37,7 @@ import { ShotTourBar } from './elements/ShotTourBar';
 import { Compass } from './elements/Compass';
 import { ContextViewButton } from './elements/ContextViewButton';
 import { OsmUpgradeChip } from './elements/OsmUpgradeChip';
+import { PlanAlignPanel } from './elements/PlanAlignPanel';
 import { PlayModeControls, FlyModeControls } from './elements/PlayModeControls';
 import { RaceFinishBanner } from './elements/RaceFinishBanner';
 import { FocusHotspotPanel } from './elements/FocusHotspotPanel/FocusHotspotPanel.jsx';
@@ -250,6 +252,7 @@ export default function Main() {
           )}
           {isStreetLevelNav() && <RecoveryCue />}
           <OsmUpgradeChip />
+          <PlanAlignPanel />
         </div>
       )}
       {/* Where screentock puts every capture: snapshots, scene thumbnails and
@@ -261,6 +264,7 @@ export default function Main() {
         skeleton={ScreenshotSkeleton}
       />
       <LoadOnOpen modal={RENDER_MODAL} load={loadRenderModals} />
+      <PdfPageModal />
       <ShareModal />
       <ExportModal />
       <SignInModal />
