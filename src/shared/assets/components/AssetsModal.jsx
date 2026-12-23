@@ -11,7 +11,7 @@ import styles from './Assets.module.scss';
 import { REPLICATE_MODELS } from '@shared/constants/replicateModels.js';
 import { getAssetTitle, formatBytes, formatDate } from '../utils.js';
 import { isEditableTarget } from '@shared/utils/dom.js';
-import { dialog } from '@shared/dialog';
+import { dialog, dialogStore } from '@shared/dialog';
 import { formatSharedMessage } from '@shared/i18n/sharedMessages';
 
 const METADATA_VISIBILITY_KEY = 'galleryModalMetadataVisible';
@@ -50,6 +50,8 @@ const AssetsModal = ({
   const fullImageUrl =
     item?.fullImageURL || item?.storageUrl || item?.objectURL;
   const videoRef = useRef(null);
+  // A team asset's "Remove from library" button (TeamLibraryActions).
+  const teamRemoveRef = useRef(null);
 
   // Image load state — reset when navigating to a new item so we don't show
   // the previous image inside the new (correctly-sized) frame.
@@ -72,9 +74,23 @@ const AssetsModal = ({
     }
   }, [item]);
 
-  // Keyboard navigation
+  const handleDelete = async () => {
+    const ok = await dialog.confirm({
+      message: formatSharedMessage('deleteItemConfirm'),
+      confirmLabel: formatSharedMessage('dialogDelete'),
+      danger: true
+    });
+    if (ok) {
+      onDelete(item.id);
+      onClose();
+    }
+  };
+
+  // Keyboard shortcuts. No dependency list: they act on the item now shown.
   useEffect(() => {
     const handleKeyDown = (e) => {
+      // A dialog over the modal (e.g. the delete confirmation) has the keys.
+      if (dialogStore.getState().queue.length) return;
       // Don't hijack arrow keys while the user is typing in a field (e.g.
       // editing the title) — let the caret move within the input instead.
       if (e.key !== 'Escape' && isEditableTarget(e.target)) return;
@@ -84,6 +100,16 @@ const AssetsModal = ({
         onNavigate('next');
       } else if (e.key === 'Escape') {
         onClose();
+      } else if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        // A team asset has no onDelete: it is removed from the library.
+        if (onDelete) handleDelete();
+        else teamRemoveRef.current?.click();
+      } else if (e.shiftKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        onDownload(item);
       }
     };
 
@@ -93,7 +119,7 @@ const AssetsModal = ({
     // it (which moves focus out of the scenegraph subtree).
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [onNavigate, onClose]);
+  });
 
   // Keys pressed here stay here: the editor's shortcuts listen on window, and
   // Delete or Escape would act on the selection behind the modal. Stopped at
@@ -174,19 +200,6 @@ const AssetsModal = ({
   const sceneUrl = sceneId
     ? `${window.location.origin}/scenes/${sceneId}`
     : null;
-
-  const handleDelete = async (e) => {
-    e.stopPropagation();
-    const ok = await dialog.confirm({
-      message: formatSharedMessage('deleteItemConfirm'),
-      confirmLabel: formatSharedMessage('dialogDelete'),
-      danger: true
-    });
-    if (ok) {
-      onDelete(item.id);
-      onClose();
-    }
-  };
 
   return createPortal(
     <div className={styles.modal} onMouseDown={handleBackgroundMouseDown}>
@@ -493,6 +506,7 @@ const AssetsModal = ({
             addedByName={item.addedByName}
             onAdded={onAddedToTeam}
             onRemoved={onClose}
+            removeButtonRef={teamRemoveRef}
           />
         </div>
 
@@ -537,6 +551,7 @@ const AssetsModal = ({
             <button
               className={`${styles.actionButton} ${styles.primaryButton}`}
               onClick={() => onDownload(item)}
+              title="Download (Shift+D)"
             >
               Download
             </button>

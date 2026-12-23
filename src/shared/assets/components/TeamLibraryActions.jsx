@@ -44,7 +44,9 @@ const TeamLibraryActions = ({
   showLocation = true,
   // Called with { orgId, assetId } of the new team asset after an add.
   onAdded,
-  onRemoved
+  onRemoved,
+  // The "Remove from library" button, for a host's Delete key.
+  removeButtonRef
 }) => {
   const { currentUser } = useAuthContext();
   const t = useSharedMessages();
@@ -130,9 +132,10 @@ const TeamLibraryActions = ({
             )}
             {canRemove && (
               <button
+                ref={removeButtonRef}
                 type="button"
                 className={styles.button}
-                disabled={!!status?.running}
+                disabled={!!status?.running || picking}
                 onClick={async () => {
                   const confirmed = await dialog.confirm({
                     message: t('teamLibraryRemoveConfirm'),
@@ -252,7 +255,8 @@ TeamLibraryActions.propTypes = {
   addedByName: PropTypes.string,
   showLocation: PropTypes.bool,
   onAdded: PropTypes.func,
-  onRemoved: PropTypes.func
+  onRemoved: PropTypes.func,
+  removeButtonRef: PropTypes.object
 };
 
 export default TeamLibraryActions;
