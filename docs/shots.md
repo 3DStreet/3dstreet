@@ -244,6 +244,7 @@ except from tabs opened before that release.
 | Conversion and undo                   | `src/editor/lib/commands/ShotsCommand.js`                    |
 | Story tab and its properties          | `src/editor/components/elements/Story/`                      |
 | Captures lookup                       | `src/editor/lib/shots/shotCaptures.js`                       |
+| Saving a capture without the modal    | `src/editor/lib/shots/captureShot.js`                        |
 | Playing                               | `src/aframe-components/play/shot-player.js`                  |
 | Thumbnails, markers                   | `src/editor/lib/shots/shotThumbnails.js`, `shotLocations.js` |
 | WebMCP tools ([webmcp.md](webmcp.md)) | `src/editor/lib/mcp/shotTools.js`                            |
