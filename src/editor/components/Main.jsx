@@ -6,6 +6,8 @@ import ModalTextures from './modals/ModalTextures';
 import SceneGraph from './scenegraph/SceneGraph';
 import { ScreenshotModal } from './modals/ScreenshotModal';
 import { AIRenderRequestModal } from './modals/AIRenderRequestModal';
+import { AIRenderBatchModal } from './modals/AIRenderBatchModal';
+import { AIRenderProgress } from './elements/AIRenderProgress';
 import { ShareModal } from './modals/ShareModal';
 import { ExportModal } from './modals/ExportModal';
 // import ViewportHUD from "./viewport/ViewportHUD";
@@ -234,10 +236,12 @@ export default function Main() {
           )}
           {isStreetLevelNav() && <RecoveryCue />}
           <OsmUpgradeChip />
+          <AIRenderProgress />
         </div>
       )}
       <ScreenshotModal />
       <AIRenderRequestModal />
+      <AIRenderBatchModal />
       <ShareModal />
       <ExportModal />
       <SignInModal />

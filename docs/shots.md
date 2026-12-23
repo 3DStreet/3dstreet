@@ -353,8 +353,18 @@ Agreed in outline so that this PR does not block it.
 
 Also deferred: shots in a headset (VR moves a different camera, so Next would do
 nothing there; #2186), movement within a shot, per-shot layer visibility, and glides
-that avoid buildings. Known bug: an AI render whose dialog is closed early is
-missing from its shot's captures.
+that avoid buildings. Known bug: an AI render whose Capture & Render dialog is
+closed early is missing from its shot's captures until they are looked up
+again.
+
+## AI render several shots (#2267)
+
+**AI render shots…** under the list turns the rows into checkboxes; **AI
+Render Selected Shots** captures each one and opens one review with an
+editable model, resolution and prompt per shot. One approval sends them all,
+and the renders appear under their shots' Captures. It is the same batch an
+agent makes with `requestRenderBatch`: see "AI renders" in
+[webmcp.md](webmcp.md).
 
 ## Why this design
 

@@ -6,13 +6,19 @@
  * spent before that approval, and an approval covers that request only: a
  * change to a material field asks again.
  *
+ * A batch (#2267) is a set of ordinary requests, one per shot, reviewed and
+ * approved together; the agent makes one with requestRenderBatch and the user
+ * from the Story tab. Approval closes the review: from then on
+ * AIRenderProgress shows the renders, and each one succeeds or fails alone.
+ *
  * Submitting goes through the Screenshot modal's own path
  * (submitImageRender.js) with a request id per attempt, so a retried submit
  * is never charged twice. The render is finished and saved to the gallery
  * server-side; this module only follows it. Requests live in this tab; a job
  * outlives it and stays queryable by its id.
  *
- * Rules: src/tested/render-request-model.js. UI: AIRenderRequestModal.
+ * Rules: src/tested/render-request-model.js. UI: AIRenderRequestModal,
+ * AIRenderBatchModal, AIRenderProgress.
  * Tools: lib/mcp/renderTools.js. Docs: docs/webmcp.md ("AI renders").
  */
 import { create } from 'zustand';
@@ -43,17 +49,23 @@ import {
 import { generationLibraryOrgId } from '@shared/utils/generationLibrary';
 import { assetsService } from '@shared/assets';
 import { teamAssetOwner } from '@shared/assets/assetOwner.js';
+import { formatSharedMessage } from '@shared/i18n/sharedMessages';
 import {
+  MAX_BATCH_RENDERS,
   RENDER_STATES,
   attemptRequestId,
+  batchSignature,
   canTransition,
   changedMaterialFields,
   describeRenderError,
   describeRenderModels,
+  isInProgress,
+  isRetryable,
   lowResolutionWarning,
   materialFingerprint,
   resolveRenderSpec,
-  retryIsNewAttempt
+  retryIsNewAttempt,
+  summarizeBatch
 } from '@/tested/render-request-model.js';
 import {
   captureScreenshotAsJpeg,
@@ -63,8 +75,11 @@ import { getCurrentCameraState } from '../cameraUtils';
 import {
   activateShot,
   getShot,
+  holdView,
+  isViewOnShot,
   shotIdOfCurrentView
 } from '../shots/shotActions.js';
+import { waitForMapReady } from '../geo/mapReadiness.js';
 import { prepareRenderInput, submitImageRender } from './submitImageRender.js';
 
 const S = RENDER_STATES;
@@ -76,12 +91,21 @@ const LONG_RUNNING_CHECK_MS = 5000;
 // Images returned to the agent: the takeSnapshot size.
 const AGENT_IMAGE_MAX_WIDTH = 1280;
 const AGENT_IMAGE_QUALITY = 0.85;
+// Batch sources are attached together, so they are smaller.
+const AGENT_THUMBNAIL_MAX_WIDTH = 640;
 const MAX_PROMPT_LENGTH = 4000;
+// How long a shot's map tiles may load before it is captured anyway.
+const MAP_READY_TIMEOUT_MS = 10000;
+// Each submit uploads its source image: a few at a time.
+const MAX_PARALLEL_SUBMITS = 3;
 
 export const useRenderRequests = create(() => ({
   requests: {},
-  // The request the approval modal shows.
-  activeRequestId: null
+  // batchId → { batchId, requestIds, requestedBy, createdAt, approvals }
+  batches: {},
+  // What the modal shows: one request, or a batch's waiting requests.
+  activeRequestId: null,
+  activeBatchId: null
 }));
 
 const getRequest = (requestId) =>
@@ -96,6 +120,22 @@ function requireRequest(requestId) {
   }
   return request;
 }
+
+function requireBatch(batchId) {
+  const batch = useRenderRequests.getState().batches[batchId];
+  if (!batch) {
+    throw new Error(
+      `No render batch ${batchId} in this tab (batches do not survive a reload). For a submitted render, call getRenderStatus with its jobId.`
+    );
+  }
+  return batch;
+}
+
+export const batchRequests = ({ requests, batches }, batchId) =>
+  (batches[batchId]?.requestIds || []).map((id) => requests[id]);
+
+const membersOf = (batchId) =>
+  batchRequests(useRenderRequests.getState(), requireBatch(batchId).batchId);
 
 function patch(requestId, changes) {
   useRenderRequests.setState((state) => {
@@ -140,10 +180,25 @@ export const listRenderModels = () => ({
   )
 });
 
-function openModal(requestId) {
-  useRenderRequests.setState({ activeRequestId: requestId });
+/**
+ * Show a request: its batch's review while it waits for approval in one, else
+ * the request alone.
+ */
+export function openRenderRequest(requestId) {
+  const { batchId, state } = requireRequest(requestId);
+  const inReview = batchId && state === S.AWAITING_APPROVAL;
+  useRenderRequests.setState({
+    activeRequestId: inReview ? null : requestId,
+    activeBatchId: inReview ? batchId : null
+  });
   if (useStore.getState().modal !== RENDER_MODAL) {
     useStore.getState().setModal(RENDER_MODAL);
+  }
+}
+
+function closeModal() {
+  if (useStore.getState().modal === RENDER_MODAL) {
+    useStore.getState().setModal(null);
   }
 }
 
@@ -186,6 +241,14 @@ async function findCapture(captureId, user) {
   return null;
 }
 
+// Captures move and read the one viewport camera: one at a time.
+let lastCapture = Promise.resolve();
+function withViewport(run) {
+  const result = lastCapture.then(run);
+  lastCapture = result.catch(() => {});
+  return result;
+}
+
 /** Capture what the viewport shows now, as the Screenshot modal does. */
 async function captureViewport(user, shotId) {
   const { dataUrl, width, height, pngSrc } = await captureScreenshotAsJpeg(
@@ -223,9 +286,19 @@ async function acquireSource(source, user) {
         'The viewport did not settle on this shot (the user may have moved the camera, or Play mode has it). Nothing was captured.'
       );
     }
+    // The glide ends before the map tiles of the new view have loaded.
+    const map = await waitForMapReady({ timeoutMs: MAP_READY_TIMEOUT_MS });
+    if (!isViewOnShot(shot)) {
+      throw new Error(
+        `The camera left the shot “${shot.name}” before it was captured. Nothing was captured.`
+      );
+    }
     return {
       type,
       shotName: shot.name,
+      ...(map.timedOut && {
+        warning: 'The map was still loading when this image was captured.'
+      }),
       ...(await captureViewport(user, shot.id))
     };
   }
@@ -279,13 +352,11 @@ function cleanPrompt(prompt) {
   return text;
 }
 
-function supersedeWaiting(exceptId) {
+/** Cancel what waits for approval, except the requests `keep` picks. */
+function supersedeWaiting(keep) {
   const superseded = [];
   for (const request of Object.values(useRenderRequests.getState().requests)) {
-    if (
-      request.requestId !== exceptId &&
-      request.state === S.AWAITING_APPROVAL
-    ) {
+    if (!keep(request) && request.state === S.AWAITING_APPROVAL) {
       move(request.requestId, S.CANCELLED, { cancelReason: 'superseded' });
       superseded.push(request.requestId);
     }
@@ -293,38 +364,34 @@ function supersedeWaiting(exceptId) {
   return superseded;
 }
 
-/**
- * Make a request and show it to the user for approval. Spends nothing.
- * @returns the request (see describeRenderRequest)
- */
-export async function createRenderRequest(
-  { source, model, resolution, prompt },
-  user
+function requireUser(user, toolName) {
+  if (user?.uid) return;
+  useStore.getState().setModal('signin');
+  throw new Error(
+    `Not signed in. The sign-in modal is now open in the 3DStreet tab: ask the user to sign in, then call ${toolName} again.`
+  );
+}
+
+/** A request waiting for approval; not in the store yet. */
+async function buildRequest(
+  acquired,
+  { spec, prompt, requestedBy = 'agent', batchId = null }
 ) {
-  if (!user?.uid) {
-    useStore.getState().setModal('signin');
-    throw new Error(
-      'Not signed in. The sign-in modal is now open in the 3DStreet tab: ask the user to sign in, then call requestRender again.'
-    );
-  }
-  const spec = resolveRenderSpec(REPLICATE_MODELS, { model, resolution });
-  const text = cleanPrompt(prompt);
-  const acquired = await acquireSource(source, user);
   const inputImage = await prepareRenderInput(
     acquired.original,
     REPLICATE_MODELS[spec.modelId]
   );
-  const input = await imageSize(inputImage);
   const requestId = `render_${crypto.randomUUID()}`;
-  const warning = lowResolutionWarning(acquired.width, acquired.height);
   const request = {
     requestId,
+    batchId,
+    requestedBy,
     createdAt: Date.now(),
     updatedAt: Date.now(),
     revision: 0,
     state: S.AWAITING_APPROVAL,
     ...spec,
-    prompt: text,
+    prompt,
     source: {
       type: acquired.type,
       ...(acquired.shotId && { shotId: acquired.shotId }),
@@ -339,13 +406,16 @@ export async function createRenderRequest(
     original: acquired.original,
     galleryDataUrl: acquired.galleryDataUrl,
     inputImage,
-    inputSize: input,
+    inputSize: await imageSize(inputImage),
     cameraState: acquired.cameraState,
     shotId: acquired.shotId,
     sourceCaptureId: acquired.sourceCaptureId,
     sceneId: STREET.utils.getCurrentSceneId() || null,
     sceneTitle: useStore.getState().sceneTitle || 'Untitled',
-    warnings: warning ? [warning] : [],
+    warnings: [
+      lowResolutionWarning(acquired.width, acquired.height),
+      acquired.warning
+    ].filter(Boolean),
     changes: [],
     attempt: 1,
     jobId: null,
@@ -354,11 +424,28 @@ export async function createRenderRequest(
     blocked: null
   };
   request.fingerprint = materialFingerprint(request);
+  return request;
+}
+
+/**
+ * Make a request and show it to the user for approval. Spends nothing.
+ * @returns the request (see describeRenderRequest)
+ */
+export async function createRenderRequest(
+  { source, model, resolution, prompt },
+  user
+) {
+  requireUser(user, 'requestRender');
+  const spec = resolveRenderSpec(REPLICATE_MODELS, { model, resolution });
+  const text = cleanPrompt(prompt);
+  const acquired = await withViewport(() => acquireSource(source, user));
+  const request = await buildRequest(acquired, { spec, prompt: text });
+  const { requestId } = request;
   useRenderRequests.setState((state) => ({
     requests: { ...state.requests, [requestId]: request }
   }));
-  const superseded = supersedeWaiting(requestId);
-  openModal(requestId);
+  const superseded = supersedeWaiting((r) => r.requestId === requestId);
+  openRenderRequest(requestId);
   posthog.capture('ai_render_requested', {
     source: 'agent',
     source_type: acquired.type,
@@ -368,13 +455,105 @@ export async function createRenderRequest(
   return { request: getRequest(requestId), superseded };
 }
 
+/** Capture each shot once, then put the user's view back. */
+async function captureShots(shotIds, user) {
+  const restoreView = holdView();
+  const captures = new Map();
+  for (const shotId of new Set(shotIds)) {
+    // On a failure the view stays: the user may have taken the camera.
+    captures.set(shotId, await acquireSource({ type: 'shot', shotId }, user));
+  }
+  restoreView();
+  return captures;
+}
+
+/**
+ * Make one request per entry of `renders` and show them to the user in one
+ * review (#2267). Spends nothing. All or nothing: a bad entry, or a shot that
+ * cannot be captured, makes no batch. The images are captured now, so later
+ * scene edits do not change what is approved.
+ * @param {{ model, resolution?, renders: Array<{ shotId, prompt? }> }} args
+ * @param {'agent'|'user'} [requestedBy]
+ */
+export async function createRenderBatch(
+  { model, resolution, renders },
+  user,
+  requestedBy = 'agent'
+) {
+  requireUser(user, 'requestRenderBatch');
+  const spec = resolveRenderSpec(REPLICATE_MODELS, { model, resolution });
+  if (!Array.isArray(renders) || !renders.length) {
+    throw new Error('renders needs at least one { shotId, prompt }.');
+  }
+  if (renders.length > MAX_BATCH_RENDERS) {
+    throw new Error(
+      `A batch takes up to ${MAX_BATCH_RENDERS} renders, not ${renders.length}.`
+    );
+  }
+  const entries = renders.map((entry, index) => {
+    try {
+      if (!entry?.shotId || !getShot(entry.shotId)) {
+        throw new Error(`No shot ${entry?.shotId}. listShots gives the ids.`);
+      }
+      return { shotId: entry.shotId, prompt: cleanPrompt(entry.prompt) };
+    } catch (error) {
+      throw new Error(`renders[${index}]: ${error.message}`);
+    }
+  });
+  const captures = await withViewport(() =>
+    captureShots(
+      entries.map((entry) => entry.shotId),
+      user
+    )
+  );
+  const batchId = `batch_${crypto.randomUUID()}`;
+  const requests = [];
+  for (const { shotId, prompt } of entries) {
+    requests.push(
+      await buildRequest(captures.get(shotId), {
+        spec,
+        prompt,
+        requestedBy,
+        batchId
+      })
+    );
+  }
+  useRenderRequests.setState((state) => ({
+    requests: {
+      ...state.requests,
+      ...Object.fromEntries(requests.map((r) => [r.requestId, r]))
+    },
+    batches: {
+      ...state.batches,
+      [batchId]: {
+        batchId,
+        requestIds: requests.map((r) => r.requestId),
+        requestedBy,
+        createdAt: Date.now(),
+        approvals: 0
+      }
+    }
+  }));
+  reportedSignatures.set(batchId, batchSignature(requests));
+  const superseded = supersedeWaiting((r) => r.batchId === batchId);
+  openRenderRequest(requests[0].requestId);
+  posthog.capture('ai_render_batch_requested', {
+    source: requestedBy,
+    renders: requests.length,
+    model: spec.modelId,
+    output_resolution: spec.resolution
+  });
+  return { batchId, superseded };
+}
+
 /**
  * Change a request the user has not approved yet. Any change to the model,
  * resolution or prompt is shown to the user, who approves again.
  */
 export async function updateRenderRequest(
   requestId,
-  { model, resolution, prompt }
+  { model, resolution, prompt },
+  { byUser = false } = {}
 ) {
   const request = requireRequest(requestId);
   if (request.state !== S.AWAITING_APPROVAL) {
@@ -418,25 +597,59 @@ export async function updateRenderRequest(
   }
   const updated = patch(requestId, {
     ...next,
-    changes: [...new Set([...request.changes, ...changed])],
+    // Only the agent's changes are pointed out to the user.
+    ...(!byUser && {
+      changes: [...new Set([...request.changes, ...changed])]
+    }),
     blocked: null
   });
-  openModal(requestId);
+  if (!byUser) openRenderRequest(requestId);
   return updated;
 }
 
-/** Cancel before approval: nothing is spent. */
+/** The user picks another model or tier for a batch they are reviewing. */
+export async function setBatchModel(batchId, { model, resolution }) {
+  for (const { requestId, state } of membersOf(batchId)) {
+    if (state !== S.AWAITING_APPROVAL) continue;
+    await updateRenderRequest(
+      requestId,
+      { model, resolution },
+      { byUser: true }
+    );
+  }
+}
+
+/** The user edits a prompt they are reviewing; checked when they approve. */
+export function setReviewPrompt(requestId, prompt) {
+  if (requireRequest(requestId).state === S.AWAITING_APPROVAL) {
+    patch(requestId, { prompt });
+  }
+}
+
+/** Cancel before it is sent: nothing is spent. */
 export function cancelRenderRequest(requestId, reason = 'cancelled') {
   const request = requireRequest(requestId);
   if (request.state === S.CANCELLED) return request;
-  if (request.state !== S.AWAITING_APPROVAL) {
+  if (!canTransition(request.state, S.CANCELLED)) {
     throw new Error(
       request.state === S.SUCCEEDED || request.state === S.FAILED
         ? `Render request ${requestId} already ${request.state}.`
         : `Render request ${requestId} was approved and submitted; it finishes server-side and is saved to the gallery. It cannot be cancelled.`
     );
   }
-  return move(requestId, S.CANCELLED, { cancelReason: reason });
+  const wasApproved = request.state === S.QUEUED;
+  const cancelled = move(requestId, S.CANCELLED, { cancelReason: reason });
+  if (wasApproved) announceWhenDone(cancelled);
+  return cancelled;
+}
+
+/** Cancel what a batch has not sent yet; what was sent goes on. */
+export function cancelRenderBatch(batchId, reason = 'cancelled') {
+  for (const { requestId, state } of membersOf(batchId)) {
+    if (state === S.AWAITING_APPROVAL || state === S.QUEUED) {
+      cancelRenderRequest(requestId, reason);
+    }
+  }
 }
 
 /**
@@ -465,12 +678,26 @@ export function retryRenderRequest(requestId) {
     blocked: null,
     changes: []
   });
-  supersedeWaiting(requestId);
-  openModal(requestId);
+  // Retries in one batch are reviewed together.
+  supersedeWaiting(
+    (r) =>
+      r.requestId === requestId || (r.batchId && r.batchId === request.batchId)
+  );
+  openRenderRequest(requestId);
   return updated;
 }
 
-async function tokenGate(request, user) {
+/** Put every failed render of a batch back to the user in one review. */
+export function retryRenderBatch(batchId) {
+  const failed = membersOf(batchId).filter(isRetryable);
+  if (!failed.length) {
+    throw new Error(`Render batch ${batchId} has no failed render to retry.`);
+  }
+  failed.forEach(({ requestId }) => retryRenderRequest(requestId));
+}
+
+/** `tokenCost`: the whole approval's, so a batch is checked as one. */
+async function tokenGate(tokenCost, user) {
   const { startCheckout } = useStore.getState();
   if (!isProUser(user)) {
     let genToken = 0;
@@ -479,7 +706,7 @@ async function tokenGate(request, user) {
     } catch (error) {
       console.error('Error reading token balance:', error);
     }
-    if (genToken < request.tokenCost) {
+    if (genToken < tokenCost) {
       startCheckout('image');
       return 'insufficient-tokens';
     }
@@ -497,47 +724,180 @@ async function tokenGate(request, user) {
  * the modal showed: if the agent changed the request since, nothing is sent
  * and the user sees the new version.
  */
-const approving = new Set();
-
 export async function approveRenderRequest(requestId, fingerprint, user) {
-  // One approval at a time per request: a double click sends nothing twice.
-  if (approving.has(requestId)) return requireRequest(requestId);
-  approving.add(requestId);
-  try {
-    return await approve(requestId, fingerprint, user);
-  } finally {
-    approving.delete(requestId);
+  await approveTogether([{ requestId, fingerprint }], user);
+  return requireRequest(requestId);
+}
+
+/**
+ * The user's one approval of the renders they left selected in a batch's
+ * review; the others are cancelled. `selected` holds each one's fingerprint
+ * as shown.
+ */
+export async function approveRenderBatch(batchId, selected, user) {
+  const kept = new Set(selected.map(({ requestId }) => requestId));
+  if (!(await approveTogether(selected, user))) return;
+  for (const { requestId, state } of membersOf(batchId)) {
+    if (state === S.AWAITING_APPROVAL && !kept.has(requestId)) {
+      cancelRenderRequest(requestId, 'deselected by the user');
+    }
   }
 }
 
-async function approve(requestId, fingerprint, user) {
-  const request = requireRequest(requestId);
-  if (request.state !== S.AWAITING_APPROVAL) return request;
-  if (fingerprint !== request.fingerprint) {
-    throw new Error(
-      'The request changed while you were looking at it. Review it again.'
-    );
+const approving = new Set();
+
+/**
+ * Approve all of `items` ({ requestId, fingerprint }) or none. Returns
+ * whether they were sent.
+ */
+async function approveTogether(items, user) {
+  // One approval at a time per request: a double click sends nothing twice.
+  if (!items.length || items.some((item) => approving.has(item.requestId))) {
+    return false;
   }
+  items.forEach((item) => approving.add(item.requestId));
+  try {
+    return await approve(items, user);
+  } finally {
+    items.forEach((item) => approving.delete(item.requestId));
+  }
+}
+
+const checkUnchanged = (items) => {
+  for (const { requestId, fingerprint } of items) {
+    const { state, fingerprint: current } = requireRequest(requestId);
+    if (state !== S.AWAITING_APPROVAL || current !== fingerprint) {
+      throw new Error(
+        'The request changed while you were looking at it. Review it again.'
+      );
+    }
+  }
+};
+
+async function approve(items, user) {
+  const ids = items.map((item) => item.requestId);
+  if (ids.every((id) => requireRequest(id).state !== S.AWAITING_APPROVAL)) {
+    return false;
+  }
+  checkUnchanged(items);
+  // A prompt the user edited in the review.
+  ids.forEach((id) => cleanPrompt(getRequest(id).prompt));
+  const block = (blocked) => {
+    ids.forEach((id) => patch(id, { blocked }));
+    return false;
+  };
   if (!user?.uid) {
     useStore.getState().setModal('signin');
-    return patch(requestId, { blocked: 'signed-out' });
+    return block('signed-out');
   }
-  const blocked = await tokenGate(request, user);
-  if (blocked) return patch(requestId, { blocked });
+  const tokenCost = ids.reduce((sum, id) => sum + getRequest(id).tokenCost, 0);
+  const blocked = await tokenGate(tokenCost, user);
+  if (blocked) return block(blocked);
   // Re-check: the gate awaited, and the agent may have changed it meanwhile.
-  if (getRequest(requestId).fingerprint !== fingerprint) {
-    throw new Error(
-      'The request changed while you were looking at it. Review it again.'
+  checkUnchanged(items);
+  const approvalId = nextApprovalId(getRequest(ids[0]));
+  for (const { requestId, fingerprint } of items) {
+    move(requestId, S.QUEUED, {
+      approvedAt: Date.now(),
+      approvedFingerprint: fingerprint,
+      approvalId,
+      approvalTotal: ids.length,
+      dismissed: false,
+      changes: [],
+      blocked: null
+    });
+    submitQueue.push({ requestId, user });
+  }
+  pumpSubmits();
+  // The progress tray takes over.
+  closeModal();
+  return true;
+}
+
+/** Names the renders approved together: one toast and one email for them. */
+function nextApprovalId({ requestId, batchId, attempt }) {
+  if (!batchId) return attemptRequestId(requestId, attempt);
+  const batch = requireBatch(batchId);
+  const approvals = batch.approvals + 1;
+  useRenderRequests.setState((state) => ({
+    batches: { ...state.batches, [batchId]: { ...batch, approvals } }
+  }));
+  return `${batchId}_${approvals}`;
+}
+
+let submitQueue = [];
+let submitting = 0;
+
+function pumpSubmits() {
+  while (submitting < MAX_PARALLEL_SUBMITS && submitQueue.length) {
+    const { requestId, user } = submitQueue.shift();
+    // Cancelled while it was queued.
+    if (getRequest(requestId)?.state !== S.QUEUED) continue;
+    submitting += 1;
+    move(requestId, S.SUBMITTING);
+    submitApproved(requestId, user)
+      .catch((error) => {
+        // One render's trouble never stops the others.
+        console.error('AI render submit failed unexpectedly:', error);
+        if (canTransition(getRequest(requestId)?.state, S.FAILED)) {
+          failRender(requestId, describeRenderError(error));
+        }
+      })
+      .finally(() => {
+        submitting -= 1;
+        pumpSubmits();
+      });
+  }
+}
+
+function failRender(requestId, error, changes = {}) {
+  announceWhenDone(
+    move(requestId, S.FAILED, { ...changes, error, finishedAt: Date.now() })
+  );
+}
+
+/** One toast when the last of the renders approved together has ended. */
+function announceWhenDone(request) {
+  const together = Object.values(useRenderRequests.getState().requests).filter(
+    (r) => r.approvalId === request.approvalId
+  );
+  if (together.some((r) => isInProgress(r.state))) return;
+  const succeeded = together.filter((r) => r.state === S.SUCCEEDED).length;
+  const failed = together.filter((r) => r.state === S.FAILED);
+  if (together.length === 1) {
+    if (succeeded) {
+      STREET.notify.successMessage(
+        `AI render saved to your gallery (${request.modelName}).`
+      );
+    } else if (failed.length) {
+      STREET.notify.errorMessage(
+        formatSharedMessage('aiRenderFailed', { reason: request.error.message })
+      );
+    }
+  } else if (failed.length) {
+    STREET.notify.errorMessage(
+      formatSharedMessage('aiRendersPartlyFailed', {
+        succeeded,
+        failed: failed.length
+      })
+    );
+  } else if (succeeded) {
+    STREET.notify.successMessage(
+      formatSharedMessage('aiRendersSaved', { count: succeeded })
     );
   }
-  move(requestId, S.SUBMITTING, {
-    approvedAt: Date.now(),
-    approvedFingerprint: fingerprint,
-    changes: [],
-    blocked: null
-  });
-  runSubmission(requestId, user);
-  return getRequest(requestId);
+}
+
+/** Take finished renders out of the progress tray. */
+export function dismissFinishedRenders() {
+  useRenderRequests.setState((state) => ({
+    requests: Object.fromEntries(
+      Object.entries(state.requests).map(([id, request]) => [
+        id,
+        isInProgress(request.state) ? request : { ...request, dismissed: true }
+      ])
+    )
+  }));
 }
 
 async function saveSourceCapture(request, user) {
@@ -567,19 +927,17 @@ async function saveSourceCapture(request, user) {
   }
 }
 
-async function runSubmission(requestId, user) {
+/** Send an approved request; resolves once it renders or has failed. */
+async function submitApproved(requestId, user) {
   let request = getRequest(requestId);
   const sourceCaptureId = await saveSourceCapture(request, user);
   request = getRequest(requestId);
   // Send only what the user approved.
   if (request.fingerprint !== request.approvedFingerprint) {
-    move(requestId, S.FAILED, {
-      error: {
-        code: 'invalid-request',
-        message: 'The request changed after it was approved; nothing was sent.',
-        action: 'Make a new one with requestRender.'
-      },
-      finishedAt: Date.now()
+    failRender(requestId, {
+      code: 'invalid-request',
+      message: 'The request changed after it was approved; nothing was sent.',
+      action: 'Make a new one with requestRender.'
     });
     return;
   }
@@ -591,14 +949,15 @@ async function runSubmission(requestId, user) {
     model: request.modelName,
     modelKey: request.modelId,
     prompt: request.prompt,
-    renderStyle: 'agent',
+    renderStyle: request.requestedBy,
     renderMode: '1x',
     cameraState: request.cameraState,
     shotId: request.shotId || null,
     sourceType: request.source.type,
     sourceCaptureId: sourceCaptureId || null,
     renderRequestId: requestId,
-    requestedBy: 'agent',
+    ...(request.batchId && { renderBatchId: request.batchId }),
+    requestedBy: request.requestedBy,
     isPro: user?.isPro || false
   };
   let data;
@@ -614,7 +973,13 @@ async function runSubmission(requestId, user) {
         user,
         useStore.getState().sceneOrgId
       ),
-      notify: { email: true },
+      notify: {
+        email: true,
+        ...(request.approvalTotal > 1 && {
+          batchId: request.approvalId,
+          batchTotal: request.approvalTotal
+        })
+      },
       requestId: serverRequestId
     });
     if (!data?.success || !data.jobId) {
@@ -627,9 +992,7 @@ async function runSubmission(requestId, user) {
       console.error('AI render request submit failed:', error);
     }
     const renderError = describeRenderError(error);
-    move(requestId, S.FAILED, {
-      error: renderError,
-      finishedAt: Date.now(),
+    failRender(requestId, renderError, {
       // A job may exist under this attempt's id; a resend finds it.
       unknownSubmit: renderError.code === 'submit-failed',
       possibleJobId:
@@ -649,15 +1012,20 @@ async function runSubmission(requestId, user) {
   posthog.capture('ai_render_used', {
     token_type: 'gen',
     model: request.modelId,
-    render_style: 'agent',
+    render_style: request.requestedBy,
     render_mode: '1x',
     output_resolution: request.resolution,
     is_pro_user: user?.isPro || false,
     scene_id: request.sceneId,
-    requested_by: 'agent'
+    requested_by: request.requestedBy,
+    ...(request.batchId && { batch_size: request.approvalTotal })
   });
+  followRender(requestId, data.jobId);
+}
+
+async function followRender(requestId, jobId) {
   try {
-    const poll = pollGenerationJob(data.jobId, {
+    const poll = pollGenerationJob(jobId, {
       resultField: 'image_url',
       maxMs: POLL_MAX_MS
     });
@@ -668,30 +1036,28 @@ async function runSubmission(requestId, user) {
       // saves it to the gallery. getRenderStatus asks the server from now
       // on, and the user is emailed if this tab is gone by then.
       patch(requestId, { longRunning: true, pollStoppedAt: Date.now() });
-      forceJobNotifyEmail(data.jobId);
+      forceJobNotifyEmail(jobId);
       return;
     }
     console.error('AI render request failed:', error);
-    move(requestId, S.FAILED, {
-      error: describeRenderError(error),
-      finishedAt: Date.now()
-    });
+    failRender(requestId, describeRenderError(error));
   }
 }
 
 function finishRender(requestId, job) {
-  const request = getRequest(requestId);
-  move(requestId, S.SUCCEEDED, {
+  const request = move(requestId, S.SUCCEEDED, {
     imageUrl: job.image_url,
     assetId: job.assetId || null,
     assetOwner: job.assetOwner || null,
     longRunning: false,
-    finishedAt: Date.now()
+    finishedAt: Date.now(),
+    // Only a request in review or a submit reads these: free the memory.
+    original: null,
+    galleryDataUrl: null
   });
+  // The Story tab lists it under its shot (shotId in its metadata).
   window.dispatchEvent(new Event('assets:refresh'));
-  STREET.notify.successMessage(
-    `AI render saved to your gallery (${request.modelName}).`
-  );
+  announceWhenDone(request);
 }
 
 /** One server read of a job (getGenerationJobStatus). */
@@ -723,15 +1089,15 @@ export async function refreshLongRunning(requestId) {
   if (job.status === 'succeeded' && job.image_url) {
     finishRender(requestId, job);
   } else if (job.status === 'failed' || job.status === 'canceled') {
-    move(requestId, S.FAILED, {
-      error: describeRenderError(
+    failRender(
+      requestId,
+      describeRenderError(
         Object.assign(new Error(job.error || 'Generation failed.'), {
           jobStatus: job.status
         })
       ),
-      longRunning: false,
-      finishedAt: Date.now()
-    });
+      { longRunning: false }
+    );
   }
   return getRequest(requestId);
 }
@@ -747,6 +1113,10 @@ export async function awaitRenderStatus(requestId, waitMs = 0) {
   for (;;) {
     let request = await refreshLongRunning(requestId);
     if (request.revision !== since) return request;
+    // Finished: nothing will change without the agent or the user.
+    if (request.state !== S.AWAITING_APPROVAL && !isInProgress(request.state)) {
+      return request;
+    }
     const left = waitMs - (Date.now() - start);
     if (left <= 0) return request;
     const slice = request.longRunning
@@ -760,11 +1130,46 @@ export async function awaitRenderStatus(requestId, waitMs = 0) {
   }
 }
 
+// batchId → the batchSignature getRenderBatchStatus last returned.
+const reportedSignatures = new Map();
+
+/**
+ * getRenderBatchStatus's wait: until there is news since the last call (the
+ * user decided, or a render ended), nothing is left to wait for, or `waitMs`
+ * passes.
+ */
+export async function awaitRenderBatch(batchId, waitMs = 0) {
+  const start = Date.now();
+  for (;;) {
+    await Promise.all(
+      membersOf(batchId)
+        .filter((r) => r.longRunning)
+        .map((r) => refreshLongRunning(r.requestId))
+    );
+    const requests = membersOf(batchId);
+    const signature = batchSignature(requests);
+    const left = waitMs - (Date.now() - start);
+    const isOpen = requests.some(
+      (r) => r.state === S.AWAITING_APPROVAL || isInProgress(r.state)
+    );
+    if (!isOpen || left <= 0 || signature !== reportedSignatures.get(batchId)) {
+      reportedSignatures.set(batchId, signature);
+      return requests;
+    }
+    await untilStore(
+      (state) => batchSignature(batchRequests(state, batchId)) !== signature,
+      requests.some((r) => r.longRunning)
+        ? Math.min(left, LONG_RUNNING_CHECK_MS)
+        : left
+    );
+  }
+}
+
 /* ---------------- images for the agent ---------------- */
 
 const agentImages = new Map(); // requestId → Promise<{ source, render }>
 
-async function toAgentJpeg(src) {
+async function toAgentJpeg(src, maxWidth = AGENT_IMAGE_MAX_WIDTH) {
   let url = src;
   let objectUrl = null;
   if (!src.startsWith('data:')) {
@@ -784,7 +1189,7 @@ async function toAgentJpeg(src) {
       image.onerror = () => reject(new Error('The image could not be read.'));
       image.src = url;
     });
-    const scale = Math.min(1, AGENT_IMAGE_MAX_WIDTH / img.naturalWidth);
+    const scale = Math.min(1, maxWidth / img.naturalWidth);
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(img.naturalWidth * scale);
     canvas.height = Math.round(img.naturalHeight * scale);
@@ -816,6 +1221,18 @@ export function renderImagesForAgent(requestId) {
   return agentImages.get(requestId);
 }
 
+/** The images a batch would send, small, in its order. */
+export const batchSourcesForAgent = (batchId) =>
+  Promise.all(
+    membersOf(batchId).map(async (request) => ({
+      label: `${request.requestId}: source of shot “${request.source.shotName}”`,
+      imageData: await toAgentJpeg(
+        request.inputImage,
+        AGENT_THUMBNAIL_MAX_WIDTH
+      )
+    }))
+  );
+
 /** The finished render of a job, by its URL (after a reload). */
 export const renderImageForAgent = (imageUrl) => toAgentJpeg(imageUrl);
 
@@ -829,6 +1246,7 @@ export const renderImageForAgent = (imageUrl) => toAgentJpeg(imageUrl);
 function tokensSpent(request) {
   switch (request.state) {
     case S.AWAITING_APPROVAL:
+    case S.QUEUED:
     case S.CANCELLED:
       // After a submit whose outcome is unknown, its job may exist (the
       // server would have charged it once).
@@ -853,6 +1271,8 @@ export function describeRenderRequest(request) {
     [S.AWAITING_APPROVAL]: request.blocked
       ? `Blocked: ${request.blocked}. The editor shows the user what to do; wait with getRenderStatus.`
       : 'The user is reviewing it in the editor. Wait with getRenderStatus { requestId, waitMs }. Nothing is spent until they approve.',
+    [S.QUEUED]:
+      'Approved; waiting for its turn to be sent. Wait with getRenderStatus.',
     [S.SUBMITTING]: 'Approved; submitting. Wait with getRenderStatus.',
     [S.RENDERING]: request.longRunning
       ? 'Still rendering server-side, longer than usual. It is saved to the gallery when done (the user is emailed if the tab is closed). Keep checking with getRenderStatus { requestId, waitMs }: each call asks the server.'
@@ -864,6 +1284,7 @@ export function describeRenderRequest(request) {
   }[request.state];
   return {
     requestId: request.requestId,
+    ...(request.batchId && { batchId: request.batchId }),
     state: request.state,
     revision: request.revision,
     model: { modelId: request.modelId, name: request.modelName },
@@ -896,6 +1317,67 @@ export function describeRenderRequest(request) {
 export const readRenderRequest = (requestId) =>
   describeRenderRequest(requireRequest(requestId));
 
+/** A batch as the agent sees it: its state, totals and one line per render. */
+export function describeRenderBatch(batchId) {
+  const requests = membersOf(batchId);
+  const { state, counts } = summarizeBatch(requests);
+  const spent = requests.map(tokensSpent);
+  return {
+    batchId,
+    state,
+    counts,
+    totalTokenCost: requests.reduce((sum, r) => sum + r.tokenCost, 0),
+    // null while a submit's outcome is unknown.
+    tokensSpent: spent.includes(null)
+      ? null
+      : spent.reduce((sum, tokens) => sum + tokens, 0),
+    renders: requests.map((r) => ({
+      requestId: r.requestId,
+      shotId: r.shotId,
+      shotName: r.source.shotName,
+      state: r.state,
+      modelId: r.modelId,
+      resolution: r.resolution,
+      tokenCost: r.tokenCost,
+      ...(r.blocked && { blocked: r.blocked }),
+      ...(r.cancelReason && { cancelReason: r.cancelReason }),
+      ...(r.longRunning && { longRunning: true }),
+      ...(r.jobId && { jobId: r.jobId }),
+      ...(r.assetId && { assetId: r.assetId }),
+      ...(r.imageUrl && { imageUrl: r.imageUrl }),
+      ...(r.error && { error: r.error }),
+      ...(r.warnings.length && { warnings: r.warnings })
+    })),
+    nextStep:
+      state === S.AWAITING_APPROVAL
+        ? 'The user is reviewing it in the editor. Wait with getRenderBatchStatus { batchId, waitMs }. Nothing is spent until they approve.'
+        : state === 'generating'
+          ? 'Look at each succeeded render with getRenderStatus { requestId }; the others keep going. Wait for the next one with getRenderBatchStatus { batchId, waitMs }.'
+          : state === S.CANCELLED
+            ? 'Cancelled before submission: nothing was spent.'
+            : 'Nothing is left to wait for. Look at each succeeded render with getRenderStatus { requestId } and compare it with its source and prompt.' +
+              (counts[S.FAILED]
+                ? ' retryRender { batchId } asks the user to approve the failed ones again.'
+                : '')
+  };
+}
+
+/** Resolves when `test(state)` holds, or after `ms`. */
+function untilStore(test, ms) {
+  return new Promise((resolve) => {
+    let timer = null;
+    const done = () => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve();
+    };
+    const unsubscribe = useRenderRequests.subscribe(
+      (state) => test(state) && done()
+    );
+    timer = setTimeout(done, ms);
+  });
+}
+
 /**
  * Wait until the request changes (another revision than `sinceRevision`,
  * default the current one) or `waitMs` passes; returns it either way.
@@ -909,25 +1391,22 @@ export function waitForRenderRequest(
   if (request.revision !== since || waitMs <= 0) {
     return Promise.resolve(request);
   }
-  return new Promise((resolve) => {
-    let timer = null;
-    const unsubscribe = useRenderRequests.subscribe((state) => {
-      const current = state.requests[requestId];
-      if (current && current.revision !== since) {
-        clearTimeout(timer);
-        unsubscribe();
-        resolve(current);
-      }
-    });
-    timer = setTimeout(() => {
-      unsubscribe();
-      resolve(getRequest(requestId));
-    }, waitMs);
-  });
+  return untilStore(
+    ({ requests }) =>
+      requests[requestId] && requests[requestId].revision !== since,
+    waitMs
+  ).then(() => getRequest(requestId));
 }
 
 /** For tests: forget every request. */
 export function resetRenderRequests() {
   agentImages.clear();
-  useRenderRequests.setState({ requests: {}, activeRequestId: null });
+  reportedSignatures.clear();
+  submitQueue = [];
+  useRenderRequests.setState({
+    requests: {},
+    batches: {},
+    activeRequestId: null,
+    activeBatchId: null
+  });
 }

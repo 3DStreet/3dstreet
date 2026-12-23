@@ -88,7 +88,10 @@ vi.mock('@shared/utils/generationJobs', () => ({
         // The tab's poll gives up; the job keeps running server-side.
         throw Object.assign(new Error('taking longer'), { timedOut: true });
       }
-      if (server.outcome === 'failed') {
+      if (
+        server.outcome === 'failed' ||
+        server.jobs.get(jobId).data.prompt === 'FAIL'
+      ) {
         // The server refunds a provider failure.
         server.balance += 3;
         throw Object.assign(new Error('provider error'), {
@@ -118,6 +121,7 @@ vi.mock('@shared/utils/tokens', () => ({
   )
 }));
 
+const restoreView = vi.fn();
 const gallery = [];
 vi.mock('@/editor/api/snapshot', () => ({
   captureScreenshotAsJpeg: vi.fn(async () => ({
@@ -142,7 +146,13 @@ vi.mock('@/editor/lib/cameraUtils', () => ({
 
 vi.mock('@/editor/lib/shots/shotActions.js', () => ({
   activateShot: vi.fn(async () => true),
-  getShot: vi.fn((id) => (id === 'shot-1' ? { id, name: 'Driver eye' } : null)),
+  getShot: vi.fn((id) =>
+    /^shot-\d$/.test(id)
+      ? { id, name: id === 'shot-1' ? 'Driver eye' : `View ${id}` }
+      : null
+  ),
+  holdView: vi.fn(() => restoreView),
+  isViewOnShot: vi.fn(() => true),
   shotIdOfCurrentView: vi.fn(() => null)
 }));
 
@@ -155,6 +165,8 @@ vi.mock(
   })
 );
 
+const { activateShot, isViewOnShot } =
+  await import('@/editor/lib/shots/shotActions.js');
 const { default: useStore } = await import('@/store');
 const requests = await import('@/editor/lib/aiRender/renderRequests.js');
 const { submitImageRender, prepareRenderInput } =
@@ -194,6 +206,7 @@ beforeEach(() => {
   server.outcome = 'succeeded';
   server.statusReads = 0;
   gallery.length = 0;
+  restoreView.mockClear();
   requests.resetRenderRequests();
   useStore.setState({ modal: null, sceneTitle: 'Los Ranchos' });
   globalThis.Image = LoadingImage;
@@ -571,5 +584,237 @@ describe('submitImageRender', () => {
       duplicate: true
     });
     expect(server.charges).toBe(1);
+  });
+});
+
+describe('render batches (#2267)', () => {
+  const batch = (prompts, extra = {}) =>
+    tool('requestRenderBatch', {
+      model: 'nano-banana-pro',
+      resolution: '2K',
+      renders: prompts.map((prompt, i) => ({
+        shotId: `shot-${i + 1}`,
+        prompt
+      })),
+      ...extra
+    });
+  const shown = (metadata) =>
+    metadata.renders.map(({ requestId }) => ({
+      requestId,
+      fingerprint: state(requestId).fingerprint
+    }));
+  const status = (batchId, waitMs) =>
+    tool('getRenderBatchStatus', { batchId, waitMs });
+  async function untilDone(batchId) {
+    for (let i = 0; i < 100; i++) {
+      const now = await status(batchId);
+      if (!['awaiting-approval', 'generating'].includes(now.state)) return now;
+      await settle();
+    }
+    throw new Error('the batch did not finish');
+  }
+
+  it('renders six shots after one approval, each under its own shot', async () => {
+    server.balance = 30;
+    const prompts = ['a', 'b', 'c', 'd', 'e', 'f'];
+    const { metadata, images } = await batch(prompts);
+    expect(images).toHaveLength(6);
+    expect(metadata).toMatchObject({
+      state: 'awaiting-approval',
+      totalTokenCost: 18,
+      tokensSpent: 0
+    });
+    expect(server.charges).toBe(0);
+    // The user's own view is back before the review opens.
+    expect(restoreView).toHaveBeenCalledTimes(1);
+    expect(useStore.getState().modal).toBe(requests.RENDER_MODAL);
+
+    const items = shown(metadata);
+    // A double click approves once.
+    await Promise.all([
+      requests.approveRenderBatch(metadata.batchId, items, user),
+      requests.approveRenderBatch(metadata.batchId, items, user)
+    ]);
+    expect(useStore.getState().modal).toBeNull();
+    const done = await untilDone(metadata.batchId);
+    expect(done).toMatchObject({ state: 'succeeded', tokensSpent: 18 });
+    expect(server.charges).toBe(6);
+    expect(server.balance).toBe(12);
+    metadata.renders.forEach(({ requestId }, i) => {
+      const { data } = server.jobs.get(`${requestId}_1`);
+      expect(data.prompt).toBe(prompts[i]);
+      expect(data.gallery_metadata).toMatchObject({
+        shotId: `shot-${i + 1}`,
+        renderBatchId: metadata.batchId,
+        requestedBy: 'agent'
+      });
+      // One completion email for the whole approval.
+      expect(data.notify).toEqual({
+        email: true,
+        batchId: `${metadata.batchId}_1`,
+        batchTotal: 6
+      });
+    });
+    expect(globalThis.STREET.notify.successMessage).toHaveBeenCalledTimes(1);
+    const one = await tool('getRenderStatus', {
+      requestId: metadata.renders[2].requestId
+    });
+    expect(one.images).toHaveLength(2);
+  });
+
+  it('sends only the selected renders', async () => {
+    const { metadata } = await batch(['a', 'b', 'c']);
+    const [first, , third] = shown(metadata);
+    await requests.approveRenderBatch(metadata.batchId, [first, third], user);
+    const done = await untilDone(metadata.batchId);
+    expect(done).toMatchObject({
+      state: 'succeeded',
+      tokensSpent: 6,
+      counts: { succeeded: 2, cancelled: 1 }
+    });
+    expect(server.charges).toBe(2);
+  });
+
+  it('checks a free user for the combined cost and sends none if short', async () => {
+    server.balance = 5;
+    const free = { uid: 'u1', orgs: [] };
+    const { metadata } = await batch(['a', 'b']);
+    await requests.approveRenderBatch(metadata.batchId, shown(metadata), free);
+    expect((await status(metadata.batchId)).renders[0]).toMatchObject({
+      state: 'awaiting-approval',
+      blocked: 'insufficient-tokens'
+    });
+    expect(server.charges).toBe(0);
+  });
+
+  it('refuses an approval of a batch that changed since it was shown', async () => {
+    const { metadata } = await batch(['a', 'b']);
+    const items = shown(metadata);
+    await tool('updateRenderRequest', {
+      requestId: metadata.renders[1].requestId,
+      prompt: 'something else'
+    });
+    await expect(
+      requests.approveRenderBatch(metadata.batchId, items, user)
+    ).rejects.toThrow(/changed/);
+    expect(server.charges).toBe(0);
+  });
+
+  it('a failure leaves the others alone, and its retry is approved again', async () => {
+    server.balance = 30;
+    const { metadata } = await batch(['a', 'FAIL', 'FAIL', 'd']);
+    const { batchId } = metadata;
+    await requests.approveRenderBatch(batchId, shown(metadata), user);
+    expect(await untilDone(batchId)).toMatchObject({
+      state: 'partly-failed',
+      counts: { succeeded: 2, failed: 2 },
+      tokensSpent: 6
+    });
+    expect(globalThis.STREET.notify.errorMessage).toHaveBeenCalledTimes(1);
+
+    // Both failed ones come back in one review; retrying the second does not
+    // cancel the first.
+    const retried = await tool('retryRender', { batchId });
+    expect(retried.counts).toMatchObject({ 'awaiting-approval': 2 });
+    expect(server.charges).toBe(4);
+    const waiting = retried.renders.filter(
+      (r) => r.state === 'awaiting-approval'
+    );
+    waiting.forEach((r) => requests.setReviewPrompt(r.requestId, 'better'));
+    await requests.approveRenderBatch(
+      batchId,
+      shown({ renders: waiting }),
+      user
+    );
+    expect(await untilDone(batchId)).toMatchObject({ state: 'succeeded' });
+    expect(server.charges).toBe(6);
+  });
+
+  it('waits for news, and not when a batch is over', async () => {
+    const { metadata } = await batch(['a']);
+    const waiting = status(metadata.batchId, 5000);
+    await settle();
+    await tool('cancelRenderRequest', { batchId: metadata.batchId });
+    await expect(waiting).resolves.toMatchObject({ state: 'cancelled' });
+    const start = Date.now();
+    await status(metadata.batchId, 5000);
+    expect(Date.now() - start).toBeLessThan(1000);
+  });
+
+  it('makes no batch from a bad entry or a shot that was not captured', async () => {
+    await expect(
+      batch(['a'], { renders: [{ shotId: 'nope', prompt: 'a' }] })
+    ).rejects.toThrow(/renders\[0\].*No shot nope/);
+    await expect(batch([])).rejects.toThrow(/at least one/);
+    await expect(
+      batch(['a'], { renders: Array(17).fill({ shotId: 'shot-1' }) })
+    ).rejects.toThrow(/up to 16/);
+    vi.mocked(activateShot)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false);
+    await expect(batch(['a', 'b'])).rejects.toThrow(/did not settle/);
+    vi.mocked(isViewOnShot).mockReturnValueOnce(false);
+    await expect(batch(['a'])).rejects.toThrow(/camera left/);
+    expect(requests.useRenderRequests.getState().batches).toEqual({});
+  });
+
+  it('a queued render can still be cancelled for free', async () => {
+    server.balance = 30;
+    const { metadata } = await batch(['a', 'b', 'c', 'd']);
+    // Three are sent at once; the fourth waits.
+    const approval = requests.approveRenderBatch(
+      metadata.batchId,
+      shown(metadata),
+      user
+    );
+    const last = metadata.renders[3].requestId;
+    for (let i = 0; i < 50 && state(last).state !== 'queued'; i++) {
+      await Promise.resolve();
+    }
+    requests.cancelRenderRequest(last);
+    await approval;
+    expect(await untilDone(metadata.batchId)).toMatchObject({
+      counts: { succeeded: 3, cancelled: 1 }
+    });
+    expect(server.charges).toBe(3);
+  });
+
+  it('the user edits the model and prompts of their own batch', async () => {
+    const { batchId } = await requests.createRenderBatch(
+      {
+        model: 'nano-banana-pro',
+        renders: [{ shotId: 'shot-1' }, { shotId: 'shot-2' }]
+      },
+      user,
+      'user'
+    );
+    await requests.setBatchModel(batchId, {
+      model: 'nano-banana-pro',
+      resolution: '4K'
+    });
+    const members = requests.batchRequests(
+      requests.useRenderRequests.getState(),
+      batchId
+    );
+    expect(members.map((r) => [r.tokenCost, r.changes])).toEqual([
+      [5, []],
+      [5, []]
+    ]);
+    requests.setReviewPrompt(members[0].requestId, '  ');
+    await expect(
+      requests.approveRenderBatch(batchId, shown({ renders: members }), user)
+    ).rejects.toThrow(/prompt is empty/);
+    requests.setReviewPrompt(members[0].requestId, 'mine');
+    await requests.approveRenderBatch(
+      batchId,
+      shown({ renders: members }),
+      user
+    );
+    await untilDone(batchId);
+    expect(server.jobs.get(`${members[0].requestId}_1`).data).toMatchObject({
+      prompt: 'mine',
+      resolution: '4K',
+      gallery_metadata: { requestedBy: 'user' }
+    });
   });
 });

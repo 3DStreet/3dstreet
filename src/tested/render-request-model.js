@@ -13,6 +13,8 @@ export const LOW_RES_SOURCE_LONG_EDGE = 2048;
 
 export const RENDER_STATES = Object.freeze({
   AWAITING_APPROVAL: 'awaiting-approval',
+  // Approved, waiting for its turn to be sent: nothing charged yet.
+  QUEUED: 'queued',
   SUBMITTING: 'submitting',
   RENDERING: 'rendering',
   SUCCEEDED: 'succeeded',
@@ -23,9 +25,10 @@ export const RENDER_STATES = Object.freeze({
 const S = RENDER_STATES;
 
 // state → states it may move to. A request is charged only on
-// AWAITING_APPROVAL → SUBMITTING, which only the user's approval does.
+// QUEUED → SUBMITTING, and only the user's approval makes it QUEUED.
 const TRANSITIONS = {
-  [S.AWAITING_APPROVAL]: [S.SUBMITTING, S.CANCELLED, S.FAILED],
+  [S.AWAITING_APPROVAL]: [S.QUEUED, S.CANCELLED, S.FAILED],
+  [S.QUEUED]: [S.SUBMITTING, S.CANCELLED, S.FAILED],
   [S.SUBMITTING]: [S.RENDERING, S.FAILED],
   [S.RENDERING]: [S.SUCCEEDED, S.FAILED],
   // A new attempt is a new charge, so it goes back to the user.
@@ -42,7 +45,46 @@ export const isTerminalState = (state) =>
 
 /** States in which the request has not been sent, so nothing was spent. */
 export const isUnsubmitted = (state) =>
-  state === S.AWAITING_APPROVAL || state === S.CANCELLED;
+  state === S.AWAITING_APPROVAL || state === S.QUEUED || state === S.CANCELLED;
+
+/** Approved and not finished: the work a batch or the progress tray waits on. */
+export const isInProgress = (state) =>
+  state === S.QUEUED || state === S.SUBMITTING || state === S.RENDERING;
+
+/* ---------------- batches (#2267) ---------------- */
+
+/** Also the server's limit for one email per batch (sanitizeNotifyBatch). */
+export const MAX_BATCH_RENDERS = 16;
+
+/**
+ * Where a batch stands, from its requests' states: `awaiting-approval` while
+ * any of them waits for the user, then `generating` while any is in progress,
+ * then how it ended. Deselected or cancelled renders do not count against it.
+ */
+export function summarizeBatch(requests) {
+  const counts = Object.fromEntries(Object.values(S).map((s) => [s, 0]));
+  for (const { state } of requests) counts[state] += 1;
+  let state = 'partly-failed';
+  if (counts[S.AWAITING_APPROVAL]) state = S.AWAITING_APPROVAL;
+  else if (requests.some((r) => isInProgress(r.state))) state = 'generating';
+  else if (!counts[S.SUCCEEDED] && !counts[S.FAILED]) state = S.CANCELLED;
+  else if (!counts[S.FAILED]) state = S.SUCCEEDED;
+  else if (!counts[S.SUCCEEDED]) state = S.FAILED;
+  return { state, counts };
+}
+
+/**
+ * Changes when there is news for whoever follows a batch: the user decided,
+ * or a render ended. The steps in between are not news.
+ */
+export const batchSignature = (requests) =>
+  requests
+    .map((r) => (isInProgress(r.state) ? 'in-progress' : r.state))
+    .join(',');
+
+/** Failed renders that can be put back to the user. */
+export const isRetryable = (request) =>
+  request.state === S.FAILED && request.error?.code !== 'still-rendering';
 
 /** Output tiers a model offers, default first: [] with no selectable tiers. */
 export function modelTiers(model) {

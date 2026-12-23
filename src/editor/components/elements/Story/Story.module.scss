@@ -204,6 +204,61 @@
   }
 }
 
+.pick[type='checkbox'] {
+  flex: 0 0 16px;
+  margin: 0;
+  // The editor hides native checkboxes (index.scss): show this one.
+  visibility: visible !important;
+  accent-color: variables.$purple-100;
+  // Clicks reach the row's button.
+  pointer-events: none;
+}
+
+.renderShots {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.renderButton {
+  min-height: 36px;
+  background: variables.$purple-100;
+  border: 0;
+  border-radius: 8px;
+  color: variables.$white;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: variables.$purple-300;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.renderLinks {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+
+  button {
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    &:hover {
+      color: variables.$white;
+    }
+  }
+}
+
 .empty {
   margin: 12px 4px 4px;
   line-height: 1.5;

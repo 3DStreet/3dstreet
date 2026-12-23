@@ -120,6 +120,22 @@ export async function activateShot(id) {
   return false;
 }
 
+/**
+ * Remember the view and the selection; the function returned puts them back.
+ * For work that visits shots (AI render batches, #2267).
+ */
+export function holdView() {
+  const inspector = AFRAME.INSPECTOR;
+  const view = currentView();
+  const { activeShotId } = useStore.getState();
+  const { selectedEntity } = inspector;
+  return () => {
+    if (view) inspector.controls.focusCameraState(view);
+    if (selectedEntity?.isConnected) inspector.selectEntity(selectedEntity);
+    else selectStoryRow(activeShotId);
+  };
+}
+
 /* ---------------- edits ---------------- */
 
 function run(name, story, activeShotId) {
