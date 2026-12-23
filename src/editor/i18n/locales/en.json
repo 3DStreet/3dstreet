@@ -276,7 +276,7 @@
     "defaultMessage": "AI renders requested by your agent"
   },
   "aiRenderBatch.titleUser": {
-    "defaultMessage": "AI render shots"
+    "defaultMessage": "Render shots"
   },
   "aiRenderProgress.collapse": {
     "defaultMessage": "Collapse"
@@ -306,10 +306,10 @@
     "defaultMessage": "Sending"
   },
   "aiRenderProgress.title": {
-    "defaultMessage": "AI renders: {done} of {total} finished"
+    "defaultMessage": "Renders: {done} of {total} finished"
   },
   "aiRenderProgress.titleDone": {
-    "defaultMessage": "AI renders finished"
+    "defaultMessage": "Renders finished"
   },
   "aiRenderRequest.approve": {
     "defaultMessage": "{count,plural,one{Render · # token} other{Render · # tokens}}"
@@ -390,7 +390,7 @@
     "defaultMessage": "AI render requested by your agent"
   },
   "aiRenderRequest.titleUser": {
-    "defaultMessage": "AI render"
+    "defaultMessage": "Render"
   },
   "aiRenderReview.style": {
     "defaultMessage": "Style for all"
@@ -3575,6 +3575,9 @@
   "signInModal.signingIn": {
     "defaultMessage": "Signing in"
   },
+  "story.bulkActions": {
+    "defaultMessage": "Actions for the selected shots"
+  },
   "story.camera": {
     "defaultMessage": "Camera"
   },
@@ -3583,6 +3586,9 @@
   },
   "story.capturingShots": {
     "defaultMessage": "Capturing shots…"
+  },
+  "story.clearSelection": {
+    "defaultMessage": "Clear selection"
   },
   "story.empty": {
     "defaultMessage": "Frame a view and add it as a shot. The scene opens at the first shot, and visitors press Next to see the others."
@@ -3614,20 +3620,20 @@
   "story.playFrom": {
     "defaultMessage": "Play from here"
   },
+  "story.render": {
+    "defaultMessage": "Render…"
+  },
   "story.renderLimit": {
-    "defaultMessage": "Select up to {max} shots at a time."
-  },
-  "story.renderSelected": {
-    "defaultMessage": "AI Render Selected Shots ({count})"
-  },
-  "story.renderShots": {
-    "defaultMessage": "AI render shots…"
+    "defaultMessage": "Render up to {max} shots at a time."
   },
   "story.selectAll": {
     "defaultMessage": "Select all"
   },
-  "story.selectNone": {
-    "defaultMessage": "Select none"
+  "story.selectShot": {
+    "defaultMessage": "Select {name}"
+  },
+  "story.selectedCount": {
+    "defaultMessage": "{count} selected"
   },
   "story.title": {
     "defaultMessage": "Story"

@@ -153,7 +153,7 @@ function AIRenderRequestModal() {
             {request.requestedBy === 'user' ? (
               <FormattedMessage
                 id="aiRenderRequest.titleUser"
-                defaultMessage="AI render"
+                defaultMessage="Render"
               />
             ) : (
               <FormattedMessage

@@ -4,10 +4,11 @@ import classNames from 'classnames';
 import { ContextMenu, DropdownMenu } from 'radix-ui';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
+  faCheck,
   faEllipsisVertical,
   faHouse,
   faPlus,
-  faWandMagicSparkles
+  faXmark
 } from '@fortawesome/free-solid-svg-icons';
 import useStore from '@/store';
 import { AuthContext } from '@/editor/contexts';
@@ -19,6 +20,7 @@ import {
   copyShot,
   createShot,
   deleteShot,
+  deleteShots,
   editShot,
   playFromShot,
   reorderShot,
@@ -121,17 +123,22 @@ ShotMenuButton.propTypes = {
   onRename: PropTypes.func.isRequired
 };
 
-/** `onPick`: the list is picking shots to render, so a click picks this one. */
+/**
+ * A click goes to the shot. The checkbox over its number selects it for the
+ * bulk actions, as Ctrl/Cmd-click and Shift-click (a range) on the row do.
+ */
 const ShotRow = ({
   shot,
   index,
   image,
   isActive,
   onGo,
-  onPick,
-  isPicked,
-  pickDisabled
+  isSelected,
+  isSelecting,
+  onSelect,
+  selectDisabled
 }) => {
+  const intl = useIntl();
   const [isRenaming, setIsRenaming] = useState(false);
   const [dropSide, setDropSide] = useState(null);
   const rowRef = useRef(null);
@@ -161,11 +168,13 @@ const ShotRow = ({
     <li
       ref={rowRef}
       className={classNames(styles.row, {
-        [styles.active]: onPick ? isPicked : isActive,
+        [styles.active]: isActive,
+        [styles.selected]: isSelected,
+        [styles.selecting]: isSelecting,
         [styles.dropBefore]: dropSide === 'before',
         [styles.dropAfter]: dropSide === 'after'
       })}
-      draggable={!isRenaming && !onPick}
+      draggable={!isRenaming}
       onDragStart={(event) => {
         event.dataTransfer.setData(DRAG_TYPE, shot.id);
         event.dataTransfer.effectAllowed = 'move';
@@ -181,25 +190,36 @@ const ShotRow = ({
       <button
         type="button"
         className={styles.rowButton}
-        onClick={onPick || (() => act('activate', onGo))}
-        onDoubleClick={onPick ? undefined : () => setIsRenaming(true)}
-        disabled={!!onPick && pickDisabled}
+        onClick={(event) => {
+          if (event.shiftKey || event.ctrlKey || event.metaKey) {
+            if (!selectDisabled) onSelect(event.shiftKey);
+          } else act('activate', onGo);
+        }}
+        onDoubleClick={(event) => {
+          if (event.shiftKey || event.ctrlKey || event.metaKey) return;
+          setIsRenaming(true);
+        }}
         aria-label={shot.name}
         title={shot.name}
-        aria-pressed={onPick ? isPicked : isActive}
+        aria-pressed={isActive}
       />
-      {onPick ? (
-        <input
-          type="checkbox"
-          className={styles.pick}
-          checked={isPicked}
-          readOnly
-          tabIndex={-1}
-          aria-hidden
-        />
-      ) : (
+      <button
+        type="button"
+        role="checkbox"
+        className={styles.select}
+        aria-checked={isSelected}
+        aria-label={intl.formatMessage(
+          { id: 'story.selectShot', defaultMessage: 'Select {name}' },
+          { name: shot.name }
+        )}
+        disabled={selectDisabled}
+        onClick={(event) => onSelect(event.shiftKey)}
+      >
         <span className={styles.number}>{index + 1}</span>
-      )}
+        <span className={styles.box}>
+          {isSelected && <AwesomeIcon icon={faCheck} size={10} />}
+        </span>
+      </button>
       <span className={styles.thumbnail}>
         {image && <img src={image} alt="" draggable={false} />}
       </span>
@@ -225,7 +245,7 @@ const ShotRow = ({
           <span className={styles.name}>{shot.name}</span>
         )}
       </div>
-      {!onPick && <ShotMenuButton shot={shot} onRename={onRename} />}
+      <ShotMenuButton shot={shot} onRename={onRename} />
     </li>
   );
   return (
@@ -233,7 +253,7 @@ const ShotRow = ({
       {/* Does not select the shot: that moves the camera, and Update to
           current view would then save the shot's own view. The name field
           keeps the browser's menu. */}
-      <ContextMenu.Trigger asChild disabled={isRenaming || !!onPick}>
+      <ContextMenu.Trigger asChild disabled={isRenaming}>
         {row}
       </ContextMenu.Trigger>
       <ShotMenuContent Menu={ContextMenu} shot={shot} onRename={onRename} />
@@ -246,105 +266,108 @@ ShotRow.propTypes = {
   image: PropTypes.string,
   isActive: PropTypes.bool.isRequired,
   onGo: PropTypes.func.isRequired,
-  onPick: PropTypes.func,
-  isPicked: PropTypes.bool,
-  pickDisabled: PropTypes.bool
+  isSelected: PropTypes.bool.isRequired,
+  isSelecting: PropTypes.bool.isRequired,
+  onSelect: PropTypes.func.isRequired,
+  selectDisabled: PropTypes.bool.isRequired
 };
 
-/**
- * Render several shots with AI (#2267), as an agent's requestRenderBatch
- * does: pick shots here, then review the images, prompts and cost.
- * `picked` is the set of shot ids, or null while the list is not picking.
- */
-const RenderShots = ({ shots, picked, setPicked, isCapturing, onRender }) => {
-  const pickAll = () =>
-    setPicked(new Set(shots.slice(0, MAX_BATCH_RENDERS).map((s) => s.id)));
-  if (!picked) {
-    return (
-      <button
-        type="button"
-        className={styles.addButton}
-        // The whole story, unless the user unticks some.
-        onClick={pickAll}
-      >
-        <AwesomeIcon icon={faWandMagicSparkles} size={12} />
-        <FormattedMessage
-          id="story.renderShots"
-          defaultMessage="AI render shots…"
-        />
-      </button>
-    );
-  }
-  const count = picked.size;
-  const isAll = count >= Math.min(shots.length, MAX_BATCH_RENDERS);
+/** What can be done to the selected shots; on screen only while some are. */
+const BulkActions = ({
+  count,
+  isAll,
+  onSelectAll,
+  onClear,
+  onRender,
+  onDelete,
+  isCapturing
+}) => {
+  const intl = useIntl();
+  const clearLabel = intl.formatMessage({
+    id: 'story.clearSelection',
+    defaultMessage: 'Clear selection'
+  });
+  const tooMany = count > MAX_BATCH_RENDERS;
   return (
-    <div className={styles.renderShots}>
-      <button
-        type="button"
-        className={styles.renderButton}
-        onClick={onRender}
-        disabled={isCapturing || !count || count > MAX_BATCH_RENDERS}
-      >
-        {isCapturing ? (
+    <div
+      className={styles.bulk}
+      role="toolbar"
+      aria-label={intl.formatMessage({
+        id: 'story.bulkActions',
+        defaultMessage: 'Actions for the selected shots'
+      })}
+    >
+      <div className={styles.bulkHeader}>
+        <span role="status">
           <FormattedMessage
-            id="story.capturingShots"
-            defaultMessage="Capturing shots…"
-          />
-        ) : (
-          <FormattedMessage
-            id="story.renderSelected"
-            defaultMessage="AI Render Selected Shots ({count})"
+            id="story.selectedCount"
+            defaultMessage="{count} selected"
             values={{ count }}
           />
-        )}
-      </button>
-      {shots.length > MAX_BATCH_RENDERS && (
-        <p className={styles.hint}>
-          <FormattedMessage
-            id="story.renderLimit"
-            defaultMessage="Select up to {max} shots at a time."
-            values={{ max: MAX_BATCH_RENDERS }}
-          />
-        </p>
-      )}
-      <div className={styles.renderLinks}>
-        <button
-          type="button"
-          onClick={isAll ? () => setPicked(new Set()) : pickAll}
-          disabled={isCapturing}
-        >
-          {isAll ? (
-            <FormattedMessage
-              id="story.selectNone"
-              defaultMessage="Select none"
-            />
-          ) : (
+        </span>
+        {!isAll && (
+          <button
+            type="button"
+            className={styles.selectAll}
+            onClick={onSelectAll}
+            disabled={isCapturing}
+          >
             <FormattedMessage
               id="story.selectAll"
               defaultMessage="Select all"
             />
-          )}
-        </button>
+          </button>
+        )}
         <button
           type="button"
-          onClick={() => setPicked(null)}
+          className={styles.clear}
+          onClick={onClear}
           disabled={isCapturing}
+          aria-label={clearLabel}
+          title={clearLabel}
         >
-          <FormattedMessage
-            id="aiRenderRequest.cancel"
-            defaultMessage="Cancel"
-          />
+          <AwesomeIcon icon={faXmark} size={14} />
         </button>
       </div>
+      <div className={styles.bulkButtons}>
+        <button
+          type="button"
+          onClick={onRender}
+          disabled={isCapturing || tooMany}
+        >
+          {isCapturing ? (
+            <FormattedMessage
+              id="story.capturingShots"
+              defaultMessage="Capturing shots…"
+            />
+          ) : (
+            <FormattedMessage id="story.render" defaultMessage="Render…" />
+          )}
+        </button>
+        <button type="button" onClick={onDelete} disabled={isCapturing}>
+          <FormattedMessage id="shots.delete" defaultMessage="Delete" />
+        </button>
+      </div>
+      {tooMany && (
+        <p className={styles.hint}>
+          <FormattedMessage
+            id="story.renderLimit"
+            defaultMessage="Render up to {max} shots at a time."
+            values={{ max: MAX_BATCH_RENDERS }}
+          />
+        </p>
+      )}
     </div>
   );
 };
-RenderShots.propTypes = {
-  shots: PropTypes.array.isRequired,
-  picked: PropTypes.instanceOf(Set),
-  setPicked: PropTypes.func.isRequired,
-  isCapturing: PropTypes.bool.isRequired,
-  onRender: PropTypes.func.isRequired
+BulkActions.propTypes = {
+  count: PropTypes.number.isRequired,
+  isAll: PropTypes.bool.isRequired,
+  onSelectAll: PropTypes.func.isRequired,
+  onClear: PropTypes.func.isRequired,
+  onRender: PropTypes.func.isRequired,
+  onDelete: PropTypes.func.isRequired,
+  isCapturing: PropTypes.bool.isRequired
 };
 
 /**
@@ -360,36 +383,53 @@ export const StoryTab = () => {
   const { setShotLocationsVisible } = useStore.getState();
   const refreshImage = useShotThumbnails(shots);
   const { currentUser } = useContext(AuthContext) || {};
-  const [pickedIds, setPicked] = useState(null);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  // Where a Shift-click's range starts: the shot last selected on its own.
+  const anchorId = useRef(null);
   const [isCapturing, setIsCapturing] = useState(false);
-  // A shot can be deleted while it is picked.
-  const picked =
-    pickedIds &&
-    new Set(shots.map((s) => s.id).filter((id) => pickedIds.has(id)));
+  // In story order, without shots deleted since they were selected.
+  const shotIds = shots.map((s) => s.id);
+  const selected = shotIds.filter((id) => selectedIds.has(id));
 
-  const renderPicked = () => {
+  const clearSelection = () => {
+    anchorId.current = null;
+    setSelectedIds(new Set());
+  };
+
+  const selectShot = (id, isRange) => {
+    const next = new Set(selected);
+    const from = shotIds.indexOf(anchorId.current ?? activeShotId);
+    if (isRange && from >= 0) {
+      const to = shotIds.indexOf(id);
+      shotIds
+        .slice(Math.min(from, to), Math.max(from, to) + 1)
+        .forEach((shotId) => next.add(shotId));
+    } else {
+      if (!next.delete(id)) next.add(id);
+      anchorId.current = id;
+    }
+    setSelectedIds(next);
+  };
+
+  // The only renderer yet is AI (#2267): the review names the model and its
+  // cost. Another way to render is a choice to add there, not a button here.
+  const renderSelected = () => {
     if (!currentUser) {
       useStore.getState().setModal('signin');
       return;
     }
     setIsCapturing(true);
-    act('ai_render', async () => {
+    act('render_selected', async () => {
       await createRenderBatch(
         {
           model: DEFAULT_REPLICATE_MODEL_ID,
-          renders: [...picked].map((shotId) => ({ shotId }))
+          renders: selected.map((shotId) => ({ shotId }))
         },
         currentUser,
         'user'
       );
-      setPicked(null);
+      clearSelection();
     }).finally(() => setIsCapturing(false));
-  };
-
-  const togglePicked = (id) => {
-    const next = new Set(picked);
-    if (!next.delete(id)) next.add(id);
-    setPicked(next);
   };
 
   useEffect(
@@ -416,9 +456,10 @@ export const StoryTab = () => {
             index={index}
             image={images[shot.id]}
             isActive={shot.id === activeShotId}
-            onPick={picked ? () => togglePicked(shot.id) : undefined}
-            isPicked={!!picked?.has(shot.id)}
-            pickDisabled={isCapturing}
+            isSelected={selected.includes(shot.id)}
+            isSelecting={selected.length > 0}
+            onSelect={(isRange) => selectShot(shot.id, isRange)}
+            selectDisabled={isCapturing}
             onGo={async () => {
               if (await activateShot(shot.id)) refreshImage(shot.id);
             }}
@@ -437,15 +478,6 @@ export const StoryTab = () => {
         />
       </button>
       {!isEmpty && (
-        <RenderShots
-          shots={shots}
-          picked={picked}
-          setPicked={setPicked}
-          isCapturing={isCapturing}
-          onRender={renderPicked}
-        />
-      )}
-      {!isEmpty && (
         <label className={styles.checkbox}>
           <input
             type="checkbox"
@@ -461,6 +493,22 @@ export const StoryTab = () => {
             defaultMessage="Show shot locations"
           />
         </label>
+      )}
+      {selected.length > 0 && (
+        <BulkActions
+          count={selected.length}
+          isAll={selected.length === shots.length}
+          onSelectAll={() => setSelectedIds(new Set(shotIds))}
+          onClear={clearSelection}
+          onRender={renderSelected}
+          onDelete={() =>
+            act('delete_selected', () => {
+              deleteShots(selected);
+              clearSelection();
+            })
+          }
+          isCapturing={isCapturing}
+        />
       )}
     </div>
   );

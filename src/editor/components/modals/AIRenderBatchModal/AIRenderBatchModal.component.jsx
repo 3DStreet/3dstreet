@@ -187,7 +187,7 @@ function AIRenderBatchModal() {
             {isUserBatch ? (
               <FormattedMessage
                 id="aiRenderBatch.titleUser"
-                defaultMessage="AI render shots"
+                defaultMessage="Render shots"
               />
             ) : (
               <FormattedMessage

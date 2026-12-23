@@ -50,6 +50,10 @@
     background: variables.$darkpurple;
     border-color: variables.$purple-300;
   }
+
+  &.selected {
+    border-color: variables.$purple-300;
+  }
 }
 
 // Covers the row, so the whole of it is one button; the menu sits above it.
@@ -86,11 +90,75 @@
   bottom: -6px;
 }
 
+// The shot's number, or its checkbox when the row is hovered or focused and
+// while any shot is selected. Its target fills the row's left edge.
+.select {
+  position: relative;
+  display: flex;
+  flex: 0 0 34px;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  margin: -6px -10px -6px -8px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid variables.$purple-300;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
 .number {
-  flex: 0 0 16px;
   color: variables.$lightgray-700;
-  text-align: center;
-  pointer-events: none;
+}
+
+.box {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1px solid variables.$lightgray-700;
+  border-radius: 3px;
+  color: variables.$white;
+
+  .selected & {
+    background: variables.$purple-100;
+    border-color: variables.$purple-300;
+  }
+}
+
+@mixin show-box {
+  .number {
+    display: none;
+  }
+
+  .box {
+    display: flex;
+  }
+}
+
+.row:hover,
+.row:focus-within,
+.selecting {
+  @include show-box;
+}
+
+// Touch has no hover to reveal it.
+@media (hover: none) {
+  .row {
+    @include show-box;
+  }
 }
 
 .thumbnail {
@@ -204,57 +272,72 @@
   }
 }
 
-.pick[type='checkbox'] {
-  flex: 0 0 16px;
-  margin: 0;
-  // The editor hides native checkboxes (index.scss): show this one.
-  visibility: visible !important;
-  accent-color: variables.$purple-100;
-  // Clicks reach the row's button.
-  pointer-events: none;
-}
-
-.renderShots {
+// Stays in view under a long list, and moves nothing when it appears.
+.bulk {
+  position: sticky;
+  // Over the tab's bottom padding, so no row shows below it.
+  bottom: -16px;
+  z-index: 1;
   display: flex;
   flex-shrink: 0;
   flex-direction: column;
   gap: 8px;
-}
-
-.renderButton {
-  min-height: 36px;
-  background: variables.$purple-100;
-  border: 0;
+  margin-top: auto;
+  padding: 10px;
+  background: variables.$darkgray-300;
+  border: 1px solid variables.$gray-700;
   border-radius: 8px;
-  color: variables.$white;
-  font-size: 13px;
-  cursor: pointer;
 
-  &:hover:not(:disabled) {
-    background: variables.$purple-300;
-  }
+  button {
+    color: inherit;
+    font-size: 13px;
+    cursor: pointer;
 
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+    &:hover:not(:disabled) {
+      color: variables.$white;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
   }
 }
 
-.renderLinks {
+.bulkHeader {
   display: flex;
-  justify-content: center;
-  gap: 16px;
+  align-items: center;
+  gap: 12px;
 
   button {
     padding: 0;
     background: none;
     border: 0;
-    color: inherit;
-    font-size: 12px;
-    cursor: pointer;
+  }
 
-    &:hover {
-      color: variables.$white;
+  .selectAll {
+    text-decoration: underline;
+  }
+
+  .clear {
+    margin-left: auto;
+  }
+}
+
+.bulkButtons {
+  display: flex;
+  gap: 8px;
+
+  button {
+    flex: 1 1 0;
+    min-height: 32px;
+    padding: 0 8px;
+    background: variables.$darkgray-600;
+    border: 1px solid variables.$gray-700;
+    border-radius: 6px;
+
+    &:hover:not(:disabled) {
+      border-color: variables.$purple-300;
     }
   }
 }

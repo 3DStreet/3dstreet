@@ -108,13 +108,13 @@ function AIRenderProgress() {
           {active ? (
             <FormattedMessage
               id="aiRenderProgress.title"
-              defaultMessage="AI renders: {done} of {total} finished"
+              defaultMessage="Renders: {done} of {total} finished"
               values={{ done: shown.length - active, total: shown.length }}
             />
           ) : (
             <FormattedMessage
               id="aiRenderProgress.titleDone"
-              defaultMessage="AI renders finished"
+              defaultMessage="Renders finished"
             />
           )}
         </span>

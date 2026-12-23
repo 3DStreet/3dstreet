@@ -775,7 +775,7 @@ ended); the agent then reads that render's images with
 and need a new approval. The renders of one approval share one toast and one
 completion email (`notify.batchId`, at most 16 per the server).
 
-The user starts the same batch from the Story tab (AI render shots…,
+The user starts the same batch from the Story tab (select shots, then Render…;
 [shots.md](shots.md)). A new request, by either, cancels one still waiting.
 
 **Charging once.** Each approved attempt submits with a request id

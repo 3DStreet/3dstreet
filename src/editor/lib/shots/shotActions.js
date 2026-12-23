@@ -185,8 +185,13 @@ export function reorderShot(id, toIndex) {
   run('Move Shot', { shots });
 }
 
-export function deleteShot(id) {
-  run('Delete Shot', { shots: removeShot(currentShots(), id) });
+export const deleteShot = (id) => deleteShots([id]);
+
+/** Delete several shots as one undo step. */
+export function deleteShots(ids) {
+  run(ids.length > 1 ? 'Delete Shots' : 'Delete Shot', {
+    shots: ids.reduce(removeShot, currentShots())
+  });
 }
 
 /**
