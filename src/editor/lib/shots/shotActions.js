@@ -120,6 +120,22 @@ export async function activateShot(id) {
   return false;
 }
 
+/**
+ * Remember the view and the selection; the function returned puts them back.
+ * For work that visits shots (AI render batches, #2267).
+ */
+export function holdView() {
+  const inspector = AFRAME.INSPECTOR;
+  const view = currentView();
+  const { activeShotId } = useStore.getState();
+  const { selectedEntity } = inspector;
+  return () => {
+    if (view) inspector.controls.focusCameraState(view);
+    if (selectedEntity?.isConnected) inspector.selectEntity(selectedEntity);
+    else selectStoryRow(activeShotId);
+  };
+}
+
 /* ---------------- edits ---------------- */
 
 function run(name, story, activeShotId) {
@@ -169,8 +185,13 @@ export function reorderShot(id, toIndex) {
   run('Move Shot', { shots });
 }
 
-export function deleteShot(id) {
-  run('Delete Shot', { shots: removeShot(currentShots(), id) });
+export const deleteShot = (id) => deleteShots([id]);
+
+/** Delete several shots as one undo step. */
+export function deleteShots(ids) {
+  run(ids.length > 1 ? 'Delete Shots' : 'Delete Shot', {
+    shots: ids.reduce(removeShot, currentShots())
+  });
 }
 
 /**

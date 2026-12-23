@@ -2000,6 +2000,27 @@ const SHARED_MESSAGES = {
     fr: "GeoJSON chargé depuis l'URL. Polygones : {count}."
   },
 
+  // Toasts when AI renders end (#2267). Counts have no plural form, as above.
+  aiRenderFailed: {
+    en: 'AI render failed: {reason}',
+    es: 'El render con IA falló: {reason}',
+    'pt-BR': 'A renderização com IA falhou: {reason}',
+    fr: 'Le rendu IA a échoué : {reason}'
+  },
+  aiRendersSaved: {
+    en: 'AI renders saved to your gallery: {count}.',
+    es: 'Renders con IA guardados en tu galería: {count}.',
+    'pt-BR': 'Renderizações com IA salvas na sua galeria: {count}.',
+    fr: 'Rendus IA enregistrés dans votre galerie : {count}.'
+  },
+  aiRendersPartlyFailed: {
+    en: 'AI renders finished. Saved: {succeeded}. Failed: {failed}.',
+    es: 'Renders con IA terminados. Guardados: {succeeded}. Fallidos: {failed}.',
+    'pt-BR':
+      'Renderizações com IA concluídas. Salvas: {succeeded}. Com falha: {failed}.',
+    fr: 'Rendus IA terminés. Enregistrés : {succeeded}. Échoués : {failed}.'
+  },
+
   // Team asset library (#1267 Phase 4), in the Assets panel and asset details.
   meshOwnerTeam: {
     en: '{team} (team library)',
