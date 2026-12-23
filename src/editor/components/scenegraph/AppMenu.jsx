@@ -766,7 +766,7 @@ const AppMenu = ({ currentUser }) => {
             </Menubar.Item>
             <Menubar.Item
               className="MenubarItem"
-              onClick={() => AFRAME.INSPECTOR.controls.resetZoom()}
+              onClick={() => AFRAME.INSPECTOR.controls.flyToDefaultView()}
             >
               <FormattedMessage {...commonMessages.resetCameraView} />
             </Menubar.Item>

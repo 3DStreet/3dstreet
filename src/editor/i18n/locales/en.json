@@ -1655,6 +1655,9 @@
   "geoSidebar.geoTokenAlt": {
     "defaultMessage": "Geo Token"
   },
+  "geoSidebar.goToLocation": {
+    "defaultMessage": "Go to Location"
+  },
   "geoSidebar.locationSet": {
     "defaultMessage": "Location Set"
   },
