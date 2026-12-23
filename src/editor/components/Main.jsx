@@ -5,7 +5,6 @@ import RightPanel from './scenegraph/RightPanel';
 import Events from '../lib/Events';
 import ModalTextures from './modals/ModalTextures';
 import SceneGraph from './scenegraph/SceneGraph';
-import { AIRenderProgress } from './elements/AIRenderProgress';
 import { ShareModal } from './modals/ShareModal';
 import { ExportModal } from './modals/ExportModal';
 // import ViewportHUD from "./viewport/ViewportHUD";
@@ -259,7 +258,6 @@ export default function Main() {
           )}
           {isStreetLevelNav() && <RecoveryCue />}
           <OsmUpgradeChip />
-          <AIRenderProgress />
         </div>
       )}
       {/* Where screentock puts every capture: snapshots, scene thumbnails and

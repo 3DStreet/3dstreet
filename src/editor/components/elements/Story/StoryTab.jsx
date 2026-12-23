@@ -145,6 +145,13 @@ const ShotRow = ({
   useEffect(() => {
     if (isActive) rowRef.current?.scrollIntoView({ block: 'nearest' });
   }, [isActive]);
+  // The bar that appears with the first selection takes room from the list.
+  useEffect(() => {
+    if (isSelecting && isSelected) {
+      rowRef.current?.scrollIntoView({ block: 'nearest' });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSelecting]);
 
   const sideOf = (event) => {
     const { top, height } = event.currentTarget.getBoundingClientRect();
@@ -440,60 +447,62 @@ export const StoryTab = () => {
   const isEmpty = shots.length === 0;
   return (
     <div className={styles.tab}>
-      {isEmpty && (
-        <p className={styles.empty}>
+      <div className={styles.scroll}>
+        {isEmpty && (
+          <p className={styles.empty}>
+            <FormattedMessage
+              id="story.empty"
+              defaultMessage="Frame a view and add it as a shot. The scene opens at the first shot, and visitors press Next to see the others."
+            />
+          </p>
+        )}
+        <ol className={styles.list}>
+          {shots.map((shot, index) => (
+            <ShotRow
+              key={shot.id}
+              shot={shot}
+              index={index}
+              image={images[shot.id]}
+              isActive={shot.id === activeShotId}
+              isSelected={selected.includes(shot.id)}
+              isSelecting={selected.length > 0}
+              onSelect={(isRange) => selectShot(shot.id, isRange)}
+              selectDisabled={isCapturing}
+              onGo={async () => {
+                if (await activateShot(shot.id)) refreshImage(shot.id);
+              }}
+            />
+          ))}
+        </ol>
+        <button
+          type="button"
+          className={classNames(styles.addButton, { [styles.large]: isEmpty })}
+          onClick={() => act('add', () => createShot())}
+        >
+          <AwesomeIcon icon={faPlus} size={12} />
           <FormattedMessage
-            id="story.empty"
-            defaultMessage="Frame a view and add it as a shot. The scene opens at the first shot, and visitors press Next to see the others."
+            id="shots.add"
+            defaultMessage="Add shot from current view"
           />
-        </p>
-      )}
-      <ol className={styles.list}>
-        {shots.map((shot, index) => (
-          <ShotRow
-            key={shot.id}
-            shot={shot}
-            index={index}
-            image={images[shot.id]}
-            isActive={shot.id === activeShotId}
-            isSelected={selected.includes(shot.id)}
-            isSelecting={selected.length > 0}
-            onSelect={(isRange) => selectShot(shot.id, isRange)}
-            selectDisabled={isCapturing}
-            onGo={async () => {
-              if (await activateShot(shot.id)) refreshImage(shot.id);
-            }}
-          />
-        ))}
-      </ol>
-      <button
-        type="button"
-        className={classNames(styles.addButton, { [styles.large]: isEmpty })}
-        onClick={() => act('add', () => createShot())}
-      >
-        <AwesomeIcon icon={faPlus} size={12} />
-        <FormattedMessage
-          id="shots.add"
-          defaultMessage="Add shot from current view"
-        />
-      </button>
-      {!isEmpty && (
-        <label className={styles.checkbox}>
-          <input
-            type="checkbox"
-            checked={locationsVisible}
-            onChange={(event) => {
-              setShotLocationsVisible(event.target.checked);
-              // A focused input keeps the keys that move the camera.
-              event.target.blur();
-            }}
-          />
-          <FormattedMessage
-            id="shots.showLocations"
-            defaultMessage="Show shot locations"
-          />
-        </label>
-      )}
+        </button>
+        {!isEmpty && (
+          <label className={styles.checkbox}>
+            <input
+              type="checkbox"
+              checked={locationsVisible}
+              onChange={(event) => {
+                setShotLocationsVisible(event.target.checked);
+                // A focused input keeps the keys that move the camera.
+                event.target.blur();
+              }}
+            />
+            <FormattedMessage
+              id="shots.showLocations"
+              defaultMessage="Show shot locations"
+            />
+          </label>
+        )}
+      </div>
       {selected.length > 0 && (
         <BulkActions
           count={selected.length}

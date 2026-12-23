@@ -1,23 +1,16 @@
 @use '../../../style/variables.scss';
 
 .tray {
-  position: absolute;
-  // Beside the right panel, above the action bar.
-  right: 386px;
-  bottom: 84px;
   display: flex;
+  // The tab above gives up the room and scrolls.
+  flex: 0 0 auto;
   flex-direction: column;
-  width: 270px;
-  max-height: 45vh;
+  max-height: 35vh;
   overflow: hidden;
   background: variables.$darkgray-300;
-  border: 1px solid variables.$gray-700;
-  border-radius: 8px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  border-top: 1px solid variables.$gray-700;
   color: variables.$lightgray-100;
   font-size: 13px;
-  z-index: 10;
-  pointer-events: all;
 }
 
 .header {

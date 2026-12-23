@@ -370,7 +370,11 @@ needs AI, so nothing about rendering shows until the user selects shots.
 - Selecting is separate from the shot being viewed (`activeShotId`). It is local
   to the tab: never saved, no undo step, cleared by leaving the tab.
 - While shots are selected, a bar at the bottom of the tab offers **Render…**
-  and **Delete** (one undo step), with Select all and Clear.
+  and **Delete** (one undo step), with Select all and Clear. The list scrolls
+  above it.
+- Approved renders show their progress at the bottom of the left panel, on every
+  tab, since an agent can start one from anywhere. It stays mounted
+  while the panel is collapsed, to keep following them.
 - **Render…** captures up to 16 shots and opens one review with one model,
   resolution and style, and an editable prompt per shot. One approval sends them
   all, and the renders appear under their shots' Captures. It is the same batch

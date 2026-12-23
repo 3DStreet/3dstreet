@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import { FormattedMessage, defineMessages, useIntl } from 'react-intl';
 import {
@@ -38,11 +39,12 @@ const stateMessages = defineMessages({
 });
 
 /**
- * The approved AI renders of this tab (#2267), over a corner of the viewport:
- * nothing is blocked while they are made. Click one to see it, or why it
- * failed.
+ * The approved AI renders of this browser tab (#2267), at the bottom of the
+ * left panel: nothing is blocked while they are made. Click one to see it, or
+ * why it failed. `isHidden` (the panel is collapsed) draws nothing but keeps
+ * following them, so it stays mounted.
  */
-function AIRenderProgress() {
+function AIRenderProgress({ isHidden }) {
   const intl = useIntl();
   const { refreshTokenProfile } = useAuthContext();
   const requests = useRenderRequests((state) => state.requests);
@@ -78,7 +80,7 @@ function AIRenderProgress() {
     return () => clearInterval(timer);
   }, [longRunning]);
 
-  if (!shown.length) return null;
+  if (isHidden || !shown.length) return null;
 
   const active = shown.filter((r) => isInProgress(r.state)).length;
   const toggleLabel = isOpen
@@ -183,5 +185,8 @@ function AIRenderProgress() {
     </section>
   );
 }
+AIRenderProgress.propTypes = {
+  isHidden: PropTypes.bool.isRequired
+};
 
 export { AIRenderProgress };

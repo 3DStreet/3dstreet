@@ -743,8 +743,8 @@ input cap) before it is shown, so the review shows the bytes that are sent.
 
 **Approval.** The review modal shows the image, model, resolution, source,
 prompt, token cost and balance, and Render / Cancel. Closing it before
-approval cancels. Approving closes it at once; the progress tray shows the
-render from then on, and a toast says when it ends. Approval is bound to a fingerprint of the material fields
+approval cancels. Approving closes it at once; the progress tray, at the
+bottom of the left panel, shows the render from then on, and a toast says when it ends. Approval is bound to a fingerprint of the material fields
 (model, resolution, prompt, source): if the agent changes one
 (`updateRenderRequest`), the modal says what changed and an approval of the
 older version is refused. A new `requestRender` cancels one still waiting.
