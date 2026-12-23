@@ -90,3 +90,11 @@
   top: -2px;
   right: -2px;
 }
+
+// The base map's picture as a row icon (BaseMapLabel), sized like the others.
+.baseMapThumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+}

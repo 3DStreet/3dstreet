@@ -147,6 +147,10 @@ export async function setSceneLocation(latitude, longitude, options = {}) {
       if (existingGeo?.maps === 'none') {
         value.maps = 'google3d';
       }
+      // Setting a location is asking to see it.
+      if (existingGeo?.mapVisible === false) {
+        value.mapVisible = true;
+      }
 
       // Update or add the street-geo component
       AFRAME.INSPECTOR.execute(

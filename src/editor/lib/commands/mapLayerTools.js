@@ -11,8 +11,9 @@
  *                         Component → Flatten Terrain adds it). Scene-local:
  *                         nothing changes in the map data, and it reverses
  *                         when turned off.
- *   setMapLayerVisibility hide or show the map layer (street-geo.opacity, the
- *                         Geo panel's opacity slider), keeping the location,
+ *   setMapLayerVisibility hide or show the map layer (street-geo.mapVisible,
+ *                         the Base map row's eye) or set its opacity (the Geo
+ *                         panel's slider), keeping the location,
  *                         the geographic frame and every coordinate.
  *   getMapLayers          the map layer's state.
  *
@@ -21,13 +22,9 @@
  */
 import { RefusedError, runAsOneUndoStep } from './oneUndoStep.js';
 import { readMapReadiness } from '../geo/mapReadiness.js';
+import { baseMapOpacity, baseMapType } from '../../../tested/base-map.js';
 
 const GEO_SELECTOR = '#reference-layers[street-geo]';
-
-// Opacity a hidden layer goes back to, by street-geo element (the value it
-// had when setMapLayerVisibility hid it). Not saved: after a reload a hidden
-// layer is restored to 100.
-const restoreOpacity = new WeakMap();
 
 function geoEl() {
   const el = document.querySelector(GEO_SELECTOR);
@@ -153,7 +150,7 @@ export function describeShapeFlattening(el) {
         'terrain flattening is off for the whole scene (Geo panel; street-geo.enableFlattening)'
       );
     }
-    if (geo.opacity <= 0) reasons.push('the map layer is hidden');
+    if (baseMapOpacity(geo) <= 0) reasons.push('the map layer is hidden');
     const aerial = geoElement.querySelector('[google-maps-aerial]')
       ?.components?.['google-maps-aerial'];
     if (geo.maps === 'google3d' && !aerial?.tiles?.root) {
@@ -279,8 +276,8 @@ export function describeMapLayers() {
   const geo = el.getAttribute('street-geo');
   const readiness = readMapReadiness();
   return {
-    mapType: geo.maps === 'mapbox2d' ? 'tiles2d' : geo.maps,
-    visible: geo.opacity > 0,
+    mapType: baseMapType(geo),
+    visible: baseMapOpacity(geo) > 0,
     opacityPercent: geo.opacity,
     location: {
       latitude: geo.latitude,
@@ -311,48 +308,51 @@ export async function setMapLayerVisibilityHandler(args = {}) {
   }
   let opacity;
   if (args.opacity !== undefined) {
-    const n = Number(args.opacity);
-    if (!Number.isFinite(n) || n < 0 || n > 100) {
+    opacity = Number(args.opacity);
+    if (!Number.isFinite(opacity) || opacity < 0 || opacity > 100) {
       throw new Error('opacity: expected a number from 0 to 100 (percent)');
     }
-    opacity = n;
   }
-  if (args.visible === false) {
-    if (opacity !== undefined && opacity > 0) {
-      throw new Error(
-        'visible false hides the layer (opacity 0); do not pass a positive opacity with it.'
-      );
-    }
-    opacity = 0;
-  } else if (args.visible === true && opacity === undefined) {
-    opacity = geo.opacity > 0 ? geo.opacity : restoreOpacity.get(el) || 100;
-  } else if (args.visible === true && opacity === 0) {
+  if (args.visible === false && opacity > 0) {
+    throw new Error(
+      'visible false hides the layer; do not pass a positive opacity with it.'
+    );
+  }
+  if (args.visible === true && opacity === 0) {
     throw new Error('visible true needs an opacity above 0.');
   }
-  if (opacity === 0 && geo.opacity > 0) restoreOpacity.set(el, geo.opacity);
+  const changes = {};
+  if (args.visible === false) {
+    if (geo.mapVisible !== false) changes.mapVisible = false;
+  } else {
+    // A layer at opacity 0 is as hidden as one that is switched off.
+    if (args.visible === true && opacity === undefined && geo.opacity <= 0) {
+      opacity = 100;
+    }
+    if (opacity !== undefined && opacity !== geo.opacity) {
+      changes.opacity = opacity;
+    }
+    if (geo.mapVisible === false && opacity !== 0) changes.mapVisible = true;
+  }
   const before = {
     latitude: geo.latitude,
     longitude: geo.longitude,
     ellipsoidalHeight: geo.ellipsoidalHeight
   };
-  const tuples =
-    opacity === geo.opacity
-      ? []
-      : [
-          [
-            'entityupdate',
-            {
-              entity: el,
-              component: 'street-geo',
-              property: 'opacity',
-              value: opacity,
-              noSelectEntity: true
-            }
-          ]
-        ];
+  const shown = baseMapOpacity({ ...geo, ...changes }) > 0;
+  const tuples = Object.entries(changes).map(([property, value]) => [
+    'entityupdate',
+    {
+      entity: el,
+      component: 'street-geo',
+      property,
+      value,
+      noSelectEntity: true
+    }
+  ]);
   try {
     await runAsOneUndoStep(tuples, {
-      name: opacity === 0 ? 'Hide map layer' : 'Show map layer'
+      name: shown ? 'Show map layer' : 'Hide map layer'
     });
   } catch (error) {
     if (error instanceof RefusedError) {
@@ -371,10 +371,9 @@ export async function setMapLayerVisibilityHandler(args = {}) {
     ...describeMapLayers(),
     changes: tuples.length,
     locationPreserved: unchanged,
-    note:
-      opacity === 0
-        ? 'Map hidden: the location, geographic frame and every scene coordinate are unchanged; tiles stop loading while hidden. Shapes and streets stay where they are. Show it again with setMapLayerVisibility { "visible": true } (or undo).'
-        : 'Map shown. Tiles for the current view reload; takeSnapshot waits for them in geospatial scenes.'
+    note: shown
+      ? 'Map shown. Tiles for the current view reload; takeSnapshot waits for them in geospatial scenes.'
+      : 'Map hidden: the location, geographic frame and every scene coordinate are unchanged; tiles stop loading while hidden. Shapes and streets stay where they are. Show it again with setMapLayerVisibility { "visible": true } (or undo).'
   };
 }
 
@@ -414,7 +413,7 @@ export const mapLayerWriteTools = [
   {
     name: 'setMapLayerVisibility',
     description:
-      "Hide or show the map layer (Google 3D Tiles or 2D basemap), or set its opacity, as the Geo panel's opacity slider does: one undo step, saved with the scene. Hiding keeps the location, the geographic frame and every shape and street coordinate (wgs84 tools keep working once the tiles have loaded once). Use it to tell an occluded shape from a missing one, or to compare design-only and map views. visible true restores the opacity the layer had before it was hidden.",
+      "Hide or show the map layer (Google 3D Tiles or 2D basemap), or set its opacity, as the Base map row's eye and the Geo panel's opacity slider do: one undo step, saved with the scene. Hiding keeps the location, the geographic frame and every shape and street coordinate (wgs84 tools keep working once the tiles have loaded once). Use it to tell an occluded shape from a missing one, or to compare design-only and map views. Hiding keeps the layer's opacity for when it is shown again; a positive opacity also shows a hidden layer.",
     inputSchema: {
       type: 'object',
       properties: {
