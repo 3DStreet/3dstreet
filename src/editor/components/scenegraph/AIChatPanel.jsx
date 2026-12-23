@@ -760,9 +760,36 @@ const getEnhancedSystemPrompt = () => {
   );
 };
 
+const createCommandPill = (cmd, undone, timestamp) => ({
+  type: 'commandPill',
+  id: `cmd_${cmd.id}`,
+  commandId: cmd.id,
+  name: cmd.name || cmd.type || 'Command',
+  commandType: cmd.type,
+  ...describeCommand(cmd),
+  timestamp,
+  undone
+});
+
+function readCommandPills() {
+  // Play unmounts the Console, but the inspector keeps its undo/redo stacks.
+  // Redos pop from the end, so reverse them to restore chronological order.
+  const history = globalThis.AFRAME?.INSPECTOR?.history;
+  if (!history) return [];
+  const redos = history.redos.slice(0, MAX_PILLS).reverse();
+  const undos = history.undos.slice(-MAX_PILLS);
+  return [
+    ...undos.map((cmd) => [cmd, false]),
+    ...redos.map((cmd) => [cmd, true])
+  ]
+    .slice(-MAX_PILLS)
+    .filter(([cmd]) => cmd?.id != null)
+    .map(([cmd, undone]) => createCommandPill(cmd, undone));
+}
+
 function AIChatPanel() {
   const intl = useIntl();
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState(readCommandPills);
   const [input, setInput] = useState('');
   const [latestResponseId, setLatestResponseId] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -960,7 +987,7 @@ function AIChatPanel() {
       if (!history) return;
       const isInUndos = history.undos.includes(cmd);
 
-      const { target, detail } = describeCommand(cmd);
+      const pill = createCommandPill(cmd, !isInUndos, new Date());
 
       setMessages((prev) => {
         const existingIdx = prev.findIndex(
@@ -969,17 +996,6 @@ function AIChatPanel() {
 
         if (existingIdx === -1) {
           if (!isInUndos) return prev;
-          const pill = {
-            type: 'commandPill',
-            id: `cmd_${cmd.id}`,
-            commandId: cmd.id,
-            name: cmd.name || cmd.type || 'Command',
-            commandType: cmd.type,
-            target,
-            detail,
-            timestamp: new Date(),
-            undone: false
-          };
           const next = [...prev, pill];
           // Cap pill count: drop the oldest pill (chat messages are untouched)
           // so a long editing session can't grow the list without bound.
@@ -996,9 +1012,9 @@ function AIChatPanel() {
         const updated = [...prev];
         updated[existingIdx] = {
           ...updated[existingIdx],
-          target,
-          detail,
-          undone: !isInUndos
+          target: pill.target,
+          detail: pill.detail,
+          undone: pill.undone
         };
         return updated;
       });
