@@ -38,9 +38,24 @@ import { getGroupedMixinOptions } from '../../lib/mixinUtils';
 import Events from '../../lib/Events';
 import { useMCPClient } from '../../lib/mcp/useMCPClient.js';
 import { useWebMCP } from '../../lib/mcp/useWebMCP.js';
+import {
+  useConsoleSession,
+  useConsoleSessionStore
+} from '../../lib/consoleSession.js';
 
 const AI_MODEL_ID = 'gemini-3.8-flash';
 let AI_CONVERSATION_ID = uuidv4();
+
+// A scene load clears the history (a null command), which ends the console
+// session: the pills' commands are gone, and idCounter restarts at 0, so new
+// commands could collide with surviving pills. Listens for the page's lifetime,
+// not the panel's, because a scene can load while the viewer has the panel
+// unmounted.
+Events.on('historychanged', (cmd) => {
+  if (cmd !== null) return;
+  AI_CONVERSATION_ID = uuidv4();
+  useConsoleSessionStore.setState({ messages: [], input: '' });
+});
 
 // Cap pill list growth so a multi-hour session doesn't accumulate thousands
 // of DOM nodes. Drag updates are coalesced by History.execute(), so this only
@@ -762,15 +777,17 @@ const getEnhancedSystemPrompt = () => {
 
 function AIChatPanel() {
   const intl = useIntl();
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
-  const [latestResponseId, setLatestResponseId] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
+  // Survives the panel unmounting while the viewer is open (#2281).
+  const [messages, setMessages] = useConsoleSession('messages');
+  const [input, setInput] = useConsoleSession('input');
+  const [latestResponseId, setLatestResponseId] =
+    useConsoleSession('latestResponseId');
+  const [isLoading, setIsLoading] = useConsoleSession('isLoading');
   const [showResetConfirm, setShowResetConfirm] = useState(false);
-  const [mcpReadOnly, setMcpReadOnly] = useState(false);
+  const [mcpReadOnly, setMcpReadOnly] = useConsoleSession('mcpReadOnly');
   // Hide the MCP UI for users who never opted in. Flips true once we
   // actually pair (`mcp.status === 'connected'`) or the user types `/mcp`.
-  const [mcpVisible, setMcpVisible] = useState(false);
+  const [mcpVisible, setMcpVisible] = useConsoleSession('mcpVisible');
   const chatContainerRef = useRef(null);
   const textareaRef = useRef(null);
   const { currentUser } = useAuthContext();
@@ -823,7 +840,7 @@ function AIChatPanel() {
     if (!awaitingPairRef.current) return;
     awaitingPairRef.current = false;
     postPairSuccess();
-  }, [mcp.status]);
+  }, [mcp.status, setMcpVisible]);
 
   // Drop the pending-pair intent if retries stop (`mcpVisible` off → the
   // hook idles) or the connection was kicked by another tab
@@ -944,14 +961,8 @@ function AIChatPanel() {
   // Stream undo/redo command history into the console as pills.
   useEffect(() => {
     const handleHistoryChanged = (cmd) => {
-      // history.clear() emits a null cmd. Drop pills then — their commandIds
-      // no longer exist in any queue, and the idCounter resets to 0 so new
-      // commands could even collide with surviving pills.
-      if (cmd === null) {
-        setMessages((prev) => prev.filter((m) => m.type !== 'commandPill'));
-        return;
-      }
-      if (typeof cmd !== 'object') return;
+      // A null cmd (history.clear()) is handled at module level, above.
+      if (!cmd || typeof cmd !== 'object') return;
       // History.execute() assigns a monotonic id to every command, but guard
       // anyway — without it, dedup falls back to matching `commandId ===
       // undefined` and would stomp unrelated pills together.
@@ -1008,7 +1019,7 @@ function AIChatPanel() {
     return () => {
       Events.off('historychanged', handleHistoryChanged);
     };
-  }, []);
+  }, [setMessages]);
 
   useEffect(() => {
     const initializeAI = async () => {
@@ -1066,7 +1077,7 @@ function AIChatPanel() {
             }
           ]
     );
-  }, [messages, agentDriven]);
+  }, [messages, agentDriven, setMessages]);
 
   // The relay pairs after mount, so an auto-seeded card may already be
   // showing when the agent takes over — drop it (explicit /help cards stay).
@@ -1077,7 +1088,7 @@ function AIChatPanel() {
         ? prev.filter((m) => !(m.type === 'help' && m.auto))
         : prev
     );
-  }, [agentDriven]);
+  }, [agentDriven, setMessages]);
 
   const processMessage = async (messageText) => {
     if (!messageText.trim() || !modelRef.current) return;
