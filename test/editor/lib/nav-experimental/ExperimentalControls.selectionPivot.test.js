@@ -84,6 +84,17 @@ describe('rotation — selection pivot (#1993)', () => {
         expect(pivot.distanceTo(normal)).toBeLessThan(1e-6);
       });
 
+      it.each([
+        ['a data layer', { hasAttribute: (name) => name === 'geo-layer' }],
+        ['the base map', { id: 'reference-layers' }]
+      ])('ignores %s, which has no place of its own', (_, props) => {
+        const { pivot: normal } = latchedPivot({ streetLevel });
+        H.teardownAll();
+        Object.assign(selectAt([15, 5, -10]), props);
+        const { pivot } = latchedPivot({ streetLevel });
+        expect(pivot.distanceTo(normal)).toBeLessThan(1e-6);
+      });
+
       it('ignores a hidden selection', () => {
         const { pivot: normal } = latchedPivot({ streetLevel });
         H.teardownAll();

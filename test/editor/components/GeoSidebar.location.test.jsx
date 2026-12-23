@@ -69,6 +69,14 @@ describe('the location card', () => {
     expect(screen.getByText('37.77930, -122.41930')).toBeTruthy();
   });
 
+  it('flies back to the scene, even without geo tokens', () => {
+    const flyToDefaultView = vi.fn();
+    vi.stubGlobal('AFRAME', { INSPECTOR: { controls: { flyToDefaultView } } });
+    showCard({ geoToken: 0 });
+    fireEvent.click(screen.getByText('Go to Location'));
+    expect(flyToDefaultView).toHaveBeenCalledOnce();
+  });
+
   it('marks a location only when the picker has just set it, and once', () => {
     showCard();
     const plain = card().className;

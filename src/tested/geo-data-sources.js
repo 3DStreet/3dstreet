@@ -22,10 +22,14 @@
  * layer's display settings; the data is fetched from `baseUrl` at load and is
  * never serialized. Pin `baseUrl` to an immutable version (a commit, a dated
  * archive) and bump `version` when moving it, so a saved scene shows the same
- * data it was made with.
+ * data it was made with. A source that is about the present (`live: true`, such
+ * as reports still coming in) is the exception: its URL always serves the
+ * latest build and a saved scene shows today's data.
  *
  * Pure module: no AFRAME/DOM.
  */
+
+import { LANE_CLASSES } from './street-layer-settings.js';
 
 /** Layer kinds: how a normalized model is drawn. */
 export const GEO_LAYER_KINDS = {
@@ -33,6 +37,11 @@ export const GEO_LAYER_KINDS = {
   // class raster (land cover, habitat), a shade raster, water bodies and
   // linear features. Drawn as a draped terrain surface.
   TERRAIN_GRID: 'terrain-grid',
+  // Report counts along streets, one count per short piece of street. Drawn
+  // as flat strips coloured by count.
+  STREET_HEAT: 'street-heat',
+  // Bike lanes, drawn as flat strips coloured by how protected they are.
+  BIKE_LANES: 'bike-lanes',
   // A lidar survey as an octree of points (Entwine Point Tiles), streamed as
   // the camera moves.
   POINT_CLOUD: 'point-cloud'
@@ -74,6 +83,7 @@ export const GEO_DATA_SOURCES = [
     coverage: { west: -122.53, south: 37.6989, east: -122.33, north: 37.841 },
     license: 'GPL-3.0-or-later',
     licenseUrl: 'https://www.gnu.org/licenses/gpl-3.0.html',
+    credit: 'Yelamu by Thomas Paras',
     attribution:
       'Yelamu by Thomas Paras (GPL-3.0-or-later), built from SFEI Hidden Nature SF, USGS 3DEP and NOAA Shoreline Data Rescue Project data',
     homepage: 'https://yelamu.thomasparas.com/',
@@ -87,6 +97,60 @@ export const GEO_DATA_SOURCES = [
     // cultural content needs the Association of Ramaytush Ohlone's
     // permission, so 3DStreet never draws them by default.
     optInFeatures: ['villages']
+  },
+  {
+    id: 'bike-bureau-reports',
+    name: 'Blocked bike lanes (Bike Bureau)',
+    provider: 'Bike Bureau by Loud Bicycle',
+    description:
+      'Where people have reported vehicles parked in bike lanes, counted along each stretch of street. Updated daily.',
+    kind: GEO_LAYER_KINDS.STREET_HEAT,
+    format: 'bike-bureau-heat-csv@1',
+    // Rebuilt daily at a fixed URL (CORS-enabled, about 700 KB per file). README.txt
+    // beside it documents the columns.
+    baseUrl: 'https://loudbicycle.com/bb/heat-data/export/',
+    version: 'daily',
+    live: true,
+    crs: 'EPSG:4326',
+    // Reports can come from anywhere; most are in US cities.
+    coverage: { west: -180, south: -90, east: 180, north: 90 },
+    license: 'ODbL-1.0 (street shapes)',
+    licenseUrl: 'https://www.openstreetmap.org/copyright',
+    credit: 'Bike Bureau, © OpenStreetMap contributors',
+    attribution:
+      'Reports from Bike Bureau; street shapes © OpenStreetMap contributors',
+    homepage: 'https://loudbicycle.com/bb',
+    dataUrl: 'https://loudbicycle.com/bb/heat-data/export/README.txt',
+    icon: 'blocked-bike-lanes',
+    confidence: GEO_CONFIDENCE.DOCUMENTED,
+    caveat:
+      'Counts depend on where people use the app: a street with no reports is not necessarily clear.'
+  },
+  {
+    id: 'bike-bureau-lanes',
+    name: 'Bike lanes (Bike Bureau)',
+    provider: 'Bike Bureau by Loud Bicycle',
+    description:
+      'Bike lanes in over 100 cities, by how well they are protected from traffic. Shared lanes (sharrows) are not shown.',
+    kind: GEO_LAYER_KINDS.BIKE_LANES,
+    format: 'bike-bureau-lanes-geojson@1',
+    // index.json lists one GeoJSON file per city with its bounding box
+    // (CORS-enabled). Rebuilt from OpenStreetMap from time to time.
+    baseUrl: 'https://loudbicycle.com/bb/geo/lanes/',
+    version: 'latest',
+    live: true,
+    crs: 'EPSG:4326',
+    // The cities are scattered; the panel says when none is near.
+    coverage: { west: -180, south: -90, east: 180, north: 90 },
+    license: 'ODbL-1.0',
+    licenseUrl: 'https://www.openstreetmap.org/copyright',
+    credit: 'Bike Bureau, © OpenStreetMap contributors',
+    attribution: '© OpenStreetMap contributors, classified by Bike Bureau',
+    homepage: 'https://loudbicycle.com/bb',
+    dataUrl: 'https://loudbicycle.com/bb/geo/lanes/index.json',
+    icon: 'bike-lanes',
+    confidence: GEO_CONFIDENCE.DOCUMENTED,
+    legend: LANE_CLASSES.map(({ color, label }) => ({ color, label }))
   },
   {
     id: 'usgs-lidar-sf-2023',
@@ -109,6 +173,7 @@ export const GEO_DATA_SOURCES = [
     license: 'US Government Public Domain',
     licenseUrl:
       'https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map',
+    credit: 'USGS 3D Elevation Program',
     attribution:
       'Data available from U.S. Geological Survey, National Geospatial Program',
     homepage: 'https://www.usgs.gov/3d-elevation-program',
@@ -130,6 +195,9 @@ const REQUIRED_FIELDS = [
   'coverage',
   'license',
   'attribution',
+  // Its few words in the line of credits under the scene; layers with the same
+  // credit share one.
+  'credit',
   // Pages a person can read: who made it, and where the data is published.
   'homepage',
   'dataUrl',

@@ -6,6 +6,7 @@ import {
   faCheck,
   faLocationDot
 } from '@fortawesome/free-solid-svg-icons';
+import { CameraReset24Icon } from '@shared/icons';
 import { Button } from '../elements';
 import { AwesomeIcon } from './AwesomeIcon';
 import { useAuthContext } from '@/editor/contexts/index.js';
@@ -26,6 +27,7 @@ import {
 import { useState, useEffect } from 'react';
 import Events from '../../lib/Events';
 import { commonMessages } from '@/editor/i18n/commonMessages';
+import { captureNavDiscovery } from '../../lib/navAnalytics.js';
 import { formatLocationString } from '../../../utils.js';
 import styles from './GeoPanel/GeoPanel.module.scss';
 
@@ -330,6 +332,11 @@ GeoHero.propTypes = {
   onUpgrade: PropTypes.func.isRequired
 };
 
+const goToLocation = () => {
+  captureNavDiscovery('reset_view', { source: 'geo_panel' });
+  AFRAME.INSPECTOR.controls.flyToDefaultView();
+};
+
 // Where the scene is, first in the panel. When the location picker has just set
 // it (`geoLocationSetAt`), the card marks that once, instead of a message that
 // would cover the map as it loads.
@@ -355,6 +362,22 @@ export const LocationCard = ({
   const coordinates = [latitude, longitude]
     .map((value) => value.toFixed(5))
     .join(', ');
+
+  // The action bar's Reset Camera View, with its icon: the way back from
+  // wherever the camera has gone.
+  const goButton = (
+    <Button
+      variant="toolbtn"
+      leadingIcon={<CameraReset24Icon />}
+      onClick={goToLocation}
+      title={intl.formatMessage(commonMessages.resetCameraView)}
+    >
+      <FormattedMessage
+        id="geoSidebar.goToLocation"
+        defaultMessage="Go to Location"
+      />
+    </Button>
+  );
 
   return (
     <div className={classNames(styles.card, { [styles.justSet]: setAt })}>
@@ -408,6 +431,7 @@ export const LocationCard = ({
           location is Pro: said quietly, as the scene itself is fine. */}
       {!isPro && geoToken === 0 ? (
         <div className={styles.placeDetail}>
+          {goButton}
           <div>
             <FormattedMessage {...messages.outOfTokens} />
           </div>
@@ -421,6 +445,7 @@ export const LocationCard = ({
         </div>
       ) : (
         <div className={styles.cardActions}>
+          {goButton}
           <Button variant="toolbtn" onClick={onChangeLocation}>
             <FormattedMessage
               id="geoSidebar.changeLocation"

@@ -18,6 +18,12 @@ const messages = defineMessages({
   radius: { id: 'geoLayerSidebar.radius', defaultMessage: 'Radius (m)' },
   water: { id: 'geoLayerSidebar.water', defaultMessage: 'Water' },
   creeks: { id: 'geoLayerSidebar.creeks', defaultMessage: 'Creeks' },
+  period: { id: 'geoLayerSidebar.period', defaultMessage: 'Period' },
+  pieceLength: {
+    id: 'geoLayerSidebar.pieceLength',
+    defaultMessage: 'Length (m)'
+  },
+  height: { id: 'geoLayerSidebar.height', defaultMessage: 'Height (m)' },
   detail: { id: 'geoLayerSidebar.detail', defaultMessage: 'Detail' },
   colorBy: { id: 'geoLayerSidebar.colorBy', defaultMessage: 'Color By' },
   pointSize: {
@@ -29,6 +35,8 @@ const messages = defineMessages({
 // The settings each kind of layer has besides opacity: geo-layer properties.
 const KIND_SETTINGS = {
   [GEO_LAYER_KINDS.TERRAIN_GRID]: ['radius', 'water', 'creeks'],
+  [GEO_LAYER_KINDS.STREET_HEAT]: ['radius', 'period', 'pieceLength', 'height'],
+  [GEO_LAYER_KINDS.BIKE_LANES]: ['radius'],
   [GEO_LAYER_KINDS.POINT_CLOUD]: ['detail', 'colorBy', 'pointSize']
 };
 
@@ -72,8 +80,14 @@ const GeoLayerSidebar = ({ entity }) => {
         forceUpdate({});
       }
     };
+    // Its data arrives after the entity does.
+    const onBuilt = () => forceUpdate({});
     Events.on('entityupdate', onUpdate);
-    return () => Events.off('entityupdate', onUpdate);
+    entity.addEventListener('geo-layer-built', onBuilt);
+    return () => {
+      Events.off('entityupdate', onUpdate);
+      entity.removeEventListener('geo-layer-built', onBuilt);
+    };
   }, [entity]);
 
   const component = entity.components?.['geo-layer'];
@@ -101,6 +115,14 @@ const GeoLayerSidebar = ({ entity }) => {
               <FormattedMessage
                 id="geoDataLayers.outsideCoverage"
                 defaultMessage="This scene's location is outside this layer's coverage."
+              />
+            </div>
+          )}
+          {component.info?.status === 'empty' && (
+            <div style={{ ...noteStyle, color: '#e0b060' }}>
+              <FormattedMessage
+                id="geoLayerSidebar.empty"
+                defaultMessage="This layer has no data near this scene for these settings."
               />
             </div>
           )}
@@ -137,6 +159,27 @@ const GeoLayerSidebar = ({ entity }) => {
               entity={entity}
               noSelectEntity={true}
             />
+          ))}
+          {source?.legend?.map(({ color, label }) => (
+            <div
+              key={label}
+              style={{
+                ...noteStyle,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+            >
+              <span
+                style={{
+                  width: '24px',
+                  height: '8px',
+                  borderRadius: '2px',
+                  background: color
+                }}
+              />
+              {label}
+            </div>
           ))}
           {source && (
             <Collapsible sectionKey="geo-layer-about">

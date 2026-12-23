@@ -9,6 +9,19 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **See where bike lanes get blocked.** Turn on _Blocked bike lanes (Bike
+  Bureau)_ under Geospatial → Data Layers to see how many vehicles people have
+  reported parked in bike lanes on each stretch of street, for all time or the
+  last year, month or week
+  ([#2266](https://github.com/3DStreet/3dstreet/issues/2266)).
+- **See which streets have bike lanes.** Turn on _Bike lanes (Bike Bureau)_ under
+  Geospatial → Data Layers to see painted, protected and separated lanes in over
+  100 cities, drawn under the reports of blocked lanes.
+- **Find your way back to your scene.** _Go to Location_, next to Change Location
+  in the Geospatial panel, flies the camera back from wherever you have
+  wandered. Reset Camera View now flies there too, instead of jumping.
+- **Tidier map credits.** Credits for the base map and data layers share one line
+  at the bottom of the scene, and always match the map in view.
 - **San Francisco in lidar.** In a San Francisco scene, turn on _San Francisco
   lidar 2023_ under Geospatial → Data Layers to see the city as
   laser-measured points. Detail loads as you move around

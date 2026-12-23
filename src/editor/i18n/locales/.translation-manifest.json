@@ -1302,6 +1302,10 @@
     "geoLayerSidebar.radius": "Radius (m)",
     "geoLayerSidebar.water": "Water",
     "geoLayerSidebar.creeks": "Creeks",
+    "geoLayerSidebar.period": "Period",
+    "geoLayerSidebar.height": "Height (m)",
+    "geoLayerSidebar.pieceLength": "Length (m)",
+    "geoLayerSidebar.empty": "This layer has no data near this scene for these settings.",
     "geoLayerSidebar.unknownSource": "This layer's data source is no longer available.",
     "geoLayerSidebar.provider": "Provider",
     "geoLayerSidebar.license": "License",
@@ -1346,7 +1350,8 @@
     "geoLayerSidebar.detail": "Detail",
     "geoLayerSidebar.pointSize": "Point Size",
     "geoLayerSidebar.moreInfo": "More info",
-    "geoLayerSidebar.sourceData": "Source data"
+    "geoLayerSidebar.sourceData": "Source data",
+    "geoSidebar.goToLocation": "Go to Location"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2651,6 +2656,10 @@
     "geoLayerSidebar.radius": "Radius (m)",
     "geoLayerSidebar.water": "Water",
     "geoLayerSidebar.creeks": "Creeks",
+    "geoLayerSidebar.period": "Period",
+    "geoLayerSidebar.height": "Height (m)",
+    "geoLayerSidebar.pieceLength": "Length (m)",
+    "geoLayerSidebar.empty": "This layer has no data near this scene for these settings.",
     "geoLayerSidebar.unknownSource": "This layer's data source is no longer available.",
     "geoLayerSidebar.provider": "Provider",
     "geoLayerSidebar.license": "License",
@@ -2695,7 +2704,8 @@
     "geoLayerSidebar.detail": "Detail",
     "geoLayerSidebar.pointSize": "Point Size",
     "geoLayerSidebar.moreInfo": "More info",
-    "geoLayerSidebar.sourceData": "Source data"
+    "geoLayerSidebar.sourceData": "Source data",
+    "geoSidebar.goToLocation": "Go to Location"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -4000,6 +4010,10 @@
     "geoLayerSidebar.radius": "Radius (m)",
     "geoLayerSidebar.water": "Water",
     "geoLayerSidebar.creeks": "Creeks",
+    "geoLayerSidebar.period": "Period",
+    "geoLayerSidebar.height": "Height (m)",
+    "geoLayerSidebar.pieceLength": "Length (m)",
+    "geoLayerSidebar.empty": "This layer has no data near this scene for these settings.",
     "geoLayerSidebar.unknownSource": "This layer's data source is no longer available.",
     "geoLayerSidebar.provider": "Provider",
     "geoLayerSidebar.license": "License",
@@ -4044,6 +4058,7 @@
     "geoLayerSidebar.detail": "Detail",
     "geoLayerSidebar.pointSize": "Point Size",
     "geoLayerSidebar.moreInfo": "More info",
-    "geoLayerSidebar.sourceData": "Source data"
+    "geoLayerSidebar.sourceData": "Source data",
+    "geoSidebar.goToLocation": "Go to Location"
   }
 }

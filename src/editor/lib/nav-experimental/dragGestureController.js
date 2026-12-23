@@ -22,6 +22,7 @@ import {
 import { captureNavDiscovery, captureRotateGesture } from '../navAnalytics.js';
 import { isUserGroup } from '../groups/groupModel.js';
 import { getGroupCenter } from '../groups/groupBounds.js';
+import { isBackdrop } from '../geo/dataLayers.js';
 
 // Frozen read-only world-up axis (cross-product operand). Never mutated,
 // never returned.
@@ -752,8 +753,8 @@ export class DragGestureController {
   // SELECTION_PIVOT_NDC_MARGIN of the viewport on both axes). Returns `{ center, source }`; `center` is null —
   // use the normal Map pivot — and `source` says why (also the rotate
   // telemetry's `pivot_source`):
-  //   fallback_none      — nothing selected, or the scene/camera/a detached
-  //                        entity (nothing orbitable)
+  //   fallback_none      — nothing selected, or the scene/camera/a map or data
+  //                        layer/a detached entity (nothing orbitable)
   //   fallback_hidden    — the selection or an ancestor is hidden
   //   fallback_offscreen — origin behind the camera or outside the margin
   // Unlike `_mapModePivot` this pivot is NOT forced to the ground: the point
@@ -763,6 +764,7 @@ export class DragGestureController {
     const el = this._ctx.selectedEntity;
     if (!el || el.isScene || !el.object3D || !el.isConnected) return none;
     if (el.hasAttribute && el.hasAttribute('camera')) return none;
+    if (isBackdrop(el)) return none;
     for (let o = el.object3D; o; o = o.parent) {
       if (!o.visible) return { center: null, source: 'fallback_hidden' };
     }
