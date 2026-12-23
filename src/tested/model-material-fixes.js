@@ -1,14 +1,25 @@
 /**
- * Corrections to materials of catalog models whose files are wrong, applied as
- * a model loads so every view of it (viewport, ray traced render, export)
- * agrees.
+ * Works around wrong materials in StreetPlan's catalog models (trees, benches,
+ * tables, tents, ...), applied as a model loads so every view of it (viewport,
+ * ray traced render, export) agrees. The mistakes are in the files we were
+ * given; once those are replaced, delete this module.
  *
- * The StreetPlan trees come out of SketchUp with two mistakes:
- * - Its wood browns are written as if they were linear colours. They are sRGB,
- *   so a brown (#663300) trunk shows as gold (#aa7c00).
- * - Leaves get the exporter's stand-in 0.5 metalness, which mixes the sky into
- *   them: greyish leaves instead of green ones.
+ * - SketchUp's wood browns are written as if they were linear colours. They
+ *   are sRGB, so a brown (#663300) trunk shows as gold (#aa7c00).
+ * - Textured cutouts (leaves, but also fabric and signs) get the exporter's
+ *   stand-in 0.5 metalness, which mixes the sky into them: greyish leaves
+ *   instead of green ones.
+ *
+ * Only for those files: a user's own model must look the way they made it, and
+ * 0.5 metalness can be what they meant. Check isStreetPlanModel(src) first.
  */
+
+const STREETPLAN_MODELS = /(^|\/)sets\/streetplan\/[^/?#]+\.glb([?#]|$)/i;
+
+/** Whether a model URL is one of StreetPlan's catalog models. */
+export function isStreetPlanModel(src) {
+  return typeof src === 'string' && STREETPLAN_MODELS.test(src);
+}
 
 const DOUBLE_SIDE = 2; // THREE.DoubleSide; this module is THREE-free
 
@@ -18,7 +29,10 @@ const SKETCHUP_BROWNS = {
   '[Color C08]': [0.4, 0.2, 0]
 };
 
-/** Correct one material in place. Safe to run twice on the same one. */
+/**
+ * Correct one material of a StreetPlan model in place. Safe to run twice on
+ * the same one.
+ */
 export function fixModelMaterial(material) {
   if (!material?.color) return;
   const brown = SKETCHUP_BROWNS[material.name];

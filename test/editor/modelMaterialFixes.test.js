@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { fixModelMaterial } from '../../src/tested/model-material-fixes.js';
+import {
+  fixModelMaterial,
+  isStreetPlanModel
+} from '../../src/tested/model-material-fixes.js';
 
 describe('fixModelMaterial', () => {
   it('turns a gold SketchUp trunk brown, once', () => {
@@ -31,5 +34,24 @@ describe('fixModelMaterial', () => {
     fixModelMaterial(wall);
     expect(leaf.metalness).toBe(0);
     expect(wall.metalness).toBe(0.5);
+  });
+});
+
+describe('isStreetPlanModel', () => {
+  it.each([
+    'https://assets.3dstreet.app/sets/streetplan/sp-tree-palm-26ft.glb',
+    'sets/streetplan/sp-furn-bench1-5x2ft.glb'
+  ])('is true for a catalog model of theirs: %s', (src) => {
+    expect(isStreetPlanModel(src)).toBe(true);
+  });
+
+  it.each([
+    'https://assets.3dstreet.app/sets/vehicles/sedan.glb',
+    'https://firebasestorage.googleapis.com/v0/b/x/o/users%2Fu1%2Fassets%2Fsp-tree-palm-26ft.glb?alt=media',
+    'blob:https://3dstreet.app/1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed',
+    '',
+    undefined
+  ])('is false for other models and uploads: %s', (src) => {
+    expect(isStreetPlanModel(src)).toBe(false);
   });
 });

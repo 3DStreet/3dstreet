@@ -14,9 +14,9 @@
 // receiveShadow, which three.js passes as a per-object uniform, so toggling
 // it never recompiles. Every material made here shares one program.
 
-// How much a full shadow darkens the photo by default. The photo's own
-// shadows are partly lit by sky light, so a black shadow would read as a hole.
-export const DEFAULT_UNLIT_SHADOW_STRENGTH = 0.75;
+import { DEFAULT_UNLIT_SHADOW_STRENGTH } from '../tested/unlit-shadow.js';
+
+export { DEFAULT_UNLIT_SHADOW_STRENGTH };
 
 // One uniform object shared by every flat-shadow material, so the scene-level
 // setting (street-environment `shadowStrength`) changes them all at once

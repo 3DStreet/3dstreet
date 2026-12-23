@@ -2,7 +2,7 @@
  * Entry point of the ray traced render (docs/ray-traced-render.md): what the UI
  * needs without loading the path tracer, which is its own lazy chunk.
  */
-import { DEFAULT_UNLIT_SHADOW_STRENGTH } from '../../../aframe-components/flat-shadow.js';
+import { DEFAULT_UNLIT_SHADOW_STRENGTH } from '../../../tested/unlit-shadow.js';
 
 export const RAY_TRACED_MODEL_ID = 'ray-traced';
 
