@@ -30,6 +30,11 @@ import promptFieldStyles from '@shared/styles/promptFields.module.scss';
 import { t } from './i18n/messages.js';
 import { pickImageFromAssets } from './mount-asset-picker.jsx';
 import posthog from 'posthog-js';
+import {
+  CAPTURE_KINDS,
+  captureFilename,
+  downloadUrl
+} from '@shared/utils/captureDownload.js';
 import { isTokenExhaustedError } from '@shared/utils/tokens.js';
 
 /**
@@ -1635,6 +1640,7 @@ class GeneratorTabBase {
         // tab had been closed). Just show it and refresh the gallery island so
         // the pending-job card hands its slot to the real asset.
         this.currentImageUrl = data.image_url;
+        this.currentImageAt = new Date();
         this.displayImage(data.image_url);
         this.stopTimer();
         this.toggleLoading(false);
@@ -1846,30 +1852,15 @@ class GeneratorTabBase {
       return;
     }
 
-    fetch(this.currentImageUrl)
-      .then((response) => response.blob())
-      .then((blob) => {
-        const blobUrl = URL.createObjectURL(blob);
-        const downloadLink = document.createElement('a');
-        downloadLink.href = blobUrl;
-
-        const modelName = this.selectedModel.replace('flux-', '');
-        const timestamp = new Date()
-          .toISOString()
-          .replace(/[:.]/g, '-')
-          .slice(0, 19);
-        // All image endpoints return JPEG (hardcoded server-side)
-        const filename = `flux-${modelName}-${timestamp}.jpg`;
-
-        downloadLink.download = filename;
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-
-        setTimeout(() => {
-          document.body.removeChild(downloadLink);
-          URL.revokeObjectURL(blobUrl);
-        }, 100);
-
+    downloadUrl(this.currentImageUrl, (extension) =>
+      captureFilename({
+        kind: CAPTURE_KINDS.AI_RENDER,
+        extension: extension || 'jpg',
+        model: this.currentParams.model_name,
+        capturedAt: this.currentImageAt
+      })
+    )
+      .then(() => {
         FluxUI.showNotification(t('image.imageDownloadStarted'), 'success');
       })
       .catch((error) => {

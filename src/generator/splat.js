@@ -40,6 +40,11 @@ import {
 import { t } from './i18n/messages.js';
 import { mountModelSelector } from './mount-model-selector.js';
 import { pickImageFromAssets } from './mount-asset-picker.jsx';
+import {
+  CAPTURE_KINDS,
+  captureFilename,
+  downloadUrl
+} from '@shared/utils/captureDownload.js';
 import { isTokenExhaustedError } from '@shared/utils/tokens.js';
 
 // Shared notice for all vid2scene tiers.
@@ -791,7 +796,7 @@ const SplatTab = {
       // The job now shows as a pending card in the assets gallery, driven by a
       // live Firestore listener on the job doc (written before this returns) —
       // so it persists across reloads and tabs without any client state here.
-      this.pollSplatStatus(result.data.jobId);
+      this.pollSplatStatus(result.data.jobId, payload.model_id);
     } catch (error) {
       console.error('Error starting splat generation:', error);
       this.failGeneration(this.errorMessage(error));
@@ -802,7 +807,7 @@ const SplatTab = {
   // job is terminal. Any non-terminal status (queued|running|saving) just
   // keeps polling; the gallery's pending card reflects the live status from
   // Firestore either way.
-  pollSplatStatus(jobId) {
+  pollSplatStatus(jobId, modelId) {
     this.stopPolling();
     this.activePoll = pollGenerationJob(jobId, {
       resultField: 'splat_url',
@@ -818,6 +823,8 @@ const SplatTab = {
         // itself once the job doc leaves the non-terminal set (its listener also
         // refreshes the grid), so the card hands its slot to the real asset.
         this.currentSplatUrl = data.splat_url;
+        this.currentSplatModel = modelId;
+        this.currentSplatAt = new Date();
         this.showResult(data.splat_url, data.assetId, data.assetOwner);
         this.toggleLoading(false);
         window.dispatchEvent(new Event('assets:refresh'));
@@ -900,19 +907,14 @@ const SplatTab = {
 
   async downloadSplat() {
     try {
-      const response = await fetch(this.currentSplatUrl);
-      const blob = await response.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-      const slug =
-        this.currentModel().inputKind === 'video' ? 'vid2scene' : 'sharp';
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = `${slug}-splat-${stamp}.ply`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(blobUrl);
+      await downloadUrl(this.currentSplatUrl, () =>
+        captureFilename({
+          kind: CAPTURE_KINDS.AI_SPLAT,
+          extension: 'ply',
+          model: this.currentSplatModel,
+          capturedAt: this.currentSplatAt
+        })
+      );
     } catch (e) {
       console.error('Splat download failed, opening in new tab:', e);
       window.open(this.currentSplatUrl, '_blank');
