@@ -22,7 +22,9 @@
  * layer's display settings; the data is fetched from `baseUrl` at load and is
  * never serialized. Pin `baseUrl` to an immutable version (a commit, a dated
  * archive) and bump `version` when moving it, so a saved scene shows the same
- * data it was made with.
+ * data it was made with. A source that is about the present (`live: true`, such
+ * as reports still coming in) is the exception: its URL always serves the
+ * latest build and a saved scene shows today's data.
  *
  * Pure module: no AFRAME/DOM.
  */
@@ -32,7 +34,10 @@ export const GEO_LAYER_KINDS = {
   // A regular height grid in a projected CRS, optionally with a per-cell
   // class raster (land cover, habitat), a shade raster, water bodies and
   // linear features. Drawn as a draped terrain surface.
-  TERRAIN_GRID: 'terrain-grid'
+  TERRAIN_GRID: 'terrain-grid',
+  // Report counts along streets, one count per short piece of street. Drawn
+  // as flat strips coloured by count.
+  STREET_HEAT: 'street-heat'
 };
 
 /**
@@ -83,6 +88,32 @@ export const GEO_DATA_SOURCES = [
     // cultural content needs the Association of Ramaytush Ohlone's
     // permission, so 3DStreet never draws them by default.
     optInFeatures: ['villages']
+  },
+  {
+    id: 'bike-bureau-reports',
+    name: 'Blocked bike lanes (Bike Bureau)',
+    provider: 'Bike Bureau by Loud Bicycle',
+    description:
+      'Where people have reported vehicles parked in bike lanes, counted along each 25 m of street. Updated daily.',
+    kind: GEO_LAYER_KINDS.STREET_HEAT,
+    format: 'bike-bureau-heat-csv@1',
+    // Rebuilt daily at a fixed URL (CORS-enabled, about 700 KB). README.txt
+    // beside it documents the columns.
+    baseUrl: 'https://loudbicycle.com/bb/heat-data/export/',
+    version: 'daily',
+    live: true,
+    crs: 'EPSG:4326',
+    // Reports can come from anywhere; most are in US cities.
+    coverage: { west: -180, south: -90, east: 180, north: 90 },
+    license: 'ODbL-1.0 (street shapes)',
+    licenseUrl: 'https://www.openstreetmap.org/copyright',
+    attribution:
+      'Reports from Bike Bureau; street shapes © OpenStreetMap contributors',
+    homepage: 'https://loudbicycle.com/bb',
+    dataUrl: 'https://loudbicycle.com/bb/heat-data/export/README.txt',
+    confidence: GEO_CONFIDENCE.DOCUMENTED,
+    caveat:
+      'Counts depend on where people use the app: a street with no reports is not necessarily clear.'
   }
 ];
 

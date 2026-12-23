@@ -37,11 +37,14 @@ import {
 } from '../tested/geo-data-sources.js';
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
 import { NO_SCALE, YAW_ONLY, NO_REPARENT } from '../tested/transform-kinds.js';
+import { HEAT_PERIODS } from '../tested/street-heat.js';
 import { terrainGridKind } from './geo-layer-terrain-grid.js';
+import { streetHeatKind } from './geo-layer-street-heat.js';
 import { debugLog } from '../shared/utils/debug.js';
 
 export const GEO_LAYER_KINDS = {
-  [KIND_IDS.TERRAIN_GRID]: terrainGridKind
+  [KIND_IDS.TERRAIN_GRID]: terrainGridKind,
+  [KIND_IDS.STREET_HEAT]: streetHeatKind
 };
 
 // street-geo fields that move the layer; a change to any other street-geo
@@ -130,7 +133,9 @@ AFRAME.registerComponent('geo-layer', {
     radius: { type: 'int', default: 20000, min: 250, max: 20000 },
     // Feature toggles for terrain-grid sources.
     water: { type: 'boolean', default: true },
-    creeks: { type: 'boolean', default: true }
+    creeks: { type: 'boolean', default: true },
+    // For street-heat sources: which reports to count.
+    period: { type: 'string', default: 'all', oneOf: HEAT_PERIODS }
   },
 
   init: function () {
@@ -148,6 +153,8 @@ AFRAME.registerComponent('geo-layer', {
     this.source = null;
     this.built = false;
     this.builtOrigin = null;
+    // What the last build reported; the layer's panel reads its status.
+    this.info = null;
     // The street-geo entity is the parent (#reference-layers); a layer
     // anywhere else has no origin and draws nothing.
     this.geoEl = el.parentEl?.hasAttribute('street-geo')
@@ -167,7 +174,7 @@ AFRAME.registerComponent('geo-layer', {
 
   update: function (oldData) {
     const diff = AFRAME.utils.diff(oldData || {}, this.data);
-    const structural = ['source', 'radius', 'water', 'creeks'].some(
+    const structural = ['source', 'radius', 'water', 'creeks', 'period'].some(
       (key) => key in diff
     );
     if (structural || !oldData || !Object.keys(oldData).length) {
@@ -222,6 +229,7 @@ AFRAME.registerComponent('geo-layer', {
       this.source = source;
       this.builtOrigin = origin;
       this.built = Boolean(object);
+      this.info = info;
       this.applyOpacity();
       debugLog('[geo-layer]', source.id, info);
       if (info.status === 'outside') {
@@ -262,6 +270,7 @@ AFRAME.registerComponent('geo-layer', {
 
   clear: function () {
     this.replaceObject(null);
+    this.info = null;
     this.built = false;
     this.builtOrigin = null;
     renderCredits();

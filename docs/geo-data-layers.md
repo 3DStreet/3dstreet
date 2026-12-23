@@ -10,8 +10,8 @@ A **data layer** draws one Geospatial Data Source (an open dataset with a
 known location, such as a historical terrain reconstruction, parcels or
 zoning) over the scene's base map. The first source is Yelamu, San Francisco
 around 1769 ([Yelamu](https://github.com/ThomasParas/yelamu)). This is a first slice of #2090:
-the registry, the georeferencing path, and the layer entity, with one layer
-kind (`terrain-grid`).
+the registry, the georeferencing path, and the layer entity, with two layer
+kinds: `terrain-grid` (Yelamu) and `street-heat` (Bike Bureau reports, #2266).
 
 ## The model
 
@@ -76,6 +76,32 @@ The 2D/2.5D OSM layers use a Mercator-conformal approximation
 a metre within a couple of kilometres. New layers should use
 geo-reference.js.
 
+## Street heat (#2266)
+
+`bike-bureau-reports` draws where people reported vehicles parked in bike lanes,
+from [Bike Bureau](https://loudbicycle.com/bb)'s CSV export: one row per 25 m
+piece of street with counts for all time and the last year, month and week, and
+the piece's shape as WKT
+([columns](https://loudbicycle.com/bb/heat-data/export/README.txt)). The whole
+world is about 700 KB, so it is fetched whole and cut to `radius`.
+
+- **Code:** model, format adapter and strip geometry in
+  `src/tested/street-heat.js` (pure, unit-tested); renderer in
+  `src/aframe-components/geo-layer-street-heat.js`. Another source of counts along
+  streets (crashes, say) needs a descriptor and a format adapter.
+- **Drawing:** 8 m flat strips, one mesh and colour per tier (1, 2, 5 and 10
+  reports, the colours of Bike Bureau's own map). Consecutive pieces in one tier
+  are joined. Hotter tiers sit slightly higher, so they win at crossings.
+  A report that matched no street is a dot.
+- **`period`** picks the count; the tiers apply to it.
+- **Live, not pinned:** the file is rebuilt daily at a fixed URL, so the
+  descriptor says `live: true` and a saved scene shows current data.
+- **Worldwide coverage:** reports can come from anywhere, so the source is offered
+  everywhere, and its panel says when there is nothing near the scene.
+- **Heights:** the source has none. Strips lie flat 0.3 m above y = 0, which fits
+  flat scenes and base maps; on hilly Google 3D Tiles they float or sink away from
+  the origin. Draping them needs a ground height per vertex.
+
 ## Why each layer is an entity
 
 The first draft used multi-instance components on `#reference-layers`
@@ -135,7 +161,8 @@ identity, and in A-Frame and 3DStreet the unit of identity is an entity.
 
 1. Add a descriptor to `GEO_DATA_SOURCES`; the registry test validates every
    field. Pin `baseUrl` to an immutable version (a commit, a dated archive)
-   and put the `version` in it. The host must send CORS headers.
+   and put the `version` in it, or mark a source of current data `live: true`.
+   The host must send CORS headers.
 2. If the format is new, add an adapter to `TERRAIN_GRID_FORMATS` (or a new
    kind with its own model and renderer in `GEO_LAYER_KINDS`).
 3. Record the license and attribution as published; mark anything that needs

@@ -15,12 +15,14 @@ import {
 const messages = defineMessages({
   radius: { id: 'geoLayerSidebar.radius', defaultMessage: 'Radius (m)' },
   water: { id: 'geoLayerSidebar.water', defaultMessage: 'Water' },
-  creeks: { id: 'geoLayerSidebar.creeks', defaultMessage: 'Creeks' }
+  creeks: { id: 'geoLayerSidebar.creeks', defaultMessage: 'Creeks' },
+  period: { id: 'geoLayerSidebar.period', defaultMessage: 'Period' }
 });
 
 // The settings each kind of layer has besides opacity: geo-layer properties.
 const KIND_SETTINGS = {
-  [GEO_LAYER_KINDS.TERRAIN_GRID]: ['radius', 'water', 'creeks']
+  [GEO_LAYER_KINDS.TERRAIN_GRID]: ['radius', 'water', 'creeks'],
+  [GEO_LAYER_KINDS.STREET_HEAT]: ['radius', 'period']
 };
 
 const AboutRow = ({ label, children }) => (
@@ -63,8 +65,14 @@ const GeoLayerSidebar = ({ entity }) => {
         forceUpdate({});
       }
     };
+    // Its data arrives after the entity does.
+    const onBuilt = () => forceUpdate({});
     Events.on('entityupdate', onUpdate);
-    return () => Events.off('entityupdate', onUpdate);
+    entity.addEventListener('geo-layer-built', onBuilt);
+    return () => {
+      Events.off('entityupdate', onUpdate);
+      entity.removeEventListener('geo-layer-built', onBuilt);
+    };
   }, [entity]);
 
   const component = entity.components?.['geo-layer'];
@@ -92,6 +100,14 @@ const GeoLayerSidebar = ({ entity }) => {
               <FormattedMessage
                 id="geoDataLayers.outsideCoverage"
                 defaultMessage="This scene's location is outside this layer's coverage."
+              />
+            </div>
+          )}
+          {component.info?.status === 'empty' && (
+            <div style={{ ...noteStyle, color: '#e0b060' }}>
+              <FormattedMessage
+                id="geoLayerSidebar.empty"
+                defaultMessage="This layer has no data near this scene for these settings."
               />
             </div>
           )}
