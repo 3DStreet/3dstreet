@@ -29,6 +29,9 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   opacity no longer paints over splats standing in front of it, and
   see-through 3D Tiles no longer hide the fills beneath them
   ([#2219](https://github.com/3DStreet/3dstreet/issues/2219)).
+- **Keyboard shortcuts for gallery images.** With an image or video open,
+  press Delete to delete it or Shift+D to download it
+  ([#2258](https://github.com/3DStreet/3dstreet/issues/2258)).
 
 ## 2026.12.0
 
