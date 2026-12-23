@@ -38,6 +38,7 @@ import {
 } from '@shared/utils/captureDownload.js';
 import { TokenDisplayInner } from '@shared/auth/components';
 import {
+  DEFAULT_REPLICATE_MODEL_ID,
   REPLICATE_MODELS,
   getOutputTiers,
   getTierTokenCost
@@ -46,6 +47,15 @@ import {
   prepareRenderInput,
   submitImageRender
 } from '../../../lib/aiRender/submitImageRender.js';
+import {
+  RAY_TRACED_MODEL,
+  RAY_TRACED_MODEL_ID,
+  startRayTrace
+} from '../../../lib/rayTrace';
+import {
+  drawCaptureLogo,
+  drawCommunityWatermark
+} from '../../../../aframe-components/screentock.js';
 import { computeRenderGridCell, RENDER_GRID_GAP } from './renderGridLayout.js';
 import {
   DEFAULT_RENDER_STYLE_ID,
@@ -76,6 +86,16 @@ const LOW_RES_SOURCE_LONG_EDGE = 2048;
 // gallery (so closing this modal or the tab mid-render no longer loses it).
 // The shared poll (pollGenerationJob) only drives the live modal UI.
 const AI_RENDER_POLL_MAX_MS = 10 * 60 * 1000;
+
+/** Shows a canvas React didn't make: the picture a ray trace is drawing. */
+const LiveCanvas = ({ canvas }) => {
+  const hostRef = useRef(null);
+  useEffect(() => {
+    hostRef.current.replaceChildren(canvas);
+    return () => canvas.remove();
+  }, [canvas]);
+  return <div ref={hostRef} className={styles.liveCanvas} />;
+};
 
 function ScreenshotModal() {
   const intl = useIntl();
@@ -142,6 +162,12 @@ function ScreenshotModal() {
   );
   const [showOvertimeWarning, setShowOvertimeWarning] = useState(false); // Show overtime warning for 1x mode
   const [isClosing, setIsClosing] = useState(false); // Track closing animation
+  // The ray traced render in progress on this device (docs/ray-traced-render.md):
+  // { samples, total, canvas }, null when idle. `canvas` is the live picture.
+  const [rayTrace, setRayTrace] = useState(null);
+  const rayTraceJobRef = useRef(null);
+  const isRayTracedSelected =
+    renderMode === '1x' && selectedModel === RAY_TRACED_MODEL_ID;
 
   // Completion-email opt-in. The checkbox only shows while a render is in
   // flight (that's when "close this window and get emailed" is meaningful);
@@ -171,6 +197,7 @@ function ScreenshotModal() {
     return () => {
       polls.forEach((poll) => poll.cancel());
       polls.clear();
+      rayTraceJobRef.current?.cancel();
     };
   }, []);
 
@@ -198,8 +225,9 @@ function ScreenshotModal() {
   const isInstructionsEdited =
     promptInstructions.trim() !== getDefaultInstructions().trim();
   // Any generation in flight (1x or 4x) — gates every prompt/model control
-  const isAnyRendering =
+  const isServerRendering =
     isGeneratingAI || Object.values(renderingStates).some((state) => state);
+  const isAnyRendering = isServerRendering || !!rayTrace;
 
   // Get token cost for the selected model
   const getTokenCost = (modelKey) => {
@@ -240,7 +268,7 @@ function ScreenshotModal() {
     // stops the live preview. With the email opt-in checked, closing
     // mid-render is the advertised flow ("you can close this window"), so
     // only an opted-out user gets the are-you-sure prompt.
-    if (isAnyRendering && !notifyEmail) {
+    if (isServerRendering && !notifyEmail) {
       const confirmClose = await dialog.confirm({
         message: intl.formatMessage({
           id: 'screenshotModal.confirmClose',
@@ -252,6 +280,9 @@ function ScreenshotModal() {
         return;
       }
     }
+
+    // A ray traced render runs in this tab and is only useful here.
+    rayTraceJobRef.current?.cancel();
 
     // Trigger closing animation
     setIsClosing(true);
@@ -274,12 +305,14 @@ function ScreenshotModal() {
 
   const performDownloadScreenshot = (targetImageUrl, modelKey) => {
     const isOriginal = targetImageUrl === originalImageUrl;
-    const { capturedAt, model } =
+    const { capturedAt, model, kind } =
       imageInfoRef.current.get(targetImageUrl) || {};
 
     downloadUrl(targetImageUrl, (extension) =>
       captureFilename({
-        kind: isOriginal ? CAPTURE_KINDS.SNAPSHOT : CAPTURE_KINDS.AI_RENDER,
+        kind:
+          kind ||
+          (isOriginal ? CAPTURE_KINDS.SNAPSHOT : CAPTURE_KINDS.AI_RENDER),
         extension: extension || 'jpg',
         sceneTitle: useStore.getState().sceneTitle,
         model,
@@ -292,7 +325,7 @@ function ScreenshotModal() {
 
     posthog.capture('screenshot_downloaded', {
       scene_id: STREET.utils.getCurrentSceneId(),
-      is_ai_render: !isOriginal,
+      is_ai_render: !isOriginal && kind !== CAPTURE_KINDS.RAY_TRACE,
       model: modelKey || selectedModel,
       render_mode: renderMode
     });
@@ -404,6 +437,103 @@ function ScreenshotModal() {
       );
     } finally {
       setIsSavingSnapshot(false);
+    }
+  };
+
+  // Ray trace the view on this device: no upload, account or tokens needed.
+  const handleRayTrace = async () => {
+    if (!sourceSize || rayTraceJobRef.current) return;
+    // Taken by this call before anything async, so a double click starts one
+    // render and a close while the renderer loads still cancels it.
+    let cancelled = false;
+    const job = { finish: () => {}, cancel: () => (cancelled = true) };
+    rayTraceJobRef.current = job;
+    setComparisonMode(false);
+    setRayTrace({ samples: 0, total: 0, canvas: null });
+    try {
+      const render = await startRayTrace({
+        ...sourceSize,
+        onStart: (canvas) =>
+          setRayTrace((state) => state && { ...state, canvas }),
+        onProgress: ({ samples, total }) =>
+          setRayTrace((state) => {
+            const done = Math.floor(samples);
+            return !state || (state.samples === done && state.total === total)
+              ? state
+              : { ...state, samples: done, total };
+          })
+      });
+      job.finish = render.finish;
+      job.cancel = render.cancel;
+      if (cancelled) render.cancel();
+      const result = await render.promise;
+      if (!result) return;
+
+      if (!isPro) {
+        // Marks are drawn at the capture's scale, as on the original.
+        const ctx = result.canvas.getContext('2d');
+        const scale = result.width / sourceSize.width;
+        ctx.scale(scale, scale);
+        drawCommunityWatermark(ctx, sourceSize.width, sourceSize.height);
+        drawCaptureLogo(ctx);
+      }
+      const dataUrl = result.canvas.toDataURL('image/jpeg', 0.95);
+      imageInfoRef.current.set(dataUrl, {
+        capturedAt: new Date(),
+        kind: CAPTURE_KINDS.RAY_TRACE
+      });
+      setAiImageUrl(dataUrl);
+      setShowOriginal(false);
+
+      if (result.dropped > 0) {
+        STREET.notify.warningMessage(
+          intl.formatMessage(
+            {
+              id: 'screenshotModal.rayTraceDropped',
+              defaultMessage:
+                'This scene is very large: {count, plural, one {# small or distant object was} other {# small or distant objects were}} left out of the ray traced render.'
+            },
+            { count: result.dropped }
+          )
+        );
+      }
+      posthog.capture('ray_trace_rendered', {
+        scene_id: STREET.utils.getCurrentSceneId(),
+        samples: result.samples,
+        seconds: Math.round(result.seconds),
+        triangles: result.triangles,
+        width: result.width,
+        height: result.height
+      });
+
+      if (currentUser?.uid) {
+        saveScreenshotToGallery(
+          dataUrl,
+          {
+            source: 'ray-trace',
+            model: RAY_TRACED_MODEL.name,
+            width: result.width,
+            height: result.height,
+            isPro,
+            shotId: shotIdOfCurrentView()
+          },
+          currentUser
+        ).catch((error) => {
+          console.error('Failed to save ray traced render to gallery:', error);
+        });
+      }
+    } catch (error) {
+      console.error('Ray traced render failed:', error);
+      STREET.notify.errorMessage(
+        intl.formatMessage({
+          id: 'screenshotModal.rayTraceFailed',
+          defaultMessage:
+            'Ray tracing did not work on this device. Close other tabs and try again, or pick an AI model.'
+        })
+      );
+    } finally {
+      rayTraceJobRef.current = null;
+      setRayTrace(null);
     }
   };
 
@@ -1117,7 +1247,13 @@ function ScreenshotModal() {
             </button>
             <button
               className={`${styles.tabButton} ${renderMode === '4x' ? styles.active : ''}`}
-              onClick={() => setRenderMode('4x')}
+              onClick={() => {
+                // 4x compares server models only.
+                if (selectedModel === RAY_TRACED_MODEL_ID) {
+                  setSelectedModel(DEFAULT_REPLICATE_MODEL_ID);
+                }
+                setRenderMode('4x');
+              }}
               disabled={isAnyRendering}
             >
               <FormattedMessage
@@ -1141,6 +1277,13 @@ function ScreenshotModal() {
                     value={selectedModel}
                     onChange={setSelectedModel}
                     disabled={isAnyRendering}
+                    extraGroup={{
+                      label: intl.formatMessage({
+                        id: 'screenshotModal.onThisDevice',
+                        defaultMessage: 'On this device, free'
+                      }),
+                      models: [RAY_TRACED_MODEL]
+                    }}
                   />
                 </div>
               )}
@@ -1224,22 +1367,35 @@ function ScreenshotModal() {
                     defaultMessage="Source image: {width} × {height}"
                     values={sourceSize}
                   />
-                  {Math.max(sourceSize.width, sourceSize.height) <
-                    LOW_RES_SOURCE_LONG_EDGE && (
-                    <p className={styles.lowResWarning}>
-                      <FormattedMessage
-                        id="screenshotModal.lowResSource"
-                        defaultMessage="Low-resolution source: renders will have less detail. Maximize the window or use a high-resolution display, then reopen this dialog."
-                      />
-                    </p>
-                  )}
+                  {!isRayTracedSelected &&
+                    Math.max(sourceSize.width, sourceSize.height) <
+                      LOW_RES_SOURCE_LONG_EDGE && (
+                      <p className={styles.lowResWarning}>
+                        <FormattedMessage
+                          id="screenshotModal.lowResSource"
+                          defaultMessage="Low-resolution source: renders will have less detail. Maximize the window or use a high-resolution display, then reopen this dialog."
+                        />
+                      </p>
+                    )}
                 </div>
+              )}
+
+              {isRayTracedSelected && (
+                <p className={styles.rayTraceInfo}>
+                  <FormattedMessage
+                    id="screenshotModal.rayTraceInfo"
+                    defaultMessage="Traces real light through your scene for soft shadows, sky light and reflections. Nothing is invented or moved: you get exactly what you built. Runs on your graphics card, so keep this window open. Splats and text labels are not included."
+                  />
+                </p>
               )}
 
               {/* The prompt, shown as its two parts stacked in send order:
                 instructions + style sentence (composePrompt joins them
                 verbatim). Style chips write only the style field. */}
-              <div className={styles.promptSection}>
+              <div
+                className={styles.promptSection}
+                hidden={isRayTracedSelected}
+              >
                 <label className={styles.promptLabel}>
                   <FormattedMessage
                     id="screenshotModal.promptLabel"
@@ -1376,7 +1532,55 @@ function ScreenshotModal() {
           {/* Pinned footer: the generate button stays visible even when the
               controls above need to scroll on short screens */}
           <div className={styles.sidebarFooter}>
-            {renderMode === '1x' ? (
+            {isRayTracedSelected ? (
+              <Button
+                onClick={
+                  rayTrace
+                    ? () => rayTraceJobRef.current?.finish()
+                    : handleRayTrace
+                }
+                variant="filled"
+                className={`${styles.aiButton} ${rayTrace ? styles.renderingButton : ''}`}
+                disabled={!sourceSize || (!!rayTrace && !rayTrace.canvas)}
+              >
+                {rayTrace ? (
+                  <div className={styles.renderingContent}>
+                    <div className={styles.progressContainer}>
+                      <div
+                        className={styles.progressBar}
+                        style={{
+                          width: `${rayTrace.total ? (rayTrace.samples / rayTrace.total) * 100 : 0}%`
+                        }}
+                      />
+                      <div className={styles.progressStripes} />
+                    </div>
+                    <span className={styles.progressText}>
+                      {rayTrace.canvas ? (
+                        <FormattedMessage
+                          id="screenshotModal.rayTraceStop"
+                          defaultMessage="{percent}% · Stop and keep"
+                          values={{
+                            percent: Math.floor(
+                              (rayTrace.samples / rayTrace.total) * 100
+                            )
+                          }}
+                        />
+                      ) : (
+                        <FormattedMessage
+                          id="screenshotModal.rayTracePreparing"
+                          defaultMessage="Preparing the scene..."
+                        />
+                      )}
+                    </span>
+                  </div>
+                ) : (
+                  <FormattedMessage
+                    id="screenshotModal.generateRender"
+                    defaultMessage="Generate Render"
+                  />
+                )}
+              </Button>
+            ) : renderMode === '1x' ? (
               <Button
                 onClick={() => handleGenerateAIImage()}
                 variant="filled"
@@ -1491,7 +1695,7 @@ function ScreenshotModal() {
             {/* Email opt-in: only meaningful while a render is in flight
                 (check it, close this window, get the result by email).
                 Toggling writes through to the in-flight job docs. */}
-            {isAnyRendering && (
+            {isServerRendering && (
               <label className={styles.notifyEmailRow}>
                 <input
                   type="checkbox"
@@ -1504,7 +1708,7 @@ function ScreenshotModal() {
                 />
               </label>
             )}
-            {!currentUser && (
+            {!currentUser && !isRayTracedSelected && (
               <p className={styles.loginPrompt}>
                 <FormattedMessage
                   id="screenshotModal.loginPrompt"
@@ -1530,7 +1734,11 @@ function ScreenshotModal() {
           />
 
           {renderMode === '1x' ? (
-            comparisonMode && aiImageUrl ? (
+            rayTrace?.canvas ? (
+              <div className={styles.imageContent}>
+                <LiveCanvas canvas={rayTrace.canvas} />
+              </div>
+            ) : comparisonMode && aiImageUrl ? (
               <div className={styles.comparisonContainer}>
                 <ImgComparisonSlider>
                   <img

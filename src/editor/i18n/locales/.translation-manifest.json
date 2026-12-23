@@ -1323,7 +1323,13 @@
     "geoLayerSidebar.pointSize": "Point Size",
     "geoLayerSidebar.moreInfo": "More info",
     "geoLayerSidebar.sourceData": "Source data",
-    "geoSidebar.goToLocation": "Go to Location"
+    "geoSidebar.goToLocation": "Go to Location",
+    "screenshotModal.onThisDevice": "On this device, free",
+    "screenshotModal.rayTraceDropped": "{count,plural,one{This scene is very large: # small or distant object was left out of the ray traced render.} other{This scene is very large: # small or distant objects were left out of the ray traced render.}}",
+    "screenshotModal.rayTraceFailed": "Ray tracing did not work on this device. Close other tabs and try again, or pick an AI model.",
+    "screenshotModal.rayTraceInfo": "Traces real light through your scene for soft shadows, sky light and reflections. Nothing is invented or moved: you get exactly what you built. Runs on your graphics card, so keep this window open. Splats and text labels are not included.",
+    "screenshotModal.rayTracePreparing": "Preparing the scene...",
+    "screenshotModal.rayTraceStop": "{percent}% · Stop and keep"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2649,7 +2655,13 @@
     "geoLayerSidebar.pointSize": "Point Size",
     "geoLayerSidebar.moreInfo": "More info",
     "geoLayerSidebar.sourceData": "Source data",
-    "geoSidebar.goToLocation": "Go to Location"
+    "geoSidebar.goToLocation": "Go to Location",
+    "screenshotModal.onThisDevice": "On this device, free",
+    "screenshotModal.rayTraceDropped": "{count,plural,one{This scene is very large: # small or distant object was left out of the ray traced render.} other{This scene is very large: # small or distant objects were left out of the ray traced render.}}",
+    "screenshotModal.rayTraceFailed": "Ray tracing did not work on this device. Close other tabs and try again, or pick an AI model.",
+    "screenshotModal.rayTraceInfo": "Traces real light through your scene for soft shadows, sky light and reflections. Nothing is invented or moved: you get exactly what you built. Runs on your graphics card, so keep this window open. Splats and text labels are not included.",
+    "screenshotModal.rayTracePreparing": "Preparing the scene...",
+    "screenshotModal.rayTraceStop": "{percent}% · Stop and keep"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3975,6 +3987,12 @@
     "geoLayerSidebar.pointSize": "Point Size",
     "geoLayerSidebar.moreInfo": "More info",
     "geoLayerSidebar.sourceData": "Source data",
-    "geoSidebar.goToLocation": "Go to Location"
+    "geoSidebar.goToLocation": "Go to Location",
+    "screenshotModal.onThisDevice": "On this device, free",
+    "screenshotModal.rayTraceDropped": "{count,plural,one{This scene is very large: # small or distant object was left out of the ray traced render.} other{This scene is very large: # small or distant objects were left out of the ray traced render.}}",
+    "screenshotModal.rayTraceFailed": "Ray tracing did not work on this device. Close other tabs and try again, or pick an AI model.",
+    "screenshotModal.rayTraceInfo": "Traces real light through your scene for soft shadows, sky light and reflections. Nothing is invented or moved: you get exactly what you built. Runs on your graphics card, so keep this window open. Splats and text labels are not included.",
+    "screenshotModal.rayTracePreparing": "Preparing the scene...",
+    "screenshotModal.rayTraceStop": "{percent}% · Stop and keep"
   }
 }

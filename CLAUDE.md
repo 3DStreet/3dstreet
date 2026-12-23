@@ -152,6 +152,12 @@ Agent AI renders (#2231) spend tokens only after the user approves the
 exact request in the editor (`src/editor/lib/aiRender/`); never submit one
 without that approval.
 
+**Ray traced render:** the picker's _Ray Traced_ option path traces the view on
+the user's GPU, in its own WebGL context (`src/editor/lib/rayTrace/`, lazy
+chunk; `three-gpu-pathtracer` is pinned to match three). Read
+[docs/ray-traced-render.md](docs/ray-traced-render.md) before touching it or
+adding a material type or mesh class it must understand.
+
 ## Asset System
 
 **How it works:** `<street-assets>` custom element injects A-Frame mixins from `catalog.json` + legacy hardcoded mixins in `assets.js`
