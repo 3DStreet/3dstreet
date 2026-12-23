@@ -149,8 +149,8 @@ carry the toasts a call raised and the scene's cloud persistence state
 tracker sees it. Entity tools return ids and poses; the entity
 batches (#2235) address entities by id only and never touch the selection.
 Agent AI renders (#2231) spend tokens only after the user approves the
-exact request in the editor (`src/editor/lib/aiRender/`); never submit one
-without that approval.
+exact request in the editor (`src/editor/lib/aiRender/`), one render or a
+batch of shots at once (#2267); never submit one without that approval.
 
 ## Asset System
 
