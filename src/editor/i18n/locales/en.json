@@ -189,10 +189,10 @@
     "defaultMessage": "(Beta) Traffic Replay from Sensor Data"
   },
   "addLayer.card.uploadImage.desc": {
-    "defaultMessage": "Upload an image (sign, reference photo, custom map, etc.) from your device and place it in the scene."
+    "defaultMessage": "Upload an image (sign, reference photo, custom map, etc.) or a page of a PDF plan from your device and place it in the scene."
   },
   "addLayer.card.uploadImage.name": {
-    "defaultMessage": "Upload Image"
+    "defaultMessage": "Upload Image or PDF"
   },
   "addLayer.card.uploadModel.desc": {
     "defaultMessage": "Upload a glTF or GLB model from your device. It is rendered immediately and saved to your asset library."
@@ -243,7 +243,7 @@
     "defaultMessage": "🚗 Vehicles"
   },
   "addLayer.unsupportedFileType": {
-    "defaultMessage": "Unsupported file type: {fileName}. Supported formats: GLB, GLTF, JPG, PNG, WebP, AVIF, PLY, SPLAT, SPZ."
+    "defaultMessage": "Unsupported file type: {fileName}. Supported formats: GLB, GLTF, JPG, PNG, WebP, AVIF, PDF, PLY, SPLAT, SPZ."
   },
   "advancedComponents.warning": {
     "defaultMessage": "Warning: editing raw component data may cause unexpected scene damage that you cannot undo. Save a copy of your scene if you want to tinker with these at your own risk."
@@ -2150,6 +2150,9 @@
   "managedStreetSidebar.toShapes": {
     "defaultMessage": "To shapes…"
   },
+  "modal.loadFailed": {
+    "defaultMessage": "Could not open this window. Check your connection and try again."
+  },
   "modalTextures.back": {
     "defaultMessage": "BACK"
   },
@@ -2371,6 +2374,78 @@
   },
   "orgs.roleDescription.viewerSite": {
     "defaultMessage": "Can view the team's work."
+  },
+  "pdfPageModal.page": {
+    "defaultMessage": "Page {number}"
+  },
+  "pdfPageModal.title": {
+    "defaultMessage": "Choose a page"
+  },
+  "planAlign.apply": {
+    "defaultMessage": "Apply"
+  },
+  "planAlign.back": {
+    "defaultMessage": "Undo point"
+  },
+  "planAlign.check": {
+    "defaultMessage": "Does the plan line up? Look around, then apply."
+  },
+  "planAlign.step1": {
+    "defaultMessage": "Click a point on the plan you can also find in the scene, like a street corner."
+  },
+  "planAlign.step2": {
+    "defaultMessage": "Now click the same place in the scene."
+  },
+  "planAlign.step3": {
+    "defaultMessage": "Click a second point on the plan, far from the first."
+  },
+  "planAlign.step4": {
+    "defaultMessage": "Click that place in the scene."
+  },
+  "planAlign.title": {
+    "defaultMessage": "Align to map"
+  },
+  "planAlign.tooCloseInScene": {
+    "defaultMessage": "The two places in the scene are too close together. Go back and pick one farther away."
+  },
+  "planAlign.tooCloseOnPlan": {
+    "defaultMessage": "The two points on the plan are too close together. Go back and pick one farther away."
+  },
+  "planLayer.elevation": {
+    "defaultMessage": "Elevation (m)"
+  },
+  "planLayer.heading": {
+    "defaultMessage": "Heading (°)"
+  },
+  "planLayer.imageUnreadable": {
+    "defaultMessage": "This image couldn't be loaded, so it can't be aligned."
+  },
+  "planLayer.lock": {
+    "defaultMessage": "Lock in place"
+  },
+  "planLayer.needsLocation": {
+    "defaultMessage": "Set the scene's location to align this image to the map."
+  },
+  "planLayer.needsUpload": {
+    "defaultMessage": "You can align this image to the map once it is saved to the cloud."
+  },
+  "planLayer.pdfPassword": {
+    "defaultMessage": "This PDF is protected with a password. Save a copy without one and try again."
+  },
+  "planLayer.pdfUnreadable": {
+    "defaultMessage": "This PDF couldn't be read. Try exporting it again."
+  },
+  "planLayer.readingPdf": {
+    "defaultMessage": "Reading the PDF…"
+  },
+  "planLayer.realign": {
+    "defaultMessage": "Align again"
+  },
+  "planLayer.refused": {
+    "defaultMessage": "The image couldn't be moved. Try again."
+  },
+  "planLayer.unpin": {
+    "defaultMessage": "Unpin from map"
   },
   "playControls.brakeForce": {
     "defaultMessage": "Brake force"

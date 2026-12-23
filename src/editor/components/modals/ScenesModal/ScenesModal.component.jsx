@@ -3,6 +3,7 @@ import { FormattedMessage, useIntl, defineMessages } from 'react-intl';
 import { useAuthContext } from '../../../contexts';
 import { Button, Tabs } from '../../elements';
 import { SceneCard } from '../../elements/SceneCard';
+import { SceneCardsSkeleton } from '../LoadOnOpen';
 import Modal from '@shared/components/Modal/Modal.jsx';
 import styles from './ScenesModal.module.scss';
 import { createElementsForScenesFromJSON } from '@/editor/lib/SceneUtils.js';
@@ -50,7 +51,8 @@ const ScenesModal = ({ initialTab = 'owner', delay = undefined }) => {
     useState(SCENES_PER_PAGE);
   const [totalDisplayedCommunityScenes, setTotalDisplayedCommunityScenes] =
     useState(SCENES_PER_PAGE);
-  const [isLoadingScenes, setIsLoadingScenes] = useState(false);
+  // True until the first fetch settles, so the empty list never shows first.
+  const [isLoadingScenes, setIsLoadingScenes] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedTab, setSelectedTab] = useState(initialTab);
   // A scene of My scenes being moved into a team ("Move to…").
@@ -363,13 +365,7 @@ const ScenesModal = ({ initialTab = 'owner', delay = undefined }) => {
     >
       <div className={styles.contentWrapper}>
         {selectedTeam ? (
-          <Suspense
-            fallback={
-              <div className={styles.loadingSpinner}>
-                <Loader className={styles.spinner} />
-              </div>
-            }
-          >
+          <Suspense fallback={<SceneCardsSkeleton />}>
             <TeamScenesPanel
               key={selectedTeam.orgId}
               org={selectedTeam}
@@ -378,9 +374,7 @@ const ScenesModal = ({ initialTab = 'owner', delay = undefined }) => {
             />
           </Suspense>
         ) : isLoadingScenes ? (
-          <div className={styles.loadingSpinner}>
-            <Loader className={styles.spinner} />
-          </div>
+          <SceneCardsSkeleton />
         ) : currentUser || selectedTab !== 'owner' ? (
           <>
             {selectedTab === 'owner' && movingScene && (

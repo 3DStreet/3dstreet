@@ -29,6 +29,7 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { GizmoPointerControls } from './GizmoPointerControls.js';
 import { metresPerPixel } from '../shapeEditRules.js';
 import Events from '../Events.js';
+import { isTransformLocked } from '../transformLock.js';
 import { calculateHeight } from '../../../tested/street-segment-utils.js';
 import { EasyGizmoProbe } from './easyGizmoProbe.js';
 import {
@@ -830,7 +831,9 @@ class EasyGizmoControls extends GizmoPointerControls {
   /** Whether the selection supports easy move/rotate; managed lanes use width bars. */
   accepts(el) {
     if (!el || !el.object3D) return false;
-    if (el.hasAttribute('data-no-transform')) return false;
+    if (el.hasAttribute('data-no-transform') || isTransformLocked(el)) {
+      return false;
+    }
     if (el.classList && el.classList.contains('street-parent')) return false;
     // street-align owns managed-segment positions; the viewport gives these
     // entities width bars only.

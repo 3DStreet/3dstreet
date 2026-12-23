@@ -1,0 +1,132 @@
+.host,
+.noFadeIn {
+  display: contents;
+}
+
+.noFadeIn > :global(.modal) {
+  animation: none !important;
+}
+
+// The band moves by transform, not background-position: it keeps moving while
+// the main thread is busy with a capture.
+.sheen {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.1) 50%,
+      transparent 100%
+    );
+    transform: translateX(-100%);
+    animation: sweep 1.6s linear infinite;
+  }
+}
+
+@keyframes sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheen::after {
+    animation: none;
+  }
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 24px 20px;
+  width: 100%;
+  padding-bottom: 20px;
+}
+
+.card {
+  width: 272px;
+  height: 292px;
+  border-radius: 4px;
+}
+
+.scenesWindow {
+  position: relative;
+  width: 90vw;
+  height: 100%;
+}
+
+.scenesTitle {
+  position: relative;
+  margin: 20px 0 0 !important;
+  font-size: 20px !important;
+}
+
+.scenesTabs {
+  width: 280px;
+  max-width: 100%;
+  height: 38px;
+  margin-top: 32px;
+}
+
+.screenshotWindow {
+  &:global(.modal-content) {
+    width: 95%;
+    max-width: 1680px;
+    height: 85vh;
+    max-height: 85vh;
+    row-gap: 8px;
+  }
+
+  :global(.modal-body) {
+    flex: 1;
+    max-height: none;
+    margin-bottom: 16px;
+  }
+}
+
+.screenshotContent {
+  display: flex;
+  flex: 1;
+  gap: 20px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.screenshotSidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 15px;
+  width: 340px;
+}
+
+.controlRow {
+  height: 44px;
+}
+
+.controlBlock {
+  height: 220px;
+}
+
+.screenshotImage {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .screenshotContent {
+    flex-direction: column;
+  }
+
+  .screenshotSidebar {
+    width: 100%;
+  }
+}

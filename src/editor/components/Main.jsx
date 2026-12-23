@@ -1,10 +1,15 @@
-import { lazy, Suspense, useState, useEffect, useRef } from 'react';
-import PropTypes from 'prop-types';
+import { useState, useEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import RightPanel from './scenegraph/RightPanel';
 import Events from '../lib/Events';
 import ModalTextures from './modals/ModalTextures';
 import SceneGraph from './scenegraph/SceneGraph';
+import {
+  LoadOnOpen,
+  ScenesSkeleton,
+  ScreenshotSkeleton
+} from './modals/LoadOnOpen';
+import { PdfPageModal } from './modals/PdfPageModal';
 import { ShareModal } from './modals/ShareModal';
 import { ExportModal } from './modals/ExportModal';
 // import ViewportHUD from "./viewport/ViewportHUD";
@@ -32,6 +37,7 @@ import { ShotTourBar } from './elements/ShotTourBar';
 import { Compass } from './elements/Compass';
 import { ContextViewButton } from './elements/ContextViewButton';
 import { OsmUpgradeChip } from './elements/OsmUpgradeChip';
+import { PlanAlignPanel } from './elements/PlanAlignPanel';
 import { PlayModeControls, FlyModeControls } from './elements/PlayModeControls';
 import { RaceFinishBanner } from './elements/RaceFinishBanner';
 import { FocusHotspotPanel } from './elements/FocusHotspotPanel/FocusHotspotPanel.jsx';
@@ -46,36 +52,24 @@ import { isStreetLevelNav } from '../lib/nav-experimental/index.js';
 import { useProfileLocaleSync } from '../i18n/useProfileLocaleSync';
 import styles from './Main.module.scss';
 
-// These load the first time they open (bundle budget), then stay mounted.
-const ScenesModal = lazy(() =>
-  import('./modals/ScenesModal').then((m) => ({ default: m.ScenesModal }))
-);
-const ScreenshotModal = lazy(() =>
-  import('./modals/ScreenshotModal').then((m) => ({
-    default: m.ScreenshotModal
-  }))
-);
-const AIRenderRequestModal = lazy(() =>
-  import('./modals/AIRenderRequestModal').then((m) => ({
-    default: m.AIRenderRequestModal
-  }))
-);
-const AIRenderBatchModal = lazy(() =>
-  import('./modals/AIRenderBatchModal').then((m) => ({
-    default: m.AIRenderBatchModal
-  }))
-);
-
-function LoadOnOpen({ modal, children }) {
-  const isOpen = useStore((state) => state.modal === modal);
-  const [hasOpened, setHasOpened] = useState(false);
-  if (isOpen && !hasOpened) setHasOpened(true);
-  return hasOpened && <Suspense fallback={null}>{children}</Suspense>;
-}
-LoadOnOpen.propTypes = {
-  modal: PropTypes.string.isRequired,
-  children: PropTypes.node.isRequired
-};
+// These load the first time they open (LoadOnOpen).
+const loadScenesModal = () =>
+  import('./modals/ScenesModal').then((m) => m.ScenesModal);
+const loadScreenshotModal = () =>
+  import('./modals/ScreenshotModal').then((m) => m.ScreenshotModal);
+const loadRenderModals = () =>
+  Promise.all([
+    import('./modals/AIRenderRequestModal'),
+    import('./modals/AIRenderBatchModal')
+  ]).then(([{ AIRenderRequestModal }, { AIRenderBatchModal }]) => {
+    const RenderModals = () => (
+      <>
+        <AIRenderRequestModal />
+        <AIRenderBatchModal />
+      </>
+    );
+    return RenderModals;
+  });
 
 export default function Main() {
   const [state, setState] = useState({
@@ -258,18 +252,19 @@ export default function Main() {
           )}
           {isStreetLevelNav() && <RecoveryCue />}
           <OsmUpgradeChip />
+          <PlanAlignPanel />
         </div>
       )}
       {/* Where screentock puts every capture: snapshots, scene thumbnails and
           shot renders need it without the modal. */}
       <img id="screentock-destination" alt="" style={{ display: 'none' }} />
-      <LoadOnOpen modal="screenshot">
-        <ScreenshotModal />
-      </LoadOnOpen>
-      <LoadOnOpen modal={RENDER_MODAL}>
-        <AIRenderRequestModal />
-        <AIRenderBatchModal />
-      </LoadOnOpen>
+      <LoadOnOpen
+        modal="screenshot"
+        load={loadScreenshotModal}
+        skeleton={ScreenshotSkeleton}
+      />
+      <LoadOnOpen modal={RENDER_MODAL} load={loadRenderModals} />
+      <PdfPageModal />
       <ShareModal />
       <ExportModal />
       <SignInModal />
@@ -278,9 +273,11 @@ export default function Main() {
       <EditorBuyTokensModal />
       <EditorProjectPassModal />
       <EditorRedeemPassModal />
-      <LoadOnOpen modal="scenes">
-        <ScenesModal />
-      </LoadOnOpen>
+      <LoadOnOpen
+        modal="scenes"
+        load={loadScenesModal}
+        skeleton={ScenesSkeleton}
+      />
       <EditorSettingsModal />
       <NewModal />
       <LoadingSceneModal />

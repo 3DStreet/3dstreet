@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import { FormattedMessage } from 'react-intl';
 import Events from '../../lib/Events';
+import { isTransformLocked } from '../../lib/transformLock.js';
 import MixinMetadata from './MixinMetadata';
 import PanelFooter from './PanelFooter';
 
@@ -119,7 +120,9 @@ export default class ComponentsContainer extends React.Component {
     return (
       <div className="components">
         {isShape && <FeaturedComponents entity={entity} only={['shape']} />}
-        {entity.hasAttribute('data-no-transform') ? (
+        {isTransformLocked(entity) ? null : entity.hasAttribute(
+            'data-no-transform'
+          ) ? (
           <div className="sidepanelContent">
             <br />
             <p>
