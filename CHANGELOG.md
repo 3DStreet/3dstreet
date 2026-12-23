@@ -61,6 +61,9 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 - **Keyboard shortcuts for gallery images.** With an image or video open,
   press Delete to delete it or Shift+D to download it
   ([#2258](https://github.com/3DStreet/3dstreet/issues/2258)).
+- **The Console remembers.** Your list of changes and your AI chat are still in
+  the Console after you press Play and Stop, and agents you set to read-only stay
+  read-only ([#2281](https://github.com/3DStreet/3dstreet/issues/2281)).
 
 ## 2026.12.0
 
