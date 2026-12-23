@@ -1,8 +1,16 @@
-import { HistoricTerrainIcon, LayersIcon, PointCloudIcon } from '@shared/icons';
+import {
+  BikeLanesIcon,
+  BlockedBikeLanesIcon,
+  HistoricTerrainIcon,
+  LayersIcon,
+  PointCloudIcon
+} from '@shared/icons';
 import { getDataSource } from '../../../tested/geo-data-sources.js';
 
 /** Icons a data source can name in its descriptor's `icon`. */
 export const DATA_LAYER_ICONS = {
+  'bike-lanes': BikeLanesIcon,
+  'blocked-bike-lanes': BlockedBikeLanesIcon,
   'historic-terrain': HistoricTerrainIcon,
   'point-cloud': PointCloudIcon
 };

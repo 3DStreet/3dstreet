@@ -172,7 +172,7 @@ const ActionBar = ({ selectedEntity }) => {
         variant="toolbtn"
         onPointerDown={() => {
           captureNavDiscovery('reset_view');
-          AFRAME.INSPECTOR.controls.resetZoom();
+          AFRAME.INSPECTOR.controls.flyToDefaultView();
         }}
         title={intl.formatMessage(commonMessages.resetCameraView)}
       >

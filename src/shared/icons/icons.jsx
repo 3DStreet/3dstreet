@@ -361,6 +361,33 @@ export const PointCloudIcon = () => (
   </svg>
 );
 
+// Lanes in the colours of the Bike Bureau bike lanes layer.
+export const BikeLanesIcon = () => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    strokeWidth="3.5"
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    <path d="M3.5 20L8.5 4" stroke="#F3CF6B" />
+    <path d="M9.5 20L14.5 4" stroke="#7F9CEC" />
+    <path d="M15.5 20L20.5 4" stroke="#6CC78D" />
+  </svg>
+);
+
+// A street with taller, redder stretches: Bike Bureau's blocked lane reports.
+export const BlockedBikeLanesIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3" y="14" width="5" height="5" fill="#FD8D3C" />
+    <rect x="9.5" y="9" width="5" height="10" fill="#F03B20" />
+    <rect x="16" y="4" width="5" height="15" fill="#D0103A" />
+    <rect x="2" y="20" width="20" height="2" rx="1" fill="#9AA0A6" />
+  </svg>
+);
+
 // (GeospatialIconWhite was removed — no consumers; the art lives on in git history.)
 
 export const Camera32Icon = () => (

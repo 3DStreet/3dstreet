@@ -1475,11 +1475,23 @@
   "geoLayerSidebar.detail": {
     "defaultMessage": "Detail"
   },
+  "geoLayerSidebar.empty": {
+    "defaultMessage": "This layer has no data near this scene for these settings."
+  },
+  "geoLayerSidebar.height": {
+    "defaultMessage": "Height (m)"
+  },
   "geoLayerSidebar.license": {
     "defaultMessage": "License"
   },
   "geoLayerSidebar.moreInfo": {
     "defaultMessage": "More info"
+  },
+  "geoLayerSidebar.period": {
+    "defaultMessage": "Period"
+  },
+  "geoLayerSidebar.pieceLength": {
+    "defaultMessage": "Length (m)"
   },
   "geoLayerSidebar.pointSize": {
     "defaultMessage": "Point Size"
@@ -1642,6 +1654,9 @@
   },
   "geoSidebar.geoTokenAlt": {
     "defaultMessage": "Geo Token"
+  },
+  "geoSidebar.goToLocation": {
+    "defaultMessage": "Go to Location"
   },
   "geoSidebar.locationSet": {
     "defaultMessage": "Location Set"

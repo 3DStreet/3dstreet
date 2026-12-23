@@ -118,6 +118,24 @@ describe('snapToDefaultView', () => {
 // non-default fov applies that lens to the shared camera; deleting the
 // Starting View leaves the lens behind with nothing left to edit it, so the
 // reset is the way back to the default (#2043).
+describe('flyToDefaultView', () => {
+  it('glides to the pose and lens resetZoom sets', () => {
+    const { cam, c } = rig();
+    c.resetZoom();
+    const reset = { pos: cam.position.clone(), quat: cam.quaternion.clone() };
+    cam.position.set(4000, 900, -2500);
+    cam.fov = PREVIOUS_SCENE_FOV;
+    c.flyToDefaultView();
+    H.tickAll(c, 16, 20);
+    expect(cam.position.length()).toBeGreaterThan(100); // on its way
+    H.tickAll(c, 16, 50);
+    expect(cam.position.distanceTo(reset.pos)).toBeLessThan(1e-5);
+    expect(cam.quaternion.angleTo(reset.quat)).toBeLessThan(1e-5);
+    expect(cam.fov).toBe(DEFAULT_FOV_DEGREES);
+    expect(c.center.toArray()).toEqual([0, 1.6, 0]);
+  });
+});
+
 describe('resetZoom', () => {
   it('resets the lens to the default fov along with the pose', () => {
     const { cam, c } = rig();

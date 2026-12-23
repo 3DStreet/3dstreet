@@ -52,13 +52,12 @@
     </div>
   </div>
 
-  <!-- maps copyright start -->
-  <div id="map-data-attribution" style="visibility: hidden;">
-    <div id="map-logo">Map Attribution:</div>
-    <span id="map-copyright"></span>
+  <!-- One line of credits: the base map's (street-geo.js), then the data
+       layers' (geo-layer.js). Google's must be complete and kept apart from others. -->
+  <div id="map-credits">
+    <span id="map-copyright" hidden></span>
+    <span id="geo-layer-credits" hidden></span>
   </div>
-  <!-- data layer (geo-layer) credits: filled by src/aframe-components/geo-layer.js -->
-  <div id="geo-layer-credits" style="visibility: hidden;"></div>
 
   <!-- <div class="right-fixed">
     <ul class="right-menu">
