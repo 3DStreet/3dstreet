@@ -191,9 +191,10 @@ function toMCPContent(toolName, value) {
     });
     return content;
   }
-  // takeSnapshot and the render requests: caption, image, metadata.
+  // takeSnapshot, captureShot and the render requests: caption, image, metadata.
   if (
     (toolName === 'takeSnapshot' ||
+      toolName === 'captureShot' ||
       (RENDER_TOOL_NAMES.includes(toolName) && value?.metadata)) &&
     value &&
     value.imageData

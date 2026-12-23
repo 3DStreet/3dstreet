@@ -174,7 +174,7 @@ function hiddenRoots(mode) {
   return [];
 }
 
-function summarizeReadiness(sample, waited) {
+export function summarizeReadiness(sample, waited) {
   if (!sample) return null;
   const out = {
     waited,
