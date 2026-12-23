@@ -20,7 +20,9 @@ import {
   SKY_LIGHT_WIDTH
 } from './skyLight.js';
 
-export const DEFAULT_SAMPLES = 300;
+// Noise halves only with every four times the samples, and the finish shader
+// filters what is left: past this, waiting only removes faint grain in the shade.
+export const DEFAULT_SAMPLES = 64;
 export const MAX_LONG_EDGE = 2048;
 const BOUNCES = 5;
 // Memory for the texture array: every texture is resized to one size.

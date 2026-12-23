@@ -74,3 +74,10 @@ eaves and along the base. This is light reflected off the lawn, not a texture or
 noise bug: with the grass swapped for asphalt the tint disappears. The catalog
 colours are more saturated than real materials, which exaggerates it, so taming
 saturated bounce light is a candidate for a future `look.js` parameter.
+
+## Why 64 samples
+
+Noise falls with the square root of the samples, so the first few dozen change
+the picture and the rest only remove faint grain, mostly on shaded walls.
+The first default, 300, left people waiting at 10% for changes they could not
+see. `renderRayTraced({ samples })` still takes a higher number.
