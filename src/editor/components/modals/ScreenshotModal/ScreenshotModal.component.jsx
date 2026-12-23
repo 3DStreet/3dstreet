@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import styles from './ScreenshotModal.module.scss';
+import { Sheen } from '../LoadOnOpen';
 import Modal from '@shared/components/Modal/Modal.jsx';
 import posthog from 'posthog-js';
 import { dialog } from '@shared/dialog';
@@ -9,6 +10,7 @@ import { canSaveInPlace } from '@/editor/lib/sceneAccess';
 import { generationLibraryOrgId } from '@shared/utils/generationLibrary';
 import { Button } from '../../elements';
 import { DownloadIcon } from '@shared/icons';
+import { afterNextPaint } from '../../../lib/afterNextPaint';
 import { getCurrentCameraState } from '../../../lib/cameraUtils';
 import {
   captureScreenshotAsJpeg,
@@ -124,6 +126,7 @@ function ScreenshotModal() {
   }, [currentUser]);
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [originalImageUrl, setOriginalImageUrl] = useState(null);
+  const [captureFailed, setCaptureFailed] = useState(false);
   // Pixel size of the capture the AI render will use (#1887).
   const [sourceSize, setSourceSize] = useState(null);
   const [aiImageUrl, setAiImageUrl] = useState(null);
@@ -228,6 +231,9 @@ function ScreenshotModal() {
   const isServerRendering =
     isGeneratingAI || Object.values(renderingStates).some((state) => state);
   const isAnyRendering = isServerRendering || !!rayTrace;
+
+  // The capture is on its way: the image area shows a sheen until then.
+  const isCapturing = !originalImageUrl && !captureFailed;
 
   // Get token cost for the selected model
   const getTokenCost = (modelKey) => {
@@ -1166,7 +1172,11 @@ function ScreenshotModal() {
   }, [modal, currentSceneId]);
 
   useEffect(() => {
-    if (modal === 'screenshot') {
+    if (modal !== 'screenshot') return;
+    setCaptureFailed(false);
+    // The capture blocks the main thread (a full-size PNG encode), so the
+    // window is drawn first.
+    return afterNextPaint(() => {
       // Shared capture + gallery-save pipeline (also used by the
       // viewer's snapshot button) — see editor/api/snapshot.js.
       captureScreenshotAsJpeg(isPro)
@@ -1204,8 +1214,9 @@ function ScreenshotModal() {
         })
         .catch((error) => {
           console.error('Screenshot capture failed:', error);
+          setCaptureFailed(true);
         });
-    }
+    });
   }, [modal, isPro, currentUser?.uid]);
 
   return (
@@ -1743,7 +1754,7 @@ function ScreenshotModal() {
                     <button
                       className={styles.thumbnailButton}
                       onClick={handleSetAsSceneThumbnail}
-                      disabled={isSavingSnapshot}
+                      disabled={isSavingSnapshot || !originalImageUrl}
                       title={intl.formatMessage({
                         id: 'screenshotModal.setAsThumbnailTooltip',
                         defaultMessage: 'Set as scene thumbnail'
@@ -1773,19 +1784,26 @@ function ScreenshotModal() {
                       )}
                     </button>
                   )}
-                <img
-                  src={
-                    showOriginal || !aiImageUrl ? originalImageUrl : aiImageUrl
-                  }
-                  alt={
-                    showOriginal || !aiImageUrl
-                      ? 'Original Screenshot'
-                      : 'AI Rendered Image'
-                  }
-                />
+                {isCapturing ? (
+                  <Sheen className={styles.capturing} />
+                ) : (
+                  <img
+                    src={
+                      showOriginal || !aiImageUrl
+                        ? originalImageUrl
+                        : aiImageUrl
+                    }
+                    alt={
+                      showOriginal || !aiImageUrl
+                        ? 'Original Screenshot'
+                        : 'AI Rendered Image'
+                    }
+                  />
+                )}
                 <button
                   className={styles.downloadButton}
                   onClick={() => handleDownloadScreenshot()}
+                  disabled={!originalImageUrl}
                   title={intl.formatMessage({
                     id: 'screenshotModal.downloadImage',
                     defaultMessage: 'Download image'
@@ -1820,7 +1838,7 @@ function ScreenshotModal() {
                       <button
                         className={styles.thumbnailButton}
                         onClick={handleSetAsSceneThumbnail}
-                        disabled={isSavingSnapshot}
+                        disabled={isSavingSnapshot || !originalImageUrl}
                         title={intl.formatMessage({
                           id: 'screenshotModal.setAsThumbnailTooltip',
                           defaultMessage: 'Set as scene thumbnail'
@@ -1850,10 +1868,15 @@ function ScreenshotModal() {
                         )}
                       </button>
                     )}
-                  <img src={originalImageUrl} alt="Original Screenshot" />
+                  {isCapturing ? (
+                    <Sheen className={styles.capturing} />
+                  ) : (
+                    <img src={originalImageUrl} alt="Original Screenshot" />
+                  )}
                   <button
                     className={styles.downloadButton}
                     onClick={() => handleDownloadScreenshot()}
+                    disabled={!originalImageUrl}
                     title="Download image"
                     aria-label="Download image"
                   >

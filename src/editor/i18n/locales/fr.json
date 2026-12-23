@@ -716,6 +716,7 @@
   "managedStreetSidebar.streetJSON": "JSON de la rue",
   "managedStreetSidebar.tapLane": "Touchez une voie pour la modifier",
   "managedStreetSidebar.toShapes": "En formes…",
+  "modal.loadFailed": "Impossible d'ouvrir cette fenêtre. Vérifiez votre connexion et réessayez.",
   "modalTextures.back": "RETOUR",
   "modalTextures.filenameLabel": "Nom du fichier :",
   "modalTextures.filterPlaceholder": "Filtrer...",
