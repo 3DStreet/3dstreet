@@ -105,6 +105,11 @@ module.exports = {
   module: {
     rules: [
       {
+        test: /editor[\\/]i18n[\\/]locales[\\/]en\.json$/,
+        type: 'json',
+        use: [path.resolve(__dirname, 'scripts/i18n/flatten-en-loader.js')]
+      },
+      {
         test: /\.jsx?$/,
         exclude: /node_modules/,
         // Rspack's built-in SWC loader replaces Babel (whose only job was JSX).

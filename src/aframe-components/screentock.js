@@ -1,5 +1,27 @@
 /* AFRAME */
 
+/** Draw the Community Edition watermark along the bottom of a capture. */
+export function drawCommunityWatermark(ctx, screenWidth, screenHeight) {
+  const titleText = 'Made with 3DStreet Free Community Edition';
+  const fontSize = 5 * 10; // Size 5 as specified
+  const fontFamily = 'Helvetica'; // Helvetica as specified
+  const textColor = '#ea9eff'; // Purple color as specified
+
+  // Set font properties
+  ctx.font = `${fontSize}px ${fontFamily}`;
+  ctx.textAlign = 'center';
+
+  // Fill text (no stroke)
+  ctx.fillStyle = textColor;
+  ctx.fillText(titleText, screenWidth - screenWidth / 2, screenHeight - 43);
+}
+
+/** Draw the 3DStreet logo in the top left corner of a capture. */
+export function drawCaptureLogo(ctx) {
+  const logoImg = document.querySelector('#screenshot-img');
+  ctx.drawImage(logoImg, 0, 0, 135, 43, 40, 30, 270, 86);
+}
+
 AFRAME.registerComponent('screentock', {
   schema: {
     takeScreenshot: { type: 'boolean', default: false },
@@ -17,18 +39,7 @@ AFRAME.registerComponent('screentock', {
       return;
     }
 
-    const titleText = 'Made with 3DStreet Free Community Edition';
-    const fontSize = 5 * 10; // Size 5 as specified
-    const fontFamily = 'Helvetica'; // Helvetica as specified
-    const textColor = '#ea9eff'; // Purple color as specified
-
-    // Set font properties
-    ctx.font = `${fontSize}px ${fontFamily}`;
-    ctx.textAlign = 'center';
-
-    // Fill text (no stroke)
-    ctx.fillStyle = textColor;
-    ctx.fillText(titleText, screenWidth - screenWidth / 2, screenHeight - 43);
+    drawCommunityWatermark(ctx, screenWidth, screenHeight);
   },
 
   takeScreenshotNow: function (filename, type, imgElement) {
@@ -64,14 +75,9 @@ AFRAME.registerComponent('screentock', {
       );
       // add 3DStreet logo
       if (this.data.showLogo) {
-        addLogoToCanvas(ctxScreenshot);
+        drawCaptureLogo(ctxScreenshot);
       }
       return screenshotCanvas;
-    };
-
-    const addLogoToCanvas = (ctx) => {
-      const logoImg = document.querySelector('#screenshot-img');
-      ctx.drawImage(logoImg, 0, 0, 135, 43, 40, 30, 270, 86);
     };
 
     const downloadImageDataURL = (filename, dataURL) => {

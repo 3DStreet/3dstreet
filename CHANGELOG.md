@@ -9,6 +9,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Ray traced renders, free.** Pick _Ray Traced_ in Screenshot & Render to see
+  your street with realistic sunlight, soft shadows and reflections. It shows
+  exactly what you built, uses no tokens and runs on your own graphics card, so
+  a faster computer finishes sooner.
 - **See where bike lanes get blocked.** Turn on _Blocked bike lanes (Bike
   Bureau)_ under Geospatial → Data Layers to see how many vehicles people have
   reported parked in bike lanes on each stretch of street, for all time or the

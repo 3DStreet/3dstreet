@@ -10,7 +10,9 @@ const AI_KIND_BY_TYPE = {
 
 const captureKind = (item) => {
   if (item.category === ASSET_CATEGORIES.SCREENSHOT) {
-    return CAPTURE_KINDS.SNAPSHOT;
+    return item.metadata?.source === 'ray-trace'
+      ? CAPTURE_KINDS.RAY_TRACE
+      : CAPTURE_KINDS.SNAPSHOT;
   }
   if (
     item.category === ASSET_CATEGORIES.AI_RENDER ||
@@ -62,9 +64,10 @@ export function assetDownloadName(item, blobExtension) {
     kind,
     extension,
     sceneTitle: metadata.sceneTitle,
-    // A snapshot's `model` is the surface it was taken from, not an AI model.
+    // A snapshot's `model` is the surface it was taken from, not an AI model,
+    // and a ray trace's repeats its kind.
     model:
-      kind === CAPTURE_KINDS.SNAPSHOT
+      kind === CAPTURE_KINDS.SNAPSHOT || kind === CAPTURE_KINDS.RAY_TRACE
         ? null
         : metadata.model_name || metadata.model,
     capturedAt: metadata.timestamp
