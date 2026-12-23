@@ -1,3 +1,4 @@
+/* global AFRAME */
 import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
@@ -26,6 +27,72 @@ import { act, storyMessages, useShotThumbnails } from './storyUi.js';
 import styles from './Story.module.scss';
 
 const DRAG_TYPE = 'application/x-3dstreet-shot';
+
+/**
+ * Drag to reorder. The whole tab takes the drop, not only the rows: the browser
+ * discards a release over anything that refuses it, such as the space between
+ * two rows. The scene loop is held meanwhile, as native drag events wait for
+ * the main thread and a heavy scene leaves them little of it.
+ *
+ * `gap` is where the shot would land (0 = before the first row), or null when
+ * there is nothing to show.
+ */
+function useShotReorder(shots) {
+  const listRef = useRef(null);
+  const drag = useRef(null); // { id, release }
+  const [gap, setGap] = useState(null);
+
+  const end = () => {
+    drag.current?.release?.();
+    drag.current = null;
+    setGap(null);
+  };
+  // Also when the list changes under the drag (undo, an agent): the browser
+  // sends no dragend for a row that is gone.
+  useEffect(() => end, [shots]);
+
+  // The new index at this pointer height, or null where it would not move.
+  const targetAt = (clientY) => {
+    const gap = [...listRef.current.children].filter((row) => {
+      const { top, height } = row.getBoundingClientRect();
+      return clientY >= top + height / 2;
+    }).length;
+    const from = shots.findIndex((s) => s.id === drag.current.id);
+    if (gap === from || gap === from + 1) return null;
+    return { gap, index: gap > from ? gap - 1 : gap };
+  };
+
+  return {
+    listRef,
+    gap,
+    start: (event, id) => {
+      event.dataTransfer.setData(DRAG_TYPE, id);
+      event.dataTransfer.effectAllowed = 'move';
+      end();
+      const loop = AFRAME.scenes[0]?.systems['render-on-demand'];
+      drag.current = { id, release: loop?.hold() };
+    },
+    dropHandlers: {
+      onDragOver: (event) => {
+        if (!drag.current) return;
+        event.preventDefault();
+        setGap(targetAt(event.clientY)?.gap ?? null);
+      },
+      onDragLeave: (event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setGap(null);
+      },
+      onDrop: (event) => {
+        if (!drag.current) return;
+        event.preventDefault();
+        const { id } = drag.current;
+        const target = targetAt(event.clientY);
+        end();
+        if (target) act('reorder', () => reorderShot(id, target.index));
+      },
+      onDragEnd: end
+    }
+  };
+}
 
 /**
  * A shot's menu, the same from its three dots (`Menu` is Radix's DropdownMenu)
@@ -116,28 +183,20 @@ ShotMenuButton.propTypes = {
   onRename: PropTypes.func.isRequired
 };
 
-const ShotRow = ({ shot, index, image, isActive, onGo }) => {
+const ShotRow = ({
+  shot,
+  index,
+  image,
+  isActive,
+  dropSide,
+  onDragStart,
+  onGo
+}) => {
   const [isRenaming, setIsRenaming] = useState(false);
-  const [dropSide, setDropSide] = useState(null);
   const rowRef = useRef(null);
   useEffect(() => {
     if (isActive) rowRef.current?.scrollIntoView({ block: 'nearest' });
   }, [isActive]);
-
-  const sideOf = (event) => {
-    const { top, height } = event.currentTarget.getBoundingClientRect();
-    return event.clientY < top + height / 2 ? 'before' : 'after';
-  };
-  const onDrop = (event) => {
-    const id = event.dataTransfer.getData(DRAG_TYPE);
-    setDropSide(null);
-    if (!id) return;
-    event.preventDefault();
-    const { shots } = useStore.getState().story;
-    const from = shots.findIndex((s) => s.id === id);
-    const gap = index + (sideOf(event) === 'after' ? 1 : 0);
-    act('reorder', () => reorderShot(id, gap > from ? gap - 1 : gap));
-  };
 
   // After the menu has closed, so its focus handling is done.
   const onRename = () => setTimeout(() => setIsRenaming(true));
@@ -151,17 +210,7 @@ const ShotRow = ({ shot, index, image, isActive, onGo }) => {
         [styles.dropAfter]: dropSide === 'after'
       })}
       draggable={!isRenaming}
-      onDragStart={(event) => {
-        event.dataTransfer.setData(DRAG_TYPE, shot.id);
-        event.dataTransfer.effectAllowed = 'move';
-      }}
-      onDragOver={(event) => {
-        if (!event.dataTransfer.types.includes(DRAG_TYPE)) return;
-        event.preventDefault();
-        setDropSide(sideOf(event));
-      }}
-      onDragLeave={() => setDropSide(null)}
-      onDrop={onDrop}
+      onDragStart={onDragStart}
     >
       <button
         type="button"
@@ -218,6 +267,8 @@ ShotRow.propTypes = {
   index: PropTypes.number.isRequired,
   image: PropTypes.string,
   isActive: PropTypes.bool.isRequired,
+  dropSide: PropTypes.oneOf(['before', 'after']),
+  onDragStart: PropTypes.func.isRequired,
   onGo: PropTypes.func.isRequired
 };
 
@@ -233,6 +284,12 @@ export const StoryTab = () => {
   const locationsVisible = useStore((s) => s.shotLocationsVisible);
   const { setShotLocationsVisible } = useStore.getState();
   const refreshImage = useShotThumbnails(shots);
+  const { listRef, gap, start, dropHandlers } = useShotReorder(shots);
+  const dropSideOf = (index) => {
+    if (gap === index) return 'before';
+    const isLast = index === shots.length - 1;
+    return isLast && gap === shots.length ? 'after' : undefined;
+  };
 
   useEffect(
     () => (locationsVisible ? showShotLocations() : undefined),
@@ -241,7 +298,7 @@ export const StoryTab = () => {
 
   const isEmpty = shots.length === 0;
   return (
-    <div className={styles.tab}>
+    <div className={styles.tab} {...dropHandlers}>
       {isEmpty && (
         <p className={styles.empty}>
           <FormattedMessage
@@ -250,7 +307,7 @@ export const StoryTab = () => {
           />
         </p>
       )}
-      <ol className={styles.list}>
+      <ol ref={listRef} className={styles.list}>
         {shots.map((shot, index) => (
           <ShotRow
             key={shot.id}
@@ -258,6 +315,8 @@ export const StoryTab = () => {
             index={index}
             image={images[shot.id]}
             isActive={shot.id === activeShotId}
+            dropSide={dropSideOf(index)}
+            onDragStart={(event) => start(event, shot.id)}
             onGo={async () => {
               if (await activateShot(shot.id)) refreshImage(shot.id);
             }}

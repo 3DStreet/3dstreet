@@ -29,6 +29,10 @@
  *    that raised no signal).
  * Outside the editor (viewer, Play, WebXR) every frame draws.
  *
+ * hold() stops the loop altogether, ticks included, with or without splats:
+ * for a panel drag, which stutters and loses its drop while a heavy scene
+ * takes the main thread.
+ *
  * Diagnose with STREET.splatDebug.snapshot().renderOnDemand; A/B with
  * STREET.splatDebug.setRenderOnDemand(false).
  */
@@ -71,6 +75,8 @@ AFRAME.registerSystem('render-on-demand', {
   init: function () {
     this.enabled = true;
     this.holders = 0;
+    this.holds = new Set();
+    this.onRunning = [];
     this.active = false;
     this.installed = false;
     this.inLoop = false;
@@ -122,6 +128,7 @@ AFRAME.registerSystem('render-on-demand', {
     // Same callback A-Frame registered (scene.render), wrapped so the render
     // override below can tell the loop's draw from a screenshot's.
     renderer.setAnimationLoop(function (time, frame) {
+      if (system.holds.size) return;
       system.inLoop = true;
       try {
         sceneEl.render(time, frame);
@@ -179,6 +186,32 @@ AFRAME.registerSystem('render-on-demand', {
   release: function () {
     this.holders = Math.max(0, this.holders - 1);
     this.invalidate();
+  },
+
+  /**
+   * Stop the scene loop; the canvas keeps its last frame. Returns the
+   * function that lets it run again (safe to call twice): call it on every
+   * way out, or the scene stays frozen.
+   */
+  hold: function () {
+    this.activate();
+    const token = {};
+    this.holds.add(token);
+    return () => {
+      if (!this.holds.delete(token) || this.holds.size) return;
+      this.invalidate();
+      this.onRunning.splice(0).forEach((resolve) => resolve());
+    };
+  },
+
+  isHeld: function () {
+    return this.holds.size > 0;
+  },
+
+  /** Resolves once nothing holds the loop. */
+  whenRunning: function () {
+    if (!this.isHeld()) return Promise.resolve();
+    return new Promise((resolve) => this.onRunning.push(resolve));
   },
 
   setEnabled: function (enabled) {

@@ -5,7 +5,8 @@
  * picture of the scene as it is now is what the author wants to see.
  *
  * One at a time, offscreen, with the editor view redrawn in the same task
- * (the method of geo/diagnosticCapture.js), so the viewport never moves.
+ * (the method of geo/diagnosticCapture.js), so the viewport never moves. None
+ * is drawn while a drag of the list holds the scene loop.
  */
 import {
   registerCaptureCamera,
@@ -31,11 +32,17 @@ async function drawThumbnail(cameraState) {
   const canvas = renderer.domElement;
   if (canvas.width < WIDTH || canvas.height < HEIGHT) return null;
   const camera = cameraFor(cameraState, SHOT_ASPECT);
+  const loop = sceneEl.systems?.['render-on-demand'];
   let unregister = () => {};
   try {
+    await loop?.whenRunning();
     if (isGeospatialActive()) {
       unregister = registerCaptureCamera(tileLayers(), camera, WIDTH, HEIGHT);
-      await waitForMapReady({ timeoutMs: MAP_WAIT_MS, camera });
+      // Tiles do not refine while the loop is held: wait again after a hold.
+      do {
+        await loop?.whenRunning();
+        await waitForMapReady({ timeoutMs: MAP_WAIT_MS, camera });
+      } while (loop?.isHeld());
     }
     const helpers = AFRAME.INSPECTOR?.sceneHelpers;
     const helpersVisible = helpers?.visible;

@@ -274,6 +274,10 @@ except from tabs opened before that release.
   list: both are soft deletes that dispatch `assetDeleted`.
 - **Thumbnails** are redrawn from the poses, never saved (scene documents have a
   size limit), and only while the list is visible.
+- **Reordering** holds the scene loop (`render-on-demand` system's `hold()`)
+  from dragstart to the drop, and thumbnails wait for it: on a heavy scene the
+  drag otherwise stutters and loses its drop. The whole tab accepts the drop, so
+  a release between two rows counts.
 - **Markers** live in `inspector.sceneHelpers`, which captures already hide.
 - **Orthographic views:** `controls.focusCameraState` does nothing there, so
   emit `cameraperspectivetoggle` first.
