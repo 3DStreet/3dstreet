@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getStyleSentence } from '@shared/constants/renderStyles.js';
 
 // #2231: agent render requests end to end in the editor, against a mocked
 // provider that behaves like the image callables: a request_id is the job id,
@@ -720,7 +721,7 @@ describe('render batches (#2267)', () => {
     const waiting = retried.renders.filter(
       (r) => r.state === 'awaiting-approval'
     );
-    waiting.forEach((r) => requests.setReviewPrompt(r.requestId, 'better'));
+    waiting.forEach((r) => requests.setReviewPrompt([r.requestId], 'better'));
     await requests.approveRenderBatch(
       batchId,
       shown({ renders: waiting }),
@@ -788,7 +789,10 @@ describe('render batches (#2267)', () => {
       user,
       'user'
     );
-    await requests.setBatchModel(batchId, {
+    const idsOf = requests
+      .batchRequests(requests.useRenderRequests.getState(), batchId)
+      .map((r) => r.requestId);
+    await requests.setReviewModel(idsOf, {
       model: 'nano-banana-pro',
       resolution: '4K'
     });
@@ -800,11 +804,11 @@ describe('render batches (#2267)', () => {
       [5, []],
       [5, []]
     ]);
-    requests.setReviewPrompt(members[0].requestId, '  ');
+    requests.setReviewPrompt([members[0].requestId], '  ');
     await expect(
       requests.approveRenderBatch(batchId, shown({ renders: members }), user)
     ).rejects.toThrow(/prompt is empty/);
-    requests.setReviewPrompt(members[0].requestId, 'mine');
+    requests.setReviewPrompt([members[0].requestId], 'mine');
     await requests.approveRenderBatch(
       batchId,
       shown({ renders: members }),
@@ -816,5 +820,30 @@ describe('render batches (#2267)', () => {
       resolution: '4K',
       gallery_metadata: { requestedBy: 'user' }
     });
+  });
+
+  it('tells the agent what the user edited in its request', async () => {
+    const { metadata } = await batch(['Aerial view', 'Look left.']);
+    const ids = metadata.renders.map((r) => r.requestId);
+    expect(metadata.renders[0].editedByUser).toBeUndefined();
+    requests.setReviewStyle(ids, 'watercolor');
+    requests.setReviewStyle(ids, 'photorealistic');
+    const now = await status(metadata.batchId);
+    expect(now.renders[0]).toMatchObject({
+      editedByUser: ['prompt'],
+      prompt: `Aerial view. ${getStyleSentence('photorealistic')}`
+    });
+    // Not the agent's change, so the user is not asked to look again.
+    expect(state(ids[0]).changes).toEqual([]);
+    // Back to what the agent asked for: nothing to report.
+    requests.setReviewPrompt([ids[1]], 'Look left.');
+    // The agent's own change is not the user's edit.
+    await tool('updateRenderRequest', { requestId: ids[1], prompt: 'Right.' });
+    expect(
+      (await status(metadata.batchId)).renders[1].editedByUser
+    ).toBeUndefined();
+    await requests.approveRenderBatch(metadata.batchId, shown(metadata), user);
+    await untilDone(metadata.batchId);
+    expect(server.jobs.get(`${ids[0]}_1`).data.prompt).toMatch(/photoreal/);
   });
 });

@@ -359,9 +359,10 @@ again.
 
 ## AI render several shots (#2267)
 
-**AI render shots…** under the list turns the rows into checkboxes; **AI
-Render Selected Shots** captures each one and opens one review with an
-editable model, resolution and prompt per shot. One approval sends them all,
+**AI render shots…** under the list turns the rows into checkboxes, all
+ticked (the first 16 in a longer story); **AI Render Selected Shots** captures
+each one and opens one review with one model, resolution and style, and an
+editable prompt per shot. One approval sends them all,
 and the renders appear under their shots' Captures. It is the same batch an
 agent makes with `requestRenderBatch`: see "AI renders" in
 [webmcp.md](webmcp.md).

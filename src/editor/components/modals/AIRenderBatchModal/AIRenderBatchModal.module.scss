@@ -27,34 +27,6 @@
   min-height: 0;
 }
 
-.settings {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.tiers {
-  display: flex;
-  gap: 6px;
-
-  button[aria-pressed='true'] {
-    border-color: variables.$blue-100;
-    color: variables.$white;
-  }
-}
-
-.model {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-
-  img {
-    width: 18px;
-    height: 18px;
-  }
-}
-
 .list {
   display: flex;
   flex: 1 1 auto;
@@ -136,14 +108,6 @@
 
 .note {
   margin: 0;
-}
-
-.prompt {
-  max-height: 96px;
-  margin: 0;
-  overflow-y: auto;
-  font-size: 13px;
-  white-space: pre-wrap;
 }
 
 .link {

@@ -751,6 +751,12 @@ The Screenshot modal's token gate runs on approval (paywall for a short
 non-Pro balance, the Pro refill), and a server refusal for tokens opens the
 token pack modal, as there.
 
+**The user's edits.** In either review, whoever asked for it, the user can
+change the model, resolution, render style (the Capture & Render chips; one
+style for the whole batch) and prompts (`AIRenderReviewSettings`). They approve
+what they see, so an edit asks nothing again. The status reports the fields
+that differ from the agent's request as `editedByUser`, with the prompt used.
+
 **Batches.** `requestRenderBatch { model, resolution?, renders: [{ shotId,
 prompt }] }` makes one ordinary request per entry, tied by a `batchId`. The
 viewport visits each shot once, then returns to the user's view and
@@ -769,8 +775,7 @@ and need a new approval. The renders of one approval share one toast and one
 completion email (`notify.batchId`, at most 16 per the server).
 
 The user starts the same batch from the Story tab (AI render shots…,
-[shots.md](shots.md)); only there can the model, resolution and prompts be
-edited in the review. A new request, by either, cancels one still waiting.
+[shots.md](shots.md)). A new request, by either, cancels one still waiting.
 
 **Charging once.** Each approved attempt submits with a request id
 (`<requestId>_<attempt>`). `generateReplicateImage` and `generateFalImage`

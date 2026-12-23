@@ -257,12 +257,15 @@ ShotRow.propTypes = {
  * `picked` is the set of shot ids, or null while the list is not picking.
  */
 const RenderShots = ({ shots, picked, setPicked, isCapturing, onRender }) => {
+  const pickAll = () =>
+    setPicked(new Set(shots.slice(0, MAX_BATCH_RENDERS).map((s) => s.id)));
   if (!picked) {
     return (
       <button
         type="button"
         className={styles.addButton}
-        onClick={() => setPicked(new Set())}
+        // The whole story, unless the user unticks some.
+        onClick={pickAll}
       >
         <AwesomeIcon icon={faWandMagicSparkles} size={12} />
         <FormattedMessage
@@ -273,6 +276,7 @@ const RenderShots = ({ shots, picked, setPicked, isCapturing, onRender }) => {
     );
   }
   const count = picked.size;
+  const isAll = count >= Math.min(shots.length, MAX_BATCH_RENDERS);
   return (
     <div className={styles.renderShots}>
       <button
@@ -294,7 +298,7 @@ const RenderShots = ({ shots, picked, setPicked, isCapturing, onRender }) => {
           />
         )}
       </button>
-      {count > MAX_BATCH_RENDERS && (
+      {shots.length > MAX_BATCH_RENDERS && (
         <p className={styles.hint}>
           <FormattedMessage
             id="story.renderLimit"
@@ -306,10 +310,20 @@ const RenderShots = ({ shots, picked, setPicked, isCapturing, onRender }) => {
       <div className={styles.renderLinks}>
         <button
           type="button"
-          onClick={() => setPicked(new Set(shots.map((shot) => shot.id)))}
+          onClick={isAll ? () => setPicked(new Set()) : pickAll}
           disabled={isCapturing}
         >
-          <FormattedMessage id="story.selectAll" defaultMessage="Select all" />
+          {isAll ? (
+            <FormattedMessage
+              id="story.selectNone"
+              defaultMessage="Select none"
+            />
+          ) : (
+            <FormattedMessage
+              id="story.selectAll"
+              defaultMessage="Select all"
+            />
+          )}
         </button>
         <button
           type="button"

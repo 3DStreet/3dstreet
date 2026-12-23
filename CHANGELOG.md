@@ -16,7 +16,8 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   If your scene has a car or helicopter, they can drive or fly it after the
   last one. Presentation remotes work too
   ([#2230](https://github.com/3DStreet/3dstreet/issues/2230)).
-- **AI render several shots at once.** Pick shots in the Story tab, check each
+- **AI render several shots at once.** In the Story tab, render the
+  whole story or pick shots, choose one style for all of them, check each
   image, prompt and token cost, and approve them all with one click. You can
   keep working while they are made, and each picture is saved under its shot.
   AI assistants connected to 3DStreet can ask for a set of renders the same

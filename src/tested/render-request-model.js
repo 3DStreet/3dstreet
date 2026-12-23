@@ -181,6 +181,9 @@ export const MATERIAL_FIELDS = Object.freeze([
   'sourceKey'
 ]);
 
+export const materialFields = (request) =>
+  Object.fromEntries(MATERIAL_FIELDS.map((field) => [field, request[field]]));
+
 /** One string for everything the user approves. */
 export const materialFingerprint = (request) =>
   JSON.stringify(MATERIAL_FIELDS.map((field) => request[field] ?? null));

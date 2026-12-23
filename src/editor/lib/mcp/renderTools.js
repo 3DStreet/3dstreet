@@ -156,7 +156,7 @@ export const mcpRenderTools = [
   {
     name: 'requestRender',
     description:
-      'Ask the user to render an AI image of a source through a chosen model. Captures the source now and opens a review in the editor showing the exact image sent, the model, resolution, prompt and token cost; the user approves or cancels it there. NOTHING is spent until they approve, and only they can approve. Returns the requestId and the source image at once; then wait for the decision and the result with getRenderStatus { requestId, waitMs }. For a presentation still, frame the view in the shared viewport first (setCameraPose or activateShot) and let the user see it. A new request cancels one still waiting for approval: for several shots, use requestRenderBatch. The finished image is saved to the gallery with the source capture, camera pose, model, prompt and settings.',
+      'Ask the user to render an AI image of a source through a chosen model. Captures the source now and opens a review in the editor showing the exact image sent, the model, resolution, prompt and token cost; the user can edit those, and approves or cancels it there (`editedByUser` in the status lists what they changed). NOTHING is spent until they approve, and only they can approve. Returns the requestId and the source image at once; then wait for the decision and the result with getRenderStatus { requestId, waitMs }. For a presentation still, frame the view in the shared viewport first (setCameraPose or activateShot) and let the user see it. A new request cancels one still waiting for approval: for several shots, use requestRenderBatch. The finished image is saved to the gallery with the source capture, camera pose, model, prompt and settings.',
     mutating: true,
     consequential: true,
     inputSchema: schema(
@@ -198,7 +198,7 @@ export const mcpRenderTools = [
   },
   {
     name: 'requestRenderBatch',
-    description: `Ask the user to approve AI renders of several shots at once (up to ${MAX_BATCH_RENDERS}), each with its own prompt, through one model and resolution. The viewport visits each shot and captures it now (a few seconds per shot, more while map tiles load), then returns to where it was; the editor opens one review with every image, prompt and cost and the total. The user can deselect renders, then approves the rest once. NOTHING is spent until they approve, and only they can approve. The images and settings are fixed: later scene edits do not change them. Returns the batchId, a requestId per render and the source images, without waiting for the decision; follow with getRenderBatchStatus { batchId, waitMs }. A new request cancels one still waiting for approval. If a shot cannot be captured, no batch is made.`,
+    description: `Ask the user to approve AI renders of several shots at once (up to ${MAX_BATCH_RENDERS}), each with its own prompt, through one model and resolution. The viewport visits each shot and captures it now (a few seconds per shot, more while map tiles load), then returns to where it was; the editor opens one review with every image, prompt and cost and the total. The user can deselect renders and edit the model, resolution and prompts, then approves the rest once. NOTHING is spent until they approve, and only they can approve. The images and settings are fixed: later scene edits do not change them. Returns the batchId, a requestId per render and the source images, without waiting for the decision; follow with getRenderBatchStatus { batchId, waitMs }. A new request cancels one still waiting for approval. If a shot cannot be captured, no batch is made.`,
     mutating: true,
     consequential: true,
     inputSchema: schema(
@@ -241,7 +241,7 @@ export const mcpRenderTools = [
   {
     name: 'getRenderBatchStatus',
     description:
-      'Where a batch stands: its state (awaiting-approval, generating, succeeded, partly-failed, failed or cancelled), counts, tokens, and per render its state (awaiting-approval, queued, submitting, rendering, succeeded, failed or cancelled), assetId, imageUrl and error. One failed render does not stop the others. With waitMs (up to 120000) it returns as soon as there is news since your last call: the user decided, or a render ended. No images: get each finished one with getRenderStatus { requestId } while the others keep going.',
+      'Where a batch stands: its state (awaiting-approval, generating, succeeded, partly-failed, failed or cancelled), counts, tokens, and per render its state (awaiting-approval, queued, submitting, rendering, succeeded, failed or cancelled), assetId, imageUrl and error; `editedByUser` lists what the user changed from your request, with the prompt they approved: judge the result against that. One failed render does not stop the others. With waitMs (up to 120000) it returns as soon as there is news since your last call: the user decided, or a render ended. No images: get each finished one with getRenderStatus { requestId } while the others keep going.',
     inputSchema: schema(
       {
         batchId: batchIdProperty,

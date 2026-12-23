@@ -3,13 +3,7 @@ import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import { FormattedMessage, useIntl } from 'react-intl';
 import Modal from '@shared/components/Modal/Modal.jsx';
-import AIModelSelector from '@shared/components/AIModelSelector';
 import { TokenDisplayInner } from '@shared/auth/components';
-import {
-  REPLICATE_MODELS,
-  getOutputTiers,
-  getTierTokenCost
-} from '@shared/constants/replicateModels.js';
 import promptFieldStyles from '@shared/styles/promptFields.module.scss';
 import useStore from '@/store';
 import { RENDER_STATES } from '@/tested/render-request-model.js';
@@ -20,10 +14,10 @@ import {
   approveRenderBatch,
   batchRequests,
   cancelRenderBatch,
-  setBatchModel,
   setReviewPrompt,
   useRenderRequests
 } from '../../../lib/aiRender/renderRequests.js';
+import { AIRenderReviewSettings } from '../AIRenderReviewSettings';
 import styles from './AIRenderBatchModal.module.scss';
 
 const specOf = (request) =>
@@ -34,7 +28,6 @@ const BatchRow = ({
   isSelected,
   onToggle,
   showSpec,
-  isEditable,
   onCopyPrompt,
   disabled
 }) => {
@@ -70,37 +63,31 @@ const BatchRow = ({
             />
           </p>
         )}
-        {isEditable ? (
-          <>
-            <textarea
-              className={classNames(
-                promptFieldStyles.textarea,
-                promptFieldStyles.userText
-              )}
-              rows={3}
-              value={request.prompt}
-              aria-label={promptLabel}
-              onChange={(event) =>
-                setReviewPrompt(request.requestId, event.target.value)
-              }
-              disabled={disabled}
+        <textarea
+          className={classNames(
+            promptFieldStyles.textarea,
+            promptFieldStyles.userText
+          )}
+          rows={3}
+          value={request.prompt}
+          aria-label={promptLabel}
+          onChange={(event) =>
+            setReviewPrompt([request.requestId], event.target.value)
+          }
+          disabled={disabled}
+        />
+        {onCopyPrompt && (
+          <button
+            type="button"
+            className={styles.link}
+            onClick={onCopyPrompt}
+            disabled={disabled}
+          >
+            <FormattedMessage
+              id="aiRenderBatch.copyPrompt"
+              defaultMessage="Use this prompt for all"
             />
-            {onCopyPrompt && (
-              <button
-                type="button"
-                className={styles.link}
-                onClick={onCopyPrompt}
-                disabled={disabled}
-              >
-                <FormattedMessage
-                  id="aiRenderBatch.copyPrompt"
-                  defaultMessage="Use this prompt for all"
-                />
-              </button>
-            )}
-          </>
-        ) : (
-          <p className={styles.prompt}>{request.prompt}</p>
+          </button>
         )}
         {request.warnings.map((warning) => (
           <p key={warning} className={styles.warning}>
@@ -116,20 +103,17 @@ BatchRow.propTypes = {
   isSelected: PropTypes.bool.isRequired,
   onToggle: PropTypes.func.isRequired,
   showSpec: PropTypes.bool.isRequired,
-  isEditable: PropTypes.bool.isRequired,
   onCopyPrompt: PropTypes.func,
   disabled: PropTypes.bool.isRequired
 };
 
 /**
  * One review for several renders (#2267): each shot's exact image, prompt and
- * cost, the total, and one approval for those left selected. An agent's batch
- * is shown as it asked for it; in a batch the user started from the Story tab
- * the model, resolution and prompts can be edited here. Closing it cancels:
- * nothing is spent.
+ * cost, the total, and one approval for those left selected. The user can
+ * edit the model, resolution, style and prompts, whether they or their agent
+ * asked for it. Closing it cancels: nothing is spent.
  */
 function AIRenderBatchModal() {
-  const intl = useIntl();
   const modal = useStore((state) => state.modal);
   const { currentUser } = useAuthContext();
   const rendering = useRenderRequests();
@@ -191,9 +175,6 @@ function AIRenderBatchModal() {
     setDeselected(next);
   };
 
-  const model = first && REPLICATE_MODELS[first.modelId];
-  const tiers = getOutputTiers(model);
-
   return (
     <Modal
       className={styles.wrapper}
@@ -237,58 +218,11 @@ function AIRenderBatchModal() {
         </div>
       ) : (
         <div className={styles.content}>
-          {isUserBatch ? (
-            <div className={styles.settings}>
-              <AIModelSelector
-                value={first.modelId}
-                onChange={(modelId) =>
-                  run(() => setBatchModel(batchId, { model: modelId }))
-                }
-                disabled={busy}
-              />
-              {tiers.length > 0 && (
-                <div
-                  className={styles.tiers}
-                  role="group"
-                  aria-label={intl.formatMessage({
-                    id: 'aiRenderRequest.resolution',
-                    defaultMessage: 'Output resolution'
-                  })}
-                >
-                  {tiers.map((tier) => (
-                    <Button
-                      key={tier}
-                      variant="toolbtn"
-                      aria-pressed={first.resolution === tier}
-                      disabled={busy}
-                      onClick={() =>
-                        run(() =>
-                          setBatchModel(batchId, {
-                            model: first.modelId,
-                            resolution: tier
-                          })
-                        )
-                      }
-                    >
-                      {tier} ·{' '}
-                      <FormattedMessage
-                        id="screenshotModal.tierTokens"
-                        defaultMessage="{count, plural, one {# token} other {# tokens}}"
-                        values={{ count: getTierTokenCost(model, tier) }}
-                      />
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </div>
-          ) : (
-            !isMixed && (
-              <div className={styles.model}>
-                {model?.logo && <img src={model.logo} alt="" />}
-                {specOf(first)}
-              </div>
-            )
-          )}
+          <AIRenderReviewSettings
+            requests={waiting}
+            run={run}
+            disabled={busy}
+          />
           <ul className={styles.list}>
             {waiting.map((request) => (
               <BatchRow
@@ -297,12 +231,12 @@ function AIRenderBatchModal() {
                 isSelected={!deselected.has(request.requestId)}
                 onToggle={() => toggle(request.requestId)}
                 showSpec={isMixed}
-                isEditable={isUserBatch}
                 onCopyPrompt={
                   waiting.length > 1
                     ? () =>
-                        waiting.forEach((r) =>
-                          setReviewPrompt(r.requestId, request.prompt)
+                        setReviewPrompt(
+                          waiting.map((r) => r.requestId),
+                          request.prompt
                         )
                     : undefined
                 }

@@ -392,6 +392,9 @@
   "aiRenderRequest.titleUser": {
     "defaultMessage": "AI render"
   },
+  "aiRenderReview.style": {
+    "defaultMessage": "Style for all"
+  },
   "appMenu.edit": {
     "defaultMessage": "Edit"
   },
@@ -3577,6 +3580,9 @@
   },
   "story.selectAll": {
     "defaultMessage": "Select all"
+  },
+  "story.selectNone": {
+    "defaultMessage": "Select none"
   },
   "story.title": {
     "defaultMessage": "Story"

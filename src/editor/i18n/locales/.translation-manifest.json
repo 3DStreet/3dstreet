@@ -1334,7 +1334,9 @@
     "story.renderLimit": "Select up to {max} shots at a time.",
     "story.renderSelected": "AI Render Selected Shots ({count})",
     "story.renderShots": "AI render shots…",
-    "story.selectAll": "Select all"
+    "story.selectAll": "Select all",
+    "story.selectNone": "Select none",
+    "aiRenderReview.style": "Style for all"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2671,7 +2673,9 @@
     "story.renderLimit": "Select up to {max} shots at a time.",
     "story.renderSelected": "AI Render Selected Shots ({count})",
     "story.renderShots": "AI render shots…",
-    "story.selectAll": "Select all"
+    "story.selectAll": "Select all",
+    "story.selectNone": "Select none",
+    "aiRenderReview.style": "Style for all"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -4008,6 +4012,8 @@
     "story.renderLimit": "Select up to {max} shots at a time.",
     "story.renderSelected": "AI Render Selected Shots ({count})",
     "story.renderShots": "AI render shots…",
-    "story.selectAll": "Select all"
+    "story.selectAll": "Select all",
+    "story.selectNone": "Select none",
+    "aiRenderReview.style": "Style for all"
   }
 }

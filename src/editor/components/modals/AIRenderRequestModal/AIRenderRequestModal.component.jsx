@@ -4,6 +4,7 @@ import Modal from '@shared/components/Modal/Modal.jsx';
 import { TokenDisplayInner } from '@shared/auth/components';
 import { ImgComparisonSlider } from '@img-comparison-slider/react';
 import 'img-comparison-slider/dist/styles.css';
+import promptFieldStyles from '@shared/styles/promptFields.module.scss';
 import useStore from '@/store';
 import { REPLICATE_MODELS } from '@shared/constants/replicateModels.js';
 import { RENDER_STATES } from '@/tested/render-request-model.js';
@@ -14,8 +15,10 @@ import {
   approveRenderRequest,
   cancelRenderRequest,
   retryRenderRequest,
+  setReviewPrompt,
   useRenderRequests
 } from '../../../lib/aiRender/renderRequests.js';
+import { AIRenderReviewSettings } from '../AIRenderReviewSettings';
 import styles from './AIRenderRequestModal.module.scss';
 
 const S = RENDER_STATES;
@@ -67,7 +70,8 @@ function Elapsed({ since }) {
 
 /**
  * The review of an agent's render request (#2231): the exact image the model
- * receives, the model, resolution, prompt and token cost. Approve sends it
+ * receives, the model, resolution, prompt and token cost, which the user can
+ * edit. Approve sends it
  * and closes the review (AIRenderProgress follows it from there); Cancel (or
  * closing before approval) spends nothing. Also the details of any approved
  * render, opened from AIRenderProgress.
@@ -107,6 +111,19 @@ function AIRenderRequestModal() {
         currentUser
       );
     } catch (error) {
+      setProblem(error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const edit = async (action) => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await action();
+    } catch (error) {
+      console.error('AI render request edit failed:', error);
       setProblem(error.message);
     } finally {
       setBusy(false);
@@ -180,18 +197,29 @@ function AIRenderRequestModal() {
               />
             </div>
           )}
+          {awaiting && (
+            <AIRenderReviewSettings
+              requests={[request]}
+              run={edit}
+              disabled={busy}
+            />
+          )}
           <dl className={styles.details}>
-            <dt>
-              <FormattedMessage
-                id="aiRenderRequest.model"
-                defaultMessage="Model"
-              />
-            </dt>
-            <dd className={styles.model}>
-              {model?.logo && <img src={model.logo} alt="" />}
-              {request.modelName}
-            </dd>
-            {request.resolution && (
+            {!awaiting && (
+              <>
+                <dt>
+                  <FormattedMessage
+                    id="aiRenderRequest.model"
+                    defaultMessage="Model"
+                  />
+                </dt>
+                <dd className={styles.model}>
+                  {model?.logo && <img src={model.logo} alt="" />}
+                  {request.modelName}
+                </dd>
+              </>
+            )}
+            {!awaiting && request.resolution && (
               <>
                 <dt>
                   <FormattedMessage
@@ -218,7 +246,25 @@ function AIRenderRequestModal() {
                 defaultMessage="Prompt"
               />
             </dt>
-            <dd className={styles.prompt}>{request.prompt}</dd>
+            {awaiting ? (
+              <dd>
+                <textarea
+                  className={`${promptFieldStyles.textarea} ${promptFieldStyles.userText}`}
+                  rows={6}
+                  value={request.prompt}
+                  aria-label={intl.formatMessage({
+                    id: 'aiRenderRequest.prompt',
+                    defaultMessage: 'Prompt'
+                  })}
+                  onChange={(event) =>
+                    setReviewPrompt([request.requestId], event.target.value)
+                  }
+                  disabled={busy}
+                />
+              </dd>
+            ) : (
+              <dd className={styles.prompt}>{request.prompt}</dd>
+            )}
             <dt>
               <FormattedMessage
                 id="aiRenderRequest.cost"

@@ -33,7 +33,8 @@ import {
   getDefaultInstructions,
   getStyleSentence,
   DEFAULT_RENDER_STYLE_ID,
-  composePrompt
+  composePrompt,
+  withStyle
 } from '@shared/constants/renderStyles.js';
 import {
   canUseImageFeature,
@@ -62,6 +63,7 @@ import {
   isInProgress,
   isRetryable,
   lowResolutionWarning,
+  materialFields,
   materialFingerprint,
   resolveRenderSpec,
   retryIsNewAttempt,
@@ -424,6 +426,8 @@ async function buildRequest(
     blocked: null
   };
   request.fingerprint = materialFingerprint(request);
+  // What the agent asked for, to tell it what the user edited.
+  if (requestedBy === 'agent') request.proposed = materialFields(request);
   return request;
 }
 
@@ -599,7 +603,13 @@ export async function updateRenderRequest(
     ...next,
     // Only the agent's changes are pointed out to the user.
     ...(!byUser && {
-      changes: [...new Set([...request.changes, ...changed])]
+      changes: [...new Set([...request.changes, ...changed])],
+      proposed: request.proposed && {
+        ...request.proposed,
+        ...Object.fromEntries(
+          changed.map((field) => [field, { ...request, ...next }[field]])
+        )
+      }
     }),
     blocked: null
   });
@@ -607,10 +617,14 @@ export async function updateRenderRequest(
   return updated;
 }
 
-/** The user picks another model or tier for a batch they are reviewing. */
-export async function setBatchModel(batchId, { model, resolution }) {
-  for (const { requestId, state } of membersOf(batchId)) {
-    if (state !== S.AWAITING_APPROVAL) continue;
+/* The user's own edits in a review. The agent reads them as `editedByUser`. */
+
+const stillWaiting = (requestIds) =>
+  requestIds.map(requireRequest).filter((r) => r.state === S.AWAITING_APPROVAL);
+
+/** Another model or tier for the requests in review. */
+export async function setReviewModel(requestIds, { model, resolution }) {
+  for (const { requestId } of stillWaiting(requestIds)) {
     await updateRenderRequest(
       requestId,
       { model, resolution },
@@ -619,12 +633,23 @@ export async function setBatchModel(batchId, { model, resolution }) {
   }
 }
 
-/** The user edits a prompt they are reviewing; checked when they approve. */
-export function setReviewPrompt(requestId, prompt) {
-  if (requireRequest(requestId).state === S.AWAITING_APPROVAL) {
+/** One render style for the requests in review; the rest of each prompt stays. */
+export function setReviewStyle(requestIds, styleId) {
+  for (const { requestId, prompt } of stillWaiting(requestIds)) {
+    patch(requestId, { prompt: withStyle(prompt, styleId) });
+  }
+}
+
+/** Checked when they approve, so it can be empty while they type. */
+export function setReviewPrompt(requestIds, prompt) {
+  for (const { requestId } of stillWaiting(requestIds)) {
     patch(requestId, { prompt });
   }
 }
+
+/** What the user changed from what the agent asked for. */
+const editedByUser = (request) =>
+  request.proposed ? changedMaterialFields(request.proposed, request) : [];
 
 /** Cancel before it is sent: nothing is spent. */
 export function cancelRenderRequest(requestId, reason = 'cancelled') {
@@ -1298,6 +1323,9 @@ export function describeRenderRequest(request) {
     inputImage: request.inputSize,
     attempt: request.attempt,
     ...(request.changes.length && { changedSinceShown: request.changes }),
+    ...(editedByUser(request).length && {
+      editedByUser: editedByUser(request)
+    }),
     ...(request.blocked && { blocked: request.blocked }),
     ...(request.cancelReason && { cancelReason: request.cancelReason }),
     tokensSpent: tokensSpent(request),
@@ -1339,6 +1367,10 @@ export function describeRenderBatch(batchId) {
       modelId: r.modelId,
       resolution: r.resolution,
       tokenCost: r.tokenCost,
+      ...(editedByUser(r).length && {
+        editedByUser: editedByUser(r),
+        prompt: r.prompt
+      }),
       ...(r.blocked && { blocked: r.blocked }),
       ...(r.cancelReason && { cancelReason: r.cancelReason }),
       ...(r.longRunning && { longRunning: true }),
