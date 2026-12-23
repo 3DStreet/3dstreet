@@ -71,6 +71,15 @@ export const KINDS = Object.freeze([
     plural: 'data layers',
     component: 'geo-layer',
     markers: Object.freeze([NO_SCALE, YAW_ONLY, NO_REPARENT])
+  }),
+  // A plan image pinned to the map (#2278). Its size is its geometry's. Not
+  // yaw-only: it lies flat by a -90 pitch, which levelling would stand up.
+  Object.freeze({
+    id: 'plan-layer',
+    label: 'plan layer',
+    plural: 'plan layers',
+    component: 'plan-layer',
+    markers: Object.freeze([NO_SCALE, NO_REPARENT])
   })
 ]);
 

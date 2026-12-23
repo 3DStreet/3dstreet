@@ -9,6 +9,12 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Put your site plan on the map.** Drop a PDF or an image into your scene, then
+  choose _Align to map_ and click two places on the plan and the same two in the
+  scene. The plan turns, scales and stays pinned there, with its own opacity
+  under Geospatial. You can also lock any image in place, so you can work on top
+  of it without moving it
+  ([#2278](https://github.com/3DStreet/3dstreet/issues/2278)).
 - **See where bike lanes get blocked.** Turn on _Blocked bike lanes (Bike
   Bureau)_ under Geospatial → Data Layers to see how many vehicles people have
   reported parked in bike lanes on each stretch of street, for all time or the

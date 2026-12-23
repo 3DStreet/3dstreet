@@ -93,6 +93,11 @@ SF c. 1769): read [docs/geo-data-layers.md](docs/geo-data-layers.md) before
 adding a source or layer kind; the proposed source catalog, base map rows and
 streaming are in
 [docs/geo-data-sources-design.md](docs/geo-data-sources-design.md).
+**Plan layers and locked images** (#2278): a PDF page or image pinned to the
+map keeps its image entity, plus `plan-layer`, under `#reference-layers`.
+"Can this be moved?" is `isTransformLocked`, never an attribute check. Read
+[docs/plan-layers.md](docs/plan-layers.md) before touching image placement,
+PDF import, `plan-layer` or `transform-lock`.
 
 **Environment:** `street-environment`, `viewer-mode`, `ocean`
 

@@ -16,6 +16,8 @@ The cloud URL lives in `gltf-model` / `src`. Firebase Storage download tokens al
 
 **All other metadata** (`size`, `originalFilename`, etc.) lives in Firestore and is fetched on demand — never saved in the scene JSON. That includes `bounds` (`{ min, max }`, model-space meters), written by the optimizer at upload and refreshed by Reoptimize, which the scene loader registers per entity so `model-placeholder` can draw a ghost box before the GLB downloads; the owner's client backfills it for older assets on first load (see [asset loading](../asset-loading.md)).
 
+**PDFs** become an image of one page before the upload starts and are never stored; see [plan layers](../plan-layers.md).
+
 **Cloud Functions:**
 
 - `onAssetWritten` — Firestore trigger, maintains `users/{uid}/meta/usage.bytesUsed` via transaction. Only `size` (original) counts toward quota; `optimizedSourceSize` is excluded (platform cost).

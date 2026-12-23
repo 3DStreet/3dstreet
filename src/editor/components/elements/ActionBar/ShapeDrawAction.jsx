@@ -71,12 +71,8 @@ import { intersectPlaneOrNull } from '../../../lib/intersectPlaneOrNull.js';
 // px — a larger press→release move is a drag. Shared with the vertex-editing
 // tool: it is one rule in both places, so the two must not drift apart.
 import { CLICK_MOVE_THRESHOLD } from '../../../lib/shapeEditRules.js';
-import {
-  isSolidFloorHit,
-  worldHitNormal
-} from '../../../lib/nav-experimental/cursorAnchor.js';
+import { pickSurfaceOrNull } from '../../../lib/pickSurface.js';
 import { ProbeTargets } from '../../../lib/nav-experimental/probeTargets.js';
-import { BLOCK_SLOPE_MIN_DEGREES } from '../../../lib/nav-experimental/constants.js';
 import { getShapeStyle } from '../../../lib/shapeStyle.js';
 import { fillAngleFromRing } from '../../../../tested/shape-fill.js';
 import { nextMoveGizmo } from '../../../lib/transformModes.js';
@@ -108,65 +104,6 @@ const isTapPointer = (e) =>
 // The tool's own mark — the close-target ring.
 const TOOL_ACCENT_COLOR = 0x00ffcc;
 let shapeLayerCounter = 1; // distinguishes drawn shapes in the SceneGraph
-
-// A hit steeper than this reads as a wall / façade / cliff — not a drawable
-// floor. Same threshold (TH-47) the WASD controls use to decide walkable floor
-// vs a blocking wall, so "where you can draw" matches "where you can walk":
-// sloping roads / textured terrain draw fine, vertical building faces don't.
-const WALL_SLOPE_RAD = (BLOCK_SLOPE_MIN_DEGREES * Math.PI) / 180;
-
-// Surface pick: cast the cursor ray at the real scene geometry and return the
-// nearest SOLID-FLOOR hit — reusing the nav floor-probe machinery rather than
-// rolling our own. Placing vertices on the true surface (not the y=0 plane) is
-// what makes the line visible: 3DStreet road/sidewalk surfaces sit 0.1–0.2 m
-// above y=0, so a y=0 vertex is buried under them and the normal-depth line is
-// occluded.
-//
-// `isSolidFloorHit` (cursorAnchor.js) accepts a street-segment / building /
-// tiles surface and rejects **scatter** (trees, signs, people, vehicles,
-// fences) AND **editor chrome** (camera, gizmos, grid, the inspector cursor —
-// they carry no owning `.el`, so they reject for free). That chrome rejection
-// is the fix for the regression where a naive whole-scene raycast planted the
-// vertex at the camera. `ProbeTargets` is the curated, cached target list
-// (the #1855 perf work — excludes map layers, keeps Google tiles). Same
-// classification the nav floor probe and double-click teleport use.
-const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-const pickRaycaster = new THREE.Raycaster();
-const ndc = new THREE.Vector2();
-
-function pickSurfaceOrNull(clientX, clientY, probeTargets) {
-  const canvas = AFRAME.scenes[0]?.canvas;
-  const camera = AFRAME.INSPECTOR?.camera;
-  const sceneObj = AFRAME.scenes[0]?.object3D;
-  if (!canvas || !camera || !sceneObj) return null;
-  const rect = canvas.getBoundingClientRect();
-  ndc.set(
-    (2 * (clientX - rect.left)) / rect.width - 1,
-    -((2 * (clientY - rect.top)) / rect.height - 1)
-  );
-  pickRaycaster.setFromCamera(ndc, camera);
-  const targets = probeTargets ? probeTargets.targets() : [sceneObj];
-  const hits = pickRaycaster.intersectObjects(targets, true);
-  for (let i = 0; i < hits.length; i++) {
-    const hit = hits[i];
-    if (!isSolidFloorHit(hit)) continue; // scatter / editor chrome
-    // Reject walls (near-vertical façades/cliffs) the same way WASD does, and
-    // KEEP WALKING the ray past them: pointing at a building wall falls
-    // through to the ground behind it rather than snapping to the wall or
-    // refusing. Roofs and sloping roads (slope < 45°) stay drawable. This also
-    // guarantees every vertex sits on a nearly-flat surface, so the x/z
-    // plan-view area is always faithful — no wall-drawn degenerate area.
-    const ny = worldHitNormal(hit).y;
-    const slopeRad = Math.acos(Math.max(-1, Math.min(1, ny)));
-    if (slopeRad >= WALL_SLOPE_RAD) continue; // wall — fall through to the floor behind
-    return hit.point.clone();
-  }
-  // No drawable floor under the cursor — fall back to the y=0 ground plane
-  // (empty ground / the environment sit at y=0), or null on a full miss (the
-  // ray points at/above the horizon).
-  const hit = new THREE.Vector3();
-  return pickRaycaster.ray.intersectPlane(groundPlane, hit) ? hit : null;
-}
 
 // Pick against a horizontal plane at height `k`. The FIRST vertex is placed on
 // the real surface (pickSurfaceOrNull), establishing k; every subsequent

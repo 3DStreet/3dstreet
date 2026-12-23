@@ -33,7 +33,8 @@ that could not keep the item's world pose, and a create or paste whose
 `requireParent` parent can no longer take the item. The markers are **not**
 the same thing as the far more common `data-no-transform`, which is a UI gate
 only (it hides the properties-panel transform rows and the gizmo) and is
-enforced nowhere at the command layer. Every command through
+enforced nowhere at the command layer (a locked item or plan layer is:
+`isTransformLocked`, [plan layers](../plan-layers.md)). Every command through
 `Inspector.execute` is judged, but not a direct `setAttribute` from scene load
 or component code (scene load, paste and create bring every item within its
 kind's limits first; a load that changed anything logs one `[scene-load]`

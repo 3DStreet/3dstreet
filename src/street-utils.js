@@ -60,7 +60,9 @@ export function newScene(clearMetaData = true, clearUrlHash = true) {
   // Data layers (#2090) are saved children of this reused entity; the map
   // layers street-geo builds go with the street-geo removal above.
   for (const child of Array.from(geoLayer.children)) {
-    if (child.hasAttribute('geo-layer')) child.remove();
+    if (child.hasAttribute('geo-layer') || child.hasAttribute('plan-layer')) {
+      child.remove();
+    }
   }
 
   const streetContainer = checkOrCreateEntity(

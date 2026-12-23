@@ -6,6 +6,7 @@ import ModalTextures from './modals/ModalTextures';
 import SceneGraph from './scenegraph/SceneGraph';
 import { ScreenshotModal } from './modals/ScreenshotModal';
 import { AIRenderRequestModal } from './modals/AIRenderRequestModal';
+import { PdfPageModal } from './modals/PdfPageModal';
 import { ShareModal } from './modals/ShareModal';
 import { ExportModal } from './modals/ExportModal';
 // import ViewportHUD from "./viewport/ViewportHUD";
@@ -33,6 +34,7 @@ import { ShotTourBar } from './elements/ShotTourBar';
 import { Compass } from './elements/Compass';
 import { ContextViewButton } from './elements/ContextViewButton';
 import { OsmUpgradeChip } from './elements/OsmUpgradeChip';
+import { PlanAlignPanel } from './elements/PlanAlignPanel';
 import { PlayModeControls, FlyModeControls } from './elements/PlayModeControls';
 import { RaceFinishBanner } from './elements/RaceFinishBanner';
 import { FocusHotspotPanel } from './elements/FocusHotspotPanel/FocusHotspotPanel.jsx';
@@ -234,10 +236,12 @@ export default function Main() {
           )}
           {isStreetLevelNav() && <RecoveryCue />}
           <OsmUpgradeChip />
+          <PlanAlignPanel />
         </div>
       )}
       <ScreenshotModal />
       <AIRenderRequestModal />
+      <PdfPageModal />
       <ShareModal />
       <ExportModal />
       <SignInModal />

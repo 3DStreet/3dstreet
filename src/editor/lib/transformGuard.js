@@ -32,6 +32,9 @@
 // `requireParent` is refused when that parent can no longer take it, rather
 // than falling back to the top level.
 //
+// An item locked in place (transformLock.js) refuses every position, rotation
+// and scale write.
+//
 // The related, much more widely used `data-no-transform` is a different kind of
 // thing: it is UI-only. It suppresses the properties panel's transform rows and
 // the transform gizmo, and is NOT enforced at the command layer — so an AI-chat
@@ -53,6 +56,7 @@ import {
 } from './groups/groupModel.js';
 import { groupMessage } from './groups/groupMessages.js';
 import { localPoseFromWorld } from './groups/groupTransformMath.js';
+import { isTransformLocked } from './transformLock.js';
 import {
   POSE_EPS,
   ROTATION_DEFAULT,
@@ -159,8 +163,14 @@ function requiredParentGone(commandType, payload) {
   return !canAcceptChild(parent);
 }
 
+const LOCKED_REASON = 'This element is locked in place.';
+const POSE_WRITES = ['position', 'rotation', 'scale'];
+
 // A scale or rotation write, whether it updates the component or adds it.
 function refuseVec3Write(entity, component, payload) {
+  if (POSE_WRITES.includes(component) && isTransformLocked(entity)) {
+    return LOCKED_REASON;
+  }
   if (
     component === 'scale' &&
     hasTransformMarker(entity, NO_SCALE) &&
@@ -213,6 +223,14 @@ export function refuseGuardedTransform(commandType, payload) {
 
   const entity = payload?.entity;
   if (!entity || !entity.hasAttribute) return null;
+
+  if (
+    commandType === 'componentremove' &&
+    POSE_WRITES.includes(payload.component) &&
+    isTransformLocked(entity)
+  ) {
+    return LOCKED_REASON;
+  }
 
   if (commandType === 'componentadd') {
     return refuseVec3Write(entity, payload.component, payload);

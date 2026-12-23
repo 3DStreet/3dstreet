@@ -1,6 +1,9 @@
 /**
  * Inline drop / upload.
  *
+ * A PDF becomes an image of one of its pages first (planFile.js), laid flat
+ * like the plan it usually is; from there it is an image like any other.
+ *
  * Flow:
  *   1. Validate file type & per-file size cap (50MB GLB / 10MB image);
  *      .gltf JSON is sniffed and rejected when it references sibling files
@@ -46,9 +49,7 @@ import { getServedUrl } from '@shared/assets/utils.js';
 import useCurrentUploadStore from '@shared/assets/state/currentUploadStore.js';
 import {
   MAX_FILE_BYTES,
-  FILE_PICKER_ACCEPT,
   getAssetKind,
-  isAcceptedAssetFile,
   extractGlbAttribution,
   buildStoredAttribution,
   optimizeGlb,
@@ -56,6 +57,7 @@ import {
   analyzeGltfFile,
   gltfRejectionMessage
 } from '@shared/asset-upload';
+import { isPdfFile, pdfToImageFile } from './planFile.js';
 import useAssetUploadStore from '@/editor/state/assetUploadStore.js';
 import Events from '@/editor/lib/Events.js';
 import { groupMessage } from '@/editor/lib/groups/groupMessages.js';
@@ -69,8 +71,6 @@ import {
   TRANSFORM_REFUSED,
   notifyRefusal
 } from '@/editor/lib/transformGuard.js';
-
-export { FILE_PICKER_ACCEPT, isAcceptedAssetFile };
 
 function captureUploadEvent(kind, status, durationMs, optimizationMetadata) {
   const props = {
@@ -177,15 +177,27 @@ const IMAGE_PLANE_SHADING = {
 // behavior is unchanged.
 const IMAGE_PLANE_MAX_DIM = 4;
 
-function imagePlaneSize(width, height) {
-  if (!width || !height) {
-    return { width: IMAGE_PLANE_MAX_DIM, height: IMAGE_PLANE_MAX_DIM };
-  }
+// The same for a plan laid flat, before it is aligned to the map: about the
+// size of a city block.
+const PLAN_MAX_DIM = 100;
+// Metres a plan lies above the ground, so the two don't flicker.
+const PLAN_LIFT = 0.1;
+
+function imagePlaneSize(width, height, maxDim = IMAGE_PLANE_MAX_DIM) {
+  if (!width || !height) return { width: maxDim, height: maxDim };
   const aspect = width / height;
   return aspect >= 1
-    ? { width: IMAGE_PLANE_MAX_DIM, height: IMAGE_PLANE_MAX_DIM / aspect }
-    : { width: IMAGE_PLANE_MAX_DIM * aspect, height: IMAGE_PLANE_MAX_DIM };
+    ? { width: maxDim, height: maxDim / aspect }
+    : { width: maxDim * aspect, height: maxDim };
 }
+
+const liftPosition = (position, lift) => {
+  const { x, y, z } =
+    typeof position === 'string'
+      ? AFRAME.utils.coordinates.parse(position)
+      : position;
+  return { x, y: y + lift, z };
+};
 
 function readImageDimensions(blob) {
   return new Promise((resolve) => {
@@ -210,7 +222,7 @@ function defaultPosition(ticket) {
 }
 
 // Resolves to { entity: null } when the placement is refused.
-async function createPlaceholderEntity(file, position, kind, ticket) {
+async function createPlaceholderEntity(file, position, kind, ticket, isPlan) {
   const blobUrl = URL.createObjectURL(file);
   const kindLabel =
     kind === 'glb' ? 'glTF Model' : kind === 'splat' ? 'Splat' : 'Image';
@@ -246,11 +258,16 @@ async function createPlaceholderEntity(file, position, kind, ticket) {
     };
   } else {
     const { width, height } = await readImageDimensions(file);
-    const plane = imagePlaneSize(width, height);
+    const plane = imagePlaneSize(
+      width,
+      height,
+      isPlan ? PLAN_MAX_DIM : undefined
+    );
     definition = {
       element: 'a-image',
       components: {
         ...baseComponents,
+        ...(isPlan && { rotation: '-90 0 0' }),
         src: blobUrl,
         width: plane.width,
         height: plane.height,
@@ -263,6 +280,12 @@ async function createPlaceholderEntity(file, position, kind, ticket) {
   // the group's pose now, not when the file was picked.
   if (position == null) {
     definition.components.position = defaultPosition(ticket);
+  }
+  if (isPlan) {
+    definition.components.position = liftPosition(
+      definition.components.position,
+      PLAN_LIFT
+    );
   }
   const placed = placeDefinition(definition, ticket);
   if (placed.refusal) {
@@ -374,7 +397,7 @@ async function preflightQuota(proposedBytes, orgId = null) {
 /**
  * Upload a dropped/picked file and place it in the scene.
  *
- * @param {File} file - The dropped or picked file.
+ * @param {File} file - The dropped or picked file, or a PDF to take a page of.
  * @param {THREE.Vector3 | string} [position] - Drop position in world space.
  * @param {Element} [existingEntity] - When retrying a failed upload, the
  *   existing placeholder entity. Skips creating a new placeholder.
@@ -396,6 +419,11 @@ export async function uploadAndPlaceAsset(
   ticket = existingEntity ? null : beginPlacement(),
   options = {}
 ) {
+  const isPlan = isPdfFile(file);
+  if (isPlan) {
+    file = await pdfToImageFile(file);
+    if (!file) return { entity: null, assetId: null, kind: null };
+  }
   const kind = getAssetKind(file);
   if (!kind) {
     captureUploadBlockedEvent(null, 'unsupported_file_type', {
@@ -470,7 +498,8 @@ export async function uploadAndPlaceAsset(
       file,
       position,
       kind,
-      ticket
+      ticket,
+      isPlan
     ));
     if (!entity) {
       // The group it was going into has gone: nothing was placed, and

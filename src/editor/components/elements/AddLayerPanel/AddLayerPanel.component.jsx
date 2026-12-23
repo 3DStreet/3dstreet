@@ -22,9 +22,9 @@ import posthog from 'posthog-js';
 import pickPointOnGroundPlane from '../../../lib/pick-point-on-ground-plane';
 import {
   uploadAndPlaceAsset,
-  isAcceptedAssetFile,
   placeCloudAsset
 } from '@/editor/lib/asset-upload/uploadAndPlaceAsset.js';
+import { isAcceptedSceneFile } from '@/editor/lib/asset-upload/planFile.js';
 import {
   customLayersData,
   shapeLayersData,
@@ -406,7 +406,7 @@ const SceneDropTarget = () => {
         e.stopPropagation();
 
         const file = e.dataTransfer.files[0];
-        if (isAcceptedAssetFile(file)) {
+        if (isAcceptedSceneFile(file)) {
           const position = pickPointOnGroundPlane({
             x: e.clientX,
             y: e.clientY,
@@ -432,7 +432,7 @@ const SceneDropTarget = () => {
               {
                 id: 'addLayer.unsupportedFileType',
                 defaultMessage:
-                  'Unsupported file type: {fileName}. Supported formats: GLB, GLTF, JPG, PNG, WebP, AVIF, PLY, SPLAT, SPZ.'
+                  'Unsupported file type: {fileName}. Supported formats: GLB, GLTF, JPG, PNG, WebP, AVIF, PDF, PLY, SPLAT, SPZ.'
               },
               { fileName: file.name || 'file' }
             )

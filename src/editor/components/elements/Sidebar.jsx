@@ -29,7 +29,10 @@ import PanelFooter from './PanelFooter';
 import AssetInfoPanel from './AssetInfoPanel';
 import EntityLabel from '../scenegraph/EntityLabel';
 import CloneSidebarHeader from './CloneSidebarHeader';
-import { isDataLayer } from '../../lib/geo/dataLayers.js';
+import { isDataLayer, isPlanLayer } from '../../lib/geo/dataLayers.js';
+import { isTransformLocked } from '../../lib/transformLock.js';
+import PlanImageSection from './PlanImageSection';
+import PlanLayerSidebar from './PlanLayerSidebar';
 
 export default class Sidebar extends React.Component {
   static propTypes = {
@@ -207,6 +210,10 @@ export default class Sidebar extends React.Component {
               )}
               <div className="sidepanelContent">
                 <AssetInfoPanel entity={entity} />
+                {!isDataLayer(entity) &&
+                  !entity.classList.contains('autocreated') && (
+                    <PlanImageSection entity={entity} />
+                  )}
                 {!!entity.mixinEls.length &&
                   (!entity.classList.contains('autocreated') ||
                     isDetachableClone(entity)) && (
@@ -227,7 +234,8 @@ export default class Sidebar extends React.Component {
                   so they can be positioned (#2026). */}
               {(entity.getAttribute('drive-controls') ||
                 entity.getAttribute('fly-controls')) &&
-                !entity.hasAttribute('data-no-transform') && (
+                !entity.hasAttribute('data-no-transform') &&
+                !isTransformLocked(entity) && (
                   <CommonComponents entity={entity} />
                 )}
               {entity.getAttribute('drive-controls') && (
@@ -252,7 +260,12 @@ export default class Sidebar extends React.Component {
               {entity.hasAttribute('street') && (
                 <LegacyStreetNotice entity={entity} />
               )}
-              {isDataLayer(entity) && <GeoLayerSidebar entity={entity} />}
+              {isDataLayer(entity) &&
+                (isPlanLayer(entity) ? (
+                  <PlanLayerSidebar entity={entity} />
+                ) : (
+                  <GeoLayerSidebar entity={entity} />
+                ))}
               {!isDataLayer(entity) &&
                 !entity.getAttribute('drive-controls') &&
                 !entity.getAttribute('fly-controls') &&

@@ -1215,3 +1215,22 @@ export const SignInAppleIconSVG = () => (
     </g>
   </svg>
 );
+
+/** A drawing sheet pinned to the map (plan layers, #2278). */
+export const PlanLayerIcon = () => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path d="M4 5.5h16v13H4z" />
+    <path d="M4 14.5h6v-9M10 18.5v-1.5M14.5 14.5H20" />
+    <path d="M14 11.5h.01" strokeWidth="2.5" />
+  </svg>
+);
