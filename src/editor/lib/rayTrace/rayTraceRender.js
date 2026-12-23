@@ -7,14 +7,16 @@
  */
 import * as THREE from 'three';
 import { WebGLPathTracer } from 'three-gpu-pathtracer';
-import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { bakeScene } from './bakeScene.js';
-import { createFinishMaterial } from './finishMaterial.js';
+import { createFinish } from './finish.js';
+import { renderGuides } from './guides.js';
+import { patchTracer } from './tracerPatches.js';
 import { debugLog } from '@shared/utils/debug.js';
 import { resolveLook } from './look.js';
 import {
   buildSkyLight,
   exposureFor,
+  photoGainFor,
   findSun,
   readSkyPixels,
   SKY_LIGHT_HEIGHT,
@@ -88,23 +90,6 @@ async function gpuIdle(gl) {
 }
 
 /**
- * The path tracer aims sun rays at the centres of sky pixels, a handful for
- * the sun's disk, so a soft shadow comes out as a few overlapping sharp ones.
- * Spread them over the whole pixel. (Random numbers 7.zw are otherwise unused.)
- */
-export function smoothSunSampling(shader) {
-  const from = 'vec2 uv = vec2( u, v );';
-  if (!shader.includes(from)) {
-    throw new Error('three-gpu-pathtracer changed: see smoothSunSampling');
-  }
-  return shader.replace(
-    from,
-    `${from}
-    uv += ( rand4( 7 ).zw - 0.5 ) / vec2( textureSize( envMapInfo.map, 0 ) );`
-  );
-}
-
-/**
  * three polls a compiling shader every 10 ms and throws if its renderer is
  * disposed meanwhile: let the compile end, then the last poll.
  */
@@ -124,6 +109,8 @@ async function compileSettled(tracer) {
  * @param {number} options.height
  * @param {number} [options.samples] - paths per pixel
  * @param {Object} [options.look] - overrides for look.js
+ * @param {number} [options.photoShadow] - how much a shadow darkens
+ *   photographic surfaces, 1 for as much as real light would
  * @param {number} [options.maxLongEdge]
  * @param {(canvas: HTMLCanvasElement) => void} [options.onStart] - the
  *   canvas the picture develops on, once there is something to show
@@ -181,6 +168,7 @@ async function run(options, control) {
     cleanup.push(() => baked.dispose());
     if (!baked.triangles) throw new Error('Nothing in the scene to ray trace');
 
+    const sun = findSun(scene);
     const sky = buildSkyLight({
       pixels: readSkyPixels(
         scene.environment,
@@ -188,7 +176,7 @@ async function run(options, control) {
         SKY_LIGHT_HEIGHT
       ),
       rotationY: scene.environmentRotation.y,
-      sun: findSun(scene),
+      sun,
       look
     });
     const environment = new THREE.DataTexture(
@@ -220,7 +208,9 @@ async function run(options, control) {
       tracer.dispose();
     });
     const { material } = tracer._pathTracer;
-    material.fragmentShader = smoothSunSampling(material.fragmentShader);
+    // Random numbers are spread evenly over strata ** 4 samples: 16, not the
+    // library's 4096, which nobody waits for.
+    material.stratifiedTexture.strata = 2;
     tracer.renderToCanvas = false;
     tracer.renderDelay = 0;
     tracer.bounces = BOUNCES;
@@ -238,26 +228,32 @@ async function run(options, control) {
     camera.matrixWorld.decompose(view.position, view.quaternion, view.scale);
     view.projectionMatrix.copy(camera.projectionMatrix);
     view.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    const guides = renderGuides(renderer, baked.scene, view, width, height);
+    cleanup.push(() => guides.dispose());
+    const { sunIrradiance, skyIrradiance } = sky;
+    patchTracer(material, {
+      sharpColor: guides.sharp,
+      sun,
+      sunRadius: THREE.MathUtils.degToRad(look.sunRadius),
+      sunShare: sunIrradiance / Math.max(1e-6, sunIrradiance + skyIrradiance),
+      photoGain: photoGainFor(sky, look),
+      photoShadow: options.photoShadow ?? 1,
+      skyGain: 1 / exposure,
+      leafLight: look.leafLight,
+      bounceSaturation: look.bounceSaturation
+    });
     tracer.setScene(baked.scene, view);
 
-    const finishMaterial = createFinishMaterial();
-    const quad = new FullScreenQuad(finishMaterial);
-    cleanup.push(() => {
-      finishMaterial.dispose();
-      quad.dispose();
-    });
-    const { uniforms } = finishMaterial;
-    uniforms.exposure.value = exposure;
-    uniforms.contrast.value = look.contrast;
-    uniforms.saturation.value = look.saturation;
-    uniforms.vignette.value = look.vignette;
-    const show = () => {
-      uniforms.map.value = tracer.target.texture;
-      uniforms.noise.value =
-        look.denoise / Math.sqrt(Math.max(1, tracer.samples));
-      renderer.setRenderTarget(null);
-      quad.render(renderer);
-    };
+    const finish = createFinish(
+      renderer,
+      guides,
+      look,
+      exposure,
+      width,
+      height
+    );
+    cleanup.push(() => finish.dispose());
+    const show = () => finish.show(tracer.target.texture, tracer.samples);
 
     const gl = renderer.getContext();
     let work = { tiles: tracer.tiles.x, batch: 1 };
@@ -300,7 +296,9 @@ async function run(options, control) {
       `[ray trace] ${Math.floor(tracer.samples)} samples at ${width}x${height}`,
       `in ${seconds.toFixed(1)} s; first picture after ${firstSeconds.toFixed(1)} s;`,
       `${work.tiles}x${work.tiles} tiles, batch ${work.batch};`,
-      `${baked.triangles} triangles`
+      `${baked.triangles} triangles;`,
+      `sun ${sunIrradiance.toFixed(2)}, sky ${skyIrradiance.toFixed(2)},`,
+      `exposure ${exposure.toFixed(2)}`
     );
     const output = document.createElement('canvas');
     output.width = width;

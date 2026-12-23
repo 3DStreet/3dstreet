@@ -8,6 +8,9 @@
  * nothing here shares GPU state with, or changes, the viewport.
  */
 import * as THREE from 'three';
+import { REFERENCE_STENCIL } from '../../../tested/transparent-layering.js';
+import { MARKING_ALPHA_TEST } from '../../../tested/street-segment-utils.js';
+import { SURFACE, setSurfaceKind } from './tracerPatches.js';
 
 /** Triangles kept; past it the least visible objects are dropped. */
 export const DEFAULT_MAX_TRIANGLES = 2_500_000;
@@ -76,27 +79,84 @@ function isGlass(source) {
   );
 }
 
+const greenTextures = new WeakMap();
+
+/** Whether what shows of a cutout texture is mostly green. */
+function isGreen(texture) {
+  const { image } = texture;
+  if (!image || typeof document === 'undefined') return false;
+  if (!greenTextures.has(image)) {
+    let green = false;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 32;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(image, 0, 0, 32, 32);
+      const { data } = ctx.getImageData(0, 0, 32, 32);
+      const sum = [0, 0, 0];
+      for (let i = 0; i < data.length; i += 4) {
+        for (let c = 0; c < 3; c++) sum[c] += data[i + c] * data[i + 3];
+      }
+      green = sum[1] > sum[0] && sum[1] > sum[2] * 1.15;
+    } catch {
+      // Compressed or cross-origin: unreadable, so treat it as any cutout.
+    }
+    greenTextures.set(image, green);
+  }
+  return greenTextures.get(image);
+}
+
+/** What kind of surface a viewport material draws, see SURFACE. */
+export function surfaceKind(source, castsShadow = true) {
+  if (source.isMeshBasicMaterial || source.isFlatShadowMaterial) {
+    return source.stencilWrite && source.stencilRef === REFERENCE_STENCIL
+      ? SURFACE.MAP_LAYER
+      : SURFACE.PHOTO;
+  }
+  if (!source.map) return SURFACE.LIT;
+  if (
+    !castsShadow &&
+    source.transparent &&
+    source.alphaTest === MARKING_ALPHA_TEST
+  ) {
+    return SURFACE.MARKING;
+  }
+  return isCutout(source) && isGreen(source.map) ? SURFACE.LEAF : SURFACE.LIT;
+}
+
+const isCutout = (source) =>
+  source.side === THREE.DoubleSide && source.alphaTest > 0 && !!source.map;
+
 /**
  * A physically based copy of any built-in material. Unlit and Lambert
  * surfaces have no roughness, which the path tracer would read as a mirror:
  * they become fully matte.
  */
-export function convertMaterial(source, look, cloneTexture = (t) => t) {
+export function convertMaterial(
+  source,
+  look,
+  cloneTexture = (t) => t,
+  kind = surfaceKind(source)
+) {
   const material = new THREE.MeshPhysicalMaterial({
     roughness: 1,
     metalness: 0
   });
   material.name = source.name;
-  material.color.copy(source.color).multiplyScalar(look.albedoScale);
+  setSurfaceKind(material, kind);
+  material.color.copy(source.color);
+  // A photo is shown as it is; see photoSurfaces in tracerPatches.js.
+  if (kind !== SURFACE.PHOTO && kind !== SURFACE.MAP_LAYER) {
+    material.color.multiplyScalar(look.albedoScale);
+  }
+  if (kind === SURFACE.LEAF) material.color.multiplyScalar(look.leafColor);
   material.opacity = source.opacity;
   material.transparent = source.transparent;
   material.alphaTest = source.alphaTest;
   material.side = source.side;
   // Leaf cards carry normals of an imagined round crown. Seen from behind
   // those, the path tracer shades a card black: use the card's own.
-  material.flatShading =
-    !!source.flatShading ||
-    (source.side === THREE.DoubleSide && source.alphaTest > 0 && !!source.map);
+  material.flatShading = !!source.flatShading || isCutout(source);
   // Vertex colours also carry per-instance tints, see bakeScene.
   material.vertexColors = true;
   for (const key of SCALARS) {
@@ -314,7 +374,12 @@ export function bakeScene(
 
   const baked = new THREE.Scene();
   for (const [source, pieces] of byMaterial) {
-    const material = convertMaterial(source, look, cloneTexture);
+    const material = convertMaterial(
+      source,
+      look,
+      cloneTexture,
+      surfaceKind(source, pieces[0].draw.mesh.castShadow)
+    );
     const geometry = mergePieces(
       pieces,
       !!source.vertexColors,

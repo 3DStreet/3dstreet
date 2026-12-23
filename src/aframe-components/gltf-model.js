@@ -9,6 +9,7 @@ import {
   BATCHING_ENABLED
 } from '../batch-models';
 import { applyBlendedSurfaceDepth } from '../tested/transparent-layering.js';
+import { fixModelMaterial } from '../tested/model-material-fixes.js';
 
 // Share one decoded THREE.Source across textures (within and across GLBs) that embed the
 // byte-identical image. The server bakes images[].extras.imageHash; GLTFLoader.loadImageSource
@@ -352,6 +353,7 @@ export const gltfModelPlus = {
                 mat = newMat;
               }
               applyBlendedSurfaceDepth(mat);
+              fixModelMaterial(mat);
             }
           }
         });

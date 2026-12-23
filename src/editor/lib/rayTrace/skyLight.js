@@ -190,3 +190,14 @@ export function exposureFor({ sunIrradiance, skyIrradiance }, look) {
   const level = Math.max(1e-3, (sunIrradiance + skyIrradiance) / Math.PI);
   return look.exposure * Math.pow(level, -look.autoExposure);
 }
+
+/**
+ * Radiance of white in a photographic surface (3D Tiles, placed images). By
+ * day it is shown exactly as it is; when the scene is lit less, less.
+ */
+export function photoGainFor(light, look) {
+  const exposure = exposureFor(light, look);
+  const white =
+    (exposure * (light.sunIrradiance + light.skyIrradiance)) / Math.PI;
+  return Math.min(1, white / look.photoWhite) / exposure;
+}

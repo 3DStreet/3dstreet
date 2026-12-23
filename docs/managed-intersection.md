@@ -138,7 +138,7 @@ Caveats:
   (render-time insets on a persistent node graph) is the planned
   architecture pass — [#1930](https://github.com/3DStreet/3dstreet/issues/1930).
 - `snapStreets: false` restores the fully non-destructive overlap behavior
-  (with the poke-through artifacts that implies).
+  (the roadway covers the overlapping street, its markings included).
 
 ## Editor
 

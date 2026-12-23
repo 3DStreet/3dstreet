@@ -2,6 +2,8 @@
  * Entry point of the ray traced render (docs/ray-traced-render.md): what the UI
  * needs without loading the path tracer, which is its own lazy chunk.
  */
+import { DEFAULT_UNLIT_SHADOW_STRENGTH } from '../../../aframe-components/flat-shadow.js';
+
 export const RAY_TRACED_MODEL_ID = 'ray-traced';
 
 /** The picker entry: not in REPLICATE_MODELS, as no server knows about it. */
@@ -10,6 +12,15 @@ export const RAY_TRACED_MODEL = Object.freeze({
   name: 'Ray Traced',
   tokenCost: 0
 });
+
+/** The scene's shadow strength for photographic surfaces; 1 is the default. */
+function photoShadowOf(sceneEl) {
+  const strength =
+    sceneEl.systems['street-environment']?.env?.data?.shadowStrength;
+  return Number.isFinite(strength)
+    ? Math.min(1, strength / DEFAULT_UNLIT_SHADOW_STRENGTH)
+    : 1;
+}
 
 /**
  * Start a render of what the viewport's camera sees.
@@ -26,6 +37,7 @@ export async function startRayTrace(options = {}) {
     camera: sceneEl.camera,
     width: sceneEl.canvas.width,
     height: sceneEl.canvas.height,
+    photoShadow: photoShadowOf(sceneEl),
     ...options
   });
   // The viewport redraws the same picture behind the dialog, at the expense of

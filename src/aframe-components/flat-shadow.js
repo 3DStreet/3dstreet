@@ -65,6 +65,8 @@ export function patchShader(shader) {
 /** A MeshLambertMaterial that renders unlit apart from received shadows. */
 export function createFlatShadowMaterial(params) {
   const material = new THREE.MeshLambertMaterial(params);
+  // For code that reads materials instead of drawing them (the ray tracer).
+  material.isFlatShadowMaterial = true;
   material.onBeforeCompile = patchShader;
   material.customProgramCacheKey = () => PROGRAM_KEY;
   return material;

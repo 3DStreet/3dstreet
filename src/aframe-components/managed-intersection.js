@@ -40,9 +40,8 @@ import {
 
 // Roadway slab: 1cm above the street segments' top surface. With snapStreets
 // on (the default) connecting streets stop flush at the mouth, so this is a
-// near-invisible lip; with trimming off an overlapping street's surface stays
-// hidden but its lane markings (MARKING_SURFACE_OFFSET above the segment
-// surface) will poke through — see docs/managed-intersection.md.
+// near-invisible lip; with trimming off it hides an overlapping street's
+// surface and its lane markings (MARKING_SURFACE_OFFSET, which is less).
 const SURFACE_TOP = BASE_SURFACE_DEPTH + 0.01;
 // Sidewalk corner wedges: same top as the streets' own sidewalk segments
 // (elevation one curb step), so trimmed sidewalks continue seamlessly into
