@@ -33,6 +33,9 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   If your scene has a car or helicopter, they can drive or fly it after the
   last one. Presentation remotes work too
   ([#2230](https://github.com/3DStreet/3dstreet/issues/2230)).
+- **AI agents can save stills of your shots.** An agent working in your scene can
+  add a capture to a shot without opening Capture & Render or spending tokens
+  ([#2275](https://github.com/3DStreet/3dstreet/issues/2275)).
 - **See and hide your base map from the Scene tab.** The map you chose (Google
   3D, satellite or 2.5D buildings) now has its own row under Geospatial. Click
   its eye to hide the map without losing your choice or its opacity.

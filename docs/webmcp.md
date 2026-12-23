@@ -514,7 +514,8 @@ same camera matrices (`cameraMatrixHash`) and the same control-point pixels.
 view ray meets y = 0 (else the controls' centre distance along the ray), so
 `target - forward x distance` is the camera position, plus `rollDeg`.
 
-**captureView.** `pose` (omit it to capture the current view), `layers`
+**captureView.** A preview: it saves nothing. To save a still of a shot, use
+`captureShot` ([Shots](#shots-2230)). `pose` (omit it to capture the current view), `layers`
 (`composite` = as shown, `design` = map layers hidden, `map` = design
 hidden; one image each, in order), `width` / `height` (default
 min(1280, viewport) at the viewport aspect), `controlPoints` (same shapes as a
@@ -599,6 +600,7 @@ Edits are undoable. Design: [shots.md](shots.md).
 | `listShots`       | All shots with id, index, resolved `pose`, play settings; `includeCaptures`    |
 | `createShot`      | Save the user's current view, or an explicit `pose` (the viewport moves there) |
 | `activateShot`    | Move the viewport to a shot and wait for it to arrive                          |
+| `captureShot`     | Save a still of the shot the viewport shows to that shot's captures            |
 | `updateShot`      | Rename, and / or set the view from `pose` or `useCurrentView: true`            |
 | `duplicateShot`   | Copy a shot to the place after it                                              |
 | `reorderShot`     | Move a shot to its final `toIndex`                                             |
@@ -609,6 +611,26 @@ Edits are undoable. Design: [shots.md](shots.md).
 returns can be passed back or given to `captureView`. To work with the user on
 framing: create the shots, let them adjust one, check `activeShotModified` in
 `listShots`, then call `updateShot` with `useCurrentView: true`.
+
+**Saving a still: `captureShot`, not `captureView` (#2275).** `captureView` and
+`takeSnapshot` are previews: they return an image and save nothing.
+`captureShot { shotId? }` (default: the active shot) saves one new picture per
+call, the one opening Screenshot & Render on that shot saves
+(`captureScreenshotAsJpeg` and `saveScreenshotToGallery`: viewport size,
+watermark rules, team library or own assets), with no modal, AI render or
+tokens. Code: `src/editor/lib/shots/captureShot.js`. Tests:
+`test/editor/lib/captureShot.test.jsx`.
+
+- It returns `shotId`, `captureId`, `owner`, the size, `mapReadiness` and the
+  picture (at most 1280 px wide). `requestRender` takes the `captureId`.
+- It never moves the camera, so a framing the user has not saved is not lost.
+  A viewport that is not on the shot is refused: call `activateShot`, or
+  `updateShot` with `useCurrentView: true`.
+- If the camera moves, or the shot or the selection changes, before the picture
+  is taken, it reports a mismatch and saves nothing.
+- It waits for the map (`readyTimeoutMs`) and saves nothing on a timeout, unless
+  `requireReady: false`. A failed upload is an error and leaves no capture.
+- It needs a signed-in user and a scene saved at least once.
 
 ## Entity batches and ids (#2235)
 
