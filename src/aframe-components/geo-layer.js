@@ -27,7 +27,11 @@
  *   save with the scene; the meshes are built from the source at load and
  *   never serialized.
  * - **Kinds.** `GEO_LAYER_KINDS` maps a descriptor's `kind` to a renderer
- *   `{ load(source, options, geo) → Promise<model>, build(model, geo, options) }`.
+ *   `{ load(source, options, geo) → Promise<build> }`, where `build(geo,
+ *   options, callbacks)` returns `{ object, info }`. A kind that streams
+ *   (`streams: true`) also returns `ready` (a promise: the source opened),
+ *   `tick(camera, renderer)`, `applyOpacity(opacity)`, `restyle(data)` for
+ *   display settings that need no rebuild, and `dispose()`.
  * - **Following the ground.** A kind whose source has no heights can return a
  *   `drape` from build: `follow(meshes, viewer)`, a generator that moves its
  *   geometry onto the surface those make, and `flatten()`. Google 3D Tiles are the only
@@ -43,15 +47,43 @@ import {
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
 import { NO_SCALE, YAW_ONLY, NO_REPARENT } from '../tested/transform-kinds.js';
 import { HEAT_PERIODS, HEAT_PIECE_LENGTHS } from '../tested/street-heat.js';
-import { terrainGridKind } from './geo-layer-terrain-grid.js';
-import { streetHeatKind } from './geo-layer-street-heat.js';
-import { bikeLanesKind } from './geo-layer-bike-lanes.js';
+import {
+  COLOR_MODES,
+  POINT_CLOUD_DETAIL
+} from '../tested/point-cloud-settings.js';
 import { debugLog } from '../shared/utils/debug.js';
 
+// Each kind's code is a chunk of its own, fetched the first time a scene has a
+// layer of that kind.
 export const GEO_LAYER_KINDS = {
-  [KIND_IDS.TERRAIN_GRID]: terrainGridKind,
-  [KIND_IDS.STREET_HEAT]: streetHeatKind,
-  [KIND_IDS.BIKE_LANES]: bikeLanesKind
+  [KIND_IDS.TERRAIN_GRID]: {
+    load: async (source) => {
+      const { terrainGridKind } = await import('./geo-layer-terrain-grid.js');
+      const grid = await terrainGridKind.load(source);
+      return (...args) => terrainGridKind.build(grid, ...args);
+    }
+  },
+  [KIND_IDS.POINT_CLOUD]: {
+    streams: true,
+    load: async (source) => {
+      const { buildPointCloud } = await import('./geo-layer-point-cloud.js');
+      return (...args) => buildPointCloud(source, ...args);
+    }
+  },
+  [KIND_IDS.STREET_HEAT]: {
+    load: async (...request) => {
+      const { streetHeatKind } = await import('./geo-layer-street-heat.js');
+      const model = await streetHeatKind.load(...request);
+      return (...args) => streetHeatKind.build(model, ...args);
+    }
+  },
+  [KIND_IDS.BIKE_LANES]: {
+    load: async (...request) => {
+      const { bikeLanesKind } = await import('./geo-layer-bike-lanes.js');
+      const model = await bikeLanesKind.load(...request);
+      return (...args) => bikeLanesKind.build(model, ...args);
+    }
+  }
 };
 
 // street-geo fields that move the layer; a change to any other street-geo
@@ -83,7 +115,7 @@ function renderCredits() {
   for (const source of sources) {
     const line = document.createElement('div');
     const link = document.createElement('a');
-    link.href = source.homepage || source.sourceRepository || source.baseUrl;
+    link.href = source.homepage;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.textContent = source.name;
@@ -149,7 +181,16 @@ AFRAME.registerComponent('geo-layer', {
     period: { type: 'string', default: 'all', oneOf: HEAT_PERIODS },
     pieceLength: { type: 'string', default: '100', oneOf: HEAT_PIECE_LENGTHS },
     // Metres the busiest streets stick up; quieter ones less.
-    height: { type: 'number', default: 4, min: 4, max: 100 }
+    height: { type: 'number', default: 4, min: 4, max: 100 },
+    // For point-cloud sources: how finely to load, what colours the points,
+    // and their size (1 just fills the gaps between them).
+    detail: {
+      type: 'string',
+      default: 'medium',
+      oneOf: Object.keys(POINT_CLOUD_DETAIL)
+    },
+    colorBy: { type: 'string', default: 'height', oneOf: COLOR_MODES },
+    pointSize: { type: 'number', default: 1, min: 0.25, max: 4 }
   },
 
   init: function () {
@@ -165,6 +206,7 @@ AFRAME.registerComponent('geo-layer', {
 
     this.generation = 0;
     this.source = null;
+    this.layer = null;
     this.built = false;
     this.builtOrigin = null;
     // What the last build reported; the layer's panel reads its status.
@@ -193,6 +235,23 @@ AFRAME.registerComponent('geo-layer', {
     this.geoEl?.addEventListener('componentchanged', this.onGeoChanged);
     this.geoEl?.addEventListener('componentinitialized', this.onGeoChanged);
     activeLayers.add(this);
+    // The editor pauses the scene, but a streaming layer must tick there too:
+    // it resumes entities with this marker when it opens, and one added while
+    // it is open resumes itself.
+    el.setAttribute('data-no-pause', '');
+    const playInEditor = () => {
+      if (AFRAME.INSPECTOR?.opened) el.play();
+    };
+    if (el.hasLoaded) playInEditor();
+    else el.addEventListener('loaded', playInEditor, { once: true });
+  },
+
+  tick: function () {
+    const { camera, renderer } = this.el.sceneEl;
+    if (!this.layer?.tick || !camera || this.data.opacity <= 0) return;
+    // A hidden layer must not download.
+    for (let o = this.el.object3D; o; o = o.parent) if (!o.visible) return;
+    this.layer.tick(camera, renderer);
   },
 
   update: function (oldData) {
@@ -208,8 +267,9 @@ AFRAME.registerComponent('geo-layer', {
     ].some((key) => key in diff);
     if (structural || !oldData || !Object.keys(oldData).length) {
       this.rebuild();
-    } else if ('opacity' in diff) {
-      this.applyOpacity();
+    } else {
+      this.layer?.restyle?.(this.data);
+      if ('opacity' in diff) this.applyOpacity();
     }
   },
 
@@ -246,16 +306,21 @@ AFRAME.registerComponent('geo-layer', {
       return;
     }
 
-    el.emit('stream-active', { kind: 'geo-layer' });
+    // A streaming kind reports its own activity.
+    if (!kind.streams) el.emit('stream-active', { kind: 'geo-layer' });
     try {
-      const model = await kind.load(source, this.data, origin);
+      const build = await kind.load(source, this.data, origin);
       if (generation !== this.generation) return;
-      const { object, info, drape } = kind.build(model, origin, this.data);
-      if (generation !== this.generation) {
-        if (object) disposeObject(object);
-        return;
-      }
+      const layer = build(origin, this.data, {
+        onStreaming: (active) =>
+          el.emit(active ? 'stream-active' : 'stream-idle', {
+            kind: 'geo-layer'
+          }),
+        onDraw: () => el.sceneEl.systems['render-on-demand']?.requestFrame()
+      });
+      const { object, info, drape } = layer;
       this.replaceObject(object);
+      this.layer = layer;
       this.source = source;
       this.builtOrigin = origin;
       this.built = Boolean(object);
@@ -269,14 +334,20 @@ AFRAME.registerComponent('geo-layer', {
           `geo-layer: the scene location is outside ${source.name}'s coverage`
         );
       }
+      renderCredits();
+      await layer.ready;
+      if (generation !== this.generation) return;
       el.emit('geo-layer-built', { source: source.id, ...info });
     } catch (err) {
       if (generation !== this.generation) return;
       console.warn(`geo-layer: could not load ${source.id}`, err);
       el.emit('geo-layer-error', { source: source.id, message: err.message });
     } finally {
-      el.emit('stream-idle', { kind: 'geo-layer' });
-      renderCredits();
+      // A newer rebuild reports its own activity.
+      if (generation === this.generation) {
+        if (!kind.streams) el.emit('stream-idle', { kind: 'geo-layer' });
+        renderCredits();
+      }
     }
   },
 
@@ -331,6 +402,11 @@ AFRAME.registerComponent('geo-layer', {
     this.stopFollowing();
     this.drape = null;
     this.isDraped = false;
+    if (this.layer?.dispose) {
+      this.layer.dispose();
+      this.el.emit('stream-idle', { kind: 'geo-layer' });
+    }
+    this.layer = null;
     const old = this.el.getObject3D('mesh');
     if (old) {
       this.el.removeObject3D('mesh');
@@ -347,7 +423,9 @@ AFRAME.registerComponent('geo-layer', {
     // entity's object3D: the entity's `visible` stays the user's show/hide
     // toggle, and this mesh is never batched.
     object.visible = opacity > 0;
-    if (opacity > 0) applyReferenceLayerOpacity(object, opacity);
+    if (opacity <= 0) return;
+    if (this.layer?.applyOpacity) this.layer.applyOpacity(opacity);
+    else applyReferenceLayerOpacity(object, opacity);
   },
 
   clear: function () {
@@ -355,6 +433,7 @@ AFRAME.registerComponent('geo-layer', {
     this.info = null;
     this.built = false;
     this.builtOrigin = null;
+    this.el.emit('stream-idle', { kind: 'geo-layer' });
     renderCredits();
   }
 });

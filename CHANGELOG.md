@@ -17,6 +17,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 - **See which streets have bike lanes.** Turn on _Bike lanes (Bike Bureau)_ under
   Geospatial → Data Layers to see painted, protected and separated lanes in about
   80 cities, drawn under the reports of blocked lanes.
+- **San Francisco in lidar.** In a San Francisco scene, turn on _San Francisco
+  lidar 2023_ under Geospatial → Data Layers to see the city as
+  laser-measured points. Detail loads as you move around
+  ([#2263](https://github.com/3DStreet/3dstreet/issues/2263)).
 - **Shots.** Save the camera views that tell your scene's story, in the new
   Story tab on the left. Drag to reorder them, click one to return to it, and
   find the images you captured from it. Your scene opens at the first shot.
@@ -24,6 +28,9 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   If your scene has a car or helicopter, they can drive or fly it after the
   last one. Presentation remotes work too
   ([#2230](https://github.com/3DStreet/3dstreet/issues/2230)).
+- **See and hide your base map from the Scene tab.** The map you chose (Google
+  3D, satellite or 2.5D buildings) now has its own row under Geospatial. Click
+  its eye to hide the map without losing your choice or its opacity.
 - **Add everything from the Assets tab.** The Add Layer panel has moved into
   the Assets tab on the left. Pick the 3DStreet Library, your own assets, or
   your team's library from one menu, and browse the 3DStreet Library by
@@ -33,6 +40,14 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   opacity no longer paints over splats standing in front of it, and
   see-through 3D Tiles no longer hide the fills beneath them
   ([#2219](https://github.com/3DStreet/3dstreet/issues/2219)).
+- **Clearer names for downloaded images.** Snapshots, AI renders, videos and
+  3D models you download are now named after 3DStreet, your scene, the type of
+  capture, the AI model, and when you made it, like
+  `3DStreet_Market-Street_AI-Render_Nano-Banana-Pro_2026-12-21_14-22-02.jpg`
+  ([#2268](https://github.com/3DStreet/3dstreet/issues/2268)).
+- **Keyboard shortcuts for gallery images.** With an image or video open,
+  press Delete to delete it or Shift+D to download it
+  ([#2258](https://github.com/3DStreet/3dstreet/issues/2258)).
 
 ## 2026.12.0
 

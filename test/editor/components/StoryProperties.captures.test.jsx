@@ -18,6 +18,10 @@ vi.mock('firebase/functions', async (importOriginal) => ({
   ...(await importOriginal()),
   httpsCallable: (_functions, name) => (data) => callable(name, data)
 }));
+vi.mock('@shared/assets', async (importOriginal) => ({
+  ...(await importOriginal()),
+  downloadAssetItem: vi.fn()
+}));
 vi.mock('posthog-js', () => ({ default: { capture: vi.fn() } }));
 vi.mock('@/editor/lib/shots/shotActions.js', () => ({
   isViewOnShot: () => true,
@@ -26,8 +30,8 @@ vi.mock('@/editor/lib/shots/shotActions.js', () => ({
 }));
 
 import { AuthContext } from '@/editor/contexts';
-import { assetsService } from '@shared/assets';
-import { dialog } from '@shared/dialog';
+import { assetsService, downloadAssetItem } from '@shared/assets';
+import { dialog, dialogStore } from '@shared/dialog';
 import { StoryProperties } from '@/editor/components/elements/Story/StoryProperties.jsx';
 
 const USER = {
@@ -81,6 +85,7 @@ beforeEach(() => {
   );
   vi.spyOn(dialog, 'confirm').mockResolvedValue(true);
   callable.mockReset();
+  downloadAssetItem.mockReset();
   const cameraState = {
     position: { x: 0, y: 1, z: 0 },
     rotation: { x: 0, y: 0, z: 0 },
@@ -191,5 +196,72 @@ describe("a shot's captures", () => {
     await waitFor(() => expect(names()).toEqual(['cap-new', 'cap-old']));
     expect(remove).toHaveBeenCalledWith('cap-own', 'u1');
     expect(openImage()).toBeUndefined();
+  });
+
+  const press = (key, init) => {
+    fireEvent.keyDown(document.body, { key, code: key, ...init });
+    fireEvent.keyUp(document.body, { key, code: key, ...init });
+  };
+
+  it.each(['Delete', 'Backspace'])(
+    'deletes the open capture with %s, once confirmed',
+    async (key) => {
+      const remove = vi.spyOn(assetsService, 'deleteAsset').mockResolvedValue();
+      await renderCaptures();
+      fireEvent.click(thumbs()[1]);
+
+      dialog.confirm.mockResolvedValueOnce(false);
+      press(key);
+      await waitFor(() => expect(dialog.confirm).toHaveBeenCalledTimes(1));
+      expect(remove).not.toHaveBeenCalled();
+      expect(openImage()).toBe('https://x/cap-own.jpg');
+
+      press(key, { repeat: true });
+      expect(dialog.confirm).toHaveBeenCalledTimes(1);
+
+      press(key);
+      await waitFor(() => expect(openImage()).toBeUndefined());
+      expect(remove).toHaveBeenCalledWith('cap-own', 'u1');
+      expect(useStore.getState().story.shots).toHaveLength(1);
+    }
+  );
+
+  it("removes a team's open capture from the library with Delete", async () => {
+    callable.mockImplementation(async (_name, { assetId }) => {
+      removeFrom(TEAM, assetId);
+      return { data: { assetId } };
+    });
+    await renderCaptures();
+    fireEvent.click(thumbs()[0]);
+    press('Delete');
+    await waitFor(() => expect(names()).toEqual(['cap-own', 'cap-old']));
+    expect(dialog.confirm).toHaveBeenCalledTimes(1);
+    expect(openImage()).toBeUndefined();
+  });
+
+  it('leaves the keys to the delete confirmation while it is open', async () => {
+    dialog.confirm.mockRestore();
+    await renderCaptures();
+    fireEvent.click(thumbs()[1]);
+    press('Delete');
+    await screen.findByRole('alertdialog');
+    press('Delete');
+    press('ArrowRight');
+    expect(dialogStore.getState().queue).toHaveLength(1);
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(openImage()).toBe('https://x/cap-own.jpg');
+  });
+
+  it('downloads the open capture with Shift+D', async () => {
+    await renderCaptures();
+    fireEvent.click(thumbs()[0]);
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    press('d');
+    press('D', { shiftKey: true, ctrlKey: true });
+    expect(downloadAssetItem).not.toHaveBeenCalled();
+    press('D', { shiftKey: true });
+    expect(downloadAssetItem).toHaveBeenCalledTimes(1);
+    expect(downloadAssetItem.mock.calls[0][0].id).toBe('cap-own');
   });
 });

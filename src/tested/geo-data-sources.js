@@ -41,7 +41,10 @@ export const GEO_LAYER_KINDS = {
   // as flat strips coloured by count.
   STREET_HEAT: 'street-heat',
   // Bike lanes, drawn as flat strips coloured by how protected they are.
-  BIKE_LANES: 'bike-lanes'
+  BIKE_LANES: 'bike-lanes',
+  // A lidar survey as an octree of points (Entwine Point Tiles), streamed as
+  // the camera moves.
+  POINT_CLOUD: 'point-cloud'
 };
 
 /**
@@ -83,7 +86,8 @@ export const GEO_DATA_SOURCES = [
     attribution:
       'Yelamu by Thomas Paras (GPL-3.0-or-later), built from SFEI Hidden Nature SF, USGS 3DEP and NOAA Shoreline Data Rescue Project data',
     homepage: 'https://yelamu.thomasparas.com/',
-    sourceRepository: 'https://github.com/ThomasParas/yelamu',
+    dataUrl: 'https://github.com/ThomasParas/yelamu',
+    icon: 'historic-terrain',
     confidence: GEO_CONFIDENCE.INFERRED,
     caveat:
       'A historical-ecology reconstruction, not a survey. Not for navigation, engineering or legal use. Shorelines, landforms and ponds are partly inferred.',
@@ -115,6 +119,7 @@ export const GEO_DATA_SOURCES = [
       'Reports from Bike Bureau; street shapes © OpenStreetMap contributors',
     homepage: 'https://loudbicycle.com/bb',
     dataUrl: 'https://loudbicycle.com/bb/heat-data/export/README.txt',
+    icon: 'blocked-bike-lanes',
     confidence: GEO_CONFIDENCE.DOCUMENTED,
     caveat:
       'Counts depend on where people use the app: a street with no reports is not necessarily clear.'
@@ -140,8 +145,37 @@ export const GEO_DATA_SOURCES = [
     attribution: '© OpenStreetMap contributors, classified by Bike Bureau',
     homepage: 'https://loudbicycle.com/bb',
     dataUrl: 'https://loudbicycle.com/bb/geo/lanes/index.json',
+    icon: 'bike-lanes',
     confidence: GEO_CONFIDENCE.DOCUMENTED,
     legend: LANE_CLASSES.map(({ color, label }) => ({ color, label }))
+  },
+  {
+    id: 'usgs-lidar-sf-2023',
+    name: 'San Francisco lidar 2023',
+    provider: 'USGS 3D Elevation Program',
+    description:
+      'Airborne laser survey of San Francisco: 13 billion measured points of ground, buildings, trees and water.',
+    kind: GEO_LAYER_KINDS.POINT_CLOUD,
+    format: 'ept@1',
+    // The survey as Entwine Point Tiles in the USGS public bucket (#2263).
+    // USGS names a dataset after its survey and does not version it.
+    baseUrl:
+      'https://s3-us-west-2.amazonaws.com/usgs-lidar-public/CA_SanFrancisco_1_B23/',
+    version: 'CA_SanFrancisco_1_B23',
+    era: '2023',
+    crs: 'EPSG:3857',
+    // Heights are orthometric metres; checked against known ground heights.
+    verticalDatum: 'NAVD88',
+    coverage: { west: -122.516, south: 37.697, east: -122.326, north: 37.837 },
+    license: 'US Government Public Domain',
+    licenseUrl:
+      'https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map',
+    attribution:
+      'Data available from U.S. Geological Survey, National Geospatial Program',
+    homepage: 'https://www.usgs.gov/3d-elevation-program',
+    dataUrl: 'https://registry.opendata.aws/usgs-lidar/',
+    icon: 'point-cloud',
+    confidence: GEO_CONFIDENCE.MEASURED
   }
 ];
 
@@ -156,7 +190,13 @@ const REQUIRED_FIELDS = [
   'crs',
   'coverage',
   'license',
-  'attribution'
+  'attribution',
+  // Pages a person can read: who made it, and where the data is published.
+  'homepage',
+  'dataUrl',
+  // Its own icon (src/editor/lib/geo/dataLayerIcons.jsx); the Geospatial icon
+  // is for the Geospatial row only.
+  'icon'
 ];
 
 /**

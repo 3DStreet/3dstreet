@@ -27,6 +27,11 @@ import {
 } from '@shared/utils/generationJobs.js';
 import { t } from './i18n/messages.js';
 import { pickImageFromAssets } from './mount-asset-picker.jsx';
+import {
+  CAPTURE_KINDS,
+  captureFilename,
+  downloadUrl
+} from '@shared/utils/captureDownload.js';
 import { isTokenExhaustedError } from '@shared/utils/tokens.js';
 
 // Video tab module
@@ -813,6 +818,7 @@ const VideoTab = {
   displayVideo: function (videoUrl) {
     // Store the URL
     this.currentVideoUrl = videoUrl;
+    this.currentVideoAt = new Date();
 
     // Show video
     this.elements.previewVideo.src = videoUrl;
@@ -968,26 +974,19 @@ const VideoTab = {
       return;
     }
 
-    // Create download link
-    const downloadLink = document.createElement('a');
-    downloadLink.href = this.currentVideoUrl;
-
-    // Generate a filename based on the timestamp
-    const timestamp = new Date()
-      .toISOString()
-      .replace(/[:.]/g, '-')
-      .slice(0, 19);
-    const filename = `3dstreet-video-${timestamp}.mp4`;
-
-    downloadLink.download = filename;
-
-    // Append to body, click and remove
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-
-    setTimeout(() => {
-      document.body.removeChild(downloadLink);
-    }, 100);
+    const url = this.currentVideoUrl;
+    const model = this.currentParams.model_name;
+    downloadUrl(url, (extension) =>
+      captureFilename({
+        kind: CAPTURE_KINDS.AI_VIDEO,
+        extension: extension || 'mp4',
+        model: VIDEO_MODELS[model]?.name || model,
+        capturedAt: this.currentVideoAt
+      })
+    ).catch((error) => {
+      console.error('Video download failed, opening in new tab:', error);
+      window.open(url, '_blank');
+    });
 
     FluxUI.showNotification(t('video.videoDownloadStarted'), 'success');
   },

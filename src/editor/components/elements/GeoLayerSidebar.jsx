@@ -5,6 +5,8 @@ import Collapsible from '../Collapsible';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
 import PropertyRow from './PropertyRow';
 import PanelFooter from './PanelFooter';
+import ExternalLink from './ExternalLink';
+import styles from './DataSourceLinks.module.scss';
 import Events from '../../lib/Events';
 import {
   GEO_LAYER_KINDS,
@@ -21,14 +23,21 @@ const messages = defineMessages({
     id: 'geoLayerSidebar.pieceLength',
     defaultMessage: 'Length (m)'
   },
-  height: { id: 'geoLayerSidebar.height', defaultMessage: 'Height (m)' }
+  height: { id: 'geoLayerSidebar.height', defaultMessage: 'Height (m)' },
+  detail: { id: 'geoLayerSidebar.detail', defaultMessage: 'Detail' },
+  colorBy: { id: 'geoLayerSidebar.colorBy', defaultMessage: 'Color By' },
+  pointSize: {
+    id: 'geoLayerSidebar.pointSize',
+    defaultMessage: 'Point Size'
+  }
 });
 
 // The settings each kind of layer has besides opacity: geo-layer properties.
 const KIND_SETTINGS = {
   [GEO_LAYER_KINDS.TERRAIN_GRID]: ['radius', 'water', 'creeks'],
   [GEO_LAYER_KINDS.STREET_HEAT]: ['radius', 'period', 'pieceLength', 'height'],
-  [GEO_LAYER_KINDS.BIKE_LANES]: ['radius']
+  [GEO_LAYER_KINDS.BIKE_LANES]: ['radius'],
+  [GEO_LAYER_KINDS.POINT_CLOUD]: ['detail', 'colorBy', 'pointSize']
 };
 
 const AboutRow = ({ label, children }) => (
@@ -186,6 +195,20 @@ const GeoLayerSidebar = ({ entity }) => {
               </div>
               <div className="collapsible-content">
                 <div style={noteStyle}>{source.description}</div>
+                <div className={styles.links}>
+                  <ExternalLink href={source.homepage}>
+                    <FormattedMessage
+                      id="geoLayerSidebar.moreInfo"
+                      defaultMessage="More info"
+                    />
+                  </ExternalLink>
+                  <ExternalLink href={source.dataUrl}>
+                    <FormattedMessage
+                      id="geoLayerSidebar.sourceData"
+                      defaultMessage="Source data"
+                    />
+                  </ExternalLink>
+                </div>
                 <AboutRow
                   label={
                     <FormattedMessage
@@ -194,13 +217,7 @@ const GeoLayerSidebar = ({ entity }) => {
                     />
                   }
                 >
-                  <a
-                    href={source.homepage || source.sourceRepository}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {source.provider}
-                  </a>
+                  {source.provider}
                 </AboutRow>
                 <AboutRow
                   label={
@@ -210,13 +227,9 @@ const GeoLayerSidebar = ({ entity }) => {
                     />
                   }
                 >
-                  <a
-                    href={source.licenseUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                  <ExternalLink href={source.licenseUrl}>
                     {source.license}
-                  </a>
+                  </ExternalLink>
                 </AboutRow>
                 <div style={noteStyle}>{source.attribution}</div>
                 {source.caveat && <div style={noteStyle}>{source.caveat}</div>}

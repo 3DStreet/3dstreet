@@ -10,9 +10,9 @@ A **data layer** draws one Geospatial Data Source (an open dataset with a
 known location, such as a historical terrain reconstruction, parcels or
 zoning) over the scene's base map. The first source is Yelamu, San Francisco
 around 1769 ([Yelamu](https://github.com/ThomasParas/yelamu)). This is a first slice of #2090:
-the registry, the georeferencing path, and the layer entity, with three
-layer kinds: `terrain-grid` (Yelamu), `street-heat` (Bike Bureau reports, #2266)
-and `bike-lanes`.
+the registry, the georeferencing path, and the layer entity, with four layer
+kinds: `terrain-grid` (Yelamu), `point-cloud` (the 2023 San Francisco lidar
+survey, #2263), `street-heat` (Bike Bureau reports, #2266) and `bike-lanes`.
 
 ## The model
 
@@ -128,6 +128,54 @@ extracts behind Bike Bureau's own map. Only cities within `radius` are fetched.
 - **Sharrows** (`shared`) are in the files but not drawn: they are not lanes.
 - **`legend`** on the descriptor lists the colours for the layer's panel.
 
+## Point clouds (#2263)
+
+`usgs-lidar-sf-2023` streams the USGS survey `CA_SanFrancisco_1_B23` (13
+billion points) from its public bucket as
+[Entwine Point Tiles](https://entwine.io/entwine-point-tile.html), an octree of
+small LAZ files. Nothing is hosted or preprocessed by us.
+
+**3d-tiles-renderer does the streaming**, as it does for Google 3D Tiles: which
+nodes the camera needs, download order, the cache and unloading, and drawing
+(`PointCloudEffectsPlugin`: each point sized by the finest node loaded around
+it). It cannot read EPT or LAZ, so we add:
+
+| File                                              | Role                                                                                                                                         |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/point-cloud/ept-plugin.js`                   | `EptPlugin`, modeled on the library's `PotreePlugin`: presents the octree as an additive tileset whose geometric error is the point spacing. |
+| `src/point-cloud/ept.worker.js`, `ept-decoder.js` | Decode one node per request off the main thread (laz-perf, WASM). The worker must never import `three`.                                      |
+| `src/tested/ept.js`                               | The format and the maths: hierarchy files, node boxes, LAZ decode and reprojection, colours. Pure, unit-tested.                              |
+| `src/aframe-components/geo-layer-point-cloud.js`  | The layer kind: renderer setup, settings, vertical anchor.                                                                                   |
+
+- **`detail`** (`POINT_CLOUD_DETAIL`) is a quality target, not a point count: load
+  until points are at most 10, 6 or 3 px apart on screen, keeping at most 60, 120
+  or 300 MB in memory. At medium, a street-level view of the Ferry Building is
+  2.7 million points and a 28 MB download at 1280 × 800.
+- **Its own cache and parse queue.** Renderers share the library's defaults, so
+  a limit set on those would also apply to Google 3D Tiles.
+- **Tiles are added as soon as a hierarchy file lists them**, several levels at
+  once. `PotreePlugin` waits for each parent to load, which costs a round trip
+  per level.
+- **Node boxes are converted one by one.** The scene is not an affine image of
+  Web Mercator; across the city a single transform is off by metres.
+- **Code loads on demand too.** Each layer kind is its own chunk
+  (`GEO_LAYER_KINDS` in `geo-layer.js`), fetched when a scene first has one.
+- **Hidden or at opacity 0**, a layer does not download.
+- **Nothing is saved with the scene** but the source id and settings. A reload
+  fetches again, from the browser's HTTP cache where it kept the files.
+- **Colour:** the survey has no RGB. `colorBy` is height above the origin's
+  ground, laser intensity or class.
+- **Classes are thin:** the nodes sampled hold only ground, water, bridge deck,
+  noise, ignored ground and _unclassified_; buildings and trees are all
+  unclassified, so they cannot be told apart by class.
+- **Noise** (classes 7 and 18) and withheld points are dropped.
+- **Heights** are orthometric metres: 2.95 m at the Ferry Building, and Mt
+  Davidson's top at its published 283 m. They use the same `geo` / `self`
+  anchors as terrain; `self` takes the ground point nearest the origin.
+
+Another survey from the [USGS index](https://usgs.entwine.io/) needs only a
+registry entry, if its CRS is one `geo-reference.js` supports.
+
 ## Why each layer is an entity
 
 The first draft used multi-instance components on `#reference-layers`
@@ -189,15 +237,22 @@ identity, and in A-Frame and 3DStreet the unit of identity is an entity.
    field. Pin `baseUrl` to an immutable version (a commit, a dated archive)
    and put the `version` in it, or mark a source of current data `live: true`.
    The host must send CORS headers.
-2. If the format is new, add an adapter to `TERRAIN_GRID_FORMATS` (or a new
+   `homepage` and `dataUrl` are pages people open from the panels (More info,
+   Source data).
+2. Give it an `icon` of its own, in `src/editor/lib/geo/dataLayerIcons.jsx`. The
+   Geospatial icon is for the Geospatial row only.
+3. If the format is new, add an adapter to `TERRAIN_GRID_FORMATS` (or a new
    kind with its own model and renderer in `GEO_LAYER_KINDS`).
-3. Record the license and attribution as published; mark anything that needs
+4. Record the license and attribution as published; mark anything that needs
    consent (cultural sites) in `optInFeatures` and do not read it by default.
-4. Add a note to the prior-art repo if the source has its own pipeline worth
+5. Add a note to the prior-art repo if the source has its own pipeline worth
    learning from.
 
 ## Follow-ups
 
+- **Point clouds:** eye-dome lighting (`edlStrength`, built into the library's
+  plugin, at the cost of a second pass); sources from the USGS index; offering
+  `EptPlugin` upstream.
 - **Parcels / zoning kind** (#1784): vector polygons, picking, the PMTiles
   container from #2090; custom sources from a URL (GeoJSON, PMTiles, COG,
   ArcGIS FeatureServer) behind the same descriptor shape.
