@@ -145,7 +145,9 @@ AFRAME.registerComponent('geo-layer', {
     // For street-heat sources: which reports to count, and the length in
     // metres of the pieces of street they are counted on.
     period: { type: 'string', default: 'all', oneOf: HEAT_PERIODS },
-    pieceLength: { type: 'string', default: '100', oneOf: HEAT_PIECE_LENGTHS }
+    pieceLength: { type: 'string', default: '100', oneOf: HEAT_PIECE_LENGTHS },
+    // Metres the busiest streets stick up; quieter ones less.
+    height: { type: 'number', default: 4, min: 4, max: 100 }
   },
 
   init: function () {
@@ -199,7 +201,8 @@ AFRAME.registerComponent('geo-layer', {
       'water',
       'creeks',
       'period',
-      'pieceLength'
+      'pieceLength',
+      'height'
     ].some((key) => key in diff);
     if (structural || !oldData || !Object.keys(oldData).length) {
       this.rebuild();

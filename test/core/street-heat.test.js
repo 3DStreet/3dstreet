@@ -8,12 +8,15 @@ import {
   parseWktPoints,
   getStreetHeatFormat,
   buildStreetHeat,
-  createSurfaceSampler,
-  drapeChain,
-  groundPoints,
-  roadProfile,
   tierMin
 } from '../../src/tested/street-heat.js';
+import {
+  createSurfaceSampler,
+  drapeChain,
+  flattenChain,
+  groundPoints,
+  roadProfile
+} from '../../src/tested/street-strips.js';
 
 const HEADER =
   'city,street_id,piece_id,matched,lat,lon,wkt,reports_all,reports_year,reports_month,reports_week,class,color';
@@ -180,6 +183,37 @@ describe('street-heat', () => {
       }
     }
     assert.strictEqual(drapeChain(tiers, chains[0], []), false);
+  });
+
+  it('raises busier streets higher, and stays closed on a slope', () => {
+    const { tiers, chains } = build({ heightM: 8, stepM: 5 });
+    const top = ({ positions: p }) =>
+      Math.max(...p.filter((_, i) => i % 3 === 1));
+    assert.deepStrictEqual(
+      [0, 1, 3].map((t) => top(tiers[t])),
+      [2, 4, 8]
+    );
+    const level = tiers.map(({ positions }) => positions.slice());
+    for (const chain of chains) {
+      const heights = groundPoints(chain).filter((_, i) => i % 2 === 0);
+      assert.ok(
+        drapeChain(
+          tiers,
+          chain,
+          heights.map(() => 30)
+        )
+      );
+    }
+    assert.strictEqual(top(tiers[3]), 38);
+    for (const chain of chains) flattenChain(tiers, chain);
+    tiers.forEach(({ positions }, t) => {
+      assert.deepStrictEqual(positions, level[t]);
+    });
+    // Sides are darker than tops, and every vertex has a shade.
+    for (const { positions, shades } of tiers) {
+      assert.strictEqual(shades.length, positions.length / 3);
+      if (shades.length) assert.strictEqual(new Set(shades).size, 2);
+    }
   });
 
   it('finds the topmost surface over each point', () => {

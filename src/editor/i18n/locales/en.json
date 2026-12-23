@@ -1469,6 +1469,9 @@
   "geoLayerSidebar.empty": {
     "defaultMessage": "This layer has no data near this scene for these settings."
   },
+  "geoLayerSidebar.height": {
+    "defaultMessage": "Height (m)"
+  },
   "geoLayerSidebar.license": {
     "defaultMessage": "License"
   },

@@ -20,13 +20,14 @@ const messages = defineMessages({
   pieceLength: {
     id: 'geoLayerSidebar.pieceLength',
     defaultMessage: 'Length (m)'
-  }
+  },
+  height: { id: 'geoLayerSidebar.height', defaultMessage: 'Height (m)' }
 });
 
 // The settings each kind of layer has besides opacity: geo-layer properties.
 const KIND_SETTINGS = {
   [GEO_LAYER_KINDS.TERRAIN_GRID]: ['radius', 'water', 'creeks'],
-  [GEO_LAYER_KINDS.STREET_HEAT]: ['radius', 'period', 'pieceLength']
+  [GEO_LAYER_KINDS.STREET_HEAT]: ['radius', 'period', 'pieceLength', 'height']
 };
 
 const AboutRow = ({ label, children }) => (

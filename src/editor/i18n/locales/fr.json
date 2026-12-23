@@ -489,6 +489,7 @@
   "geoDataLayers.title": "Couches de données",
   "geoLayerSidebar.creeks": "Ruisseaux",
   "geoLayerSidebar.empty": "Cette couche n’a pas de données près de cette scène avec ces réglages.",
+  "geoLayerSidebar.height": "Hauteur (m)",
   "geoLayerSidebar.license": "Licence",
   "geoLayerSidebar.period": "Période",
   "geoLayerSidebar.pieceLength": "Longueur (m)",

@@ -90,10 +90,11 @@ fetched whole and cut to `radius`.
   `src/tested/street-heat.js` (pure, unit-tested); renderer in
   `src/aframe-components/geo-layer-street-heat.js`. Another source of counts along
   streets (crashes, say) needs a descriptor and a format adapter.
-- **Drawing:** 8 m flat strips, one mesh and colour per tier (1, 2, 5 and 10
-  reports, the colours of Bike Bureau's own map). Consecutive pieces in one tier
-  are joined. Hotter tiers sit slightly higher, so they win at crossings.
-  A report that matched no street is a dot.
+- **Drawing:** 8 m wide raised strips with darker sides, one mesh and colour per
+  tier (1, 2, 5 and 10 reports on 25 m, the colours of Bike Bureau's own map).
+  `height` is how far the top tier sticks up; the others are lower in proportion.
+  Consecutive pieces in one tier are joined. A report that matched no street is a
+  dot.
 - **`period`** picks the count; the tiers apply to it.
 - **`pieceLength`** (25 to 400 m, default 100) picks the file. Short pieces look
   like scattered dots from above. Tier thresholds grow with the square root of the
@@ -103,7 +104,7 @@ fetched whole and cut to `radius`.
   descriptor says `live: true` and a saved scene shows current data.
 - **Worldwide coverage:** reports can come from anywhere, so the source is offered
   everywhere, and its panel says when there is nothing near the scene.
-- **Heights:** the source has none. On flat scenes and 2D base maps, strips lie
+- **Heights:** the source has none. On flat scenes and 2D base maps, strips start
   0.3 m above y = 0. On Google 3D Tiles they follow the ground: each time tiles
   finish streaming in, the layer reads the surface under its strips (4 km around the
   camera) from the tiles' triangles, a few milliseconds per frame. That surface

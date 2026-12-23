@@ -489,6 +489,7 @@
   "geoDataLayers.title": "Camadas de Dados",
   "geoLayerSidebar.creeks": "Riachos",
   "geoLayerSidebar.empty": "Esta camada não tem dados perto desta cena com estas configurações.",
+  "geoLayerSidebar.height": "Altura (m)",
   "geoLayerSidebar.license": "Licença",
   "geoLayerSidebar.period": "Período",
   "geoLayerSidebar.pieceLength": "Comprimento (m)",

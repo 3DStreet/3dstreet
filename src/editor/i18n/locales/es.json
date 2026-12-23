@@ -489,6 +489,7 @@
   "geoDataLayers.title": "Capas de datos",
   "geoLayerSidebar.creeks": "Arroyos",
   "geoLayerSidebar.empty": "Esta capa no tiene datos cerca de esta escena con estos ajustes.",
+  "geoLayerSidebar.height": "Altura (m)",
   "geoLayerSidebar.license": "Licencia",
   "geoLayerSidebar.period": "Período",
   "geoLayerSidebar.pieceLength": "Longitud (m)",
