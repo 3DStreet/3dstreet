@@ -758,7 +758,9 @@ class SceneGraph extends React.Component {
     return true;
   };
 
-  isExpanded = (x) => this.state.expandedElements.get(x) === true;
+  // Geospatial opens expanded, so the scene's maps show at a glance.
+  isExpanded = (x) =>
+    this.state.expandedElements.get(x) ?? x.id === 'reference-layers';
 
   toggleExpandedCollapsed = (x) => {
     this.setState({

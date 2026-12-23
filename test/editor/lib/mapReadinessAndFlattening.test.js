@@ -261,23 +261,36 @@ describe('setShapeFlattening', () => {
 
 describe('setMapLayerVisibility', () => {
   it('hides and restores the map keeping the location, as undoable commands (fails if hiding changes geolocation)', async () => {
-    mountGeo({ ...TEST_SITE, opacity: 70 });
+    mountGeo({ ...TEST_SITE, opacity: 70, mapVisible: true });
     const hidden = await setMapLayerVisibilityHandler({ visible: false });
     expect(hidden).toMatchObject({
       visible: false,
-      opacityPercent: 0,
+      opacityPercent: 70,
       locationPreserved: true,
       location: { latitude: 40.0123, longitude: -100.0456 }
     });
     const shown = await setMapLayerVisibilityHandler({ visible: true });
     expect(shown).toMatchObject({ visible: true, opacityPercent: 70 });
     scene.inspector.history.undo();
-    expect(geo.getAttribute('street-geo').opacity).toBe(0);
+    expect(geo.getAttribute('street-geo').mapVisible).toBe(false);
     scene.inspector.history.undo();
     expect(geo.getAttribute('street-geo')).toMatchObject({
       opacity: 70,
       latitude: 40.0123
     });
+    expect(geo.getAttribute('street-geo').mapVisible).toBe(true);
+  });
+
+  it('shows a hidden map when given an opacity, and one at opacity 0', async () => {
+    mountGeo({ ...TEST_SITE, mapVisible: false });
+    expect(await setMapLayerVisibilityHandler({ opacity: 40 })).toMatchObject({
+      visible: true,
+      opacityPercent: 40
+    });
+    await setMapLayerVisibilityHandler({ opacity: 0 });
+    expect(await setMapLayerVisibilityHandler({ visible: true })).toMatchObject(
+      { visible: true, opacityPercent: 100 }
+    );
   });
 
   it('refuses contradictory input, and errors without a map', async () => {

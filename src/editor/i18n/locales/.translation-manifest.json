@@ -782,6 +782,8 @@
     "sceneGraph.tabAssets": "Assets",
     "sceneGraph.tabScene": "Scene",
     "sceneGraph.worldHeading": "World",
+    "sceneGraph.baseMap": "Base map: {name}",
+    "sceneGraph.baseMapNone": "Base map: None",
     "sceneLink.decodeFailed": "Could not open this scene link. It may be incomplete; try copying the whole link again.",
     "scenesModal.fetchError": "Error fetching scenes: {error}",
     "scenesModal.loadError": "Error trying to load 3DStreet scene from cloud. Error: Scene data is undefined or invalid.",
@@ -1296,6 +1298,7 @@
     "geoDataLayers.none": "No data layers cover this location yet.",
     "geoDataLayers.outsideCoverage": "This scene's location is outside this layer's coverage.",
     "geoDataLayers.sourceLink": "About this source",
+    "geoDataLayers.moreInfoAbout": "More info about {name}",
     "geoLayerSidebar.radius": "Radius (m)",
     "geoLayerSidebar.water": "Water",
     "geoLayerSidebar.creeks": "Creeks",
@@ -1336,7 +1339,14 @@
     "story.renderShots": "AI render shots…",
     "story.selectAll": "Select all",
     "story.selectNone": "Select none",
-    "aiRenderReview.style": "Style for all"
+    "aiRenderReview.style": "Style for all",
+    "geoSidebar.baseMapHidden": "The base map is hidden.",
+    "geoSidebar.showBaseMap": "Show",
+    "geoLayerSidebar.colorBy": "Color By",
+    "geoLayerSidebar.detail": "Detail",
+    "geoLayerSidebar.pointSize": "Point Size",
+    "geoLayerSidebar.moreInfo": "More info",
+    "geoLayerSidebar.sourceData": "Source data"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2121,6 +2131,8 @@
     "sceneGraph.tabAssets": "Assets",
     "sceneGraph.tabScene": "Scene",
     "sceneGraph.worldHeading": "World",
+    "sceneGraph.baseMap": "Base map: {name}",
+    "sceneGraph.baseMapNone": "Base map: None",
     "sceneLink.decodeFailed": "Could not open this scene link. It may be incomplete; try copying the whole link again.",
     "scenesModal.fetchError": "Error fetching scenes: {error}",
     "scenesModal.loadError": "Error trying to load 3DStreet scene from cloud. Error: Scene data is undefined or invalid.",
@@ -2635,6 +2647,7 @@
     "geoDataLayers.none": "No data layers cover this location yet.",
     "geoDataLayers.outsideCoverage": "This scene's location is outside this layer's coverage.",
     "geoDataLayers.sourceLink": "About this source",
+    "geoDataLayers.moreInfoAbout": "More info about {name}",
     "geoLayerSidebar.radius": "Radius (m)",
     "geoLayerSidebar.water": "Water",
     "geoLayerSidebar.creeks": "Creeks",
@@ -2675,7 +2688,14 @@
     "story.renderShots": "AI render shots…",
     "story.selectAll": "Select all",
     "story.selectNone": "Select none",
-    "aiRenderReview.style": "Style for all"
+    "aiRenderReview.style": "Style for all",
+    "geoSidebar.baseMapHidden": "The base map is hidden.",
+    "geoSidebar.showBaseMap": "Show",
+    "geoLayerSidebar.colorBy": "Color By",
+    "geoLayerSidebar.detail": "Detail",
+    "geoLayerSidebar.pointSize": "Point Size",
+    "geoLayerSidebar.moreInfo": "More info",
+    "geoLayerSidebar.sourceData": "Source data"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3460,6 +3480,8 @@
     "sceneGraph.tabAssets": "Assets",
     "sceneGraph.tabScene": "Scene",
     "sceneGraph.worldHeading": "World",
+    "sceneGraph.baseMap": "Base map: {name}",
+    "sceneGraph.baseMapNone": "Base map: None",
     "sceneLink.decodeFailed": "Could not open this scene link. It may be incomplete; try copying the whole link again.",
     "scenesModal.fetchError": "Error fetching scenes: {error}",
     "scenesModal.loadError": "Error trying to load 3DStreet scene from cloud. Error: Scene data is undefined or invalid.",
@@ -3974,6 +3996,7 @@
     "geoDataLayers.none": "No data layers cover this location yet.",
     "geoDataLayers.outsideCoverage": "This scene's location is outside this layer's coverage.",
     "geoDataLayers.sourceLink": "About this source",
+    "geoDataLayers.moreInfoAbout": "More info about {name}",
     "geoLayerSidebar.radius": "Radius (m)",
     "geoLayerSidebar.water": "Water",
     "geoLayerSidebar.creeks": "Creeks",
@@ -4014,6 +4037,13 @@
     "story.renderShots": "AI render shots…",
     "story.selectAll": "Select all",
     "story.selectNone": "Select none",
-    "aiRenderReview.style": "Style for all"
+    "aiRenderReview.style": "Style for all",
+    "geoSidebar.baseMapHidden": "The base map is hidden.",
+    "geoSidebar.showBaseMap": "Show",
+    "geoLayerSidebar.colorBy": "Color By",
+    "geoLayerSidebar.detail": "Detail",
+    "geoLayerSidebar.pointSize": "Point Size",
+    "geoLayerSidebar.moreInfo": "More info",
+    "geoLayerSidebar.sourceData": "Source data"
   }
 }

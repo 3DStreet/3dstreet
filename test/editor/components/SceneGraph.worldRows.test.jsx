@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import * as THREE from 'three';
 import Events from '@/editor/lib/Events';
+import useStore from '@/store';
 import { cloneEntity, removeEntity } from '@/editor/lib/entity.jsx';
 import { copySelectedEntity } from '@/editor/lib/clipboard.js';
 import {
@@ -86,17 +87,18 @@ describe('data layers under the Geospatial row', () => {
 
   it('are listed when the row is expanded, without the generated map', async () => {
     await renderPanel(sceneEl);
+    expect(findRow(/SF 1769/)).toBeTruthy();
+    expect(screen.queryByText(/Google 3D Tiles/)).toBeNull();
+    fireEvent.click(caret());
     expect(screen.queryByText(/SF 1769/)).toBeNull();
     fireEvent.click(caret());
     expect(findRow(/SF 1769/)).toBeTruthy();
-    expect(screen.queryByText(/Google 3D Tiles/)).toBeNull();
     // The caret does not also select Geospatial.
     expect(inspector.selectEntity).not.toHaveBeenCalled();
   });
 
   it('select and toggle visibility from their own row', async () => {
     await renderPanel(sceneEl);
-    fireEvent.click(caret());
     fireEvent.click(findRow(/SF 1769/));
     expect(inspector.selectEntity).toHaveBeenCalledWith(layer);
     fireEvent.click(
@@ -122,5 +124,69 @@ describe('data layers under the Geospatial row', () => {
     cloneEntity(layer);
     expect(await copySelectedEntity()).toBe(false);
     expect(inspector.execute).not.toHaveBeenCalled();
+  });
+});
+
+describe('the base map row under the Geospatial row', () => {
+  let data;
+  let activated;
+
+  beforeEach(() => {
+    data = { maps: 'google3d', opacity: 70, mapVisible: true };
+    activated = true;
+    geo.components = {
+      'street-geo': {
+        get data() {
+          return data;
+        },
+        isGeospatialActivated: () => activated
+      }
+    };
+  });
+  afterEach(() => useStore.setState({ baseMapSelected: false }));
+
+  const change = (next) => {
+    data = { ...data, ...next };
+    act(() => sceneEl.dispatchEvent(new CustomEvent('newGeo')));
+  };
+  const eye = () =>
+    findRow(/Base map/).querySelector('.entityVisibilityToggle');
+
+  it('shows once the scene has a location, and follows the chosen map', async () => {
+    activated = false;
+    await renderPanel(sceneEl);
+    expect(screen.queryByText(/Base map/)).toBeNull();
+    activated = true;
+    change({});
+    expect(findRow(/Base map: Google 3D/)).toBeTruthy();
+    change({ maps: 'mapbox2d' });
+    expect(findRow(/Base map: 2D Satellite/)).toBeTruthy();
+    change({ maps: 'none' });
+    expect(findRow(/Base map: None/)).toBeTruthy();
+    expect(eye()).toBeNull();
+  });
+
+  it('hides the map with its eye, keeping the choice and opacity', async () => {
+    await renderPanel(sceneEl);
+    fireEvent.click(eye());
+    expect(inspector.execute).toHaveBeenCalledWith('entityupdate', {
+      entity: geo,
+      component: 'street-geo',
+      property: 'mapVisible',
+      value: false,
+      noSelectEntity: true
+    });
+    expect(inspector.selectEntity).not.toHaveBeenCalled();
+    change({ mapVisible: false });
+    expect(eye().classList.contains('is-entity-hidden')).toBe(true);
+  });
+
+  it('is highlighted instead of Geospatial when clicked', async () => {
+    await renderPanel(sceneEl, geo);
+    const active = (name) => findRow(name).classList.contains('active');
+    expect([active(/Geospatial/), active(/Base map/)]).toEqual([true, false]);
+    fireEvent.click(findRow(/Base map/));
+    expect(inspector.selectEntity).toHaveBeenCalledWith(geo);
+    expect([active(/Geospatial/), active(/Base map/)]).toEqual([false, true]);
   });
 });

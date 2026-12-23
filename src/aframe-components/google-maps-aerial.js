@@ -415,7 +415,8 @@ AFRAME.registerComponent('google-maps-aerial', {
       // Keep the plugin's fields in sync so its pending load-root-tileset
       // callback (if the root hasn't loaded yet) uses the new location too.
       //
-      // UPGRADE REVIEW (3d-tiles-renderer > 0.5.0): plugin.lat/lon are
+      // UPGRADE REVIEW (3d-tiles-renderer > 0.5.5; the plugin is unchanged
+      // from 0.5.0 to 0.5.5): plugin.lat/lon are
       // incidentally-public instance fields — the shipped .d.ts/API.md
       // document them only as constructor options, so a future refactor to
       // private fields would silently break this pre-root-load sync. On any

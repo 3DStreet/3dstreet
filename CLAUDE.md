@@ -163,7 +163,9 @@ batch of shots at once (#2267); never submit one without that approval.
 **Left panel tabs:** Scene, Story, Assets. The Scene tab has two sections.
 **World** holds what every scene has exactly one of, as fixed rows (`WorldRow`):
 Geospatial (`#reference-layers`, controls in `GeoSidebar`) and Environment
-(`#environment`, controls in `EnvironmentSidebar`). They select like any entity,
+(`#environment`, controls in `EnvironmentSidebar`). Once located, Geospatial
+also lists the scene's one base map as a fixed row (`baseMapSelected` in the
+store, not an entity selection). They select like any entity,
 with their controls in the right panel's Properties, and can never be moved,
 copied or removed (`isContainer`). **Layers** holds everything a user adds; a new
 kind of thing that can be added or deleted is a layer, never a World row. The

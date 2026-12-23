@@ -1514,6 +1514,9 @@
   "focusHotspot.tip": {
     "defaultMessage": "💡 In view mode visitors click this to fly in and read the info panel (the layer name is its title), then return to the overview. See-through hotspots pulse and hide themselves while focused."
   },
+  "geoDataLayers.moreInfoAbout": {
+    "defaultMessage": "More info about {name}"
+  },
   "geoDataLayers.none": {
     "defaultMessage": "No data layers cover this location yet."
   },
@@ -1529,17 +1532,32 @@
   "geoDataLayers.title": {
     "defaultMessage": "Data Layers"
   },
+  "geoLayerSidebar.colorBy": {
+    "defaultMessage": "Color By"
+  },
   "geoLayerSidebar.creeks": {
     "defaultMessage": "Creeks"
   },
+  "geoLayerSidebar.detail": {
+    "defaultMessage": "Detail"
+  },
   "geoLayerSidebar.license": {
     "defaultMessage": "License"
+  },
+  "geoLayerSidebar.moreInfo": {
+    "defaultMessage": "More info"
+  },
+  "geoLayerSidebar.pointSize": {
+    "defaultMessage": "Point Size"
   },
   "geoLayerSidebar.provider": {
     "defaultMessage": "Provider"
   },
   "geoLayerSidebar.radius": {
     "defaultMessage": "Radius (m)"
+  },
+  "geoLayerSidebar.sourceData": {
+    "defaultMessage": "Source data"
   },
   "geoLayerSidebar.unknownSource": {
     "defaultMessage": "This layer's data source is no longer available."
@@ -1661,6 +1679,9 @@
   "geoSidebar.baseMap": {
     "defaultMessage": "Base Map"
   },
+  "geoSidebar.baseMapHidden": {
+    "defaultMessage": "The base map is hidden."
+  },
   "geoSidebar.centerpointTooltip": {
     "defaultMessage": "This scene's centerpoint is {latitude}, {longitude}"
   },
@@ -1732,6 +1753,9 @@
   },
   "geoSidebar.savedLocationWithSource": {
     "defaultMessage": "This scene has a saved location {sourcePhrase}. Add the geo layer to load 3D buildings, terrain, and satellite imagery."
+  },
+  "geoSidebar.showBaseMap": {
+    "defaultMessage": "Show"
   },
   "geoSidebar.signInToAddLocation": {
     "defaultMessage": "Sign in to add a location"
@@ -2647,6 +2671,12 @@
   },
   "sceneGraph.addLayerButton": {
     "defaultMessage": "Add Layer"
+  },
+  "sceneGraph.baseMap": {
+    "defaultMessage": "Base map: {name}"
+  },
+  "sceneGraph.baseMapNone": {
+    "defaultMessage": "Base map: None"
   },
   "sceneGraph.emptyStateMessage": {
     "defaultMessage": "Add a new layer to get started."

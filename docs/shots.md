@@ -270,6 +270,8 @@ except from tabs opened before that release.
   teammates see the captures in their team's library, and never the ones in
   someone's own assets. Clicking one opens the gallery's detail view
   (`AssetDetailModal`), whose arrows page through this shot's captures only.
+  There, Delete deletes the open capture (after a confirmation) and Shift+D
+  downloads it.
   Deleting a capture, or removing it from a team's library, takes it out of the
   list: both are soft deletes that dispatch `assetDeleted`.
 - **Thumbnails** are redrawn from the poses, never saved (scene documents have a
