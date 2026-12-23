@@ -45,6 +45,8 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   opacity no longer paints over splats standing in front of it, and
   see-through 3D Tiles no longer hide the fills beneath them
   ([#2219](https://github.com/3DStreet/3dstreet/issues/2219)).
+- **Dimmed layers no longer vanish behind the grid.** In the editor, a map or data
+  layer below 100% opacity now stays visible at and below ground level.
 - **Clearer names for downloaded images.** Snapshots, AI renders, videos and
   3D models you download are now named after 3DStreet, your scene, the type of
   capture, the AI model, and when you made it, like
