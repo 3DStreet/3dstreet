@@ -1076,6 +1076,22 @@ export function lateralCap(yAgl, lowerBound, coeff) {
   return Math.max(lowerBound, coeff * yAgl);
 }
 
+// How far ahead of a stored pose its look-at point sits, in metres: the y = 0
+// ground along the view ray when that is within reach, else a stand-in.
+// `height` is the pose's y, `forwardY` the y of its unit view direction. The
+// reach and the stand-in both grow with height, so a view from high above a
+// city never gets a center a few metres away, which would make the toolbar
+// zoom crawl (#2280); near the ground a grazing ray still gets the short one,
+// so it can't make the zoom leap. Pure.
+export function snapshotLookDistance(height, forwardY) {
+  if (Math.abs(forwardY) > 0.001) {
+    const ground = -height / forwardY;
+    const reach = Math.max(1000, 4 * height);
+    if (ground > 0 && ground <= reach) return ground;
+  }
+  return Math.max(30, height);
+}
+
 // Swoop FOV as a PURE FUNCTION OF HEIGHT (KD-12), both legs. FOV eases from
 // `narrowFov` (at/above the ceiling) to the landing FOV (at the floor),
 // back-loaded into the final stretch by the exponent so the "opening up" reads
