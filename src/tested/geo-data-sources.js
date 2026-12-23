@@ -29,7 +29,7 @@
  * Pure module: no AFRAME/DOM.
  */
 
-import { LANE_CLASSES } from './bike-lanes.js';
+import { LANE_CLASSES } from './street-layer-settings.js';
 
 /** Layer kinds: how a normalized model is drawn. */
 export const GEO_LAYER_KINDS = {
@@ -83,6 +83,7 @@ export const GEO_DATA_SOURCES = [
     coverage: { west: -122.53, south: 37.6989, east: -122.33, north: 37.841 },
     license: 'GPL-3.0-or-later',
     licenseUrl: 'https://www.gnu.org/licenses/gpl-3.0.html',
+    credit: 'Yelamu by Thomas Paras',
     attribution:
       'Yelamu by Thomas Paras (GPL-3.0-or-later), built from SFEI Hidden Nature SF, USGS 3DEP and NOAA Shoreline Data Rescue Project data',
     homepage: 'https://yelamu.thomasparas.com/',
@@ -115,6 +116,7 @@ export const GEO_DATA_SOURCES = [
     coverage: { west: -180, south: -90, east: 180, north: 90 },
     license: 'ODbL-1.0 (street shapes)',
     licenseUrl: 'https://www.openstreetmap.org/copyright',
+    credit: 'Bike Bureau, © OpenStreetMap contributors',
     attribution:
       'Reports from Bike Bureau; street shapes © OpenStreetMap contributors',
     homepage: 'https://loudbicycle.com/bb',
@@ -142,6 +144,7 @@ export const GEO_DATA_SOURCES = [
     coverage: { west: -180, south: -90, east: 180, north: 90 },
     license: 'ODbL-1.0',
     licenseUrl: 'https://www.openstreetmap.org/copyright',
+    credit: 'Bike Bureau, © OpenStreetMap contributors',
     attribution: '© OpenStreetMap contributors, classified by Bike Bureau',
     homepage: 'https://loudbicycle.com/bb',
     dataUrl: 'https://loudbicycle.com/bb/geo/lanes/index.json',
@@ -170,6 +173,7 @@ export const GEO_DATA_SOURCES = [
     license: 'US Government Public Domain',
     licenseUrl:
       'https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map',
+    credit: 'USGS 3D Elevation Program',
     attribution:
       'Data available from U.S. Geological Survey, National Geospatial Program',
     homepage: 'https://www.usgs.gov/3d-elevation-program',
@@ -191,6 +195,9 @@ const REQUIRED_FIELDS = [
   'coverage',
   'license',
   'attribution',
+  // Its few words in the line of credits under the scene; layers with the same
+  // credit share one.
+  'credit',
   // Pages a person can read: who made it, and where the data is published.
   'homepage',
   'dataUrl',

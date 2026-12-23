@@ -46,7 +46,10 @@ import {
 } from '../tested/geo-data-sources.js';
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
 import { NO_SCALE, YAW_ONLY, NO_REPARENT } from '../tested/transform-kinds.js';
-import { HEAT_PERIODS, HEAT_PIECE_LENGTHS } from '../tested/street-heat.js';
+import {
+  HEAT_PERIODS,
+  HEAT_PIECE_LENGTHS
+} from '../tested/street-layer-settings.js';
 import {
   COLOR_MODES,
   POINT_CLOUD_DETAIL
@@ -105,25 +108,24 @@ const activeLayers = new Set();
 function renderCredits() {
   const el = document.getElementById('geo-layer-credits');
   if (!el) return;
-  el.textContent = '';
-  const sources = [];
-  for (const layer of activeLayers) {
-    if (layer.built && !sources.includes(layer.source)) {
-      sources.push(layer.source);
-    }
+  // Layers from one provider share a credit. The full attribution and the
+  // caveat are in the tooltip and in the layer's panel.
+  const credits = new Map();
+  for (const { built, source } of activeLayers) {
+    if (built) credits.set(source.credit, source);
   }
-  for (const source of sources) {
-    const line = document.createElement('div');
+  el.replaceChildren('Data layers: ');
+  for (const source of credits.values()) {
     const link = document.createElement('a');
     link.href = source.homepage;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.textContent = source.name;
-    line.append(link, ` — ${source.attribution}.`);
-    if (source.caveat) line.append(` ${source.caveat}`);
-    el.appendChild(line);
+    link.textContent = source.credit;
+    link.title = [source.attribution, source.caveat].filter(Boolean).join('. ');
+    if (el.children.length) el.append(' · ');
+    el.append(link);
   }
-  el.style.visibility = sources.length ? 'visible' : 'hidden';
+  el.hidden = !credits.size;
 }
 
 function readOrigin(geoEl) {

@@ -130,12 +130,17 @@ AFRAME.registerComponent('google-maps-aerial', {
       if (this.data.opacity < 1) {
         this.applyOpacityToObject(scene);
       }
-
-      if (this.data.copyrightEl) {
-        this.data.copyrightEl.innerHTML =
-          this.tiles.getAttributions()[0]?.value || '';
-      }
     });
+
+    // The credits are those of the tiles in view, not of the tiles loaded.
+    this.creditsDirty = true;
+    this.onTileVisibilityChange = () => {
+      this.creditsDirty = true;
+    };
+    this.tiles.addEventListener(
+      'tile-visibility-change',
+      this.onTileVisibilityChange
+    );
 
     // Create a child entity for the height offset
     const offsetEl = document.createElement('a-entity');
@@ -380,7 +385,22 @@ AFRAME.registerComponent('google-maps-aerial', {
       this.syncFlattening(time);
 
       this.tiles.update();
+      this.updateCredits();
     }
+  },
+
+  // Google's wording and order: its name, then every provider of the tiles in
+  // view, most frequent first.
+  // https://developers.google.com/maps/documentation/tile/policies
+  updateCredits: function () {
+    if (!this.creditsDirty || !this.data.copyrightEl) return;
+    this.creditsDirty = false;
+    const providers = this.tiles
+      .getAttributions()
+      .find(({ type }) => type === 'string')?.value;
+    this.data.copyrightEl.textContent = providers
+      ? `Google Maps · Map data: ${providers}`
+      : 'Google Maps';
   },
 
   remove: function () {

@@ -20,6 +20,11 @@ const BASEMAP_KEYS = {
   mapbox: process.env.MAPBOX_ACCESS_TOKEN
 };
 
+/** The base map's credit shows while the map does. */
+function showBaseMapCredit(visible) {
+  document.getElementById('map-copyright').hidden = !visible;
+}
+
 AFRAME.registerComponent('street-geo', {
   schema: {
     longitude: { type: 'number', default: 0 },
@@ -103,7 +108,7 @@ AFRAME.registerComponent('street-geo', {
     return baseMapType(this.data);
   },
   remove: function () {
-    document.getElementById('map-data-attribution').style.visibility = 'hidden';
+    showBaseMapCredit(false);
   },
   // Single percent→fraction boundary for every map layer's opacity. A hidden
   // map is at 0, where the layers also stop downloading.
@@ -171,9 +176,8 @@ AFRAME.registerComponent('street-geo', {
         }
         // create Map element and save a link to it in this[mapType]
         if (!this.isAR) {
-          document.getElementById('map-data-attribution').style.visibility =
-            'visible';
           this[mapType + 'Create']();
+          showBaseMapCredit(activeMap !== 'none' && this.opacityFraction() > 0);
         }
       } else if (
         activeMap === mapType &&
@@ -187,6 +191,7 @@ AFRAME.registerComponent('street-geo', {
       ) {
         // call update map function with name: <mapType>Update
         this[mapType + 'Update']();
+        showBaseMapCredit(activeMap !== 'none' && this.opacityFraction() > 0);
       } else if (
         activeMap !== mapType &&
         (this[mapType] ||
@@ -213,7 +218,7 @@ AFRAME.registerComponent('street-geo', {
   },
   noneCreate: function () {
     // do nothing
-    document.getElementById('map-data-attribution').style.visibility = 'hidden';
+    showBaseMapCredit(false);
   },
   google3dCreate: function () {
     const data = this.data;
@@ -256,7 +261,7 @@ AFRAME.registerComponent('street-geo', {
   },
   noneUpdate: function () {
     // do nothing
-    document.getElementById('map-data-attribution').style.visibility = 'hidden';
+    showBaseMapCredit(false);
   },
   google3dUpdate: function () {
     const data = this.data;

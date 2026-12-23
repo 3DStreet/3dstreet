@@ -2,11 +2,11 @@
 
 import assert from 'assert';
 import {
-  LANE_CLASSES,
   buildBikeLanes,
   getBikeLaneFormat,
   joinLines
 } from '../../src/tested/bike-lanes.js';
+import { LANE_CLASSES } from '../../src/tested/street-layer-settings.js';
 import { drapeChain, groundPoints } from '../../src/tested/street-strips.js';
 
 const adapter = getBikeLaneFormat('bike-bureau-lanes-geojson@1');

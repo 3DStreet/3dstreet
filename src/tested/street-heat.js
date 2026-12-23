@@ -19,12 +19,7 @@ import {
   pushDot,
   pushStrip
 } from './street-strips.js';
-
-/** Time windows a piece is counted over, as of when the source was built. */
-export const HEAT_PERIODS = ['all', 'year', 'month', 'week'];
-
-/** Lengths (m) the streets are cut into, as option values. */
-export const HEAT_PIECE_LENGTHS = ['25', '50', '100', '200', '400'];
+import { HEAT_PERIODS } from './street-layer-settings.js';
 
 /** Fewest reports on a 25 m piece for each tier, and its colour, coolest first. */
 export const HEAT_TIERS = [

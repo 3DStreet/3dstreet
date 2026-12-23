@@ -18,57 +18,52 @@ body {
   margin: 0;
 }
 
-/* maps copyright notice */
-#map-data-attribution {
+/* Credits of the base map and the data layers, in one line at the bottom. */
+#map-credits {
   position: absolute;
   bottom: 0;
   left: 0;
-  font-size: 12px;
-  background-color: rgba(0, 0, 0, 0.3);
-  color: #bebebe;
-  z-index: 1;
-}
-
-#map-logo {
-  display: inline;
-  font-style: normal;
-  font-size: 12px;
-  color: #bebebe;
-}
-
-#map-copyright {
-  display: inline-block;
-  line-height: 12px;
-  color: #bebebe;
-}
-
-/* geo-layer data source credits, stacked above the base map's */
-#geo-layer-credits {
-  position: absolute;
-  bottom: 16px;
-  left: 0;
-  max-width: min(720px, 100%);
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
   font-size: 11px;
   line-height: 14px;
-  padding: 1px 4px;
-  background-color: rgba(0, 0, 0, 0.3);
-  color: #bebebe;
+  color: #dedede;
   z-index: 1;
+}
+
+#map-credits > * {
+  padding: 0 4px;
+  background-color: rgba(0, 0, 0, 0.45);
 }
 
 #geo-layer-credits a {
-  color: #e0e0e0;
+  color: inherit;
 }
 
-/* In the editor, clear of the left panel, and the credits of the toolbar. */
-body.aframe-inspector-opened:has(.scenegraph-panel:not(.hide))
-  :is(#map-data-attribution, #geo-layer-credits) {
+/* In the editor: clear of the left panel, and one line, under the toolbar. The
+   data layers' part gives way first; hovering shows all of it. */
+body.aframe-inspector-opened #map-credits {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+}
+
+body.aframe-inspector-opened:has(.scenegraph-panel:not(.hide)) #map-credits {
   left: 370px;
+  max-width: calc(100% - 740px);
 }
 
-body.aframe-inspector-opened #geo-layer-credits {
-  bottom: 60px;
-  max-width: min(640px, calc(100% - 740px));
+body.aframe-inspector-opened #map-copyright {
+  flex-shrink: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+body.aframe-inspector-opened #geo-layer-credits:not(:hover) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* notification hack */

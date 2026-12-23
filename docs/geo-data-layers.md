@@ -226,8 +226,12 @@ identity, and in A-Frame and 3DStreet the unit of identity is an entity.
   translucent layer moves to the reference-overlay `renderOrder` band and
   blends over splats. Opacity 0 skips the draw on the layer's own inner group;
   the entity's `visible` remains the user's hide toggle.
-- Credits: every built layer adds its name (linked), attribution and caveat
-  to `#geo-layer-credits`, above the base map's attribution line.
+- Selecting a layer behaves like selecting the base map: no orbiting about it, no
+  framing, no selection box. Its origin is only the scene's (`isBackdrop` in
+  `src/editor/lib/geo/dataLayers.js`).
+- Credits: every built layer adds its source's short `credit` (linked; the full
+  attribution and caveat are its tooltip) to `#geo-layer-credits`, after the base
+  map's in one line. Google's policy wants its credit complete and apart from others.
 - Load state: `stream-active` / `stream-idle` with `kind: 'geo-layer'` feed
   the asset-load indicators.
 
@@ -243,7 +247,8 @@ identity, and in A-Frame and 3DStreet the unit of identity is an entity.
    Geospatial icon is for the Geospatial row only.
 3. If the format is new, add an adapter to `TERRAIN_GRID_FORMATS` (or a new
    kind with its own model and renderer in `GEO_LAYER_KINDS`).
-4. Record the license and attribution as published; mark anything that needs
+4. Record the license and attribution as published, and a short `credit` that
+   still names everyone the license requires; mark anything that needs
    consent (cultural sites) in `optInFeatures` and do not read it by default.
 5. Add a note to the prior-art repo if the source has its own pipeline worth
    learning from.

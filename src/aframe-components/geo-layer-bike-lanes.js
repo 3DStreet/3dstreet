@@ -4,11 +4,8 @@
  * model, its format adapters and the geometry are in src/tested/bike-lanes.js.
  */
 import { createSceneFrame } from '../tested/geo-reference.js';
-import {
-  getBikeLaneFormat,
-  buildBikeLanes,
-  LANE_CLASSES
-} from '../tested/bike-lanes.js';
+import { getBikeLaneFormat, buildBikeLanes } from '../tested/bike-lanes.js';
+import { LANE_CLASSES } from '../tested/street-layer-settings.js';
 import {
   buildStripMeshes,
   createDrape,

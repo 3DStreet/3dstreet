@@ -10,17 +10,7 @@
  * Pure module: no three, no DOM.
  */
 import { createTier, densify, packTier, pushStrip } from './street-strips.js';
-
-/**
- * Least protected first: where two cross, the better one is drawn on top. The
- * colours are Bike Bureau's own as they show on its map, paler than the reports
- * drawn over them.
- */
-export const LANE_CLASSES = [
-  { id: 'painted', label: 'Painted', color: '#f3cf6b' },
-  { id: 'protected', label: 'Protected (posts or a buffer)', color: '#7f9cec' },
-  { id: 'separated', label: 'Separated path', color: '#6cc78d' }
-];
+import { LANE_CLASSES } from './street-layer-settings.js';
 
 const classIndex = new Map(LANE_CLASSES.map(({ id }, i) => [id, i]));
 
