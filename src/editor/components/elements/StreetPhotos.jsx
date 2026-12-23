@@ -1,0 +1,168 @@
+import PropTypes from 'prop-types';
+import { useEffect, useState } from 'react';
+import { FormattedDate, FormattedMessage, useIntl } from 'react-intl';
+import useStore from '@/store';
+import Events from '../../lib/Events';
+import {
+  photoDetails,
+  showStreetPhotos
+} from '../../lib/geo/streetPhotoMarkers.js';
+import OpacitySliderRow from '../widgets/OpacitySliderRow';
+import styles from './StreetPhotos.module.scss';
+
+// Street photos (the `street-photos` data layer kind, docs/geo-data-layers.md):
+// the card of the hovered marker, and the selected photo in the layer's panel.
+
+const HOVER_DELAY_MS = 120;
+
+/** A photo's pictures and author: null while loading, { error } if it failed. */
+function usePhotoDetails(photo, delayMs = 0) {
+  const [state, setState] = useState({});
+  useEffect(() => {
+    if (!photo) return undefined;
+    let isCurrent = true;
+    const timer = setTimeout(() => {
+      photoDetails(photo)
+        .catch((error) => {
+          console.warn('street photo: no details', error);
+          return { error };
+        })
+        .then((details) => isCurrent && setState({ id: photo.id, details }));
+    }, delayMs);
+    return () => {
+      isCurrent = false;
+      clearTimeout(timer);
+    };
+    // The id identifies the photo; its object changes with every rebuild.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photo?.id, delayMs]);
+  return state.id === photo?.id ? state.details : null;
+}
+
+const PhotoDate = ({ photo }) =>
+  photo.capturedAt ? (
+    <FormattedDate
+      value={photo.capturedAt}
+      year="numeric"
+      month="short"
+      day="numeric"
+    />
+  ) : null;
+
+PhotoDate.propTypes = { photo: PropTypes.object.isRequired };
+
+/** The markers, and a card with the picture of the one under the pointer. */
+export const StreetPhotosOverlay = () => {
+  const hovered = useStore((s) => s.hoveredStreetPhoto);
+  const details = usePhotoDetails(hovered?.photo, HOVER_DELAY_MS);
+
+  useEffect(() => showStreetPhotos(), []);
+
+  if (!hovered) return null;
+  const { photo, x, y } = hovered;
+  // Open towards the middle of the window.
+  const style = {
+    [x > window.innerWidth / 2 ? 'right' : 'left']:
+      x > window.innerWidth / 2 ? window.innerWidth - x + 16 : x + 16,
+    [y > window.innerHeight / 2 ? 'bottom' : 'top']:
+      y > window.innerHeight / 2 ? window.innerHeight - y + 16 : y + 16
+  };
+  return (
+    <div className={styles.hoverCard} style={style}>
+      <div
+        className={styles.hoverPicture}
+        style={{ aspectRatio: photo.extent.pictureW / photo.extent.pictureH }}
+      >
+        {details?.thumb_256_url && <img src={details.thumb_256_url} alt="" />}
+      </div>
+      <div className={styles.caption}>
+        <PhotoDate photo={photo} />
+        {details?.creator && <span>{details.creator.username}</span>}
+      </div>
+    </div>
+  );
+};
+
+/** The selected photo, in the panel of its layer. */
+export const StreetPhotoDetails = ({ layerPhotoCount }) => {
+  const intl = useIntl();
+  const photo = useStore((s) => s.streetPhoto);
+  const overlay = useStore((s) => s.streetPhotoOverlay);
+  const details = usePhotoDetails(photo);
+
+  if (!photo) {
+    return (
+      <div className={styles.note}>
+        <FormattedMessage
+          id="streetPhotos.hint"
+          defaultMessage="{count, plural, =0 {No photos found here yet.} one {# photo around the scene. Click its marker to look from there.} other {# photos around the scene. Click a marker to look from there.}}"
+          values={{ count: layerPhotoCount }}
+        />
+      </div>
+    );
+  }
+  const alt = intl.formatMessage({
+    id: 'streetPhotos.alt',
+    defaultMessage: 'Street-level photo'
+  });
+  return (
+    <div className={styles.details}>
+      <div
+        className={styles.picture}
+        style={{ aspectRatio: photo.extent.pictureW / photo.extent.pictureH }}
+      >
+        {details?.thumb_1024_url && (
+          <img src={details.thumb_1024_url} alt={alt} />
+        )}
+        {details?.error && (
+          <FormattedMessage
+            id="streetPhotos.failed"
+            defaultMessage="Could not load this photo."
+          />
+        )}
+      </div>
+      <div className={styles.caption}>
+        <PhotoDate photo={photo} />
+        {details?.creator && <span>{details.creator.username}</span>}
+        {photo.compass !== null && <span>{Math.round(photo.compass)}°</span>}
+        <a
+          href={`https://www.mapillary.com/app/?pKey=${photo.id}&focus=photo`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <FormattedMessage
+            id="streetPhotos.open"
+            defaultMessage="View on Mapillary"
+          />
+        </a>
+      </div>
+      <OpacitySliderRow
+        id="street-photo-overlay"
+        label={intl.formatMessage({
+          id: 'streetPhotos.overlay',
+          defaultMessage: 'Overlay (%)'
+        })}
+        min={0}
+        max={100}
+        step={1}
+        value={overlay}
+        onCommit={(value) => useStore.setState({ streetPhotoOverlay: value })}
+        showNumberInput
+      />
+      <button
+        type="button"
+        className={styles.look}
+        onClick={() => Events.emit('streetphotolook')}
+      >
+        <FormattedMessage
+          id="streetPhotos.look"
+          defaultMessage="Look from here"
+        />
+      </button>
+    </div>
+  );
+};
+
+StreetPhotoDetails.propTypes = {
+  layerPhotoCount: PropTypes.number.isRequired
+};

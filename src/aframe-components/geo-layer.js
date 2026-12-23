@@ -27,7 +27,7 @@
  *   save with the scene; the meshes are built from the source at load and
  *   never serialized.
  * - **Kinds.** `GEO_LAYER_KINDS` maps a descriptor's `kind` to a renderer
- *   `{ load(source) → Promise<model>, build(model, geo, options) }`.
+ *   `{ load(source, geo, options) → Promise<model>, build(model, geo, options) }`.
  *
  * Doc: docs/geo-data-layers.md.
  */
@@ -38,10 +38,12 @@ import {
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
 import { NO_SCALE, YAW_ONLY, NO_REPARENT } from '../tested/transform-kinds.js';
 import { terrainGridKind } from './geo-layer-terrain-grid.js';
+import { streetPhotosKind } from './geo-layer-street-photos.js';
 import { debugLog } from '../shared/utils/debug.js';
 
 export const GEO_LAYER_KINDS = {
-  [KIND_IDS.TERRAIN_GRID]: terrainGridKind
+  [KIND_IDS.TERRAIN_GRID]: terrainGridKind,
+  [KIND_IDS.STREET_PHOTOS]: streetPhotosKind
 };
 
 // street-geo fields that move the layer; a change to any other street-geo
@@ -127,7 +129,7 @@ AFRAME.registerComponent('geo-layer', {
     opacity: { type: 'number', default: 100, min: 0, max: 100 },
     // Metres around the street-geo origin to draw, clamped to the source's
     // extent. The default covers a whole city-scale source.
-    radius: { type: 'int', default: 20000, min: 250, max: 20000 },
+    radius: { type: 'int', default: 20000, min: 25, max: 20000 },
     // Feature toggles for terrain-grid sources.
     water: { type: 'boolean', default: true },
     creeks: { type: 'boolean', default: true }
@@ -211,7 +213,7 @@ AFRAME.registerComponent('geo-layer', {
 
     el.emit('stream-active', { kind: 'geo-layer' });
     try {
-      const model = await kind.load(source);
+      const model = await kind.load(source, origin, this.data);
       if (generation !== this.generation) return;
       const { object, info } = kind.build(model, origin, this.data);
       if (generation !== this.generation) {
@@ -262,6 +264,7 @@ AFRAME.registerComponent('geo-layer', {
 
   clear: function () {
     this.replaceObject(null);
+    this.el.emit('geo-layer-cleared');
     this.built = false;
     this.builtOrigin = null;
     renderCredits();

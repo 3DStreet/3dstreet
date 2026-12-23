@@ -120,8 +120,8 @@ describe('geo-data-sources', () => {
     assert.strictEqual(new Set(ids).size, ids.length, 'ids are unique');
   });
 
-  it('every source pins its data to a version', () => {
-    for (const source of GEO_DATA_SOURCES) {
+  it('every source pins its data to a version, except live APIs', () => {
+    for (const source of GEO_DATA_SOURCES.filter((s) => !s.live)) {
       assert.ok(
         source.baseUrl.includes(source.version),
         `${source.id}: baseUrl should contain version ${source.version}`

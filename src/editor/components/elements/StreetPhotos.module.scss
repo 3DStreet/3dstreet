@@ -1,0 +1,70 @@
+.hoverCard {
+  position: fixed;
+  z-index: 10;
+  width: 256px;
+  padding: 6px;
+  border-radius: 8px;
+  background: #242424;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.hoverPicture,
+.picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #333;
+  color: #b8b8b8;
+  font-size: 12px;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px 2px 2px;
+  color: #ccc;
+  font-size: 12px;
+
+  a {
+    color: inherit;
+    font-size: 12px;
+    text-decoration: underline;
+  }
+}
+
+.details {
+  padding: 4px 12px 8px;
+}
+
+.look {
+  width: 100%;
+  padding: 6px;
+  border: 1px solid #555;
+  border-radius: 4px;
+  background: none;
+  color: #e0e0e0;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    background: #333;
+  }
+}
+
+.note {
+  padding: 4px 12px;
+  color: #b8b8b8;
+  font-size: 12px;
+  line-height: 1.45;
+}

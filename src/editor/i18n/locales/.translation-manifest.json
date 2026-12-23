@@ -1308,7 +1308,13 @@
     "geoSidebar.mapOsm3dName": "2.5D Buildings",
     "geoSidebar.nearIntersection": "Near {intersection}",
     "geoSidebar.tokensFreeLeft": "{geoToken,plural,one{# free left} other{# free left}}",
-    "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location"
+    "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location",
+    "streetPhotos.alt": "Street-level photo",
+    "streetPhotos.failed": "Could not load this photo.",
+    "streetPhotos.hint": "{count,plural,one{# photo around the scene. Click its marker to look from there.} other{# photos around the scene. Click a marker to look from there.} =0{No photos found here yet.}}",
+    "streetPhotos.look": "Look from here",
+    "streetPhotos.open": "View on Mapillary",
+    "streetPhotos.overlay": "Overlay (%)"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2619,7 +2625,13 @@
     "geoSidebar.mapOsm3dName": "2.5D Buildings",
     "geoSidebar.nearIntersection": "Near {intersection}",
     "geoSidebar.tokensFreeLeft": "{geoToken,plural,one{# free left} other{# free left}}",
-    "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location"
+    "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location",
+    "streetPhotos.alt": "Street-level photo",
+    "streetPhotos.failed": "Could not load this photo.",
+    "streetPhotos.hint": "{count,plural,one{# photo around the scene. Click its marker to look from there.} other{# photos around the scene. Click a marker to look from there.} =0{No photos found here yet.}}",
+    "streetPhotos.look": "Look from here",
+    "streetPhotos.open": "View on Mapillary",
+    "streetPhotos.overlay": "Overlay (%)"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -3930,6 +3942,12 @@
     "geoSidebar.mapOsm3dName": "2.5D Buildings",
     "geoSidebar.nearIntersection": "Near {intersection}",
     "geoSidebar.tokensFreeLeft": "{geoToken,plural,one{# free left} other{# free left}}",
-    "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location"
+    "geoSidebar.upgradeToChangeLocation": "Upgrade to Pro to change location",
+    "streetPhotos.alt": "Street-level photo",
+    "streetPhotos.failed": "Could not load this photo.",
+    "streetPhotos.hint": "{count,plural,one{# photo around the scene. Click its marker to look from there.} other{# photos around the scene. Click a marker to look from there.} =0{No photos found here yet.}}",
+    "streetPhotos.look": "Look from here",
+    "streetPhotos.open": "View on Mapillary",
+    "streetPhotos.overlay": "Overlay (%)"
   }
 }

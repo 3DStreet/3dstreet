@@ -131,6 +131,37 @@ identity, and in A-Frame and 3DStreet the unit of identity is an entity.
 - Load state: `stream-active` / `stream-idle` with `kind: 'geo-layer'` feed
   the asset-load indicators.
 
+## Street photos (`street-photos`, prototype)
+
+Mapillary's photos around the scene as cameras in the editor: hover a marker
+for its picture, click it to look from where it was taken, with the photo,
+date, author and an overlay slider in the layer's panel.
+
+- **Code:** `src/tested/street-photos.js` (poses, lens, thinning; pure),
+  `src/aframe-components/geo-layer-street-photos.js` (API, `load` / `build`),
+  `src/editor/lib/geo/streetPhotoMarkers.js` (markers, picking, overlay),
+  `src/editor/components/elements/StreetPhotos.jsx` (hover card, panel).
+- **Editor only.** `build` returns an empty object with the photos in
+  `userData.photos`; the markers live in `inspector.sceneHelpers`, which
+  captures hide. The viewer still runs the search: skip it before release.
+- **A live API.** The descriptor has `live: true` (not pinned) and
+  `requiresToken`: without `MAPILLARY_ACCESS_TOKEN` in `config/.env.*` the
+  source is not offered. Only `config/.env.development` has one.
+- **Never save picture URLs:** they are signed and expire. They are fetched
+  per photo, by id.
+- **Search:** at most 250 m, 360° photos left out, four boxes of up to 500
+  photos in parallel, then thinned to the best per 4 m cell and 45° of
+  heading, 400 at most.
+- **Pose:** `computed_rotation` is OpenSfM's world → camera axis-angle; its
+  heading equals `computed_compass_angle` exactly. The API serves pictures
+  upright, so quarter turns of roll are taken out. The overlay undoes the lens
+  distortion (`camera_parameters`: focal, k1, k2).
+- **Height:** `computed_altitude` is above sea level, so it goes through the
+  origin's geoid undulation. Some are metres off: one that disagrees with the
+  median within 30 m is replaced by it (`steadyAltitudes`).
+- **Before release:** the Mapillary logo with a link (their terms, section 11),
+  a production token, 360° photos.
+
 ## Adding a source
 
 1. Add a descriptor to `GEO_DATA_SOURCES`; the registry test validates every

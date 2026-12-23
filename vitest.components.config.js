@@ -27,6 +27,8 @@ export default defineConfig({
       instances: [{ browser: 'chromium' }]
     }
   },
+  // The bundler replaces these (dotenv-webpack); a browser has no `process`.
+  define: { 'process.env.MAPILLARY_ACCESS_TOKEN': 'undefined' },
   resolve: {
     alias: {
       // Mirror webpack's aliases, as vitest.config.js does.

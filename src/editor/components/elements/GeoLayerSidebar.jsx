@@ -5,6 +5,8 @@ import Collapsible from '../Collapsible';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
 import PropertyRow from './PropertyRow';
 import PanelFooter from './PanelFooter';
+import { MAX_PHOTO_RADIUS_M } from '../../../aframe-components/geo-layer-street-photos.js';
+import { StreetPhotoDetails } from './StreetPhotos';
 import Events from '../../lib/Events';
 import {
   GEO_LAYER_KINDS,
@@ -20,7 +22,13 @@ const messages = defineMessages({
 
 // The settings each kind of layer has besides opacity: geo-layer properties.
 const KIND_SETTINGS = {
-  [GEO_LAYER_KINDS.TERRAIN_GRID]: ['radius', 'water', 'creeks']
+  [GEO_LAYER_KINDS.TERRAIN_GRID]: ['radius', 'water', 'creeks'],
+  [GEO_LAYER_KINDS.STREET_PHOTOS]: ['radius']
+};
+
+// Narrower limits than the geo-layer property's own.
+const SETTING_LIMITS = {
+  [GEO_LAYER_KINDS.STREET_PHOTOS]: { radius: { max: MAX_PHOTO_RADIUS_M } }
 };
 
 const AboutRow = ({ label, children }) => (
@@ -63,8 +71,13 @@ const GeoLayerSidebar = ({ entity }) => {
         forceUpdate({});
       }
     };
+    const onBuilt = () => forceUpdate({});
     Events.on('entityupdate', onUpdate);
-    return () => Events.off('entityupdate', onUpdate);
+    entity.addEventListener('geo-layer-built', onBuilt);
+    return () => {
+      Events.off('entityupdate', onUpdate);
+      entity.removeEventListener('geo-layer-built', onBuilt);
+    };
   }, [entity]);
 
   const component = entity.components?.['geo-layer'];
@@ -95,6 +108,13 @@ const GeoLayerSidebar = ({ entity }) => {
               />
             </div>
           )}
+          {source?.kind === GEO_LAYER_KINDS.STREET_PHOTOS && (
+            <StreetPhotoDetails
+              layerPhotoCount={
+                entity.getObject3D('mesh')?.userData.photos?.length ?? 0
+              }
+            />
+          )}
           <OpacitySliderRow
             id="geo-layer-opacity"
             label={intl.formatMessage({
@@ -121,7 +141,10 @@ const GeoLayerSidebar = ({ entity }) => {
               key={name}
               name={name}
               label={intl.formatMessage(messages[name])}
-              schema={schema[name]}
+              schema={{
+                ...schema[name],
+                ...SETTING_LIMITS[source.kind]?.[name]
+              }}
               data={data[name]}
               componentname="geo-layer"
               isSingle={false}
