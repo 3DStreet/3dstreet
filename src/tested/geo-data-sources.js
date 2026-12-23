@@ -129,7 +129,7 @@ export const GEO_DATA_SOURCES = [
     name: 'Bike lanes (Bike Bureau)',
     provider: 'Bike Bureau by Loud Bicycle',
     description:
-      'Bike lanes in about 80 cities, by how well they are protected from traffic. Shared lanes (sharrows) are not shown.',
+      'Bike lanes in over 100 cities, by how well they are protected from traffic. Shared lanes (sharrows) are not shown.',
     kind: GEO_LAYER_KINDS.BIKE_LANES,
     format: 'bike-bureau-lanes-geojson@1',
     // index.json lists one GeoJSON file per city with its bounding box

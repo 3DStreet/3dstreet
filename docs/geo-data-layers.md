@@ -115,7 +115,7 @@ fetched whole and cut to `radius`.
 
 ## Bike lanes
 
-`bike-bureau-lanes` draws bike lanes in about 80 cities, coloured by how well they
+`bike-bureau-lanes` draws bike lanes in over 100 cities, coloured by how well they
 are protected (painted, protected, separated), from the per-city OpenStreetMap
 extracts behind Bike Bureau's own map. Only cities within `radius` are fetched.
 
