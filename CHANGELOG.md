@@ -9,6 +9,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **San Francisco in lidar.** In a San Francisco scene, turn on _San Francisco
+  lidar 2023_ under Geospatial → Data Layers to see the city as
+  laser-measured points. Detail loads as you move around
+  ([#2263](https://github.com/3DStreet/3dstreet/issues/2263)).
 - **Shots.** Save the camera views that tell your scene's story, in the new
   Story tab on the left. Drag to reorder them, click one to return to it, and
   find the images you captured from it. Your scene opens at the first shot.
@@ -30,6 +34,9 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   capture, the AI model, and when you made it, like
   `3DStreet_Market-Street_AI-Render_Nano-Banana-Pro_2026-12-21_14-22-02.jpg`
   ([#2268](https://github.com/3DStreet/3dstreet/issues/2268)).
+- **Keyboard shortcuts for gallery images.** With an image or video open,
+  press Delete to delete it or Shift+D to download it
+  ([#2258](https://github.com/3DStreet/3dstreet/issues/2258)).
 
 ## 2026.12.0
 
