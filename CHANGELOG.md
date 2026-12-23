@@ -55,7 +55,8 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   ([#2216](https://github.com/3DStreet/3dstreet/pull/2216)).
 - **Shape fills mix correctly with splats and 3D Tiles.** A fill at 100%
   opacity no longer paints over splats standing in front of it, and
-  see-through 3D Tiles no longer hide the fills beneath them
+  see-through 3D Tiles and data layers no longer hide the fills beneath them or
+  tint the ones above them
   ([#2219](https://github.com/3DStreet/3dstreet/issues/2219)).
 - **Clearer names for downloaded images.** Snapshots, AI renders, videos and
   3D models you download are now named after 3DStreet, your scene, the type of
