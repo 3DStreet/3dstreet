@@ -92,3 +92,44 @@ Noise falls with the square root of the samples, so the first few dozen change
 the picture and the rest only remove faint grain, mostly on shaded walls.
 The first default, 300, left people waiting at 10% for changes they could not
 see. `renderRayTraced({ samples })` still takes a higher number.
+
+## Notes for the next cut
+
+State of the first version: built and checked only on a software renderer, at
+small sizes (up to about 220 px). The one real GPU report so far is an M2
+MacBook Air at 2000 px, about 6 s per sample, **before** the pacing rewrite.
+In rough order of value:
+
+1. **Measure on real GPUs first.** Run with `?debug=true` and read the
+   `[ray trace]` line. That the wait was frame waits and viewport draws is
+   inferred from the code, not measured. If it is still slow: a smaller default
+   `MAX_LONG_EDGE`, fewer `BOUNCES`, then a time budget ("best picture in 60 s")
+   in place of a fixed sample count.
+2. **Stop when the picture stops changing.** 64 samples is one number for every
+   scene; night and deep shade probably need more, noon less. Compare the
+   picture at each doubling and stop below a visible difference.
+3. **A better denoiser.** The current one is a small bilateral filter on colour
+   alone. One guided by albedo and normals would allow far fewer samples.
+4. **Tune the look against reference renders** (Nano Banana Pro). Only change
+   `look.js`. Use several scenes and presets, and score light, contrast and
+   colour, not pixels: the reference invents geometry. Hold out some scenes.
+   Known candidates: grass is so saturated that it stains white walls (needs a
+   new parameter), and shade looked too dark in the first user render.
+5. **Leaves let no light through.** Real backlit foliage glows; ours is a dark
+   opaque card.
+6. **Fix models at the source.** `bakeScene` works around bad metalness, glass
+   and windings; correcting the files would help the viewport too. The bur oak
+   trunk is gold (`#aa7c00`) in the file and is not worked around.
+
+Not tested yet: 3D Tiles and geospatial scenes, scenes with splats, gallery
+save while signed in, the Pro path, Safari, Firefox and phones.
+
+Traps that cost time:
+
+- Traffic and pedestrians are random per load, so two loads never match. Compare
+  looks within one page load, or pixel differences mean nothing.
+- Low sample counts at small sizes look like bugs. Before chasing specks, render
+  twice and see whether they stay in place.
+- A surface that is pure black is usually bad normals or winding, not lighting.
+- The main bundle is about 20 KB under its 5 MiB gate. Keep new code in the lazy
+  chunk; only `index.js` is in the main one.
