@@ -9,6 +9,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Ray traced renders, free.** Pick _Ray Traced_ in Screenshot & Render to see
+  your street with realistic sunlight, soft shadows and reflections. It shows
+  exactly what you built, uses no tokens and runs on your own graphics card, so
+  a faster computer finishes sooner.
 - **See where bike lanes get blocked.** Turn on _Blocked bike lanes (Bike
   Bureau)_ under Geospatial → Data Layers to see how many vehicles people have
   reported parked in bike lanes on each stretch of street, for all time or the
@@ -33,6 +37,14 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   If your scene has a car or helicopter, they can drive or fly it after the
   last one. Presentation remotes work too
   ([#2230](https://github.com/3DStreet/3dstreet/issues/2230)).
+- **Work on several shots at once.** In the Story tab, tick the shots you want,
+  then delete or render them together. Rendering uses AI: choose one style for
+  all of them, check each image, prompt and token cost, and approve them all
+  with one click. You can
+  keep working while they are made, and each picture is saved under its shot.
+  AI assistants connected to 3DStreet can ask for a set of renders the same
+  way, and nothing is spent until you approve
+  ([#2267](https://github.com/3DStreet/3dstreet/issues/2267)).
 - **See and hide your base map from the Scene tab.** The map you chose (Google
   3D, satellite or 2.5D buildings) now has its own row under Geospatial. Click
   its eye to hide the map without losing your choice or its opacity.
@@ -54,6 +66,9 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 - **Keyboard shortcuts for gallery images.** With an image or video open,
   press Delete to delete it or Shift+D to download it
   ([#2258](https://github.com/3DStreet/3dstreet/issues/2258)).
+- **The Console remembers.** Your list of changes and your AI chat are still in
+  the Console after you press Play and Stop, and agents you set to read-only stay
+  read-only ([#2281](https://github.com/3DStreet/3dstreet/issues/2281)).
 
 ## 2026.12.0
 

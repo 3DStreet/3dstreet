@@ -38,9 +38,24 @@ import { getGroupedMixinOptions } from '../../lib/mixinUtils';
 import Events from '../../lib/Events';
 import { useMCPClient } from '../../lib/mcp/useMCPClient.js';
 import { useWebMCP } from '../../lib/mcp/useWebMCP.js';
+import {
+  useConsoleSession,
+  useConsoleSessionStore
+} from '../../lib/consoleSession.js';
 
 const AI_MODEL_ID = 'gemini-3.8-flash';
 let AI_CONVERSATION_ID = uuidv4();
+
+// A scene load clears the history (a null command), which ends the console
+// session: the pills' commands are gone, and idCounter restarts at 0, so new
+// commands could collide with surviving pills. Listens for the page's lifetime,
+// not the panel's, because a scene can load while the viewer has the panel
+// unmounted.
+Events.on('historychanged', (cmd) => {
+  if (cmd !== null) return;
+  AI_CONVERSATION_ID = uuidv4();
+  useConsoleSessionStore.setState({ messages: [], input: '' });
+});
 
 // Cap pill list growth so a multi-hour session doesn't accumulate thousands
 // of DOM nodes. Drag updates are coalesced by History.execute(), so this only
@@ -760,17 +775,66 @@ const getEnhancedSystemPrompt = () => {
   );
 };
 
+const createCommandPill = (cmd, undone, timestamp) => ({
+  type: 'commandPill',
+  id: `cmd_${cmd.id}`,
+  commandId: cmd.id,
+  name: cmd.name || cmd.type || 'Command',
+  commandType: cmd.type,
+  ...describeCommand(cmd),
+  timestamp,
+  undone
+});
+
+function readCommandPills() {
+  // Play unmounts the Console, but the inspector keeps its undo/redo stacks.
+  // Redos pop from the end, so reverse them to restore chronological order.
+  const history = globalThis.AFRAME?.INSPECTOR?.history;
+  if (!history) return [];
+  const redos = history.redos.slice(0, MAX_PILLS).reverse();
+  const undos = history.undos.slice(-MAX_PILLS);
+  return [
+    ...undos.map((cmd) => [cmd, false]),
+    ...redos.map((cmd) => [cmd, true])
+  ]
+    .slice(-MAX_PILLS)
+    .filter(([cmd]) => cmd?.id != null)
+    .map(([cmd, undone]) => createCommandPill(cmd, undone, new Date()));
+}
+
+// Match the kept messages to the history when the panel mounts again: known
+// pills stay where they are between the chat messages, edits made meanwhile
+// (an AI reply that finished during play) are added, and pills whose command
+// is gone are dropped.
+function syncCommandPills(messages) {
+  const current = new Map(readCommandPills().map((p) => [p.commandId, p]));
+  const kept = [];
+  for (const m of messages) {
+    if (m.type !== 'commandPill') {
+      kept.push(m);
+      continue;
+    }
+    const pill = current.get(m.commandId);
+    if (!pill) continue;
+    current.delete(m.commandId);
+    kept.push({ ...pill, timestamp: m.timestamp });
+  }
+  return [...kept, ...current.values()];
+}
+
 function AIChatPanel() {
   const intl = useIntl();
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
-  const [latestResponseId, setLatestResponseId] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
+  // Survives the panel unmounting while the viewer is open (#2281).
+  const [messages, setMessages] = useConsoleSession('messages');
+  const [input, setInput] = useConsoleSession('input');
+  const [latestResponseId, setLatestResponseId] =
+    useConsoleSession('latestResponseId');
+  const [isLoading, setIsLoading] = useConsoleSession('isLoading');
   const [showResetConfirm, setShowResetConfirm] = useState(false);
-  const [mcpReadOnly, setMcpReadOnly] = useState(false);
+  const [mcpReadOnly, setMcpReadOnly] = useConsoleSession('mcpReadOnly');
   // Hide the MCP UI for users who never opted in. Flips true once we
   // actually pair (`mcp.status === 'connected'`) or the user types `/mcp`.
-  const [mcpVisible, setMcpVisible] = useState(false);
+  const [mcpVisible, setMcpVisible] = useConsoleSession('mcpVisible');
   const chatContainerRef = useRef(null);
   const textareaRef = useRef(null);
   const { currentUser } = useAuthContext();
@@ -823,7 +887,7 @@ function AIChatPanel() {
     if (!awaitingPairRef.current) return;
     awaitingPairRef.current = false;
     postPairSuccess();
-  }, [mcp.status]);
+  }, [mcp.status, setMcpVisible]);
 
   // Drop the pending-pair intent if retries stop (`mcpVisible` off → the
   // hook idles) or the connection was kicked by another tab
@@ -944,14 +1008,8 @@ function AIChatPanel() {
   // Stream undo/redo command history into the console as pills.
   useEffect(() => {
     const handleHistoryChanged = (cmd) => {
-      // history.clear() emits a null cmd. Drop pills then — their commandIds
-      // no longer exist in any queue, and the idCounter resets to 0 so new
-      // commands could even collide with surviving pills.
-      if (cmd === null) {
-        setMessages((prev) => prev.filter((m) => m.type !== 'commandPill'));
-        return;
-      }
-      if (typeof cmd !== 'object') return;
+      // A null cmd (history.clear()) is handled at module level, above.
+      if (!cmd || typeof cmd !== 'object') return;
       // History.execute() assigns a monotonic id to every command, but guard
       // anyway — without it, dedup falls back to matching `commandId ===
       // undefined` and would stomp unrelated pills together.
@@ -960,7 +1018,7 @@ function AIChatPanel() {
       if (!history) return;
       const isInUndos = history.undos.includes(cmd);
 
-      const { target, detail } = describeCommand(cmd);
+      const pill = createCommandPill(cmd, !isInUndos, new Date());
 
       setMessages((prev) => {
         const existingIdx = prev.findIndex(
@@ -969,17 +1027,6 @@ function AIChatPanel() {
 
         if (existingIdx === -1) {
           if (!isInUndos) return prev;
-          const pill = {
-            type: 'commandPill',
-            id: `cmd_${cmd.id}`,
-            commandId: cmd.id,
-            name: cmd.name || cmd.type || 'Command',
-            commandType: cmd.type,
-            target,
-            detail,
-            timestamp: new Date(),
-            undone: false
-          };
           const next = [...prev, pill];
           // Cap pill count: drop the oldest pill (chat messages are untouched)
           // so a long editing session can't grow the list without bound.
@@ -996,19 +1043,20 @@ function AIChatPanel() {
         const updated = [...prev];
         updated[existingIdx] = {
           ...updated[existingIdx],
-          target,
-          detail,
-          undone: !isInUndos
+          target: pill.target,
+          detail: pill.detail,
+          undone: pill.undone
         };
         return updated;
       });
     };
 
+    setMessages(syncCommandPills);
     Events.on('historychanged', handleHistoryChanged);
     return () => {
       Events.off('historychanged', handleHistoryChanged);
     };
-  }, []);
+  }, [setMessages]);
 
   useEffect(() => {
     const initializeAI = async () => {
@@ -1066,7 +1114,7 @@ function AIChatPanel() {
             }
           ]
     );
-  }, [messages, agentDriven]);
+  }, [messages, agentDriven, setMessages]);
 
   // The relay pairs after mount, so an auto-seeded card may already be
   // showing when the agent takes over — drop it (explicit /help cards stay).
@@ -1077,7 +1125,7 @@ function AIChatPanel() {
         ? prev.filter((m) => !(m.type === 'help' && m.auto))
         : prev
     );
-  }, [agentDriven]);
+  }, [agentDriven, setMessages]);
 
   const processMessage = async (messageText) => {
     if (!messageText.trim() || !modelRef.current) return;

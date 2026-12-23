@@ -8,26 +8,26 @@ on:
       - main
 permissions:
   contents: read
+
+# A new push to a PR cancels that PR's outdated run. Runs on main are keyed by
+# run id, so they never cancel each other and every merge gets a full result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The jobs run in parallel. Together they cover lint, the production build and
+# everything in `npm run test` (test:core, test:modern, test:components); a
+# suite added to that script needs a home here too.
 jobs:
-  test:
-    name: Test Cases
+  checks:
+    name: Lint, build, core tests
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: ['22.x']
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v7
 
-      - name: Use Node.js ${{ matrix['node-version'] }}
-        uses: actions/setup-node@v6
-        with:
-          node-version: ${{ matrix['node-version'] }}
-          cache: 'npm'
-          cache-dependency-path: 'package-lock.json'
-
-      - name: Install dependencies
-        run: npm ci
+      - name: Set up Node and dependencies
+        uses: ./.github/actions/setup
 
       - name: Check Lint
         run: npm run lint
@@ -35,11 +35,52 @@ jobs:
       - name: Check Build
         run: npm run dist
 
-      # Component tests (part of `npm run test`) need the Chromium headless
-      # shell. The JS deps are already installed via npm ci above; the headless
-      # shell shares Chromium's system libraries.
-      - name: Install Playwright headless shell
-        run: npm run test:setup && npx playwright install-deps chromium
+      - name: Core tests
+        run: npm run test:core
+
+  modern:
+    name: jsdom tests (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    strategy:
+      # Let the other shard finish so one run reports every failure.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+
+      - name: Set up Node and dependencies
+        uses: ./.github/actions/setup
 
       - name: Tests
-        run: npm run test
+        run: npm run test:modern -- --shard=${{ matrix.shard }}/2
+
+  components:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+
+      - name: Set up Node and dependencies
+        uses: ./.github/actions/setup
+
+      # Each Playwright version pins its own browser build, so key on it.
+      - name: Get Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright headless shell
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-headless-shell-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+
+      # No-op on a cache hit. The system libraries Chromium needs already ship
+      # with the ubuntu-latest image, so `playwright install-deps` is not run.
+      - name: Install Playwright headless shell
+        run: npm run test:setup
+
+      - name: Tests
+        run: npm run test:components

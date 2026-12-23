@@ -74,7 +74,10 @@ const AIModelSelector = ({
   // Optional flat model list ({ id, name, logo?, tokenCost?, tokenCostLabel? })
   // that replaces the built-in image/video catalogs — used by the generator's
   // splat and 3D model tabs, whose catalogs live with their tabs.
-  options = null
+  options = null,
+  // Extra group listed after the built-in catalog, for renderers that are not
+  // server models: { label, models: [{ id, name, ... }] }.
+  extraGroup = null
 }) => {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -89,6 +92,18 @@ const AIModelSelector = ({
     modelGroups = mode === 'video' ? VIDEO_MODEL_GROUPS : MODEL_GROUPS;
     rawGroupedModels =
       mode === 'video' ? getGroupedVideoModels() : getGroupedModels();
+  }
+
+  if (extraGroup) {
+    models = {
+      ...models,
+      ...Object.fromEntries(extraGroup.models.map((m) => [m.id, m]))
+    };
+    modelGroups = {
+      ...modelGroups,
+      extra: { label: extraGroup.label, order: Infinity }
+    };
+    rawGroupedModels = { ...rawGroupedModels, extra: extraGroup.models };
   }
 
   // Filter out models that require source images if hasSourceImage is false

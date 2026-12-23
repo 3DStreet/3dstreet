@@ -35,6 +35,7 @@ describe('WebMCP annotations (spec draft 2026-12-10)', () => {
     expect(consequential.sort()).toEqual([
       'loadScene',
       'requestRender',
+      'requestRenderBatch',
       'retryRender',
       'saveScene',
       'updateRenderRequest'

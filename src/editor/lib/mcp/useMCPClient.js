@@ -20,6 +20,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { handleFrame } from './dispatch.js';
+import { useConsoleSession } from '../consoleSession.js';
 
 const DEFAULT_PORT = 51735;
 const MAX_TRANSCRIPT = 200;
@@ -71,7 +72,7 @@ const hasMCPIntent = () => {
 export function useMCPClient({ currentUser, readOnly, persistRetries }) {
   const [status, setStatus] = useState('disconnected');
   const [lastError, setLastError] = useState(null);
-  const [transcript, setTranscript] = useState([]);
+  const [transcript, setTranscript] = useConsoleSession('mcpTranscript');
 
   const wsRef = useRef(null);
   const backoffRef = useRef(1000);
@@ -97,19 +98,25 @@ export function useMCPClient({ currentUser, readOnly, persistRetries }) {
     persistRef.current = !!persistRetries;
   }, [persistRetries]);
 
-  const appendTranscript = useCallback((entry) => {
-    setTranscript((prev) => {
-      const next = prev.concat(entry);
-      if (next.length <= MAX_TRANSCRIPT) return next;
-      return next.slice(next.length - MAX_TRANSCRIPT);
-    });
-  }, []);
+  const appendTranscript = useCallback(
+    (entry) => {
+      setTranscript((prev) => {
+        const next = prev.concat(entry);
+        if (next.length <= MAX_TRANSCRIPT) return next;
+        return next.slice(next.length - MAX_TRANSCRIPT);
+      });
+    },
+    [setTranscript]
+  );
 
-  const updateTranscript = useCallback((id, patch) => {
-    setTranscript((prev) =>
-      prev.map((e) => (e.id === id ? { ...e, ...patch } : e))
-    );
-  }, []);
+  const updateTranscript = useCallback(
+    (id, patch) => {
+      setTranscript((prev) =>
+        prev.map((e) => (e.id === id ? { ...e, ...patch } : e))
+      );
+    },
+    [setTranscript]
+  );
 
   const clearReconnectTimer = () => {
     if (reconnectTimerRef.current !== null) {
