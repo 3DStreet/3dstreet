@@ -14,9 +14,9 @@
 // receiveShadow, which three.js passes as a per-object uniform, so toggling
 // it never recompiles. Every material made here shares one program.
 
-// How much a full shadow darkens the photo by default. The photo's own
-// shadows are partly lit by sky light, so a black shadow would read as a hole.
-export const DEFAULT_UNLIT_SHADOW_STRENGTH = 0.75;
+import { DEFAULT_UNLIT_SHADOW_STRENGTH } from '../tested/unlit-shadow.js';
+
+export { DEFAULT_UNLIT_SHADOW_STRENGTH };
 
 // One uniform object shared by every flat-shadow material, so the scene-level
 // setting (street-environment `shadowStrength`) changes them all at once
@@ -65,6 +65,8 @@ export function patchShader(shader) {
 /** A MeshLambertMaterial that renders unlit apart from received shadows. */
 export function createFlatShadowMaterial(params) {
   const material = new THREE.MeshLambertMaterial(params);
+  // For code that reads materials instead of drawing them (the ray tracer).
+  material.isFlatShadowMaterial = true;
   material.onBeforeCompile = patchShader;
   material.customProgramCacheKey = () => PROGRAM_KEY;
   return material;

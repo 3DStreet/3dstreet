@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import {
   bakeScene,
   convertMaterial,
-  isTraceableMaterial
+  isTraceableMaterial,
+  surfaceKind
 } from '../../../../src/editor/lib/rayTrace/bakeScene.js';
 import {
   DEFAULT_LOOK,
@@ -12,14 +13,22 @@ import {
 import {
   buildSkyLight,
   exposureFor,
-  findSun
+  findSun,
+  photoGainFor
 } from '../../../../src/editor/lib/rayTrace/skyLight.js';
 import {
   nextWork,
   renderSize,
-  smoothSunSampling,
   textureSizeFor
 } from '../../../../src/editor/lib/rayTrace/rayTraceRender.js';
+import { toneCurve } from '../../../../src/editor/lib/rayTrace/toneCurve.js';
+import {
+  patchShader,
+  SURFACE,
+  surfaceKindOf
+} from '../../../../src/editor/lib/rayTrace/tracerPatches.js';
+import { applyReferenceStencil } from '../../../../src/tested/transparent-layering.js';
+import { MARKING_ALPHA_TEST } from '../../../../src/tested/street-segment-utils.js';
 
 const camera = () => {
   const cam = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
@@ -272,11 +281,68 @@ describe('materials', () => {
   });
 });
 
-describe('path tracer patch', () => {
-  it('still finds its place in the pinned library', async () => {
-    const { equirect_functions: shader } =
-      await import('three-gpu-pathtracer/src/shader/sampling/equirect_sampling_functions.glsl.js');
-    expect(smoothSunSampling(shader)).toContain('rand4( 7 ).zw');
+describe('surface kinds', () => {
+  const texture = () => new THREE.Texture({ width: 4, height: 4 });
+
+  it('takes unlit surfaces for photos and shows them as they are', () => {
+    const flatShadow = new THREE.MeshLambertMaterial();
+    flatShadow.isFlatShadowMaterial = true;
+    for (const source of [new THREE.MeshBasicMaterial(), flatShadow]) {
+      const traced = convertMaterial(source, DEFAULT_LOOK);
+      expect(surfaceKindOf(traced)).toBe(SURFACE.PHOTO);
+      expect(traced.color.r).toBe(1);
+    }
+    const lit = convertMaterial(new THREE.MeshLambertMaterial(), DEFAULT_LOOK);
+    expect(surfaceKindOf(lit)).toBe(SURFACE.LIT);
+    expect(lit.color.r).toBeCloseTo(DEFAULT_LOOK.albedoScale);
+  });
+
+  it('knows a see-through map layer from an opaque one', () => {
+    const source = new THREE.MeshBasicMaterial();
+    applyReferenceStencil(source, true);
+    expect(surfaceKind(source)).toBe(SURFACE.MAP_LAYER);
+    applyReferenceStencil(source, false);
+    expect(surfaceKind(source)).toBe(SURFACE.PHOTO);
+  });
+
+  it('finds road paint by what the scene gives it', () => {
+    const paint = new THREE.MeshStandardMaterial({
+      map: texture(),
+      transparent: true,
+      alphaTest: MARKING_ALPHA_TEST
+    });
+    expect(surfaceKind(paint, false)).toBe(SURFACE.MARKING);
+    expect(surfaceKind(paint, true)).toBe(SURFACE.LIT);
+    const scene = new THREE.Scene();
+    scene.add(new THREE.Mesh(new THREE.PlaneGeometry(), paint));
+    const [traced] = tracedMeshes(bakeScene(scene, camera(), DEFAULT_LOOK));
+    expect(surfaceKindOf(traced.material)).toBe(SURFACE.MARKING);
+  });
+});
+
+describe('path tracer patches', () => {
+  it('still find their places in the pinned library', async () => {
+    const { PhysicalPathTracingMaterial } =
+      await import('three-gpu-pathtracer/src/materials/pathtracing/PhysicalPathTracingMaterial.js');
+    const { fragmentShader } = new PhysicalPathTracingMaterial();
+    const patched = patchShader(fragmentShader);
+    expect(patched).toContain('rand4( 7 ).zw');
+    expect(patched).not.toContain('uniform sampler2DArray iesProfiles');
+    // Random numbers the patches use must not be the library's.
+    for (const index of [17, 18, 19]) {
+      expect(fragmentShader).not.toMatch(
+        new RegExp(`rand[234]?\\( ${index} \\)`)
+      );
+    }
+  });
+});
+
+describe('tone curve', () => {
+  it('leaves colours alone and rolls off to white', () => {
+    expect(toneCurve(0.4)).toBe(0.4);
+    expect(toneCurve(1)).toBeGreaterThan(0.75);
+    expect(toneCurve(100)).toBeLessThan(1);
+    expect(toneCurve(0.6201)).toBeCloseTo(0.6201, 3);
   });
 });
 
@@ -365,6 +431,17 @@ describe('sky light', () => {
       exposureFor(noon, DEFAULT_LOOK)
     );
     expect(brightness(night)).toBeLessThan(brightness(noon));
+  });
+});
+
+describe('photographic surfaces', () => {
+  it('show as they are by day and dim at night', () => {
+    const shown = (light) =>
+      photoGainFor(light, DEFAULT_LOOK) * exposureFor(light, DEFAULT_LOOK);
+    expect(shown({ sunIrradiance: 7.6, skyIrradiance: 3.4 })).toBeCloseTo(1);
+    const night = shown({ sunIrradiance: 0.5, skyIrradiance: 0.2 });
+    expect(night).toBeLessThan(0.6);
+    expect(night).toBeGreaterThan(0.1);
   });
 });
 
