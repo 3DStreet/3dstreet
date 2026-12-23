@@ -1466,8 +1466,20 @@
   "geoLayerSidebar.creeks": {
     "defaultMessage": "Creeks"
   },
+  "geoLayerSidebar.empty": {
+    "defaultMessage": "This layer has no data near this scene for these settings."
+  },
+  "geoLayerSidebar.height": {
+    "defaultMessage": "Height (m)"
+  },
   "geoLayerSidebar.license": {
     "defaultMessage": "License"
+  },
+  "geoLayerSidebar.period": {
+    "defaultMessage": "Period"
+  },
+  "geoLayerSidebar.pieceLength": {
+    "defaultMessage": "Length (m)"
   },
   "geoLayerSidebar.provider": {
     "defaultMessage": "Provider"

@@ -9,6 +9,14 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **See where bike lanes get blocked.** Turn on _Blocked bike lanes (Bike
+  Bureau)_ under Geospatial → Data Layers to see how many vehicles people have
+  reported parked in bike lanes on each stretch of street, for all time or the
+  last year, month or week
+  ([#2266](https://github.com/3DStreet/3dstreet/issues/2266)).
+- **See which streets have bike lanes.** Turn on _Bike lanes (Bike Bureau)_ under
+  Geospatial → Data Layers to see painted, protected and separated lanes in about
+  80 cities, drawn under the reports of blocked lanes.
 - **Shots.** Save the camera views that tell your scene's story, in the new
   Story tab on the left. Drag to reorder them, click one to return to it, and
   find the images you captured from it. Your scene opens at the first shot.

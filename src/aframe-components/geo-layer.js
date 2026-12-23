@@ -27,7 +27,12 @@
  *   save with the scene; the meshes are built from the source at load and
  *   never serialized.
  * - **Kinds.** `GEO_LAYER_KINDS` maps a descriptor's `kind` to a renderer
- *   `{ load(source) → Promise<model>, build(model, geo, options) }`.
+ *   `{ load(source, options, geo) → Promise<model>, build(model, geo, options) }`.
+ * - **Following the ground.** A kind whose source has no heights can return a
+ *   `drape` from build: `follow(meshes, viewer)`, a generator that moves its
+ *   geometry onto the surface those make, and `flatten()`. Google 3D Tiles are the only
+ *   base map with a surface; the layer follows it again each time tiles finish
+ *   streaming in.
  *
  * Doc: docs/geo-data-layers.md.
  */
@@ -37,11 +42,16 @@ import {
 } from '../tested/geo-data-sources.js';
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
 import { NO_SCALE, YAW_ONLY, NO_REPARENT } from '../tested/transform-kinds.js';
+import { HEAT_PERIODS, HEAT_PIECE_LENGTHS } from '../tested/street-heat.js';
 import { terrainGridKind } from './geo-layer-terrain-grid.js';
+import { streetHeatKind } from './geo-layer-street-heat.js';
+import { bikeLanesKind } from './geo-layer-bike-lanes.js';
 import { debugLog } from '../shared/utils/debug.js';
 
 export const GEO_LAYER_KINDS = {
-  [KIND_IDS.TERRAIN_GRID]: terrainGridKind
+  [KIND_IDS.TERRAIN_GRID]: terrainGridKind,
+  [KIND_IDS.STREET_HEAT]: streetHeatKind,
+  [KIND_IDS.BIKE_LANES]: bikeLanesKind
 };
 
 // street-geo fields that move the layer; a change to any other street-geo
@@ -53,6 +63,9 @@ const ORIGIN_FIELDS = [
   'geoidHeight',
   'orthometricHeight'
 ];
+
+// Milliseconds of each frame that following the ground may take.
+const DRAPE_BUDGET_MS = 5;
 
 // Live instances, for the shared credit line.
 const activeLayers = new Set();
@@ -130,7 +143,13 @@ AFRAME.registerComponent('geo-layer', {
     radius: { type: 'int', default: 20000, min: 250, max: 20000 },
     // Feature toggles for terrain-grid sources.
     water: { type: 'boolean', default: true },
-    creeks: { type: 'boolean', default: true }
+    creeks: { type: 'boolean', default: true },
+    // For street-heat sources: which reports to count, and the length in
+    // metres of the pieces of street they are counted on.
+    period: { type: 'string', default: 'all', oneOf: HEAT_PERIODS },
+    pieceLength: { type: 'string', default: '100', oneOf: HEAT_PIECE_LENGTHS },
+    // Metres the busiest streets stick up; quieter ones less.
+    height: { type: 'number', default: 4, min: 4, max: 100 }
   },
 
   init: function () {
@@ -148,6 +167,11 @@ AFRAME.registerComponent('geo-layer', {
     this.source = null;
     this.built = false;
     this.builtOrigin = null;
+    // What the last build reported; the layer's panel reads its status.
+    this.info = null;
+    this.drape = null;
+    this.drapeFrame = null;
+    this.isDraped = false;
     // The street-geo entity is the parent (#reference-layers); a layer
     // anywhere else has no origin and draws nothing.
     this.geoEl = el.parentEl?.hasAttribute('street-geo')
@@ -158,8 +182,14 @@ AFRAME.registerComponent('geo-layer', {
       if (event.detail?.name !== 'street-geo') return;
       if (!sameOrigin(readOrigin(this.geoEl), this.builtOrigin)) {
         this.rebuild();
+      } else {
+        this.followGround();
       }
     };
+    this.onStreamIdle = (event) => {
+      if (event.detail?.kind === 'tiles') this.followGround();
+    };
+    this.geoEl?.addEventListener('stream-idle', this.onStreamIdle);
     this.geoEl?.addEventListener('componentchanged', this.onGeoChanged);
     this.geoEl?.addEventListener('componentinitialized', this.onGeoChanged);
     activeLayers.add(this);
@@ -167,9 +197,15 @@ AFRAME.registerComponent('geo-layer', {
 
   update: function (oldData) {
     const diff = AFRAME.utils.diff(oldData || {}, this.data);
-    const structural = ['source', 'radius', 'water', 'creeks'].some(
-      (key) => key in diff
-    );
+    const structural = [
+      'source',
+      'radius',
+      'water',
+      'creeks',
+      'period',
+      'pieceLength',
+      'height'
+    ].some((key) => key in diff);
     if (structural || !oldData || !Object.keys(oldData).length) {
       this.rebuild();
     } else if ('opacity' in diff) {
@@ -178,6 +214,7 @@ AFRAME.registerComponent('geo-layer', {
   },
 
   remove: function () {
+    this.geoEl?.removeEventListener('stream-idle', this.onStreamIdle);
     this.geoEl?.removeEventListener('componentchanged', this.onGeoChanged);
     this.geoEl?.removeEventListener('componentinitialized', this.onGeoChanged);
     this.generation++;
@@ -211,9 +248,9 @@ AFRAME.registerComponent('geo-layer', {
 
     el.emit('stream-active', { kind: 'geo-layer' });
     try {
-      const model = await kind.load(source);
+      const model = await kind.load(source, this.data, origin);
       if (generation !== this.generation) return;
-      const { object, info } = kind.build(model, origin, this.data);
+      const { object, info, drape } = kind.build(model, origin, this.data);
       if (generation !== this.generation) {
         if (object) disposeObject(object);
         return;
@@ -222,7 +259,10 @@ AFRAME.registerComponent('geo-layer', {
       this.source = source;
       this.builtOrigin = origin;
       this.built = Boolean(object);
+      this.info = info;
+      this.drape = drape || null;
       this.applyOpacity();
+      this.followGround();
       debugLog('[geo-layer]', source.id, info);
       if (info.status === 'outside') {
         console.info(
@@ -240,7 +280,57 @@ AFRAME.registerComponent('geo-layer', {
     }
   },
 
+  /** Put the layer on the 3D base map's surface, or flat if there is none. */
+  followGround: function () {
+    if (!this.drape) return;
+    const tiles = this.geoEl.querySelector('[google-maps-aerial]')?.components[
+      'google-maps-aerial'
+    ];
+    const sceneEl = this.el.sceneEl;
+    const redraw = () => sceneEl.systems['render-on-demand']?.invalidate();
+    if (!tiles || tiles.data.opacity <= 0) {
+      this.stopFollowing();
+      if (this.isDraped) this.drape.flatten();
+      this.isDraped = false;
+      redraw();
+      return;
+    }
+    if (this.drapeFrame !== null) {
+      // Finish this pass so a steady stream of tiles can't starve it.
+      this.drapeAgain = true;
+      return;
+    }
+    const viewer = sceneEl.camera.getWorldPosition(new AFRAME.THREE.Vector3());
+    const pass = this.drape.follow(tiles.getSurfaceMeshes(), viewer);
+    const step = () => {
+      this.drapeFrame = null;
+      const end = performance.now() + DRAPE_BUDGET_MS;
+      let done = !tiles.tiles;
+      while (!done && performance.now() < end) done = pass.next().done;
+      if (!done) {
+        this.drapeFrame = requestAnimationFrame(step);
+        return;
+      }
+      this.isDraped = true;
+      redraw();
+      if (this.drapeAgain) {
+        this.drapeAgain = false;
+        this.followGround();
+      }
+    };
+    this.drapeFrame = requestAnimationFrame(step);
+  },
+
+  stopFollowing: function () {
+    cancelAnimationFrame(this.drapeFrame);
+    this.drapeFrame = null;
+    this.drapeAgain = false;
+  },
+
   replaceObject: function (object) {
+    this.stopFollowing();
+    this.drape = null;
+    this.isDraped = false;
     const old = this.el.getObject3D('mesh');
     if (old) {
       this.el.removeObject3D('mesh');
@@ -262,6 +352,7 @@ AFRAME.registerComponent('geo-layer', {
 
   clear: function () {
     this.replaceObject(null);
+    this.info = null;
     this.built = false;
     this.builtOrigin = null;
     renderCredits();
