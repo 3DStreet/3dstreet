@@ -69,7 +69,8 @@ A-Frame build. Revisit the pin when A-Frame is upgraded.
   patches and fails if an upgrade moves the code they change. The shader uses
   all 16 textures WebGL 2 promises, so a new one has to replace another.
 - **Steps never wait for a screen frame, and the viewport stops drawing**
-  (`render-on-demand` `suspend()`) while a render runs. Both cost far more than
+  (`render-on-demand` `suspend()`) while a render runs, until it ends or is
+  cancelled. Both cost far more than
   the ray tracing on a laptop. `?debug=true` logs samples, seconds and tiles.
 - Not rendered: splats, anything with a custom `ShaderMaterial` (text labels,
   the grid, placeholders), lines, sprites.

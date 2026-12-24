@@ -1,23 +1,10 @@
-import { Suspense, createElement, lazy, useState } from 'react';
-import useStore from '@/store';
+import { createElement } from 'react';
+import { LoadOnOpen } from '../LoadOnOpen';
 
 // Loads the first time it opens (bundle budget), then stays, so its settings
 // are still there the next time.
-const LazyExportModal = lazy(() =>
-  import('./ExportModal.component.jsx').then((m) => ({
-    default: m.ExportModal
-  }))
-);
+const load = () =>
+  import('./ExportModal.component.jsx').then((m) => m.ExportModal);
 
-export const ExportModal = () => {
-  const isOpen = useStore((state) => state.modal === 'export');
-  const [hasOpened, setHasOpened] = useState(false);
-  if (isOpen && !hasOpened) setHasOpened(true);
-  return hasOpened
-    ? createElement(
-        Suspense,
-        { fallback: null },
-        createElement(LazyExportModal)
-      )
-    : null;
-};
+export const ExportModal = () =>
+  createElement(LoadOnOpen, { modal: 'export', load });

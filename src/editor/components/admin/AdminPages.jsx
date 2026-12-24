@@ -7,15 +7,21 @@
  *   #admin/feed    Live feed of what people create (AdminFeedModal)
  * Each page checks the `admin` claim; the data behind it is admin-only.
  */
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { lazyOrReload } from '../modals/LoadOnOpen';
 
-const AdminHomeModal = lazy(() => import('./AdminHomeModal.jsx'));
+const lazyPage = (load) =>
+  lazyOrReload(load, () => {
+    window.location.hash = '';
+  });
+
+const AdminHomeModal = lazyPage(() => import('./AdminHomeModal.jsx'));
 const PAGES = {
   '#admin': AdminHomeModal,
   '#admin/': AdminHomeModal,
-  '#admin/health': lazy(() => import('./JobHealthModal.jsx')),
-  '#admin/teams': lazy(() => import('./StaffTeamsModal.jsx')),
-  '#admin/feed': lazy(() => import('./AdminFeedModal.jsx'))
+  '#admin/health': lazyPage(() => import('./JobHealthModal.jsx')),
+  '#admin/teams': lazyPage(() => import('./StaffTeamsModal.jsx')),
+  '#admin/feed': lazyPage(() => import('./AdminFeedModal.jsx'))
 };
 
 const pageOf = () => PAGES[(window.location.hash || '').toLowerCase()] || null;

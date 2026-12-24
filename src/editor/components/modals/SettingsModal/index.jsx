@@ -4,13 +4,16 @@
  * is loaded on first open (its own chunk), to keep it out of the editor's
  * main bundle (the bundle budget, rspack.prod.config.js).
  */
-import { lazy, Suspense, useCallback } from 'react';
+import { Suspense, useCallback } from 'react';
 import useStore from '@/store';
+import { lazyOrReload } from '../LoadOnOpen';
 
-const SettingsModal = lazy(() =>
-  import('@shared/settings/SettingsModal').then((module) => ({
-    default: module.SettingsModal
-  }))
+const SettingsModal = lazyOrReload(
+  () =>
+    import('@shared/settings/SettingsModal').then((module) => ({
+      default: module.SettingsModal
+    })),
+  () => useStore.getState().setModal(null)
 );
 
 const notify = (message, type = 'info') => {

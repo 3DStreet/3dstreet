@@ -1,11 +1,14 @@
-import { Suspense, createElement, lazy } from 'react';
+import { Suspense, createElement } from 'react';
 import usePlanAlignStore from '../../../state/planAlignStore.js';
+import { lazyOrReload } from '../../modals/LoadOnOpen';
 
 // Loaded on first use (bundle budget).
-const LazyPanel = lazy(() =>
-  import('./PlanAlignPanel.component.jsx').then((m) => ({
-    default: m.PlanAlignPanel
-  }))
+const LazyPanel = lazyOrReload(
+  () =>
+    import('./PlanAlignPanel.component.jsx').then((m) => ({
+      default: m.PlanAlignPanel
+    })),
+  () => usePlanAlignStore.getState().stop()
 );
 
 export const PlanAlignPanel = () => {

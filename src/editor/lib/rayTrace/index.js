@@ -41,12 +41,26 @@ export async function startRayTrace(options = {}) {
     ...options
   });
   // The viewport redraws the same picture behind the dialog, at the expense of
-  // the ray tracer: stop its draws (its ticks go on) until the job ends.
+  // the ray tracer: stop its draws (its ticks go on) until the job ends or is
+  // cancelled.
   const viewport = sceneEl.systems['render-on-demand'];
   viewport?.suspend();
-  const resume = () => viewport?.resume();
+  let isResumed = false;
+  const resume = () => {
+    if (isResumed) return;
+    isResumed = true;
+    viewport?.resume();
+  };
   job.promise.then(resume, resume);
-  return job;
+  return {
+    ...job,
+    // A cancelled job ends only when its shader has compiled, which can take a
+    // minute: the viewport must not look frozen until then.
+    cancel: () => {
+      job.cancel();
+      resume();
+    }
+  };
 }
 
 // Console handle for tuning the look (look.js) on a real scene:

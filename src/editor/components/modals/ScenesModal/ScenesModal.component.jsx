@@ -1,9 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { FormattedMessage, useIntl, defineMessages } from 'react-intl';
 import { useAuthContext } from '../../../contexts';
 import { Button, Tabs } from '../../elements';
 import { SceneCard } from '../../elements/SceneCard';
-import { SceneCardsSkeleton } from '../LoadOnOpen';
+import { SceneCardsSkeleton, lazyOrReload } from '../LoadOnOpen';
 import Modal from '@shared/components/Modal/Modal.jsx';
 import styles from './ScenesModal.module.scss';
 import { createElementsForScenesFromJSON } from '@/editor/lib/SceneUtils.js';
@@ -18,12 +18,20 @@ import { scenePath } from '@/tested/scene-url-utils.js';
 import { isTeamEditorRole } from '@/editor/lib/sceneAccess';
 
 // A team's tab: its own chunk, loaded when a team tab opens (bundle budget).
-const TeamScenesPanel = lazy(() =>
-  import('./TeamScenesPanel.jsx').then((m) => ({ default: m.TeamScenesPanel }))
+const TeamScenesPanel = lazyOrReload(
+  () =>
+    import('./TeamScenesPanel.jsx').then((m) => ({
+      default: m.TeamScenesPanel
+    })),
+  () => useStore.getState().setModal(null)
 );
 // Its own chunk, loaded on the first "Move to…" (bundle budget).
-const MoveSceneDialog = lazy(() =>
-  import('./MoveSceneDialog.jsx').then((m) => ({ default: m.MoveSceneDialog }))
+const MoveSceneDialog = lazyOrReload(
+  () =>
+    import('./MoveSceneDialog.jsx').then((m) => ({
+      default: m.MoveSceneDialog
+    })),
+  () => useStore.getState().setModal(null)
 );
 
 const SCENES_PER_PAGE = 20;

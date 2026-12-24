@@ -2151,7 +2151,7 @@
     "defaultMessage": "To shapes…"
   },
   "modal.loadFailed": {
-    "defaultMessage": "Could not open this window. Check your connection and try again."
+    "defaultMessage": "Could not open this window. 3DStreet may have been updated: save your work, then reload the page."
   },
   "modalTextures.back": {
     "defaultMessage": "BACK"
