@@ -122,7 +122,11 @@ with sheens for content, never a `null` fallback. Heavy main-thread work on
 opening (the capture, a save) goes through `afterNextPaint`
 (`src/editor/lib/afterNextPaint.js`), since React flushes a click's effects
 before the paint. The Screenshot modal takes its own capture; openers only call
-`setModal('screenshot')`.
+`setModal('screenshot')`. Anything else loaded
+when it opens uses `lazyOrReload` (same folder), never bare `React.lazy`: chunk
+names are the same in every build, so a tab left open across a deploy fails to
+load them, and an uncaught failure replaces the whole editor with the
+ErrorBoundary.
 
 **Properties panel & scene graph UI (#1979–#1982):** every entity panel shares
 one compact footer (`PanelFooter.jsx`: Add Component select + Advanced pill;

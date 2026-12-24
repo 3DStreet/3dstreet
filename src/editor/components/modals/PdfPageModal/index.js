@@ -1,11 +1,14 @@
-import { Suspense, createElement, lazy } from 'react';
+import { Suspense, createElement } from 'react';
 import usePdfPageStore from '../../../state/pdfPageStore.js';
+import { lazyOrReload } from '../LoadOnOpen';
 
 // Loaded on first use (bundle budget).
-const LazyModal = lazy(() =>
-  import('./PdfPageModal.component.jsx').then((m) => ({
-    default: m.PdfPageModal
-  }))
+const LazyModal = lazyOrReload(
+  () =>
+    import('./PdfPageModal.component.jsx').then((m) => ({
+      default: m.PdfPageModal
+    })),
+  () => usePdfPageStore.getState().answer(null)
 );
 
 export const PdfPageModal = () => {

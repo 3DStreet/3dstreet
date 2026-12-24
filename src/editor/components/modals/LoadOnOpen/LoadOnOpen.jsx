@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useIntl } from 'react-intl';
 import useStore from '@/store';
+import { loadFailedMessage } from './loadFailedMessage.js';
 import styles from './LoadOnOpen.module.scss';
 
 /**
@@ -41,13 +42,7 @@ export function LoadOnOpen({ modal, load, skeleton: Skeleton }) {
         console.error(`Loading the ${modal} modal failed:`, error);
         if (cancelled) return;
         useStore.getState().setModal(null);
-        STREET.notify.errorMessage(
-          intl.formatMessage({
-            id: 'modal.loadFailed',
-            defaultMessage:
-              'Could not open this window. Check your connection and try again.'
-          })
-        );
+        STREET.notify.errorMessage(intl.formatMessage(loadFailedMessage));
       }
     );
     return () => {
