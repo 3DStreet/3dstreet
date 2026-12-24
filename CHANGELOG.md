@@ -9,6 +9,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Start designing before you sign in.** Picking a template, or opening a
+  Streetmix or StreetPlan link, now takes you straight to your street. Without
+  an account your work stays in the tab, and 3DStreet asks you to sign in when
+  you save or share it.
 - **A clearer sign-in window.** The Google, Microsoft and Apple buttons now
   match, are translated and work from the keyboard. The one you used last on
   this device is marked, problems are explained right in the window, and closing

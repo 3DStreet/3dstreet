@@ -34,7 +34,7 @@ import useStore from '@/store';
 
 // Modals that merely greet the user and would hide what an agent is doing.
 // Anything else (payment, profile, share…) is deliberate and stays open.
-const GREETING_MODALS = ['new', 'intro'];
+const GREETING_MODALS = ['new'];
 let revealedAgentActivity = false;
 
 /**
