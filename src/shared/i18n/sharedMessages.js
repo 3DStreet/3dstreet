@@ -261,6 +261,65 @@ const SHARED_MESSAGES = {
     'pt-BR': 'Faça login para comprar tokens.',
     fr: 'Connectez-vous pour acheter des jetons.'
   },
+  // Sign-in dialog (SignInModal) and its errors
+  signInToGenerateImages: {
+    en: 'Generate images with AI using your 3DStreet account.',
+    es: 'Genera imágenes con IA con tu cuenta de 3DStreet.',
+    'pt-BR': 'Gere imagens com IA usando sua conta 3DStreet.',
+    fr: 'Générez des images par IA avec votre compte 3DStreet.'
+  },
+  continueWithProvider: {
+    en: 'Continue with {provider}',
+    es: 'Continuar con {provider}',
+    'pt-BR': 'Continuar com {provider}',
+    fr: 'Continuer avec {provider}'
+  },
+  signInLastUsed: {
+    en: 'Last used',
+    es: 'Último usado',
+    'pt-BR': 'Último usado',
+    fr: 'Dernier utilisé'
+  },
+  signInPreparing: {
+    en: 'Preparing sign-in…',
+    es: 'Preparando el inicio de sesión…',
+    'pt-BR': 'Preparando o login…',
+    fr: 'Préparation de la connexion…'
+  },
+  signInSuccess: {
+    en: 'Signed in with {provider}',
+    es: 'Sesión iniciada con {provider}',
+    'pt-BR': 'Login feito com {provider}',
+    fr: 'Connecté avec {provider}'
+  },
+  signInErrorOtherProvider: {
+    en: 'Your email is already used with a different sign-in option. {provider} can’t be used for it: try one of the others.',
+    es: 'Tu correo ya se usa con otra opción de inicio de sesión. No se puede usar {provider}: prueba con otra.',
+    'pt-BR':
+      'Seu e-mail já é usado com outra opção de login. Não é possível usar {provider}: tente outra.',
+    fr: 'Votre adresse e-mail est déjà associée à un autre mode de connexion. {provider} ne peut pas être utilisé : essayez une autre option.'
+  },
+  signInErrorDomain: {
+    en: 'Sign-in isn’t available on this deployment. This is a community or self-hosted build of 3DStreet. For cloud services use the official site (3dstreet.app).',
+    es: 'El inicio de sesión no está disponible en esta instalación. Es una versión comunitaria o autoalojada de 3DStreet. Para los servicios en la nube, usa el sitio oficial (3dstreet.app).',
+    'pt-BR':
+      'O login não está disponível nesta instalação. Esta é uma versão comunitária ou auto-hospedada do 3DStreet. Para os serviços em nuvem, use o site oficial (3dstreet.app).',
+    fr: 'La connexion n’est pas disponible sur ce déploiement. Il s’agit d’une version communautaire ou auto-hébergée de 3DStreet. Pour les services cloud, utilisez le site officiel (3dstreet.app).'
+  },
+  signInErrorPopupBlocked: {
+    en: 'Your browser blocked the sign-in window. Please click the sign-in button again. If it keeps happening, allow pop-ups for this site.',
+    es: 'Tu navegador bloqueó la ventana de inicio de sesión. Vuelve a hacer clic en el botón. Si sigue ocurriendo, permite las ventanas emergentes en este sitio.',
+    'pt-BR':
+      'Seu navegador bloqueou a janela de login. Clique no botão novamente. Se continuar acontecendo, permita pop-ups neste site.',
+    fr: 'Votre navigateur a bloqué la fenêtre de connexion. Cliquez à nouveau sur le bouton. Si le problème persiste, autorisez les fenêtres pop-up pour ce site.'
+  },
+  signInErrorUnexpected: {
+    en: 'Couldn’t sign in with {provider}: {error}',
+    es: 'No se pudo iniciar sesión con {provider}: {error}',
+    'pt-BR': 'Não foi possível fazer login com {provider}: {error}',
+    fr: 'Impossible de se connecter avec {provider} : {error}'
+  },
+
   signInToCloud: {
     en: 'Sign in to 3DStreet Cloud',
     es: 'Iniciar sesión en 3DStreet Cloud',
@@ -1297,10 +1356,10 @@ const SHARED_MESSAGES = {
   // Bollard Buddy — AR island strings (ProfileButton sign-in prompt + gallery
   // toasts). "Bollard Buddy" is the product name and is never translated.
   bbSignInMessage: {
-    en: 'Sign in to save your scenes and access your gallery.',
-    es: 'Inicia sesión para guardar tus escenas y acceder a tu galería.',
-    'pt-BR': 'Faça login para salvar suas cenas e acessar sua galeria.',
-    fr: 'Connectez-vous pour enregistrer vos scènes et accéder à votre galerie.'
+    en: 'Save your scenes and access your gallery with your 3DStreet account.',
+    es: 'Guarda tus escenas y accede a tu galería con tu cuenta de 3DStreet.',
+    'pt-BR': 'Salve suas cenas e acesse sua galeria com sua conta 3DStreet.',
+    fr: 'Enregistrez vos scènes et accédez à votre galerie avec votre compte 3DStreet.'
   },
   bbPhotoSaved: {
     en: 'Photo saved to gallery!',

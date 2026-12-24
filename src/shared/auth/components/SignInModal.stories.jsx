@@ -1,4 +1,5 @@
 import { SignInModal } from './SignInModal';
+import { setLastSignInProvider } from '../lastSignInProvider';
 
 export default {
   title: 'Shared/Auth/SignInModal',
@@ -21,10 +22,6 @@ export default {
     },
     message: {
       description: 'Custom message to display in the modal',
-      control: 'text'
-    },
-    loadingMessage: {
-      description: 'Message shown during authentication',
       control: 'text'
     },
     onClose: { action: 'closed' },
@@ -52,9 +49,8 @@ const mockFirebaseAuth = {
 export const Default = {
   args: {
     isOpen: true,
-    message: 'Sign in to continue',
-    firebaseAuth: mockFirebaseAuth,
-    loadingMessage: 'Signing in...'
+    message: 'Save and share scenes with your 3DStreet account.',
+    firebaseAuth: mockFirebaseAuth
   }
 };
 
@@ -62,18 +58,8 @@ export const Default = {
 export const CustomMessage = {
   args: {
     isOpen: true,
-    message: 'Sign in to generate AI images',
+    message: 'Generate images with AI using your 3DStreet account.',
     firebaseAuth: mockFirebaseAuth
-  }
-};
-
-// With custom loading message
-export const CustomLoadingMessage = {
-  args: {
-    isOpen: true,
-    message: 'Sign in to continue',
-    firebaseAuth: mockFirebaseAuth,
-    loadingMessage: 'Authenticating with Google...'
   }
 };
 
@@ -81,37 +67,20 @@ export const CustomLoadingMessage = {
 export const Closed = {
   args: {
     isOpen: false,
-    message: 'Sign in to continue',
+    message: 'Save and share scenes with your 3DStreet account.',
     firebaseAuth: mockFirebaseAuth
   }
 };
 
-// With custom loading component
-export const WithCustomLoading = {
-  args: {
-    isOpen: true,
-    message: 'Sign in to continue',
-    firebaseAuth: mockFirebaseAuth,
-    LoadingComponent: () => (
-      <div
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0,0,0,0.5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'white',
-          fontSize: '18px'
-        }}
-      >
-        Custom Loading Component
-      </div>
-    )
-  }
+// Someone who signed in with Microsoft on this device before
+export const LastUsed = {
+  args: Default.args,
+  decorators: [
+    (Story) => {
+      setLastSignInProvider('microsoft');
+      return <Story />;
+    }
+  ]
 };
 
 // Long message example
@@ -119,7 +88,7 @@ export const LongMessage = {
   args: {
     isOpen: true,
     message:
-      'Sign in to unlock premium features, save your work, and collaborate with your team. Your account gives you access to advanced tools and resources.',
+      'Unlock premium features, save your work, and collaborate with your team. Your account gives you access to advanced tools and resources.',
     firebaseAuth: mockFirebaseAuth
   }
 };

@@ -1,617 +1,235 @@
-/**
- * SignInModal Component Tests
- *
- * Tests for the shared SignInModal component that handles Google and Microsoft
- * authentication. These tests focus on behavior contracts that must be preserved
- * during React migration.
- */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import * as React from 'react';
+import { signInWithPopup } from 'firebase/auth';
+import { SignInModal } from '@shared/auth/components/SignInModal';
 
-// Mock Firebase auth
 vi.mock('firebase/auth', () => ({
-  GoogleAuthProvider: vi.fn(() => ({})),
-  OAuthProvider: vi.fn(() => ({})),
-  signInWithPopup: vi.fn()
+  GoogleAuthProvider: class {},
+  OAuthProvider: class {
+    addScope() {}
+  },
+  signInWithPopup: vi.fn(),
+  signOut: vi.fn()
 }));
 
-// eslint-disable-next-line import/first -- Must import after vi.mock
-import { signInWithPopup } from 'firebase/auth';
-
-// ============= MOCK COMPONENTS FOR TESTING =============
-
-// Simplified Modal mock for testing
-const MockModal = ({ isOpen, onClose, children, className }) => {
-  if (!isOpen) return null;
-
-  return (
-    <div data-testid="modal" className={className} role="dialog">
-      <div data-testid="modal-backdrop" onClick={onClose} />
-      <div data-testid="modal-content">{children}</div>
-    </div>
+const LAST_KEY = '3dstreet.lastSignInProvider';
+const button = (name) =>
+  screen.getByRole('button', { name: new RegExp(`Continue with ${name}`) });
+const click = (name) => act(async () => fireEvent.click(button(name)));
+const authError = (code) => Object.assign(new Error(code), { code });
+const user = {
+  uid: 'u1',
+  email: 'u1@example.com',
+  metadata: { creationTime: 't1', lastSignInTime: 't2' }
+};
+const deferred = () => {
+  const result = {};
+  result.promise = new Promise((resolve, reject) =>
+    Object.assign(result, { resolve, reject })
   );
+  return result;
 };
 
-// Mock icons
-const MockGoogleIcon = () => (
-  <div data-testid="google-icon">Google Sign In</div>
-);
-const MockMicrosoftIcon = () => (
-  <div data-testid="microsoft-icon">Microsoft Sign In</div>
-);
-
-// SignInModal component for testing (simplified version matching real behavior)
-const SignInModal = ({
-  isOpen,
-  onClose,
-  message = 'Sign in to continue',
-  firebaseAuth,
-  onAnalytics,
-  onNotification,
-  onSuccess,
-  LoadingComponent,
-  loadingMessage = 'Signing in...'
-}) => {
-  const [isAuthenticating, setIsAuthenticating] = React.useState(false);
-
-  const onSignInClick = async (provider = 'google') => {
-    setIsAuthenticating(true);
-    try {
-      if (provider === 'google') {
-        await mockSignInWithGoogle(firebaseAuth, onAnalytics, onNotification);
-      } else if (provider === 'microsoft') {
-        await mockSignInWithMicrosoft(
-          firebaseAuth,
-          onAnalytics,
-          onNotification
-        );
-      }
-
-      if (onSuccess) {
-        await onSuccess();
-      }
-
-      onClose();
-    } catch (error) {
-      // Don't close modal on error so user can retry
-    } finally {
-      setIsAuthenticating(false);
-    }
-  };
-
-  return (
-    <>
-      <MockModal isOpen={isOpen} onClose={onClose}>
-        <div data-testid="signin-content">
-          <h2 data-testid="signin-title">Sign in</h2>
-          <p data-testid="signin-message">{message}</p>
-          <div
-            onClick={() => onSignInClick('google')}
-            data-testid="google-signin-button"
-            role="button"
-          >
-            <MockGoogleIcon />
-          </div>
-          <div
-            onClick={() => onSignInClick('microsoft')}
-            data-testid="microsoft-signin-button"
-            role="button"
-          >
-            <MockMicrosoftIcon />
-          </div>
-          {isAuthenticating && !LoadingComponent && (
-            <div data-testid="loading-message">{loadingMessage}</div>
-          )}
-        </div>
-      </MockModal>
-      {isAuthenticating && LoadingComponent && <LoadingComponent />}
-    </>
-  );
-};
-
-// Mock sign-in functions
-const mockSignInWithGoogle = vi.fn();
-const mockSignInWithMicrosoft = vi.fn();
-
-// ============= TESTS =============
+let logged;
+beforeEach(() => {
+  localStorage.clear();
+  logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  signInWithPopup.mockReset();
+});
 
 describe('SignInModal', () => {
-  let mockFirebaseAuth;
-  let mockOnClose;
-  let mockOnAnalytics;
-  let mockOnNotification;
-  let mockOnSuccess;
+  it('opens no popup until sign-in is prepared', async () => {
+    const prepared = deferred();
+    const prepareSignIn = () => prepared.promise;
+    signInWithPopup.mockReturnValue(new Promise(() => {}));
+    render(
+      <SignInModal isOpen onClose={vi.fn()} prepareSignIn={prepareSignIn} />
+    );
 
-  beforeEach(() => {
-    mockFirebaseAuth = { currentUser: null };
-    mockOnClose = vi.fn();
-    mockOnAnalytics = vi.fn();
-    mockOnNotification = vi.fn();
-    mockOnSuccess = vi.fn();
-    mockSignInWithGoogle.mockReset();
-    mockSignInWithMicrosoft.mockReset();
-    mockSignInWithGoogle.mockResolvedValue({ uid: 'test-uid' });
-    mockSignInWithMicrosoft.mockResolvedValue({ uid: 'test-uid' });
+    expect(button('Google')).toHaveAttribute('aria-disabled', 'true');
+    await click('Google');
+    expect(signInWithPopup).not.toHaveBeenCalled();
+
+    await act(async () => prepared.resolve());
+    expect(button('Google')).toHaveAttribute('aria-disabled', 'false');
+    await click('Google');
+    expect(signInWithPopup).toHaveBeenCalledTimes(1);
   });
 
-  describe('Modal Visibility', () => {
-    it('should render when isOpen is true', () => {
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-        />
-      );
-
-      expect(screen.getByTestId('modal')).toBeInTheDocument();
-    });
-
-    it('should not render when isOpen is false', () => {
-      render(
-        <SignInModal
-          isOpen={false}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-        />
-      );
-
-      expect(screen.queryByTestId('modal')).not.toBeInTheDocument();
-    });
-
-    it('should call onClose when backdrop is clicked', async () => {
-      const user = userEvent.setup();
-
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-        />
-      );
-
-      await user.click(screen.getByTestId('modal-backdrop'));
-
-      expect(mockOnClose).toHaveBeenCalled();
-    });
+  it.each(['{Enter}', ' '])('activates from the keyboard (%j)', async (key) => {
+    signInWithPopup.mockReturnValue(new Promise(() => {}));
+    render(<SignInModal isOpen onClose={vi.fn()} />);
+    button('Apple').focus();
+    await userEvent.keyboard(key);
+    expect(signInWithPopup).toHaveBeenCalledTimes(1);
   });
 
-  describe('Content Display', () => {
-    it('should display Sign in title', () => {
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-        />
-      );
-
-      expect(screen.getByTestId('signin-title')).toHaveTextContent('Sign in');
-    });
-
-    it('should display default message', () => {
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-        />
-      );
-
-      expect(screen.getByTestId('signin-message')).toHaveTextContent(
-        'Sign in to continue'
-      );
-    });
-
-    it('should display custom message', () => {
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-          message="Please sign in to generate images"
-        />
-      );
-
-      expect(screen.getByTestId('signin-message')).toHaveTextContent(
-        'Please sign in to generate images'
-      );
-    });
-
-    it('should display both Google and Microsoft sign-in buttons', () => {
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-        />
-      );
-
-      expect(screen.getByTestId('google-signin-button')).toBeInTheDocument();
-      expect(screen.getByTestId('microsoft-signin-button')).toBeInTheDocument();
-    });
+  it('is translated', () => {
+    localStorage.setItem('locale', 'fr');
+    render(<SignInModal isOpen onClose={vi.fn()} />);
+    expect(
+      screen.getByRole('button', { name: 'Continuer avec Google' })
+    ).toBeInTheDocument();
   });
 
-  describe('Google Sign In', () => {
-    it('should call signInWithGoogle when Google button is clicked', async () => {
-      const user = userEvent.setup();
-
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-          onAnalytics={mockOnAnalytics}
-          onNotification={mockOnNotification}
-        />
-      );
-
-      await user.click(screen.getByTestId('google-signin-button'));
-
-      await waitFor(() => {
-        expect(mockSignInWithGoogle).toHaveBeenCalledWith(
-          mockFirebaseAuth,
-          mockOnAnalytics,
-          mockOnNotification
-        );
-      });
-    });
-
-    it('should close modal on successful Google sign in', async () => {
-      const user = userEvent.setup();
-
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-        />
-      );
-
-      await user.click(screen.getByTestId('google-signin-button'));
-
-      await waitFor(() => {
-        expect(mockOnClose).toHaveBeenCalled();
-      });
-    });
-
-    it('should not close modal on Google sign in error', async () => {
-      const user = userEvent.setup();
-      mockSignInWithGoogle.mockRejectedValue(new Error('Auth failed'));
-
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-        />
-      );
-
-      await user.click(screen.getByTestId('google-signin-button'));
-
-      await waitFor(() => {
-        expect(mockSignInWithGoogle).toHaveBeenCalled();
-      });
-
-      // Modal should remain open on error
-      expect(screen.getByTestId('modal')).toBeInTheDocument();
-    });
+  it('opens one popup at a time and marks the clicked button busy', async () => {
+    signInWithPopup.mockReturnValue(new Promise(() => {}));
+    const Overlay = () => <div>overlay</div>;
+    render(<SignInModal isOpen onClose={vi.fn()} LoadingComponent={Overlay} />);
+    await click('Google');
+    await click('Google');
+    await click('Microsoft');
+    expect(signInWithPopup).toHaveBeenCalledTimes(1);
+    expect(button('Google')).toHaveAttribute('aria-busy', 'true');
+    expect(button('Microsoft')).toHaveAttribute('aria-busy', 'false');
+    expect(screen.queryByText('overlay')).toBeNull();
   });
 
-  describe('Microsoft Sign In', () => {
-    it('should call signInWithMicrosoft when Microsoft button is clicked', async () => {
-      const user = userEvent.setup();
+  it('frees the buttons soon after focus returns, and still finishes a late success', async () => {
+    vi.useFakeTimers();
+    const popup = deferred();
+    signInWithPopup.mockReturnValue(popup.promise);
+    const onClose = vi.fn();
+    render(<SignInModal isOpen onClose={onClose} />);
+    await click('Google');
 
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-          onAnalytics={mockOnAnalytics}
-          onNotification={mockOnNotification}
-        />
-      );
-
-      await user.click(screen.getByTestId('microsoft-signin-button'));
-
-      await waitFor(() => {
-        expect(mockSignInWithMicrosoft).toHaveBeenCalledWith(
-          mockFirebaseAuth,
-          mockOnAnalytics,
-          mockOnNotification
-        );
-      });
+    act(() => {
+      window.dispatchEvent(new Event('blur'));
+      window.dispatchEvent(new Event('focus'));
     });
+    expect(button('Google')).toHaveAttribute('aria-disabled', 'true');
+    act(() => vi.advanceTimersByTime(1000));
+    expect(button('Google')).toHaveAttribute('aria-disabled', 'false');
 
-    it('should close modal on successful Microsoft sign in', async () => {
-      const user = userEvent.setup();
-
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-        />
-      );
-
-      await user.click(screen.getByTestId('microsoft-signin-button'));
-
-      await waitFor(() => {
-        expect(mockOnClose).toHaveBeenCalled();
-      });
-    });
+    await act(async () => popup.resolve({ user }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  describe('Loading State', () => {
-    it('should show default loading message during authentication', async () => {
-      const user = userEvent.setup();
-      // Make sign-in hang
-      mockSignInWithGoogle.mockImplementation(
-        () => new Promise((resolve) => setTimeout(resolve, 1000))
-      );
-
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-        />
-      );
-
-      await user.click(screen.getByTestId('google-signin-button'));
-
-      await waitFor(() => {
-        expect(screen.getByTestId('loading-message')).toHaveTextContent(
-          'Signing in...'
-        );
-      });
+  it('keeps the second provider busy when the abandoned first popup settles', async () => {
+    vi.useFakeTimers();
+    const first = deferred();
+    signInWithPopup
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(new Promise(() => {}));
+    render(<SignInModal isOpen onClose={vi.fn()} />);
+    await click('Google');
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+      vi.advanceTimersByTime(1000);
     });
-
-    it('should show custom loading message when provided', async () => {
-      const user = userEvent.setup();
-      mockSignInWithGoogle.mockImplementation(
-        () => new Promise((resolve) => setTimeout(resolve, 1000))
-      );
-
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-          loadingMessage="Authenticating with provider..."
-        />
-      );
-
-      await user.click(screen.getByTestId('google-signin-button'));
-
-      await waitFor(() => {
-        expect(screen.getByTestId('loading-message')).toHaveTextContent(
-          'Authenticating with provider...'
-        );
-      });
-    });
-
-    it('should use custom LoadingComponent when provided', async () => {
-      const user = userEvent.setup();
-      mockSignInWithGoogle.mockImplementation(
-        () => new Promise((resolve) => setTimeout(resolve, 1000))
-      );
-
-      const CustomLoader = () => (
-        <div data-testid="custom-loader">Custom Loading...</div>
-      );
-
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-          LoadingComponent={CustomLoader}
-        />
-      );
-
-      await user.click(screen.getByTestId('google-signin-button'));
-
-      await waitFor(() => {
-        expect(screen.getByTestId('custom-loader')).toBeInTheDocument();
-      });
-    });
+    await click('Microsoft');
+    await act(async () => first.reject(authError('auth/internal-error')));
+    expect(button('Microsoft')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  describe('Success Callback', () => {
-    it('should call onSuccess after successful sign in', async () => {
-      const user = userEvent.setup();
-
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-          onSuccess={mockOnSuccess}
-        />
-      );
-
-      await user.click(screen.getByTestId('google-signin-button'));
-
-      await waitFor(() => {
-        expect(mockOnSuccess).toHaveBeenCalled();
-      });
-    });
-
-    it('should call onSuccess before closing modal', async () => {
-      const user = userEvent.setup();
-      const callOrder = [];
-
-      mockOnSuccess.mockImplementation(() => callOrder.push('onSuccess'));
-      mockOnClose.mockImplementation(() => callOrder.push('onClose'));
-
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-          onSuccess={mockOnSuccess}
-        />
-      );
-
-      await user.click(screen.getByTestId('google-signin-button'));
-
-      await waitFor(() => {
-        expect(callOrder).toEqual(['onSuccess', 'onClose']);
-      });
-    });
-
-    it('should not call onSuccess on authentication error', async () => {
-      const user = userEvent.setup();
-      mockSignInWithGoogle.mockRejectedValue(new Error('Auth failed'));
-
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-          onSuccess={mockOnSuccess}
-        />
-      );
-
-      await user.click(screen.getByTestId('google-signin-button'));
-
-      await waitFor(() => {
-        expect(mockSignInWithGoogle).toHaveBeenCalled();
-      });
-
-      expect(mockOnSuccess).not.toHaveBeenCalled();
-    });
+  it('does nothing more when the dialog was closed before a late success', async () => {
+    const popup = deferred();
+    signInWithPopup.mockReturnValue(popup.promise);
+    const onClose = vi.fn();
+    const onSuccess = vi.fn();
+    const props = { onClose, onSuccess };
+    const { rerender } = render(<SignInModal isOpen {...props} />);
+    await click('Google');
+    rerender(<SignInModal isOpen={false} {...props} />);
+    await act(async () => popup.resolve({ user }));
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
-  describe('Analytics', () => {
-    it('should pass onAnalytics to sign in function', async () => {
-      const user = userEvent.setup();
-
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-          onAnalytics={mockOnAnalytics}
-          onNotification={mockOnNotification}
-        />
-      );
-
-      await user.click(screen.getByTestId('google-signin-button'));
-
-      await waitFor(() => {
-        expect(mockSignInWithGoogle).toHaveBeenCalledWith(
-          mockFirebaseAuth,
-          mockOnAnalytics,
-          mockOnNotification
-        );
-      });
-    });
-  });
-
-  describe('Notifications', () => {
-    it('should pass onNotification to sign in function', async () => {
-      const user = userEvent.setup();
-
-      render(
-        <SignInModal
-          isOpen={true}
-          onClose={mockOnClose}
-          firebaseAuth={mockFirebaseAuth}
-          onAnalytics={mockOnAnalytics}
-          onNotification={mockOnNotification}
-        />
-      );
-
-      await user.click(screen.getByTestId('microsoft-signin-button'));
-
-      await waitFor(() => {
-        expect(mockSignInWithMicrosoft).toHaveBeenCalledWith(
-          mockFirebaseAuth,
-          mockOnAnalytics,
-          mockOnNotification
-        );
-      });
-    });
-  });
-});
-
-describe('Sign In API Functions', () => {
-  // These test the expected contracts for the auth API functions
-
-  describe('signInWithGoogle() contract', () => {
-    it('should accept firebaseAuth, onAnalytics, onNotification params', () => {
-      // Contract: function signature
-      const signInWithGoogleSignature = (
-        firebaseAuth,
-        onAnalytics,
-        onNotification
-      ) => {};
-
-      expect(typeof signInWithGoogleSignature).toBe('function');
-    });
-
-    it('should return user object on success', async () => {
-      signInWithPopup.mockResolvedValue({
-        user: {
-          uid: 'test-uid',
-          email: 'test@example.com',
-          displayName: 'Test User',
-          metadata: {
-            creationTime: '2024-01-01',
-            lastSignInTime: '2024-01-02'
-          }
-        }
-      });
-
-      const result = await signInWithPopup({}, {});
-
-      expect(result.user.uid).toBe('test-uid');
-      expect(result.user.email).toBe('test@example.com');
-    });
-
-    it('should handle account-exists-with-different-credential error', async () => {
-      const error = new Error('Account exists');
-      error.code = 'auth/account-exists-with-different-credential';
+  it.each(['Google', 'Microsoft', 'Apple'])(
+    'asks in the dialog to click again when the %s popup is blocked',
+    async (provider) => {
+      const error = authError('auth/popup-blocked');
       signInWithPopup.mockRejectedValue(error);
+      const onNotification = vi.fn();
+      const onClose = vi.fn();
+      render(
+        <SignInModal isOpen onClose={onClose} onNotification={onNotification} />
+      );
+      await click(provider);
 
-      await expect(signInWithPopup({}, {})).rejects.toThrow('Account exists');
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'click the sign-in button again'
+      );
+      expect(onNotification).not.toHaveBeenCalled();
+      expect(logged).toHaveBeenCalledWith(error); // still reaches Sentry
+      expect(onClose).not.toHaveBeenCalled();
+      expect(button(provider)).toHaveAttribute('aria-disabled', 'false');
+    }
+  );
+
+  it.each(['auth/popup-closed-by-user', 'auth/cancelled-popup-request'])(
+    'treats %s as a quiet cancel',
+    async (code) => {
+      signInWithPopup.mockRejectedValue(authError(code));
+      render(<SignInModal isOpen onClose={vi.fn()} />);
+      await click('Google');
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(logged).not.toHaveBeenCalled();
+      expect(button('Google')).toHaveAttribute('aria-disabled', 'false');
+    }
+  );
+
+  it('shows the overlay only while onSuccess runs, then closes', async () => {
+    signInWithPopup.mockResolvedValue({ user });
+    const save = deferred();
+    const onClose = vi.fn();
+    render(
+      <SignInModal
+        isOpen
+        onClose={onClose}
+        onSuccess={() => save.promise}
+        LoadingComponent={() => <div>overlay</div>}
+      />
+    );
+    await click('Google');
+    expect(screen.getByText('overlay')).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    await act(async () => save.resolve());
+    expect(screen.queryByText('overlay')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('still closes after successful sign-in even if onSuccess throws (e.g. failed save)', async () => {
+    signInWithPopup.mockResolvedValue({ user });
+    const onClose = vi.fn();
+    const onSuccess = vi.fn().mockRejectedValue(new Error('scene-too-large'));
+    render(<SignInModal isOpen onClose={onClose} onSuccess={onSuccess} />);
+    await click('Google');
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('remembers the provider after a success and marks it next time', async () => {
+    signInWithPopup.mockResolvedValue({ user });
+    const { unmount } = render(<SignInModal isOpen onClose={vi.fn()} />);
+    expect(screen.queryByText('Last used')).toBeNull();
+    await click('Microsoft');
+    expect(localStorage.getItem(LAST_KEY)).toBe('microsoft');
+    unmount();
+
+    const onAnalytics = vi.fn();
+    render(<SignInModal isOpen onClose={vi.fn()} onAnalytics={onAnalytics} />);
+    expect(button('Microsoft')).toHaveTextContent('Last used');
+    expect(button('Google')).not.toHaveTextContent('Last used');
+    await click('Microsoft');
+    expect(onAnalytics).toHaveBeenCalledWith('sign_in_provider_clicked', {
+      provider: 'microsoft',
+      last_used_provider: 'microsoft',
+      is_last_used: true
     });
   });
 
-  describe('signInWithMicrosoft() contract', () => {
-    it('should use OAuthProvider with microsoft.com', () => {
-      // Contract: uses microsoft.com provider
-      const provider = 'microsoft.com';
-      expect(provider).toBe('microsoft.com');
-    });
-  });
-
-  describe('signOut() contract', () => {
-    it('should call analytics and notification on success', () => {
-      // Contract: calls onAnalytics('sign_out_completed')
-      const onAnalytics = vi.fn();
-      onAnalytics('sign_out_completed');
-
-      expect(onAnalytics).toHaveBeenCalledWith('sign_out_completed');
-    });
+  it('does not remember a provider that failed', async () => {
+    signInWithPopup.mockRejectedValue(authError('auth/internal-error'));
+    render(<SignInModal isOpen onClose={vi.fn()} />);
+    await click('Apple');
+    expect(localStorage.getItem(LAST_KEY)).toBeNull();
   });
 });
-
-/**
- * React Migration Notes:
- *
- * SignInModal is already a React component and can be used directly.
- * Key integration points:
- *
- * 1. Pass Firebase auth instance from context/props
- * 2. Wire up analytics (PostHog integration)
- * 3. Wire up notification system (toast/alert)
- * 4. Handle onSuccess for post-login actions
- *
- * The component uses dependency injection pattern which makes it
- * easy to integrate with different app contexts.
- */

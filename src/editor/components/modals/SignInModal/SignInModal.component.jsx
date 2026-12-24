@@ -66,11 +66,12 @@ const SignInModal = () => {
             ? intl.formatMessage({
                 id: 'signInModal.geoMessage',
                 defaultMessage:
-                  'Sign in to place your scene on a real-world map. New accounts get 3 free geo tokens.'
+                  'Place your scene on a real-world map. New accounts get 3 free geo tokens.'
               })
             : intl.formatMessage({
                 id: 'signInModal.message',
-                defaultMessage: 'Sign in to save and share scenes.'
+                defaultMessage:
+                  'Save and share scenes with your 3DStreet account.'
               })
       }
       firebaseAuth={auth}
@@ -78,14 +79,7 @@ const SignInModal = () => {
       onAnalytics={handleAnalytics}
       onNotification={handleNotification}
       onSuccess={handleSuccess}
-      LoadingComponent={() => (
-        <SavingModal
-          action={intl.formatMessage({
-            id: 'signInModal.signingIn',
-            defaultMessage: 'Signing in'
-          })}
-        />
-      )}
+      LoadingComponent={SavingModal}
     />
   );
 };

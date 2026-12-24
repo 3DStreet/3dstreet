@@ -2,88 +2,189 @@
 
 .modalWrapper {
   position: relative;
-  width: 476px;
-  margin: auto auto;
+  margin: auto;
+
+  // Doubled class: must win over each app's own `.modal-content`. The surface
+  // is dark in all of them.
+  &:global(.modal-content) {
+    width: min(464px, calc(100vw - 32px));
+    max-width: none;
+    border-radius: 12px;
+    row-gap: 0 !important; // the editor's rule is under #aframeInspector
+    background-color: variables.$black;
+  }
+}
+
+// Only holds the close button (the title is in the content), so it takes no
+// space; positioned, so the button stays above the content.
+.modalWrapper :global(.modal-header),
+:global(#aframeInspector) .modalWrapper :global(.modal-header) {
+  position: relative;
+  z-index: 1;
+  height: 0;
+  padding: 0;
+}
+
+// The editor's global .modal-body always shows a scrollbar; here one appears
+// only when the window is too short for the dialog.
+// The editor's rule is scoped under #aframeInspector, hence the id here.
+.modalWrapper :global(.modal-body),
+:global(#aframeInspector) .modalWrapper :global(.modal-body) {
+  display: block;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
 }
 
 .contentWrapper {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  align-items: center;
-  row-gap: 28px;
-  padding: 0px 14px 28px 4px;
-  // The modal surface is always dark (.modal-content), but the inherited
-  // text color depends on context — the editor sets a white body color via
-  // body.aframe-inspector-opened, the viewer doesn't (#1948). Be explicit.
+  position: relative;
+  box-sizing: border-box;
+  padding: 56px 40px 44px;
+  text-align: center;
+  // The inherited text color depends on context — the editor sets a white
+  // body color via body.aframe-inspector-opened, the viewer doesn't (#1948).
+  // Be explicit.
   color: variables.$white;
+}
 
-  .title {
-    position: absolute;
-    top: 22px;
-    left: 40px;
-    font-size: 24px !important;
+.title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.message {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: variables.$lightgray-200;
+  text-wrap: balance;
+}
+
+.error {
+  margin: 20px 0 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 107, 139, 0.4);
+  border-radius: 12px;
+  background: rgba(255, 107, 139, 0.1);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+  color: #ffb3c3;
+  overflow-wrap: anywhere;
+}
+
+.providers {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.signInButton {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 20px;
+  border: 1px solid variables.$gray-500;
+  border-radius: 26px;
+  background: transparent;
+  color: variables.$white;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.07);
   }
 
-  .content {
-    display: flex;
-    flex-direction: column;
-    row-gap: 16px;
-    margin-top: 48px;
-
-    .p1 {
-      font-size: 16px !important;
-      font-weight: 600;
-
-      a {
-        color: variables.$purple;
-        text-decoration: none;
-        font-size: 16px !important;
-      }
-    }
-
-    .p2 {
-      color: variables.$lightgray-400;
-
-      * {
-        font-size: 14px;
-        font-weight: 500;
-      }
-
-      a {
-        color: variables.$purple;
-        text-decoration: none;
-      }
-    }
+  &:active {
+    background: rgba(255, 255, 255, 0.12);
   }
 
-  .signInButton {
-    cursor: pointer;
-    background-color: transparent;
-    border: none;
-    cursor: pointer;
-    transition:
-      filter 0.2s,
-      transform 0.2s,
-      box-shadow 0.2s;
+  &[aria-disabled='true'] {
+    background: transparent;
+    cursor: default;
+  }
 
-    &:hover {
-      filter: brightness(85%);
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    }
+  &[aria-disabled='true']:not([aria-busy='true']) {
+    opacity: 0.5;
+  }
 
-    &[aria-disabled='true'] {
-      cursor: default;
-      opacity: 0.5;
-    }
+  // !important: the editor's `#aframeInspector .modal button:focus` hides
+  // every focus outline.
+  &:focus-visible {
+    outline: 2px solid variables.$white !important;
+    outline-offset: 3px;
+  }
+}
 
-    &:focus {
-      outline: none;
-    }
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
 
-    &:active {
-      filter: brightness(70%);
-      box-shadow: none;
-    }
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+.lastUsed {
+  border-color: variables.$purple-300;
+}
+
+// Sits on the border, so it never collides with a long translated label.
+.lastUsedLabel {
+  position: absolute;
+  top: -9px;
+  right: 24px;
+  padding: 0 8px;
+  border-radius: 9px;
+  background: variables.$purple;
+  font-size: 11px;
+  line-height: 18px;
+}
+
+// In the bottom padding, and only once it takes a while: usually it's
+// instant, and nothing should flash or move.
+.preparing {
+  position: absolute;
+  right: 0;
+  bottom: 14px;
+  left: 0;
+  font-size: 13px;
+  color: variables.$lightgray-200;
+  animation: appear 0.2s 0.6s both;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .contentWrapper {
+    padding: 56px 24px 36px;
   }
 }

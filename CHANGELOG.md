@@ -14,6 +14,11 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   teammate to finish. Editing tools are grayed out, so you never lose changes
   that could not be saved. When a teammate finishes, editing turns on by itself
   ([#2196](https://github.com/3DStreet/3dstreet/issues/2196)).
+- **A clearer sign-in window.** The Google, Microsoft and Apple buttons now
+  match, are translated and work from the keyboard. The one you used last on
+  this device is marked, problems are explained right in the window, and closing
+  the provider's window lets you pick another straight away
+  ([#2223](https://github.com/3DStreet/3dstreet/issues/2223)).
 - **See the real street in photos.** Turn on _Street photos (Mapillary)_ under
   Geospatial → Data Layers to see where street-level photos were taken. Click
   one to look from the same spot, fade it over your scene to compare, and step

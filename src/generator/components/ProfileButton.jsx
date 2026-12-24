@@ -10,6 +10,7 @@ import {
   SignInModal,
   WorkspaceBadge
 } from '@shared/auth/components';
+import { useSharedMessages } from '@shared/i18n/sharedMessages';
 import { onTeamsJoined } from '@shared/utils/teamsJoined';
 import { workspaceOf } from '@shared/utils/workspace';
 import { useAuthContext } from '../../editor/contexts';
@@ -28,6 +29,7 @@ import posthog from 'posthog-js';
 import FluxUI from '../main.js';
 
 const ProfileButton = () => {
+  const t = useSharedMessages();
   const { currentUser, isLoading } = useAuthContext();
   const { modal, setModal, returnToPreviousModal } = useImageGenStore();
   const [settingsSection, setSettingsSection] = useState(
@@ -121,7 +123,7 @@ const ProfileButton = () => {
       <SignInModal
         isOpen={modal === 'signin'}
         onClose={returnToPreviousModal}
-        message="Sign in to use AI image generation."
+        message={t('signInToGenerateImages')}
         firebaseAuth={auth}
         prepareSignIn={prepareSignIn}
         onAnalytics={handleAnalytics}
