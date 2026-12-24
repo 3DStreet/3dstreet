@@ -10,6 +10,7 @@ import {
 } from './street-mapping-streetplan.js';
 import { getVehicleEntities } from '../street-entity-utils.js';
 import { GEO_SOURCES } from '@shared/constants/geoSources.js';
+import { listGeneratorSlots } from '../tested/generator-slots.js';
 import { levelToElevation } from '../tested/street-segment-utils';
 import { isBoundarySegment } from './street-layout-utils';
 import * as streetmixUtils from '../tested/streetmix-utils';
@@ -35,14 +36,6 @@ const GENERATED_KINDS = [
   'striping',
   'rail'
 ];
-// Matches `street-generated-<kind>__N` (canonical, 1-indexed) and the bare
-// `street-generated-<kind>` that AddGeneratorComponent emits when a user
-// adds the first instance and skips the id prompt — without this case we
-// silently drop those generators from the export.
-const GENERATED_RE = new RegExp(
-  `^street-generated-(${GENERATED_KINDS.join('|')})(?:__(\\d+))?$`
-);
-
 // Striping auto-added between adjacent lane pairs on import (parseStreetObject)
 // when a segment carries no `striping` key. Module-scope because the export
 // (getManagedStreetJSON) also needs it to decide when to pin an explicit empty
@@ -163,31 +156,20 @@ function getManagedStreetJSON(streetEl) {
       segment.slopeEnd = segData.slopeEnd;
     }
 
-    const generatedByKind = {};
-    for (const compName in child.components) {
-      const m = compName.match(GENERATED_RE);
-      if (!m) continue;
-      const kind = m[1];
-      const idx = m[2] ? parseInt(m[2], 10) - 1 : 0;
-      const data = { ...child.components[compName].data };
-      // A-Frame array-type props come back as arrays; serialize with the
-      // comma-joined authoring convention used in json-blobs and presets.
-      if (Array.isArray(data.modelsArray)) {
-        data.modelsArray = data.modelsArray.join(', ');
-      }
-      if (!generatedByKind[kind]) generatedByKind[kind] = [];
-      generatedByKind[kind][idx] = data;
-    }
-    if (Object.keys(generatedByKind).length > 0) {
-      const generated = {};
-      for (const kind of GENERATED_KINDS) {
-        if (generatedByKind[kind]) {
-          generated[kind] = generatedByKind[kind].filter(
-            (entry) => entry !== undefined
-          );
+    const componentNames = Object.keys(child.components);
+    for (const kind of GENERATED_KINDS) {
+      const slots = listGeneratorSlots(componentNames, kind);
+      if (slots.length === 0) continue;
+      segment.generated = segment.generated || {};
+      segment.generated[kind] = slots.map((compName) => {
+        const data = { ...child.components[compName].data };
+        // A-Frame array-type props come back as arrays; serialize with the
+        // comma-joined authoring convention used in json-blobs and presets.
+        if (Array.isArray(data.modelsArray)) {
+          data.modelsArray = data.modelsArray.join(', ');
         }
-      }
-      segment.generated = generated;
+        return data;
+      });
     }
     // parseStreetObject auto-adds a stripe between adjacent lane pairs when a
     // segment carries no `striping` key. If this segment has none (e.g. the
@@ -579,7 +561,7 @@ AFRAME.registerComponent('managed-street', {
   },
   // First unused street-generated-striping slot on the entity, following the
   // import convention (first instance is __1). A bare unsuffixed instance
-  // exports at the same index as __1 (see GENERATED_RE), so it blocks __1.
+  // takes the place of __1 (see generator-slots.js), so it blocks __1.
   findFreeStripingSlot: function (el) {
     if (
       !el.components['street-generated-striping'] &&
