@@ -127,6 +127,9 @@ export const GEO_DATA_SOURCES = [
     license: 'CC BY-SA 4.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
     credit: 'Mapillary contributors',
+    // Shown in the layer's panel (their terms, section 11). The file is theirs,
+    // unmodified (mapillary_press, CC BY-ND 4.0).
+    logo: '/ui_assets/mapillary-logo.png',
     attribution: 'Images by Mapillary contributors (CC BY-SA)',
     homepage: 'https://www.mapillary.com/',
     dataUrl: 'https://www.mapillary.com/developer/api-documentation',

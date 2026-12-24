@@ -211,6 +211,20 @@ const GeoLayerSidebar = ({ entity }) => {
                 </span>
               </div>
               <div className="collapsible-content">
+                {source.logo && (
+                  <a
+                    href={source.homepage}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: 'inline-block', margin: '4px 12px' }}
+                  >
+                    <img
+                      src={source.logo}
+                      alt={source.provider}
+                      style={{ display: 'block', height: '36px' }}
+                    />
+                  </a>
+                )}
                 <div style={noteStyle}>{source.description}</div>
                 <div className={styles.links}>
                   <ExternalLink href={source.homepage}>

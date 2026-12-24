@@ -270,8 +270,10 @@ date, author and an overlay slider in the layer's panel.
 - **Height:** `computed_altitude` is above sea level, so it goes through the
   origin's geoid undulation. Some are metres off: one that disagrees with the
   median within 30 m is replaced by it (`steadyAltitudes`).
-- **Before release:** the Mapillary logo with a link (their terms, section 11),
-  a production token, 360° photos.
+- **Logo:** the descriptor's `logo` shows in the panel's About this source, linked
+  to their homepage (their terms, section 11). The footer credit is text, like
+  every other source's.
+- **Before release:** a production token, 360° photos.
 
 ## Adding a source
 
