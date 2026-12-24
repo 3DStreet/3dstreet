@@ -98,3 +98,46 @@ export function canCopyScene(currentUser) {
 /** Saving overwrites the open scene (rather than creating a scene). */
 export const canSaveInPlace = (currentUser) =>
   ['own', 'team'].includes(sceneSaveMode(currentUser));
+
+/**
+ * Why the editor is view-only for the open scene (#2196), or null when the
+ * user can edit it. Nothing in a view-only scene can be changed, so there are
+ * never local changes that can't be saved. Follows sceneSaveMode: 'new',
+ * 'own' and 'team' are editable, anything else is not.
+ *
+ * 'signed-out'    a saved scene, and nobody is signed in
+ * 'other-scene'   someone else's scene
+ * 'own-only'      the team lets members edit only the scenes they created
+ * 'team-viewer'   the user is a viewer in the scene's team
+ * 'team-inactive' the scene's team has no active plan
+ * 'locked'        someone else is editing the team scene
+ * 'acquiring'     this tab is still asking for the edit lock; getting it can
+ *                 reload the scene, which would drop an edit made meanwhile
+ *
+ * Read it from the store (`viewOnly`, set by ViewOnlyBar), not from here.
+ */
+export function viewOnlyReason(currentUser) {
+  // No author yet: the scene is still loading (its id is in the URL first).
+  if (!STREET.utils.getAuthorId()) return null;
+  const { sceneOrgId, editLock, lockExpectedFor } = useStore.getState();
+  switch (sceneSaveMode(currentUser)) {
+    case 'copy':
+      if (!currentUser) return 'signed-out';
+      return sceneOrgId && teamRoleOf(currentUser, sceneOrgId)
+        ? 'own-only'
+        : 'other-scene';
+    case 'team-viewer':
+      return 'team-viewer';
+    case 'team-inactive':
+      return 'team-inactive';
+    case 'team-locked':
+      if (editLock.status === 'other') return 'locked';
+      // This tab just created the scene, or moved its own into the team:
+      // nobody else can be editing it, so the author keeps working.
+      return lockExpectedFor === STREET.utils.getCurrentSceneId()
+        ? null
+        : 'acquiring';
+    default:
+      return null;
+  }
+}

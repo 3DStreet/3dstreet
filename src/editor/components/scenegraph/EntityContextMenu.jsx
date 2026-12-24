@@ -9,6 +9,7 @@ import {
   pasteFromClipboard
 } from '../../lib/clipboard.js';
 import { canRenameEntity, cloneEntity, removeEntity } from '../../lib/entity';
+import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import { editShortcuts } from '../../lib/editShortcuts.js';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 
@@ -24,7 +25,9 @@ const EntityContextMenu = ({ entity, onSelectEntity, onRename, children }) => {
   // Cloud-asset entities rename like any other row: the rename writes a
   // per-instance data-layer-name, which EntityLabel shows in place of the
   // shared Firestore asset name (#2000).
-  const canRename = canRenameEntity(entity);
+  const viewOnlyTip = useViewOnlyTip();
+  const isViewOnly = !!viewOnlyTip;
+  const canRename = canRenameEntity(entity) && !isViewOnly;
 
   const capture = (event) =>
     posthog.capture(event, { source: 'scenegraph_context_menu' });
@@ -37,6 +40,8 @@ const EntityContextMenu = ({ entity, onSelectEntity, onRename, children }) => {
       <ContextMenu.Portal>
         <ContextMenu.Content
           className="MenubarContent"
+          // Shows over the disabled items, which take no pointer events.
+          title={viewOnlyTip || undefined}
           // Keep focus where the action put it — Rename mounts an inline
           // input that must not lose focus back to the row on menu close.
           onCloseAutoFocus={(e) => e.preventDefault()}
@@ -64,6 +69,7 @@ const EntityContextMenu = ({ entity, onSelectEntity, onRename, children }) => {
           <ContextMenu.Separator className="MenubarSeparator" />
           <ContextMenu.Item
             className="MenubarItem"
+            disabled={isViewOnly}
             onSelect={() => {
               cutSelectedEntity();
               capture('cut_clicked');
@@ -84,6 +90,7 @@ const EntityContextMenu = ({ entity, onSelectEntity, onRename, children }) => {
           </ContextMenu.Item>
           <ContextMenu.Item
             className="MenubarItem"
+            disabled={isViewOnly}
             onSelect={() => {
               pasteFromClipboard();
               capture('paste_clicked');
@@ -95,6 +102,7 @@ const EntityContextMenu = ({ entity, onSelectEntity, onRename, children }) => {
           <ContextMenu.Separator className="MenubarSeparator" />
           <ContextMenu.Item
             className="MenubarItem"
+            disabled={isViewOnly}
             onSelect={() => {
               cloneEntity(entity);
               capture('duplicate_clicked');
@@ -105,6 +113,7 @@ const EntityContextMenu = ({ entity, onSelectEntity, onRename, children }) => {
           </ContextMenu.Item>
           <ContextMenu.Item
             className="MenubarItem"
+            disabled={isViewOnly}
             onSelect={() => {
               // No confirm prompt: like Cut, the removal is undoable.
               removeEntity(entity, true);

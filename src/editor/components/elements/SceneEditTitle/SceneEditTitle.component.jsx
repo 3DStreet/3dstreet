@@ -5,6 +5,7 @@ import { useAuthContext } from '../../../contexts/index.js';
 import { updateSceneIdAndTitle } from '../../../api/scene';
 import useStore from '../../../../store.js';
 import { canSaveInPlace } from '@/editor/lib/sceneAccess';
+import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import InlineEditInput from '../InlineEditInput';
 import { Edit24Icon } from '@shared/icons';
 
@@ -17,11 +18,13 @@ const SceneEditTitle = ({ readOnly = false }) => {
   // Hidden-panel mode shows the title for context only — no inline editing.
   const editable = useStore((state) => state.panelsVisible);
   const { currentUser } = useAuthContext();
+  const viewOnlyTip = useViewOnlyTip();
   const [editing, setEditing] = useState(false);
 
   // Inline rename is offered only when the panels are visible (editing
-  // session) AND the Viewer hasn't asked for a read-only title.
-  const canEdit = editable && !readOnly;
+  // session), the scene can be edited, AND the Viewer hasn't asked for a
+  // read-only title.
+  const canEdit = editable && !readOnly && !viewOnlyTip;
 
   const displayTitle = title || 'Untitled';
 
@@ -73,6 +76,7 @@ const SceneEditTitle = ({ readOnly = false }) => {
     <div
       className={classNames(styles.wrapper, !canEdit && styles.static)}
       onClick={canEdit ? () => setEditing(true) : undefined}
+      title={(!readOnly && viewOnlyTip) || undefined}
     >
       <div className={styles.readOnly}>
         <p className={styles.title}>{displayTitle}</p>

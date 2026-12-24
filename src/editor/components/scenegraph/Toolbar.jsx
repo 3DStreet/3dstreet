@@ -245,7 +245,7 @@ function Toolbar() {
   }, [currentUser]);
 
   // A team scene's editors count as its authors here (#1267): they edit it in
-  // place, one at a time (EditLockBanner), rather than on a copy.
+  // place, one at a time (ViewOnlyBar), rather than on a copy.
   const sceneOrgId = useStore((state) => state.sceneOrgId);
   // Re-evaluate canCopyScene when sharing changes.
   useStore((state) => state.sceneAllowRemix);
@@ -277,9 +277,8 @@ function Toolbar() {
     : intl.formatMessage({ id: 'toolbar.edit', defaultMessage: 'Edit' });
 
   // The action is always "Edit"; permission shows up as consequence,
-  // not vocabulary. A signed-in non-author entering the editor gets a
-  // warning toast that they're on a copy — saving forks it to their
-  // account (the existing save-as-fork flow). Shared by the Edit
+  // not vocabulary. A signed-in non-author entering the editor gets it
+  // view-only, with a bar that offers a copy (#2196). Shared by the Edit
   // button and the viewer's Escape key so the gate can't diverge.
   const handleEnterEditor = useCallback(() => {
     if (authPending || !canEnterEditor) return;
@@ -288,36 +287,12 @@ function Toolbar() {
       return;
     }
     setIsInspectorEnabled(true);
-    // Authorship is re-read at click time rather than from the memoized
-    // state: signing in via "Sign in to Edit" forks the scene to the new
-    // user's account (SignInModal onSuccess), and the stale state would
-    // flag the fork's owner as a visitor (#1949). A save still in flight
-    // is that same fork completing — the user is about to own the copy,
-    // so the "unsaved copy" warning would be wrong there too.
-    const freshAuthorId = STREET.utils.getAuthorId() || null;
-    const freshOrgId = useStore.getState().sceneOrgId;
-    const freshIsAuthor =
-      !freshAuthorId ||
-      (currentUser && currentUser.uid === freshAuthorId) ||
-      (!!freshOrgId &&
-        canEditTeamScene(currentUser, freshOrgId, freshAuthorId));
-    if (!freshIsAuthor && !useStore.getState().isSavingScene) {
-      STREET.notify.warningMessage(
-        intl.formatMessage({
-          id: 'viewer.editingCopyWarning',
-          defaultMessage:
-            'This is an unsaved copy. Click Save to make your own copy.'
-        })
-      );
-    }
   }, [
     authPending,
     canEnterEditor,
     needsAuthToEdit,
-    currentUser,
     setModal,
-    setIsInspectorEnabled,
-    intl
+    setIsInspectorEnabled
   ]);
 
   // Escape backs out one level. Stopping is entry-aware (#1824 Q1):

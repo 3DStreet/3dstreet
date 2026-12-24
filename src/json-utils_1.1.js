@@ -935,7 +935,12 @@ AFRAME.registerComponent('metadata', {
     sceneId: { default: '' },
     authorId: { default: '' }
   },
-  init: function () {}
+  // The store's copies tell the editor UI when the open scene or its author
+  // changes (a load, a save, a copy).
+  update: function () {
+    const { sceneId, authorId } = this.data;
+    useStore.setState({ sceneId, authorId });
+  }
 });
 
 AFRAME.registerComponent('set-loader-from-hash', {

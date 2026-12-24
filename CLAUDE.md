@@ -157,6 +157,12 @@ Agent AI renders (#2231) spend tokens only after the user approves the
 exact request in the editor (`src/editor/lib/aiRender/`), one render or a
 batch of shots at once (#2267); never submit one without that approval.
 
+**View-only (#2196):** a scene the user can't save can't be changed in the
+editor either. `ViewOnlyBar` sets `store.viewOnly` from `viewOnlyReason()`;
+commands refuse, and controls are disabled with the reason (`useViewOnlyTip`).
+Read [docs/view-only.md](docs/view-only.md) before adding an editing control,
+AI tool or anything that changes a scene outside a command.
+
 **Ray traced render:** the picker's _Ray Traced_ option path traces the view on
 the user's GPU, in its own WebGL context (`src/editor/lib/rayTrace/`, lazy
 chunk; `three-gpu-pathtracer` is pinned to match three). Read

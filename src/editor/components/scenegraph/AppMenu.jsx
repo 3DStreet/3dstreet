@@ -3,6 +3,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import '../../style/AppMenu.scss';
 import useStore from '@/store';
 import { canCopyScene, sceneSaveMode } from '@/editor/lib/sceneAccess';
+import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import posthog from 'posthog-js';
 import Events from '../../lib/Events.js';
 import { uploadAndPlaceAsset } from '@/editor/lib/asset-upload/uploadAndPlaceAsset.js';
@@ -83,6 +84,8 @@ const AppMenu = ({ currentUser }) => {
   const saveMode = currentUser ? sceneSaveMode(currentUser) : 'new';
   const showSave = ['new', 'own', 'team', 'team-locked'].includes(saveMode);
   const canCopy = canCopyScene(currentUser);
+  const viewOnlyTip = useViewOnlyTip();
+  const isViewOnly = !!viewOnlyTip;
   const intl = useIntl();
   const {
     setModal,
@@ -515,15 +518,20 @@ const AppMenu = ({ currentUser }) => {
               />
             </Menubar.Item>
             <Menubar.Separator className="MenubarSeparator" />
-            <Menubar.Item
-              className="MenubarItem"
-              onClick={() => importAssetFromPicker()}
-            >
-              <FormattedMessage
-                id="appMenu.file.import"
-                defaultMessage="Import..."
-              />
-            </Menubar.Item>
+            {/* The title is on a wrapper: a disabled item takes no pointer
+                events. */}
+            <div title={viewOnlyTip || undefined}>
+              <Menubar.Item
+                className="MenubarItem"
+                disabled={isViewOnly}
+                onClick={() => importAssetFromPicker()}
+              >
+                <FormattedMessage
+                  id="appMenu.file.import"
+                  defaultMessage="Import..."
+                />
+              </Menubar.Item>
+            </div>
             {canCopy && (
               <Menubar.Item
                 className="MenubarItem"
@@ -546,13 +554,14 @@ const AppMenu = ({ currentUser }) => {
         <Menubar.Portal>
           <Menubar.Content
             className="MenubarContent"
+            title={viewOnlyTip || undefined}
             align="start"
             sideOffset={5}
             alignOffset={-3}
           >
             <Menubar.Item
               className="MenubarItem"
-              disabled={undoDisabled}
+              disabled={undoDisabled || isViewOnly}
               onClick={() => {
                 AFRAME.INSPECTOR.undo();
                 posthog.capture('undo_clicked');
@@ -563,7 +572,7 @@ const AppMenu = ({ currentUser }) => {
             </Menubar.Item>
             <Menubar.Item
               className="MenubarItem"
-              disabled={redoDisabled}
+              disabled={redoDisabled || isViewOnly}
               onClick={() => {
                 AFRAME.INSPECTOR.redo();
                 posthog.capture('redo_clicked');
@@ -575,7 +584,7 @@ const AppMenu = ({ currentUser }) => {
             <Menubar.Separator className="MenubarSeparator" />
             <Menubar.Item
               className="MenubarItem"
-              disabled={!canEditSelection}
+              disabled={!canEditSelection || isViewOnly}
               onClick={() => {
                 cutSelectedEntity();
                 posthog.capture('cut_clicked');
@@ -597,6 +606,7 @@ const AppMenu = ({ currentUser }) => {
             </Menubar.Item>
             <Menubar.Item
               className="MenubarItem"
+              disabled={isViewOnly}
               onClick={() => {
                 pasteFromClipboard();
                 posthog.capture('paste_clicked');
@@ -608,7 +618,7 @@ const AppMenu = ({ currentUser }) => {
             <Menubar.Separator className="MenubarSeparator" />
             <Menubar.Item
               className="MenubarItem"
-              disabled={!canEditSelection}
+              disabled={!canEditSelection || isViewOnly}
               onClick={() => {
                 cloneSelectedEntity();
                 posthog.capture('duplicate_clicked');
@@ -619,7 +629,7 @@ const AppMenu = ({ currentUser }) => {
             </Menubar.Item>
             <Menubar.Item
               className="MenubarItem"
-              disabled={!canEditSelection}
+              disabled={!canEditSelection || isViewOnly}
               onClick={() => {
                 // No confirm prompt: like Cut, the removal is undoable.
                 removeSelectedEntity(true);

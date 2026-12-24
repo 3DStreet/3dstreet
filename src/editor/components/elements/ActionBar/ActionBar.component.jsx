@@ -17,6 +17,8 @@ import {
 import { useShapeDrawTool } from './ShapeDrawAction.jsx';
 import { TransformModeMenu } from './TransformModeMenu.jsx';
 import { isManagedStreetSegment } from '../../../lib/entity';
+import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
+import { refuseIfViewOnly } from '@/editor/lib/viewOnly';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { isTransformLocked } from '../../../lib/transformLock.js';
 import {
@@ -35,6 +37,8 @@ const ActionBar = ({ selectedEntity }) => {
   // Read by the `m` cycle, which needs the mode as of the latest event rather
   // than as of the last render.
   const modeRef = useRef(initialMode);
+
+  const viewOnlyTip = useViewOnlyTip();
 
   const changeTransformMode = (mode) => {
     Events.emit('showcursor');
@@ -62,6 +66,8 @@ const ActionBar = ({ selectedEntity }) => {
   useShapeDrawTool(changeTransformMode, newToolMode === 'shape');
 
   const handleNewToolClick = (tool) => {
+    // The shape tool's shortcut comes here too.
+    if (tool === 'shape' && refuseIfViewOnly()) return;
     Events.emit('hidecursor');
     posthog.capture(`${tool}_clicked`);
     modeRef.current = 'off';
@@ -69,6 +75,13 @@ const ActionBar = ({ selectedEntity }) => {
     setNewToolMode(tool);
     AFRAME.scenes[0].canvas.style.cursor = 'grab';
   };
+
+  // Drawing ends when the scene stops being editable (someone took it over).
+  useEffect(() => {
+    if (viewOnlyTip && newToolMode === 'shape') {
+      changeTransformMode(DEFAULT_TRANSFORM_MODE);
+    }
+  }, [viewOnlyTip, newToolMode]);
 
   useEffect(() => {
     const onTransformModeChange = (mode) => {
@@ -115,7 +128,13 @@ const ActionBar = ({ selectedEntity }) => {
           // the current selection can't be transformed (#1898).
           [styles.active]: newToolMode === 'hand'
         })}
-        onClick={() => handleNewToolClick('hand')}
+        // The move tools, which end the hand tool, are off in a view-only
+        // scene: there it switches itself off.
+        onClick={() =>
+          viewOnlyTip && newToolMode === 'hand'
+            ? changeTransformMode(DEFAULT_TRANSFORM_MODE)
+            : handleNewToolClick('hand')
+        }
         title={intl.formatMessage({
           id: 'actionBar.handTool',
           defaultMessage:
@@ -128,18 +147,23 @@ const ActionBar = ({ selectedEntity }) => {
         transformMode={transformMode}
         changeTransformMode={changeTransformMode}
         inapplicable={selectionNotTransformable}
+        disabledTip={viewOnlyTip}
       />
       <Button
         variant="toolbtn"
         className={classNames({
           [styles.active]: newToolMode === 'shape'
         })}
+        disabled={!!viewOnlyTip}
         onClick={() => handleNewToolClick('shape')}
-        title={intl.formatMessage({
-          id: 'actionBar.shapeTool',
-          defaultMessage:
-            'Shape Tool (r) - Measure and draw; click to place points, Enter or double-click to finish, Backspace to remove the last point'
-        })}
+        title={
+          viewOnlyTip ||
+          intl.formatMessage({
+            id: 'actionBar.shapeTool',
+            defaultMessage:
+              'Shape Tool (r) - Measure and draw; click to place points, Enter or double-click to finish, Backspace to remove the last point'
+          })
+        }
       >
         <ShapeDraw24Icon />
       </Button>

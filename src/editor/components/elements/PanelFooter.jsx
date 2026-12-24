@@ -28,6 +28,7 @@ const PanelFooter = ({ entity, addComponents }) => {
         <button
           type="button"
           className={'advanced-btn' + (showAdvanced ? ' is-open' : '')}
+          data-view-only-ok
           onClick={toggleAdvanced}
         >
           {intl.formatMessage({

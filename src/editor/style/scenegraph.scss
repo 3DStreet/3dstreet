@@ -96,6 +96,11 @@
       color: variables.$white;
       border-color: variables.$purple-900;
     }
+
+    &:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
   }
 
   // Left panel header (app switcher + app menu + scene title + save)
@@ -549,6 +554,10 @@
   // The eye always occupies its slot so the badge never shifts; it is only
   // shown on hover, except a hidden entity's slashed eye, which stays
   // visible as the row's state indicator.
+  .entityVisibilityToggle[aria-disabled] {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
   .entityVisibilityToggle:not(.is-entity-hidden) {
     visibility: hidden;
   }
@@ -764,9 +773,14 @@
         height: 18px;
       }
 
-      &:hover {
+      &:hover:not(:disabled) {
         background-color: variables.$purple-900;
         color: variables.$white;
+      }
+
+      &:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
       }
     }
 

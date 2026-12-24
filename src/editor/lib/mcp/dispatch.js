@@ -29,6 +29,7 @@ import {
   STREET_PHOTO_TOOL_NAMES
 } from './streetPhotoTools.js';
 import { entityBatchTools } from '../commands/entityBatchTools.js';
+import { assertToolAllowed } from '../viewOnlyTools.js';
 import { noticesText, withEditorNotices } from './editorNotices.js';
 import useStore from '@/store';
 
@@ -302,6 +303,7 @@ async function callTool(toolName, args, currentUser, options = {}) {
       throw err;
     }
   }
+  if (entry.mutating) assertToolAllowed(toolName);
   if (entry.source === 'read') {
     return await entry.handler(args || {}, currentUser);
   }

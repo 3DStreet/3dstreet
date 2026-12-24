@@ -11,6 +11,13 @@ repository root; bare filenames name modules within this subsystem.
 
 **Commands:** `src/editor/lib/commands/` - undo/redo pattern (AddEntity, SetComponent, EntityReparent, etc.)
 
+**View-only scenes (#2196).** A scene the user can't save has no editing:
+`store.viewOnly` holds the reason, `Inspector.execute`, undo and redo refuse,
+and every editing control is disabled with that reason as its tooltip. A new
+editing control uses `useViewOnlyTip()`, and code that uploads, spends or writes
+before its command calls `refuseIfViewOnly()` first. Read
+[view-only.md](../view-only.md) before adding one.
+
 **`Inspector.execute` can now refuse.** It returns the `TRANSFORM_REFUSED`
 symbol (`src/editor/lib/transformGuard.js`) instead of running a command that
 would violate a transform-capability marker on the target entity or the

@@ -2555,3 +2555,27 @@ a.help-linkhover {
     display: inline-block;
   }
 }
+
+// The properties panel in a view-only scene (#2196): controls look disabled,
+// except the ones that only look or navigate (ViewOnlyGuard).
+.view-only {
+  :is(
+    button,
+    input,
+    select,
+    textarea,
+    [role='button'],
+    [role='slider'],
+    [role='switch'],
+    [role='combobox'],
+    .select-widget
+  ):not([data-view-only-ok], [data-view-only-ok] *) {
+    cursor: not-allowed !important;
+    opacity: 0.5;
+
+    // One fade per control, not one per nested element.
+    :is(button, input, [role='button'], [role='combobox']) {
+      opacity: 1 !important;
+    }
+  }
+}

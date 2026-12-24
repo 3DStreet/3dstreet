@@ -26,7 +26,7 @@ import { NewModal } from './modals/NewModal';
 import { LoadingSceneModal } from './modals/LoadingSceneModal';
 import { ExportingSceneModal } from './modals/ExportingSceneModal';
 import { ConfirmModal } from './modals/ConfirmModal';
-import { EditLockBanner } from './elements/EditLockBanner';
+import { ViewOnlyBar } from './elements/ViewOnlyBar';
 import { SaveStatusBanner } from './elements/SaveStatusBanner';
 import AssetDeepLinkModal from './AssetDeepLinkModal.jsx';
 import AdminPages from './admin/AdminPages.jsx';
@@ -214,8 +214,8 @@ export default function Main() {
   return (
     <div id="inspectorContainer">
       <UnofficialDeploymentBanner />
-      {/* One editor at a time on team scenes (#1267) */}
-      <EditLockBanner />
+      {/* Why this scene can't be edited (#2196), and the team edit lock */}
+      <ViewOnlyBar />
       <SaveStatusBanner />
       <ToolbarWrapper />
       {!isInspectorEnabled && <PlayModeControls />}

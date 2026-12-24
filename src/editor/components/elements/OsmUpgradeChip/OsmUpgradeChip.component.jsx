@@ -15,6 +15,7 @@
 
 import { useEffect, useState } from 'react';
 import useStore from '@/store';
+import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import { describeFacts } from '@/tested/osm-way-tags.js';
 import styles from './OsmUpgradeChip.module.scss';
 
@@ -42,6 +43,7 @@ const withTimeout = (promise, ms) =>
 
 export const OsmUpgradeChip = () => {
   const candidate = useStore((state) => state.osmWayCandidate);
+  const viewOnlyTip = useViewOnlyTip();
   const setOsmWayCandidate = useStore((state) => state.setOsmWayCandidate);
   // 'loading' | 'ready' | 'none'
   const [detail, setDetail] = useState({ status: 'loading', text: '' });
@@ -148,8 +150,8 @@ export const OsmUpgradeChip = () => {
       <button
         className={styles.generate}
         onClick={generate}
-        disabled={!!blocked}
-        title={blocked || undefined}
+        disabled={!!viewOnlyTip || !!blocked}
+        title={viewOnlyTip || blocked || undefined}
       >
         Generate Street
       </button>

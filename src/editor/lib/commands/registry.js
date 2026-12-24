@@ -24,6 +24,7 @@
 import { commandsByType } from './index.js';
 import { nonCommandTools } from './nonCommandTools.js';
 import { TRANSFORM_REFUSED } from '../transformGuard.js';
+import { assertToolAllowed } from '../viewOnlyTools.js';
 import { withCommandOutcome } from '../resolveCommand.js';
 import { describeLevelledPose } from '../groups/groupLevel.js';
 import { getEditableEntity } from './llmToolGuards.js';
@@ -112,6 +113,7 @@ function resolveIdRefs(args, { allowRoot = false } = {}) {
 export async function dispatchToolCall(toolName, args, currentUser) {
   const entry = toolEntries.get(toolName);
   if (!entry) throw new Error(`Unknown tool: ${toolName}`);
+  assertToolAllowed(toolName);
 
   if (entry.source === 'handler') {
     return await entry.handler(args || {}, currentUser);

@@ -89,6 +89,7 @@ export const Save = ({ currentUser }) => {
   // reads them from the store).
   useStore((state) => state.editLock.status);
   useStore((state) => state.sceneOrgId);
+  useStore((state) => state.viewOnly);
   useStore((state) => state.sceneVisibility);
   useStore((state) => state.sceneAllowRemix);
   const saveFailure = useStore((state) => state.saveFailure);

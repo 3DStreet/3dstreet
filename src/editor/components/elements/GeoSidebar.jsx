@@ -161,6 +161,7 @@ const FlatteningContributors = () => {
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap'
                 }}
+                data-view-only-ok
                 onClick={() => AFRAME.INSPECTOR.selectEntity(el)}
                 title={displayName(el)}
               >
@@ -369,6 +370,7 @@ export const LocationCard = ({
     <Button
       variant="toolbtn"
       leadingIcon={<CameraReset24Icon />}
+      data-view-only-ok
       onClick={goToLocation}
       title={intl.formatMessage(commonMessages.resetCameraView)}
     >

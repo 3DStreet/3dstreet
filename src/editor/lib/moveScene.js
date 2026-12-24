@@ -109,7 +109,12 @@ export async function moveSceneTo({
       // now has, so taking the edit lock mustn't reload it (editLock.js
       // compares revisions; a personal scene has none, i.e. 0).
       if (!fromOrgId) store.setSceneRevision(0);
-      store.setSceneTeam({ orgId: toOrgId, projectId: toProjectId || null });
+      store.setSceneTeam({
+        orgId: toOrgId,
+        projectId: toProjectId || null,
+        // The user keeps editing; the lock follows in a moment.
+        lockExpectedFor: sceneId
+      });
       // A member moving into a team that keeps publishing to its managers:
       // the scene became team-only.
       if (moved?.visibility) store.setSceneVisibility(moved.visibility);

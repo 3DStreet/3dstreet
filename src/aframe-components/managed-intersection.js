@@ -600,6 +600,8 @@ AFRAME.registerComponent('managed-intersection', {
       });
     });
     if (updates.length === 0) return;
+    // An automatic edit: nothing in a view-only scene changes (#2196).
+    if (window.AFRAME?.INSPECTOR?.isEditingBlocked?.()) return;
 
     // Apply through the editor's command stack when available so the whole
     // settle-snap is ONE undoable step (see this.signatureBeforeLastSnap in

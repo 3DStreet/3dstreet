@@ -9,6 +9,11 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Clear when a scene is view only.** Open a scene you can't edit and one bar
+  says why and what to do next: make a copy, open another scene, or wait for a
+  teammate to finish. Editing tools are grayed out, so you never lose changes
+  that could not be saved. When a teammate finishes, editing turns on by itself
+  ([#2196](https://github.com/3DStreet/3dstreet/issues/2196)).
 - **See the real street in photos.** Turn on _Street photos (Mapillary)_ under
   Geospatial → Data Layers to see where street-level photos were taken. Click
   one to look from the same spot, fade it over your scene to compare, and step

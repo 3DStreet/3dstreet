@@ -887,6 +887,7 @@ const ManagedStreetSidebar = ({ entity }) => {
             <button
               type="button"
               className="street-json-btn"
+              data-view-only-ok
               onClick={downloadStreetJSON}
             >
               {StreetPanelIcons.download}
@@ -909,6 +910,7 @@ const ManagedStreetSidebar = ({ entity }) => {
             <button
               type="button"
               className={'advanced-btn' + (showAdvanced ? ' is-open' : '')}
+              data-view-only-ok
               onClick={() => setShowAdvanced((v) => !v)}
             >
               {intl.formatMessage({

@@ -17,7 +17,7 @@ A scene with an `orgId` belongs to that team ([orgs.md](orgs.md)); one with
 
 ¹ Only the scenes they created when the team's `memberEditScope` is `own`
 ([orgs.md](orgs.md#what-members-can-edit)). On another member's scene they
-get a banner, no lock, and saving makes their own copy in the team
+get the view-only bar, no lock, and saving makes their own copy in the team
 (`sceneSaveMode` answers `copy`).
 
 ² Team-only and remixing. Public and Unlisted only when the team lets members
@@ -55,24 +55,22 @@ publish (`membersCanPublish`, off by default).
 
 `scenes/{id}.editLock = { uid, name, expiresAt }` (name is the holder's
 @username: anyone who can open the scene reads it), managed by
-`src/editor/lib/editLock.js` and started by `EditLockBanner`:
+`src/editor/lib/editLock.js` and started by `ViewOnlyBar`:
 
 - A team editor opening the scene in the editor takes the lock in a
   transaction, renews it every 30 seconds, and releases it when leaving the
   scene or the editor. It lasts 2 minutes, so a closed tab frees it within 2
   minutes. Firestore rules refuse saves without the caller's unexpired lock,
   and locks longer than 3 minutes.
-- Someone else holding it: a banner names them, saves are refused with a
-  message, the Save button says why, and the tab retries every 30 seconds
-  (or on "Try again"), taking the lock as soon as it's free. Owners and
-  admins can "Take over".
+- Someone else holding it: the scene is view-only ([view-only.md](view-only.md)),
+  a bar names them, and the tab retries every 30 seconds, taking the lock and
+  becoming editable as soon as it's free. Owners and admins can "Take over".
 - **Never overwriting another member's work:** each in-place save of a team
   scene increments `revision`; the tab tracks the revision it has
   (`store.sceneRevision`). When it gets the lock (first time, after waiting,
   or taking over) and the doc's revision differs, it reloads the scene from
-  that doc before anything can be saved, and says so. Changes made while
-  someone else held the lock are discarded: they were never saveable.
-- Viewers get a "view only" banner; their edits are never saved.
+  that doc before anything can be saved, and says so.
+- Viewers get the same view-only editor, without the wait.
 
 `sceneSaveMode(currentUser)` (`src/editor/lib/sceneAccess.js`) is the one
 answer to "can this tab save the open scene": `own`, `team`, `team-locked`,
@@ -128,5 +126,3 @@ team section moves the scene.
 
 - Live view of the editor's changes for the others (V2) and simultaneous
   editing (V3).
-- The editor isn't read-only while someone else holds the lock: edits are
-  possible but never saved, and are dropped when the tab gets the lock.

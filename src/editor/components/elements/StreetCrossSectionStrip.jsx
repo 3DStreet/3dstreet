@@ -204,6 +204,7 @@ const StreetCrossSectionStrip = ({ entity, variant = 'segment' }) => {
                 paddingTop: drop > 0 ? drop + 3 : undefined
               }}
               title={`${getEntityDisplayName(el)} · ${formatLength(width)}`}
+              data-view-only-ok
               onClick={() => selectSegment(el)}
               onDoubleClick={() => Events.emit('objectfocus', el.object3D)}
               onMouseEnter={() => Events.emit('raycastermouseenter', el)}
@@ -239,6 +240,7 @@ const StreetCrossSectionStrip = ({ entity, variant = 'segment' }) => {
           <button
             type="button"
             className="cross-section-edit-street"
+            data-view-only-ok
             onClick={() => AFRAME.INSPECTOR.selectEntity(streetEl)}
           >
             {intl.formatMessage({

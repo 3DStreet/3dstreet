@@ -61,6 +61,7 @@ const DataSourceRow = ({ geoEl, source, layerEl }) => {
             textDecoration: 'underline dotted',
             cursor: 'pointer'
           }}
+          data-view-only-ok
           onClick={() => AFRAME.INSPECTOR.selectEntity(layerEl)}
         >
           {source.name}

@@ -7,6 +7,11 @@
   top: 65px !important;
 }
 
+// Below the view-only bar, whose buttons a toast would cover (#2196).
+body:has([data-testid='view-only-bar']) .notyf {
+  top: 165px !important;
+}
+
 body.aframe-inspector-opened,
 .toggle-edit {
   font-family: variables.$mainFont;

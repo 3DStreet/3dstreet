@@ -49,7 +49,8 @@ const LABELS = defineMessages({
 const TransformModeMenu = ({
   transformMode,
   changeTransformMode,
-  inapplicable
+  inapplicable,
+  disabledTip
 }) => {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
@@ -107,19 +108,23 @@ const TransformModeMenu = ({
       <DropdownMenu.Trigger asChild>
         <Button
           variant="toolbtn"
+          disabled={!!disabledTip}
           className={classNames(styles.menuTrigger, {
-            [styles.active]: active,
+            [styles.active]: active && !disabledTip,
             // Mode is TOOL state, not per-object state: the button stays
             // clickable with a non-transformable entity selected and dims to
             // say the current selection will not be acted on. The gizmo layer
             // independently refuses to attach to such an entity.
             [styles.inapplicable]: inapplicable
           })}
-          title={intl.formatMessage({
-            id: 'actionBar.transformTool',
-            defaultMessage:
-              'Move tools (m) - Choose how to move and rotate the selected object'
-          })}
+          title={
+            disabledTip ||
+            intl.formatMessage({
+              id: 'actionBar.transformTool',
+              defaultMessage:
+                'Move tools (m) - Choose how to move and rotate the selected object'
+            })
+          }
         >
           <Icon />
         </Button>

@@ -15,6 +15,7 @@ import {
   canEditTeamScene,
   isTeamEditorRole
 } from '@/editor/lib/sceneAccess';
+import { viewOnlyText } from '@/editor/lib/viewOnly';
 import { scenePersistence } from '@/editor/lib/scenePersistence';
 import { listProjects } from '@/editor/api/orgs';
 import styles from './SaveStatusCard.module.scss';
@@ -54,36 +55,34 @@ export const saveCardMessages = defineMessages({
   },
   copyTitle: {
     id: 'saveCard.copyTitle',
-    defaultMessage: 'Not saved: someone else’s scene'
+    defaultMessage: 'View only: someone else’s scene'
   },
   copyBody: {
     id: 'saveCard.copyBody',
     defaultMessage:
-      "Your changes aren't saved to this scene. Save a copy to keep them."
+      'You can look around, but not change this scene. Save a copy to edit it.'
   },
   blockedTitle: {
     id: 'saveCard.blockedTitle',
-    defaultMessage: 'Not saved'
+    defaultMessage: 'View only'
   },
   lockedBody: {
     id: 'saveCard.lockedBody',
     defaultMessage:
-      '{name} is editing this team scene, so changes here aren’t saved.'
+      '{name} is editing this team scene. You can edit it as soon as they are done.'
   },
   lockedBodyNoName: {
     id: 'saveCard.lockedBodyNoName',
     defaultMessage:
-      'Someone else is editing this team scene, so changes here aren’t saved.'
+      'Someone else is editing this team scene. You can edit it as soon as they are done.'
   },
   viewerBody: {
     id: 'saveCard.viewerBody',
-    defaultMessage:
-      'You can view this team scene but not edit it, so changes here aren’t saved.'
+    defaultMessage: 'You can view this team scene, but not edit it.'
   },
   inactiveBody: {
     id: 'saveCard.inactiveBody',
-    defaultMessage:
-      'This team is inactive, so its scenes are read-only and changes here aren’t saved.'
+    defaultMessage: 'This team’s plan is inactive, so its scenes are view-only.'
   },
   lastSaved: {
     id: 'saveCard.lastSaved',
@@ -140,6 +139,13 @@ function relativeTime(intl, iso) {
 export function describeSaveState(intl, state, saveMode, editLock) {
   switch (state) {
     case 'signedOut':
+      // Someone's saved scene: there are no changes to save (#2196).
+      if (useStore.getState().viewOnly) {
+        return {
+          title: intl.formatMessage(m.blockedTitle),
+          body: viewOnlyText('signed-out')
+        };
+      }
       return {
         title: intl.formatMessage(m.signedOutTitle),
         body: intl.formatMessage(m.signedOutBody)
@@ -167,6 +173,7 @@ export function describeSaveState(intl, state, saveMode, editLock) {
     case 'blocked': {
       let body;
       if (saveMode === 'team-viewer') body = intl.formatMessage(m.viewerBody);
+      else if (saveMode === 'copy') body = viewOnlyText('other-scene');
       else if (saveMode === 'team-inactive') {
         body = intl.formatMessage(m.inactiveBody);
       } else if (editLock?.status === 'other' && editLock.holderName) {

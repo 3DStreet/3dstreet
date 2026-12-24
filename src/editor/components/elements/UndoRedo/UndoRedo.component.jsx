@@ -4,10 +4,12 @@ import { faRotateLeft, faRotateRight } from '@fortawesome/free-solid-svg-icons';
 import posthog from 'posthog-js';
 import { AwesomeIcon } from '../AwesomeIcon';
 import { Button } from '../Button';
+import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import Events from '../../../lib/Events';
 
 export const UndoRedo = () => {
   const intl = useIntl();
+  const viewOnlyTip = useViewOnlyTip();
   const [undoDisabled, setUndoDisabled] = useState(
     AFRAME.INSPECTOR.history.undos.length === 0
   );
@@ -42,22 +44,28 @@ export const UndoRedo = () => {
         className="min-w-[40px]"
         onClick={handleUndoClick}
         leadingIcon={<AwesomeIcon icon={faRotateLeft} />}
-        disabled={undoDisabled}
-        title={intl.formatMessage({
-          id: 'undoRedo.undo',
-          defaultMessage: 'Undo'
-        })}
+        disabled={undoDisabled || !!viewOnlyTip}
+        title={
+          viewOnlyTip ||
+          intl.formatMessage({
+            id: 'undoRedo.undo',
+            defaultMessage: 'Undo'
+          })
+        }
       ></Button>
       <Button
         variant="toolbtn"
         className="min-w-[40px]"
         onClick={handleRedoClick}
         leadingIcon={<AwesomeIcon icon={faRotateRight} />}
-        disabled={redoDisabled}
-        title={intl.formatMessage({
-          id: 'undoRedo.redo',
-          defaultMessage: 'Redo'
-        })}
+        disabled={redoDisabled || !!viewOnlyTip}
+        title={
+          viewOnlyTip ||
+          intl.formatMessage({
+            id: 'undoRedo.redo',
+            defaultMessage: 'Redo'
+          })
+        }
       ></Button>
     </>
   );

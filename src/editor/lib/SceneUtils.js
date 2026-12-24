@@ -568,7 +568,7 @@ async function writeScene(
       );
       if (!isSameScene()) return;
       store.setNewSceneTarget(null);
-      store.setSceneTeam(team);
+      store.setSceneTeam({ ...team, lockExpectedFor: sceneId });
       store.setSceneVisibility(visibility);
       store.setSceneAllowRemix(true);
       store.setSceneRevision(0);

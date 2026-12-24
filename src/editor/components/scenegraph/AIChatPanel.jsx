@@ -15,6 +15,8 @@ import {
   downloadUrl
 } from '@shared/utils/captureDownload.js';
 import { useAuthContext } from '../../contexts';
+import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
+import { refuseIfViewOnly } from '@/editor/lib/viewOnly';
 import useStore from '@/store';
 import styles from './AIChatPanel.module.scss';
 import posthog from 'posthog-js';
@@ -831,6 +833,7 @@ function AIChatPanel() {
     useConsoleSession('latestResponseId');
   const [isLoading, setIsLoading] = useConsoleSession('isLoading');
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const viewOnlyTip = useViewOnlyTip();
   const [mcpReadOnly, setMcpReadOnly] = useConsoleSession('mcpReadOnly');
   // Hide the MCP UI for users who never opted in. Flips true once we
   // actually pair (`mcp.status === 'connected'`) or the user types `/mcp`.
@@ -1132,6 +1135,7 @@ function AIChatPanel() {
     // One turn at a time: tool execution + verification are awaited below, so
     // a second send mid-turn would interleave transcripts and histories.
     if (isLoading) return;
+    if (refuseIfViewOnly()) return;
 
     // Staleness token: a reset/new-scene mid-turn rotates AI_CONVERSATION_ID;
     // late verification/rating appends must not land in the fresh console.
@@ -1873,11 +1877,13 @@ function AIChatPanel() {
                     <button
                       type="button"
                       className={styles.commandPillRewind}
+                      disabled={!!viewOnlyTip}
                       onClick={() => handlePillRewind(message)}
                       title={
-                        message.undone
+                        viewOnlyTip ||
+                        (message.undone
                           ? 'Redo to here'
-                          : 'Undo to before this command'
+                          : 'Undo to before this command')
                       }
                     >
                       <AwesomeIcon
@@ -2009,11 +2015,15 @@ function AIChatPanel() {
                   }
                 }
               }}
-              placeholder={intl.formatMessage({
-                id: 'aiChatPanel.inputPlaceholder',
-                defaultMessage: 'Type a command or type /help for options'
-              })}
-              disabled={!currentUser}
+              placeholder={
+                viewOnlyTip ||
+                intl.formatMessage({
+                  id: 'aiChatPanel.inputPlaceholder',
+                  defaultMessage: 'Type a command or type /help for options'
+                })
+              }
+              title={viewOnlyTip || undefined}
+              disabled={!currentUser || !!viewOnlyTip}
               rows="1"
               className={styles.chatTextarea}
               ref={textareaRef}
@@ -2033,8 +2043,8 @@ function AIChatPanel() {
                 <button
                   className={styles.sendButton}
                   onClick={handleSendMessage}
-                  disabled={isLoading || !currentUser}
-                  title="Send"
+                  disabled={isLoading || !currentUser || !!viewOnlyTip}
+                  title={viewOnlyTip || 'Send'}
                 >
                   <ArrowUp24Icon />
                 </button>
