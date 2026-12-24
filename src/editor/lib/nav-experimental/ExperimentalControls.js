@@ -33,7 +33,7 @@
 //   - setCamera(camera), setAspectRatio(ratio)
 //   - focus(target) — reuses focus-animation A-Frame component
 //   - newSceneCameraZoom(snapshotCameraState)
-//   - resetZoom()
+//   - resetZoom(), flyToDefaultView()
 //   - zoomInStart/Stop, zoomOutStart/Stop
 //   - handlePlanViewRequest()
 //   - addEventListener / dispatchEvent (Three EventDispatcher)
@@ -70,6 +70,7 @@ import {
   FOCUS_EMPTY_BBOX_DISTANCE_METRES,
   DEFAULT_FOV_DEGREES
 } from './constants.js';
+import { snapshotLookDistance } from './navMath.js';
 import { captureNavDiscovery } from '../navAnalytics.js';
 import { isDebugEnabled } from '../../../shared/utils/debug.js';
 // Frozen import path: the Compass widget imports `needleScreenAngle` from this
@@ -619,10 +620,15 @@ export class ExperimentalControls extends THREE.EventDispatcher {
       endPos,
       rot
     );
+    this._glideTo(endPos, endQuat, endLookAt, cameraState.zoom || camera.fov);
+  }
+
+  // The one-second glide of focusCameraState and flyToDefaultView.
+  _glideTo(endPos, endQuat, endLookAt, toFov) {
+    const camera = this._camera;
     const startPos = camera.position.clone();
     const startQuat = camera.quaternion.clone();
     const fromFov = camera.fov;
-    const toFov = cameraState.zoom || fromFov;
     this._runner.run({
       ownership: 'teleport',
       durationMs: 1000,
@@ -648,8 +654,18 @@ export class ExperimentalControls extends THREE.EventDispatcher {
     });
   }
 
-  // Reset Camera View (action bar + View menu): the default overview at the
-  // default lens. The fov is part of the reset because nothing else restores
+  // Reset Camera View (action bar, View menu, Go to Location): glide to the
+  // pose resetZoom sets, so it is clear where the view went from far away.
+  flyToDefaultView() {
+    if (this._disabledByOrtho) return;
+    const end = new THREE.PerspectiveCamera();
+    const lookAt = new THREE.Vector3(0, 1.6, 0);
+    end.position.set(0, 15, 30);
+    end.lookAt(lookAt);
+    this._glideTo(end.position, end.quaternion, lookAt, DEFAULT_FOV_DEGREES);
+  }
+
+  // The default overview at the default lens, at once. The fov is part of the reset because nothing else restores
   // it once a Starting View that set a non-default fov is deleted: the lens
   // it applied stays on the shared camera for the rest of the session and
   // the next autosave writes it into `memory.cameraState`, so the scene keeps
@@ -681,8 +697,7 @@ export class ExperimentalControls extends THREE.EventDispatcher {
   // the default overview at the default fov, applied at once — no tween.
   // Used by New › Blank Scene so a new scene opens exactly like an empty
   // editor does, and so a save fired on that newScene event records this
-  // pose, not the previous scene's (#2037). Same pose and lens as resetZoom
-  // (the action bar's Reset Camera View), plus a cancel of any in-flight
+  // pose, not the previous scene's (#2037). Same pose and lens as resetZoom, plus a cancel of any in-flight
   // load glide.
   snapToDefaultView() {
     if (this._disabledByOrtho) return;
@@ -693,10 +708,10 @@ export class ExperimentalControls extends THREE.EventDispatcher {
   }
 
   // Reconstruct the look-at target of a stored pose (position + Euler
-  // rotation): cast the pose's forward ray and, where it dips below the
-  // horizon, intersect the ground plane — the legacy EditorControls
-  // heuristic, so arrival orbit centers match saved vantages. Returns the
-  // look point and the pose's world quaternion.
+  // rotation): cast the pose's forward ray out to navMath.snapshotLookDistance.
+  // The result becomes `center`, whose distance sets the toolbar zoom step, so
+  // it has to match the scale of the view (#2280). Returns the look point and
+  // the pose's world quaternion.
   _snapshotLookAt(endPos, rot) {
     const scratch = new THREE.PerspectiveCamera();
     scratch.position.copy(endPos);
@@ -705,11 +720,7 @@ export class ExperimentalControls extends THREE.EventDispatcher {
     const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(
       scratch.quaternion
     );
-    let t = 30;
-    if (Math.abs(forward.y) > 0.001) {
-      const ground = -endPos.y / forward.y;
-      if (ground > 0 && ground <= 1000) t = ground;
-    }
+    const t = snapshotLookDistance(endPos.y, forward.y);
     const look = endPos.clone().addScaledVector(forward, t);
     if (look.y < 0) look.y = 0;
     return { look, quaternion: scratch.quaternion.clone() };

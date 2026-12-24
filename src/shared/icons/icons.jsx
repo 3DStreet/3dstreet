@@ -315,6 +315,103 @@ export const GeospatialIcon = () => (
   <img src="/ui_assets/icons/geospatial.svg" width="20" height="24" alt="" />
 );
 
+// Hills over water: reconstructed terrain (Yelamu).
+export const HistoricTerrainIcon = () => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    aria-hidden="true"
+  >
+    <path d="M2 15L8 6L12 11.5L15 8L22 15H2Z" fill="#8FBF6B" />
+    <path
+      d="M2 18.5C4 17 6 17 8 18.5S12 20 14 18.5S19 17 22 18.5"
+      stroke="#5BB8E8"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+// A building sampled as points, coloured by height: lidar.
+export const PointCloudIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+    <g fill="#F2A65A">
+      <circle cx="12" cy="4" r="1.5" />
+      <circle cx="8" cy="8" r="1.5" />
+      <circle cx="12" cy="8" r="1.5" />
+      <circle cx="16" cy="8" r="1.5" />
+    </g>
+    <g fill="#8FD16F">
+      <circle cx="8" cy="12" r="1.5" />
+      <circle cx="12" cy="12" r="1.5" />
+      <circle cx="16" cy="12" r="1.5" />
+      <circle cx="8" cy="16" r="1.5" />
+      <circle cx="12" cy="16" r="1.5" />
+      <circle cx="16" cy="16" r="1.5" />
+    </g>
+    <g fill="#5BB8E8">
+      <circle cx="4" cy="20" r="1.5" />
+      <circle cx="8" cy="20" r="1.5" />
+      <circle cx="12" cy="20" r="1.5" />
+      <circle cx="16" cy="20" r="1.5" />
+      <circle cx="20" cy="20" r="1.5" />
+    </g>
+  </svg>
+);
+
+// Lanes in the colours of the Bike Bureau bike lanes layer.
+export const BikeLanesIcon = () => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    strokeWidth="3.5"
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    <path d="M3.5 20L8.5 4" stroke="#F3CF6B" />
+    <path d="M9.5 20L14.5 4" stroke="#7F9CEC" />
+    <path d="M15.5 20L20.5 4" stroke="#6CC78D" />
+  </svg>
+);
+
+// A street with taller, redder stretches: Bike Bureau's blocked lane reports.
+export const BlockedBikeLanesIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3" y="14" width="5" height="5" fill="#FD8D3C" />
+    <rect x="9.5" y="9" width="5" height="10" fill="#F03B20" />
+    <rect x="16" y="4" width="5" height="15" fill="#D0103A" />
+    <rect x="2" y="20" width="20" height="2" rx="1" fill="#9AA0A6" />
+  </svg>
+);
+
+// A photo's frustum as the street photos layer draws it: apex, then picture.
+export const StreetPhotosIcon = () => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="#05CB63"
+    strokeWidth="2"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <rect
+      x="3"
+      y="3"
+      width="18"
+      height="11"
+      fill="#05CB63"
+      fillOpacity="0.25"
+    />
+    <path d="M3 14L12 21L21 14" />
+  </svg>
+);
+
 // (GeospatialIconWhite was removed — no consumers; the art lives on in git history.)
 
 export const Camera32Icon = () => (
@@ -1140,5 +1237,24 @@ export const SignInAppleIconSVG = () => (
         Sign in with Apple
       </text>
     </g>
+  </svg>
+);
+
+/** A drawing sheet pinned to the map (plan layers, #2278). */
+export const PlanLayerIcon = () => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path d="M4 5.5h16v13H4z" />
+    <path d="M4 14.5h6v-9M10 18.5v-1.5M14.5 14.5H20" />
+    <path d="M14 11.5h.01" strokeWidth="2.5" />
   </svg>
 );

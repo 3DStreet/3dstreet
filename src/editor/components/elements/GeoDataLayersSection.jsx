@@ -1,11 +1,13 @@
 import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import posthog from 'posthog-js';
 import Collapsible from '../Collapsible';
 import BooleanWidget from '../widgets/BooleanWidget';
+import ExternalLink from './ExternalLink';
 import Events from '../../lib/Events';
 import { dataLayerEntities } from '../../lib/geo/dataLayers.js';
+import { dataSourceIcon } from '../../lib/geo/dataLayerIcons.jsx';
 import {
   GEO_DATA_SOURCES,
   sourcesForLocation
@@ -21,6 +23,7 @@ import {
 const nameStyle = { textTransform: 'none', flex: '1 1 auto', width: 'auto' };
 
 const DataSourceRow = ({ geoEl, source, layerEl }) => {
+  const intl = useIntl();
   const toggle = () => {
     if (layerEl) {
       posthog.capture('geo_data_layer_removed', { source: source.id });
@@ -40,9 +43,10 @@ const DataSourceRow = ({ geoEl, source, layerEl }) => {
     // The name takes the row: propertyRow's label column would cut it short.
     <div
       className="propertyRow"
-      style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}
+      style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
       title={source.description}
     >
+      {dataSourceIcon(source.id)}
       {layerEl ? (
         <button
           type="button"
@@ -70,6 +74,16 @@ const DataSourceRow = ({ geoEl, source, layerEl }) => {
           {source.name}
         </label>
       )}
+      <ExternalLink
+        href={source.homepage}
+        title={intl.formatMessage(
+          {
+            id: 'geoDataLayers.moreInfoAbout',
+            defaultMessage: 'More info about {name}'
+          },
+          { name: source.name }
+        )}
+      />
       <BooleanWidget
         id={`geo-data-layer-${source.id}`}
         name={source.id}

@@ -15,6 +15,10 @@ const RAD2DEG = 180 / Math.PI;
 const M_PER_DEG_LAT = 111320;
 const YEAR_MS = 365.25 * 24 * 3600 * 1000;
 
+// A search box may be 0.01 square degrees at most; density, not that, is the
+// practical limit.
+export const MAX_PHOTO_RADIUS_M = 250;
+
 // Eye height assumed when a scene has no elevation, or a photo no altitude.
 export const ASSUMED_CAMERA_HEIGHT_M = 2;
 

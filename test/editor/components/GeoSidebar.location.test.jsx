@@ -57,7 +57,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  useStore.setState({ geoLocationSetAt: null });
+  useStore.setState({ geoLocationSetAt: null, baseMapSelected: false });
 });
 
 describe('the location card', () => {
@@ -67,6 +67,14 @@ describe('the location card', () => {
     expect(screen.getByText('Near Market St & Van Ness Ave')).toBeTruthy();
     expect(screen.getByText('Elevation 0 m')).toBeTruthy();
     expect(screen.getByText('37.77930, -122.41930')).toBeTruthy();
+  });
+
+  it('flies back to the scene, even without geo tokens', () => {
+    const flyToDefaultView = vi.fn();
+    vi.stubGlobal('AFRAME', { INSPECTOR: { controls: { flyToDefaultView } } });
+    showCard({ geoToken: 0 });
+    fireEvent.click(screen.getByText('Go to Location'));
+    expect(flyToDefaultView).toHaveBeenCalledOnce();
   });
 
   it('marks a location only when the picker has just set it, and once', () => {
@@ -115,13 +123,13 @@ describe('setting a location', () => {
 });
 
 describe('the base map', () => {
-  const showPanel = (maps) => {
+  const showPanel = (maps, more) => {
     const execute = vi.fn();
     vi.stubGlobal('AFRAME', { INSPECTOR: { execute }, scenes: [] });
     const entity = document.createElement('div');
     entity.components = {
       'street-geo': {
-        data: { ...geoData, maps },
+        data: { ...geoData, maps, ...more },
         hasSuggestedLocation: () => true,
         isGeospatialActivated: () => true
       }
@@ -145,6 +153,35 @@ describe('the base map', () => {
       value: 'osm3d',
       noSelectEntity: true
     });
+  });
+
+  it('shows a hidden map again, by asking or by choosing one', () => {
+    const { execute, entity } = showPanel('google3d', { mapVisible: false });
+    const update = {
+      entity,
+      component: 'street-geo',
+      noSelectEntity: true
+    };
+    fireEvent.click(screen.getByText('Show'));
+    expect(execute).toHaveBeenLastCalledWith('entityupdate', {
+      ...update,
+      property: 'mapVisible',
+      value: true
+    });
+    fireEvent.click(screen.getByText('2D Satellite'));
+    expect(execute).toHaveBeenLastCalledWith('multi', [
+      ['entityupdate', { ...update, property: 'maps', value: 'tiles2d' }],
+      ['entityupdate', { ...update, property: 'mapVisible', value: true }]
+    ]);
+  });
+
+  it('is all the panel shows while the Base map row is selected', () => {
+    useStore.setState({ baseMapSelected: true });
+    showPanel('google3d');
+    expect(pressed()).toEqual(['Google 3D']);
+    expect(screen.getByText('Opacity (%)')).toBeTruthy();
+    expect(screen.queryByText('San Francisco, CA')).toBeNull();
+    expect(screen.queryByText('Terrain Flattening')).toBeNull();
   });
 
   it('offers flattening for Google 3D only, and no opacity without a map', () => {

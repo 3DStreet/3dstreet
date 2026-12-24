@@ -21,8 +21,7 @@ import {
 import {
   isHiddenInHierarchy,
   isUserGroup,
-  userGroupAncestors,
-  isContainer
+  userGroupAncestors
 } from './groups/groupModel.js';
 import { positionForRotationAboutCenter } from './groups/groupTransformMath.js';
 import { isSelectedClosedGroup } from './groups/groupScope.js';
@@ -45,6 +44,8 @@ import { isManagedStreetSegment } from './entity';
 import { isDetachableClone, poseFromObject3D } from './detachClone.js';
 import { captureNavDiscovery } from './navAnalytics.js';
 import Events from './Events';
+import { isBackdrop, isDataLayer } from './geo/dataLayers.js';
+import { isTransformLocked } from './transformLock.js';
 import { isBatched, syncBatchedSubtree } from '../../batch-models';
 import useStore from '@/store';
 import { pickLoadCameraState } from '@/tested/scene-camera-pose.js';
@@ -1338,8 +1339,8 @@ export function Viewport(inspector) {
   Events.on('entityupdate', (detail) => {
     const object = detail.entity?.object3D;
     if (!object) return;
-    // The map layers get no box: measuring every loaded tile is slow.
-    if (inspector.selected === object && !isContainer(object.el)) {
+    // Map and data layers get no box: measuring every loaded tile is slow.
+    if (inspector.selected === object && !isBackdrop(object.el)) {
       selectionBox.setFromObject(inspector.selected);
       hoverBox.visible = false;
     }
@@ -1522,7 +1523,8 @@ export function Viewport(inspector) {
     if (
       !el ||
       !inspector.cursor.isPlaying ||
-      el.hasAttribute('data-no-transform')
+      el.hasAttribute('data-no-transform') ||
+      isTransformLocked(el)
     ) {
       return;
     }
@@ -1584,6 +1586,15 @@ export function Viewport(inspector) {
     if (attached ? hidden : !hidden) attachControlsForSelection();
   }
   Events.on('historychanged', followSelectedGroupVisibility);
+
+  // Locking the selected item takes its handles away; unlocking returns them.
+  const followLock = ({ entity, component }) => {
+    if (component === 'transform-lock' && entity === inspector.selectedEntity) {
+      attachControlsForSelection();
+    }
+  };
+  Events.on('componentadd', followLock);
+  Events.on('componentremove', followLock);
 
   Events.on('transformmodechange', (mode) => {
     transformMode = mode;
@@ -1681,6 +1692,8 @@ export function Viewport(inspector) {
           selectionBox.setFromObject(object);
           selectionBox.visible = true;
         }
+      } else if (isBackdrop(object.el)) {
+        // No box: see isBackdrop.
       } else if (object.el.getObject3D('mesh') || isBatched(object.el)) {
         // Batched entities have no mesh tree but OrientedBoxHelper falls back to the
         // cached _batchLocalBbox, so we can size the selection immediately.
@@ -1705,7 +1718,7 @@ export function Viewport(inspector) {
           }, 20);
         };
         object.el.addEventListener('model-loaded', listener);
-      } else if (!object.el.isScene && !isContainer(object.el)) {
+      } else if (!object.el.isScene) {
         selectionBox.setFromObject(object);
         selectionBox.visible = true;
       }
@@ -1715,8 +1728,14 @@ export function Viewport(inspector) {
   });
 
   Events.on('objectfocus', (object) => {
-    // The map and the sky have no size of their own: there is nothing to frame.
-    if (['reference-layers', 'environment'].includes(object?.el?.id)) return;
+    // The map, its data layers and the sky have no size of their own: there is
+    // nothing to frame.
+    if (
+      ['reference-layers', 'environment'].includes(object?.el?.id) ||
+      isDataLayer(object?.el)
+    ) {
+      return;
+    }
     // Feature-discovery: count the first focus-on-entity (double-click,
     // F-key, or sidebar focus button all route through this event).
     captureNavDiscovery('focus');

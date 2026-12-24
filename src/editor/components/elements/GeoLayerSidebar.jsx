@@ -5,8 +5,10 @@ import Collapsible from '../Collapsible';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
 import PropertyRow from './PropertyRow';
 import PanelFooter from './PanelFooter';
-import { MAX_PHOTO_RADIUS_M } from '../../../aframe-components/geo-layer-street-photos.js';
+import { MAX_PHOTO_RADIUS_M } from '../../../tested/street-photos.js';
 import { StreetPhotoDetails } from './StreetPhotos';
+import ExternalLink from './ExternalLink';
+import styles from './DataSourceLinks.module.scss';
 import Events from '../../lib/Events';
 import {
   GEO_LAYER_KINDS,
@@ -17,12 +19,27 @@ import {
 const messages = defineMessages({
   radius: { id: 'geoLayerSidebar.radius', defaultMessage: 'Radius (m)' },
   water: { id: 'geoLayerSidebar.water', defaultMessage: 'Water' },
-  creeks: { id: 'geoLayerSidebar.creeks', defaultMessage: 'Creeks' }
+  creeks: { id: 'geoLayerSidebar.creeks', defaultMessage: 'Creeks' },
+  period: { id: 'geoLayerSidebar.period', defaultMessage: 'Period' },
+  pieceLength: {
+    id: 'geoLayerSidebar.pieceLength',
+    defaultMessage: 'Length (m)'
+  },
+  height: { id: 'geoLayerSidebar.height', defaultMessage: 'Height (m)' },
+  detail: { id: 'geoLayerSidebar.detail', defaultMessage: 'Detail' },
+  colorBy: { id: 'geoLayerSidebar.colorBy', defaultMessage: 'Color By' },
+  pointSize: {
+    id: 'geoLayerSidebar.pointSize',
+    defaultMessage: 'Point Size'
+  }
 });
 
 // The settings each kind of layer has besides opacity: geo-layer properties.
 const KIND_SETTINGS = {
   [GEO_LAYER_KINDS.TERRAIN_GRID]: ['radius', 'water', 'creeks'],
+  [GEO_LAYER_KINDS.STREET_HEAT]: ['radius', 'period', 'pieceLength', 'height'],
+  [GEO_LAYER_KINDS.BIKE_LANES]: ['radius'],
+  [GEO_LAYER_KINDS.POINT_CLOUD]: ['detail', 'colorBy', 'pointSize'],
   [GEO_LAYER_KINDS.STREET_PHOTOS]: ['radius']
 };
 
@@ -71,6 +88,7 @@ const GeoLayerSidebar = ({ entity }) => {
         forceUpdate({});
       }
     };
+    // Its data arrives after the entity does.
     const onBuilt = () => forceUpdate({});
     Events.on('entityupdate', onUpdate);
     entity.addEventListener('geo-layer-built', onBuilt);
@@ -108,13 +126,20 @@ const GeoLayerSidebar = ({ entity }) => {
               />
             </div>
           )}
-          {source?.kind === GEO_LAYER_KINDS.STREET_PHOTOS && (
-            <StreetPhotoDetails
-              layerPhotoCount={
-                entity.getObject3D('mesh')?.userData.photos?.length ?? 0
-              }
-            />
+          {component.info?.status === 'empty' && (
+            <div style={{ ...noteStyle, color: '#e0b060' }}>
+              <FormattedMessage
+                id="geoLayerSidebar.empty"
+                defaultMessage="This layer has no data near this scene for these settings."
+              />
+            </div>
           )}
+          {source?.kind === GEO_LAYER_KINDS.STREET_PHOTOS &&
+            component.info?.status !== 'empty' && (
+              <StreetPhotoDetails
+                layerPhotoCount={component.info?.shown ?? 0}
+              />
+            )}
           <OpacitySliderRow
             id="geo-layer-opacity"
             label={intl.formatMessage({
@@ -152,6 +177,27 @@ const GeoLayerSidebar = ({ entity }) => {
               noSelectEntity={true}
             />
           ))}
+          {source?.legend?.map(({ color, label }) => (
+            <div
+              key={label}
+              style={{
+                ...noteStyle,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+            >
+              <span
+                style={{
+                  width: '24px',
+                  height: '8px',
+                  borderRadius: '2px',
+                  background: color
+                }}
+              />
+              {label}
+            </div>
+          ))}
           {source && (
             <Collapsible sectionKey="geo-layer-about">
               <div className="componentHeader collapsible-header">
@@ -166,6 +212,20 @@ const GeoLayerSidebar = ({ entity }) => {
               </div>
               <div className="collapsible-content">
                 <div style={noteStyle}>{source.description}</div>
+                <div className={styles.links}>
+                  <ExternalLink href={source.homepage}>
+                    <FormattedMessage
+                      id="geoLayerSidebar.moreInfo"
+                      defaultMessage="More info"
+                    />
+                  </ExternalLink>
+                  <ExternalLink href={source.dataUrl}>
+                    <FormattedMessage
+                      id="geoLayerSidebar.sourceData"
+                      defaultMessage="Source data"
+                    />
+                  </ExternalLink>
+                </div>
                 <AboutRow
                   label={
                     <FormattedMessage
@@ -174,13 +234,7 @@ const GeoLayerSidebar = ({ entity }) => {
                     />
                   }
                 >
-                  <a
-                    href={source.homepage || source.sourceRepository}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {source.provider}
-                  </a>
+                  {source.provider}
                 </AboutRow>
                 <AboutRow
                   label={
@@ -190,13 +244,9 @@ const GeoLayerSidebar = ({ entity }) => {
                     />
                   }
                 >
-                  <a
-                    href={source.licenseUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                  <ExternalLink href={source.licenseUrl}>
                     {source.license}
-                  </a>
+                  </ExternalLink>
                 </AboutRow>
                 <div style={noteStyle}>{source.attribution}</div>
                 {source.caveat && <div style={noteStyle}>{source.caveat}</div>}

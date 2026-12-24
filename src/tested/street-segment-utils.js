@@ -8,12 +8,12 @@ const BASE_SURFACE_DEPTH = 0.15; // Minimum material depth above dirt layer
 // stencils sit. Their clones are children of the segment entity, whose origin
 // IS the top surface, so this is a surface-relative offset at any elevation.
 //
-// Known to be too high: it should follow the segment surface rather than float
-// a fixed distance above it, and what it was originally working around is no
-// longer recorded. It lives here as one value because anything that has to sit
-// clear of the markings must move with it rather than be pinned to a number
-// nobody can justify.
-const MARKING_SURFACE_OFFSET = 0.05;
+// Just enough to win the depth test: the scene's logarithmic depth buffer
+// tells surfaces about 1 mm apart at 1 km, and it ignores polygonOffset. Any
+// higher and the paint visibly floats, with a shadow of its own in low sun.
+// Keep it below the 1 cm by which an intersection's roadway covers the streets
+// that run into it (managed-intersection.js), or the two would shimmer.
+const MARKING_SURFACE_OFFSET = 0.005;
 
 // Alpha cut-off for every generated lane marking, stencil and crosswalk
 // material (`alphaTest`). These are transparent quads whose texture is empty

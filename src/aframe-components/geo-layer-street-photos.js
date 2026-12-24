@@ -14,6 +14,7 @@ import { createSceneFrame } from '../tested/geo-reference.js';
 import { resolveVerticalAnchor } from '../tested/terrain-grid.js';
 import {
   ASSUMED_CAMERA_HEIGHT_M,
+  MAX_PHOTO_RADIUS_M,
   boxAround,
   medianAltitude,
   parsePhoto,
@@ -23,9 +24,6 @@ import {
   thinPhotos
 } from '../tested/street-photos.js';
 
-// A search box may be 0.01 square degrees at most; density, not that, is the
-// practical limit.
-export const MAX_PHOTO_RADIUS_M = 250;
 const MAX_PHOTOS = 400;
 // A search returns the photos nearest its box's center first and slows down
 // with its limit, so several small ones are faster and cover more evenly.
@@ -79,7 +77,7 @@ export function photoRadius(radius) {
   return Math.min(radius, MAX_PHOTO_RADIUS_M);
 }
 
-function loadPhotos(source, { longitude, latitude }, options) {
+function loadPhotos(source, options, { longitude, latitude }) {
   const radius = photoRadius(options.radius);
   const box = boxAround(longitude, latitude, radius);
   return cached(searches, box.join(), async () => {
@@ -119,6 +117,7 @@ function buildPhotos(found, geo, options) {
       max: MAX_PHOTOS
     })
   );
+  if (!photos.length) return { object: null, info: { status: 'empty' } };
   // Without an elevation, y = 0 is the ground the cameras were above.
   const typical = medianAltitude(photos) ?? 0;
   const anchor = resolveVerticalAnchor(geo, typical - ASSUMED_CAMERA_HEIGHT_M);

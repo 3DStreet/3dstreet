@@ -486,6 +486,16 @@ const useStore = create(
             geoLocationSetAt: Date.now()
           }),
         clearGeoLocationSet: () => set({ geoLocationSetAt: null }),
+        // The Base map row is selected: Geospatial (#reference-layers) is the
+        // selected entity, and its panel shows only the base map. Any other
+        // selection clears it (Inspector.selectEntity).
+        baseMapSelected: false,
+        selectBaseMap: () => {
+          AFRAME.INSPECTOR.selectEntity(
+            document.getElementById('reference-layers')
+          );
+          set({ baseMapSelected: true });
+        },
         // The scene's story (#2230, docs/shots.md): its shots, ending and play
         // settings, mirrored from the scene by aframe-components/story-store.js.
         // Never set directly; edits go through lib/shots/shotActions.js.

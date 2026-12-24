@@ -445,12 +445,13 @@ Code: `src/editor/lib/commands/mapLayerTools.js`.
   shape or a group above it is hidden. **Hiding does not stop flattening**:
   `geo-flatten`'s `isActive` ignores visibility, so a hidden shape or group
   keeps pressing the tiles down; disable it to stop.
-- **`setMapLayerVisibility { visible?, opacity? }`** — `street-geo.opacity`
-  through `entityupdate` (the Geo panel's slider): undoable and saved. Hiding
+- **`setMapLayerVisibility { visible?, opacity? }`** — `street-geo.mapVisible`
+  (the Base map row's eye) and `street-geo.opacity` (the Geo panel's slider)
+  through `entityupdate`: undoable and saved. Hiding
   keeps the location, `ellipsoidalHeight`, the geo frame (the tileset stays
   positioned once its root has loaded) and every coordinate, and the result
-  checks it (`locationPreserved`). `visible: true` restores the opacity it
-  had when hidden in this tab (100 after a reload). **`getMapLayers`** reads
+  checks it (`locationPreserved`). Hiding does not change the
+  opacity; `visible: true` on a layer at opacity 0 sets 100. **`getMapLayers`** reads
   the state.
 
 Verified in the editor (fake WebMCP host): flattening on with an invisible
@@ -513,7 +514,8 @@ same camera matrices (`cameraMatrixHash`) and the same control-point pixels.
 view ray meets y = 0 (else the controls' centre distance along the ray), so
 `target - forward x distance` is the camera position, plus `rollDeg`.
 
-**captureView.** `pose` (omit it to capture the current view), `layers`
+**captureView.** A preview: it saves nothing. To save a still of a shot, use
+`captureShot` ([Shots](#shots-2230)). `pose` (omit it to capture the current view), `layers`
 (`composite` = as shown, `design` = map layers hidden, `map` = design
 hidden; one image each, in order), `width` / `height` (default
 min(1280, viewport) at the viewport aspect), `controlPoints` (same shapes as a
@@ -598,6 +600,7 @@ Edits are undoable. Design: [shots.md](shots.md).
 | `listShots`       | All shots with id, index, resolved `pose`, play settings; `includeCaptures`    |
 | `createShot`      | Save the user's current view, or an explicit `pose` (the viewport moves there) |
 | `activateShot`    | Move the viewport to a shot and wait for it to arrive                          |
+| `captureShot`     | Save a still of the shot the viewport shows to that shot's captures            |
 | `updateShot`      | Rename, and / or set the view from `pose` or `useCurrentView: true`            |
 | `duplicateShot`   | Copy a shot to the place after it                                              |
 | `reorderShot`     | Move a shot to its final `toIndex`                                             |
@@ -608,6 +611,26 @@ Edits are undoable. Design: [shots.md](shots.md).
 returns can be passed back or given to `captureView`. To work with the user on
 framing: create the shots, let them adjust one, check `activeShotModified` in
 `listShots`, then call `updateShot` with `useCurrentView: true`.
+
+**Saving a still: `captureShot`, not `captureView` (#2275).** `captureView` and
+`takeSnapshot` are previews: they return an image and save nothing.
+`captureShot { shotId? }` (default: the active shot) saves one new picture per
+call, the one opening Screenshot & Render on that shot saves
+(`captureScreenshotAsJpeg` and `saveScreenshotToGallery`: viewport size,
+watermark rules, team library or own assets), with no modal, AI render or
+tokens. Code: `src/editor/lib/shots/captureShot.js`. Tests:
+`test/editor/lib/captureShot.test.jsx`.
+
+- It returns `shotId`, `captureId`, `owner`, the size, `mapReadiness` and the
+  picture (at most 1280 px wide). `requestRender` takes the `captureId`.
+- It never moves the camera, so a framing the user has not saved is not lost.
+  A viewport that is not on the shot is refused: call `activateShot`, or
+  `updateShot` with `useCurrentView: true`.
+- If the camera moves, or the shot or the selection changes, before the picture
+  is taken, it reports a mismatch and saves nothing.
+- It waits for the map (`readyTimeoutMs`) and saves nothing on a timeout, unless
+  `requireReady: false`. A failed upload is an error and leaves no capture.
+- It needs a signed-in user and a scene saved at least once.
 
 ## Entity batches and ids (#2235)
 
@@ -693,29 +716,34 @@ spatial discovery and procedural placement (follow-ups per the issue).
 Verified with unit tests against the real commands and History; save/reload
 is covered only at the level of the entity's saved attributes.
 
-## AI renders (#2231)
+## AI renders (#2231, #2267)
 
 An agent can render a composition it has framed with the user through the
 same models, token accounting and gallery as Screenshot & Render, but it
-never spends: the user approves each render in the editor. Code:
+never spends: the user approves every render in the editor, one at a time or
+a batch of shots at once. Code:
 `src/editor/lib/aiRender/renderRequests.js` (requests, approval, submit,
 follow-up), `submitImageRender.js` (the submit the Screenshot modal also
-uses), `src/tested/render-request-model.js` (rules), the review modal
-`src/editor/components/modals/AIRenderRequestModal/`, the tools
+uses), `src/tested/render-request-model.js` (rules), the review modals
+`src/editor/components/modals/AIRenderRequestModal/` and
+`AIRenderBatchModal/`, the progress tray
+`src/editor/components/elements/AIRenderProgress/`, the tools
 `src/editor/lib/mcp/renderTools.js`, and the server's idempotency
 `public/functions/image-request.js`. Tests:
 `test/editor/lib/aiRenderRequests.test.js`, `test/core/image-request.test.js`.
 
-| Tool                  | What it does                                                                    |
-| --------------------- | ------------------------------------------------------------------------------- |
-| `listRenderModels`    | Models from the shared picker registry: inputs, output tiers and costs, default |
-| `requestRender`       | Capture the source and open the review; returns the exact image sent            |
-| `getRenderStatus`     | State by `requestId` (waits up to 120 s for a change) or by `jobId`             |
-| `updateRenderRequest` | Change model, resolution or prompt before approval; the user approves again     |
-| `cancelRenderRequest` | Cancel before approval: nothing is spent                                        |
-| `retryRender`         | Put a failed request back to the user                                           |
+| Tool                   | What it does                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| `listRenderModels`     | Models from the shared picker registry: inputs, output tiers and costs, default |
+| `requestRender`        | Capture the source and open the review; returns the exact image sent            |
+| `requestRenderBatch`   | Capture up to 16 shots, each with its own prompt, and open one review           |
+| `getRenderStatus`      | State by `requestId` (waits up to 120 s for a change) or by `jobId`             |
+| `getRenderBatchStatus` | State, counts and tokens by `batchId`, one line per render; waits for news      |
+| `updateRenderRequest`  | Change model, resolution or prompt before approval; the user approves again     |
+| `cancelRenderRequest`  | Cancel what was not sent (`requestId` or `batchId`): nothing is spent           |
+| `retryRender`          | Put a failed request, or all of a batch's (`batchId`), back to the user         |
 
-`requestRender`, `updateRenderRequest` and `retryRender` are `mutating`
+`requestRender`, `requestRenderBatch`, `updateRenderRequest` and `retryRender` are `mutating`
 (blocked by the read-only gate) and `consequential`; the others are reads.
 None of them changes the scene, so they get no persistence line.
 
@@ -728,7 +756,8 @@ naming the valid ones, never a substitute. Still images only (video: #2052).
 **Sources.** `viewport` (what the shared viewport shows: frame it first with
 `setCameraPose` or a shot, per the collaborative workflow of #2229), `shot`
 (`activateShot` moves the viewport to it and waits, then the viewport is
-captured; an unsettled view is refused) and `capture` (a gallery image of the
+captured; an unsettled view is refused, and map tiles get up to 10 s to load,
+with a warning on the request if they did not) and `capture` (a gallery image of the
 user's or one of their teams', by asset id). Captures go through
 `captureScreenshotAsJpeg`, as the modal's do (watermark rules included), and
 the image is prepared for the model (`prepareRenderInput`: JPEG, the model's
@@ -736,13 +765,40 @@ input cap) before it is shown, so the review shows the bytes that are sent.
 
 **Approval.** The review modal shows the image, model, resolution, source,
 prompt, token cost and balance, and Render / Cancel. Closing it before
-approval cancels. Approval is bound to a fingerprint of the material fields
+approval cancels. Approving closes it at once; the progress tray, at the
+bottom of the left panel, shows the render from then on, and a toast says when it ends. Approval is bound to a fingerprint of the material fields
 (model, resolution, prompt, source): if the agent changes one
 (`updateRenderRequest`), the modal says what changed and an approval of the
 older version is refused. A new `requestRender` cancels one still waiting.
 The Screenshot modal's token gate runs on approval (paywall for a short
 non-Pro balance, the Pro refill), and a server refusal for tokens opens the
 token pack modal, as there.
+
+**The user's edits.** In either review, whoever asked for it, the user can
+change the model, resolution, render style (the Capture & Render chips; one
+style for the whole batch) and prompts (`AIRenderReviewSettings`). They approve
+what they see, so an edit asks nothing again. The status reports the fields
+that differ from the agent's request as `editedByUser`, with the prompt used.
+
+**Batches.** `requestRenderBatch { model, resolution?, renders: [{ shotId,
+prompt }] }` makes one ordinary request per entry, tied by a `batchId`. The
+viewport visits each shot once, then returns to the user's view and
+selection. It is all or nothing: a bad entry, or a shot that cannot be
+captured, makes no batch. The review lists every image, prompt and cost; the
+user can deselect renders (those are cancelled) and approves the rest with
+one click. The approval is checked as a whole (every fingerprint, and the
+combined cost against a non-Pro balance): all of it is sent or nothing is.
+After that each render stands alone. They are submitted three at a time,
+since each uploads its image, so the others are `queued` (still free to
+cancel) and one failure stops nothing. `getRenderBatchStatus` returns early
+when there is news since its last call (the user decided, or a render
+ended); the agent then reads that render's images with
+`getRenderStatus { requestId }`. Retries in one batch collect in one review
+and need a new approval. The renders of one approval share one toast and one
+completion email (`notify.batchId`, at most 16 per the server).
+
+The user starts the same batch from the Story tab (select shots, then Render…;
+[shots.md](shots.md)). A new request, by either, cancels one still waiting.
 
 **Charging once.** Each approved attempt submits with a request id
 (`<requestId>_<attempt>`). `generateReplicateImage` and `generateFalImage`
@@ -756,7 +812,7 @@ refused (`already-exists`). `submitImageRender` resends a transient failure
 (refunded); anything else resends the same attempt id, so one approval is
 never charged twice. The Screenshot modal sends a fresh id per click.
 
-**Results.** States: `awaiting-approval`, `submitting`, `rendering`,
+**Results.** States: `awaiting-approval`, `queued`, `submitting`, `rendering`,
 `succeeded` (with `jobId`, gallery `assetId`, `imageUrl`), `failed` (with
 `error.code`, `message` and `action`: `insufficient-tokens`, `signed-out`,
 `invalid-request`, `render-failed`, `submit-failed`) and `cancelled`.
@@ -764,7 +820,7 @@ never charged twice. The Screenshot modal sends a fresh id per click.
 gallery as usual; its `generationMetadata` carries the camera pose, `shotId`,
 `sourceType`, `sourceCaptureId` (the source capture is saved to the gallery at
 approval, with its own pose), `renderRequestId`, model, prompt and
-`requestedBy: 'agent'`; the tier is in `resolution`. The scene is never
+`requestedBy` (`agent` or `user`), and `renderBatchId` in a batch; the tier is in `resolution`. The scene is never
 changed.
 
 **Checking the result.** On success `getRenderStatus` returns two image
@@ -782,7 +838,7 @@ job goes on server-side and is saved to the gallery, the completion email is
 forced on (it sends only if no tab sees the result), and from then on every
 `getRenderStatus` asks the server (`getGenerationJobStatus`), every 5 s while
 it waits, and moves the request to `succeeded` or `failed` when the job ends.
-The review modal says it is taking longer.
+The progress tray also asks, every 30 s while the tab is visible.
 
 **After a reload.** Requests live in the tab. A job is looked up by the
 `jobId` the agent kept: `getRenderStatus { jobId }` returns its status,

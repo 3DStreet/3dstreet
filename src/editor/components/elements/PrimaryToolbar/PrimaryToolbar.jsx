@@ -8,7 +8,7 @@ import { useHasPlayable } from '@/editor/hooks';
 import { Button } from '../Button';
 import { AwesomeIcon } from '../AwesomeIcon';
 import { CameraSparkleIcon, PanelsIcon } from '@shared/icons';
-import { makeScreenshot } from '@/editor/lib/SceneUtils';
+import { afterNextPaint } from '@/editor/lib/afterNextPaint';
 import styles from './PrimaryToolbar.module.scss';
 
 // Immediate (no-delay) tooltip matching the dark style used across the
@@ -51,11 +51,12 @@ export const PrimaryToolbar = () => {
   };
 
   const handleSnapshot = () => {
-    if (currentUser && canSaveInPlace(currentUser)) {
-      useStore.getState().saveScene(false);
-    }
-    makeScreenshot();
+    // The modal takes the capture itself, once it is on screen.
     useStore.getState().setModal('screenshot');
+    if (currentUser && canSaveInPlace(currentUser)) {
+      // Serializing a large scene would hold back the modal.
+      afterNextPaint(() => useStore.getState().saveScene(false));
+    }
   };
 
   const panelsTooltip = panelsVisible

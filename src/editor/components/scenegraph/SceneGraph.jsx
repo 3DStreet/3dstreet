@@ -46,6 +46,7 @@ import { AppSwitcher } from '@shared/navigation/components';
 import { SceneEditTitle } from '../elements/SceneEditTitle';
 import { Save } from '../elements/Save';
 import { StoryTab } from '../elements/Story';
+import { AIRenderProgress } from '../elements/AIRenderProgress';
 import { Tabs } from '../elements';
 import useStore from '@/store';
 import { AuthContext } from '@/editor/contexts';
@@ -758,7 +759,9 @@ class SceneGraph extends React.Component {
     return true;
   };
 
-  isExpanded = (x) => this.state.expandedElements.get(x) === true;
+  // Geospatial opens expanded, so the scene's maps show at a glance.
+  isExpanded = (x) =>
+    this.state.expandedElements.get(x) ?? x.id === 'reference-layers';
 
   toggleExpandedCollapsed = (x) => {
     this.setState({
@@ -1106,6 +1109,8 @@ class SceneGraph extends React.Component {
               {this.state.activeTab === 'assets' && <AssetsPanel />}
             </>
           )}
+          {/* Under every tab, which scrolls above it. */}
+          <AIRenderProgress isHidden={isCollapsed} />
         </div>
       </div>
     );

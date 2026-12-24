@@ -10,8 +10,13 @@ A **data layer** draws one Geospatial Data Source (an open dataset with a
 known location, such as a historical terrain reconstruction, parcels or
 zoning) over the scene's base map. The first source is Yelamu, San Francisco
 around 1769 ([Yelamu](https://github.com/ThomasParas/yelamu)). This is a first slice of #2090:
-the registry, the georeferencing path, and the layer entity, with one layer
-kind (`terrain-grid`).
+the registry, the georeferencing path, and the layer entity, with five layer
+kinds: `terrain-grid` (Yelamu), `point-cloud` (the 2023 San Francisco lidar
+survey, #2263), `street-heat` (Bike Bureau reports, #2266), `bike-lanes` and
+`street-photos` (Mapillary, #2103, prototype).
+
+An image the user pins to the map is a [plan layer](plan-layers.md): listed
+beside these, but not a registry source.
 
 ## The model
 
@@ -76,6 +81,105 @@ The 2D/2.5D OSM layers use a Mercator-conformal approximation
 a metre within a couple of kilometres. New layers should use
 geo-reference.js.
 
+## Street heat (#2266)
+
+`bike-bureau-reports` draws where people reported vehicles parked in bike lanes,
+from [Bike Bureau](https://loudbicycle.com/bb)'s CSV export: one row per
+piece of street with counts for all time and the last year, month and week, and
+the piece's shape as WKT
+([columns](https://loudbicycle.com/bb/heat-data/export/README.txt)). There is
+one file per piece length; each covers the whole world in about 700 KB, so it is
+fetched whole and cut to `radius`.
+
+- **Code:** model, format adapter and strip geometry in
+  `src/tested/street-heat.js` (pure, unit-tested); renderer in
+  `src/aframe-components/geo-layer-street-heat.js`. Another source of counts along
+  streets (crashes, say) needs a descriptor and a format adapter.
+- **Drawing:** 8 m wide raised strips with darker sides, one mesh and colour per
+  tier (1, 2, 5 and 10 reports on 25 m, the colours of Bike Bureau's own map).
+  `height` is how far the top tier sticks up; the others are lower in proportion.
+  Consecutive pieces in one tier are joined. A report that matched no street is a
+  dot.
+- **`period`** picks the count; the tiers apply to it.
+- **`pieceLength`** (25 to 400 m, default 100) picks the file. Short pieces look
+  like scattered dots from above. Tier thresholds grow with the square root of the
+  length, as on Bike Bureau's map. Pieces with no reports are not in the files, so
+  long pieces can't be made by joining short ones.
+- **Live, not pinned:** the file is rebuilt daily at a fixed URL, so the
+  descriptor says `live: true` and a saved scene shows current data.
+- **Worldwide coverage:** reports can come from anywhere, so the source is offered
+  everywhere, and its panel says when there is nothing near the scene.
+- **Heights:** the source has none. On flat scenes and 2D base maps, strips start
+  0.3 m above y = 0. On Google 3D Tiles they follow the ground: each time tiles
+  finish streaming in, the layer reads the surface under its strips (4 km around the
+  camera) from the tiles' triangles, a few milliseconds per frame. That surface
+  includes trees and trucks, so `roadProfile` lowers any point that a 20% grade
+  could not reach from its neighbours. Overpasses and long rows of trees can still
+  lift a strip.
+
+## Bike lanes
+
+`bike-bureau-lanes` draws bike lanes in over 100 cities, coloured by how well they
+are protected (painted, protected, separated), from the per-city OpenStreetMap
+extracts behind Bike Bureau's own map. Only cities within `radius` are fetched.
+
+- **Code:** model, format adapter and line joining in `src/tested/bike-lanes.js`;
+  renderer in `src/aframe-components/geo-layer-bike-lanes.js`. Strip geometry and
+  ground following are shared with `street-heat` (`src/tested/street-strips.js`,
+  `src/aframe-components/street-strip-meshes.js`).
+- **Under the reports:** strips are wider (20 m, against 8 m) and only a 1 m curb,
+  so `street-heat` is on top whatever order the layers were added in.
+- **Sharrows** (`shared`) are in the files but not drawn: they are not lanes.
+- **`legend`** on the descriptor lists the colours for the layer's panel.
+
+## Point clouds (#2263)
+
+`usgs-lidar-sf-2023` streams the USGS survey `CA_SanFrancisco_1_B23` (13
+billion points) from its public bucket as
+[Entwine Point Tiles](https://entwine.io/entwine-point-tile.html), an octree of
+small LAZ files. Nothing is hosted or preprocessed by us.
+
+**3d-tiles-renderer does the streaming**, as it does for Google 3D Tiles: which
+nodes the camera needs, download order, the cache and unloading, and drawing
+(`PointCloudEffectsPlugin`: each point sized by the finest node loaded around
+it). It cannot read EPT or LAZ, so we add:
+
+| File                                              | Role                                                                                                                                         |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/point-cloud/ept-plugin.js`                   | `EptPlugin`, modeled on the library's `PotreePlugin`: presents the octree as an additive tileset whose geometric error is the point spacing. |
+| `src/point-cloud/ept.worker.js`, `ept-decoder.js` | Decode one node per request off the main thread (laz-perf, WASM). The worker must never import `three`.                                      |
+| `src/tested/ept.js`                               | The format and the maths: hierarchy files, node boxes, LAZ decode and reprojection, colours. Pure, unit-tested.                              |
+| `src/aframe-components/geo-layer-point-cloud.js`  | The layer kind: renderer setup, settings, vertical anchor.                                                                                   |
+
+- **`detail`** (`POINT_CLOUD_DETAIL`) is a quality target, not a point count: load
+  until points are at most 10, 6 or 3 px apart on screen, keeping at most 60, 120
+  or 300 MB in memory. At medium, a street-level view of the Ferry Building is
+  2.7 million points and a 28 MB download at 1280 × 800.
+- **Its own cache and parse queue.** Renderers share the library's defaults, so
+  a limit set on those would also apply to Google 3D Tiles.
+- **Tiles are added as soon as a hierarchy file lists them**, several levels at
+  once. `PotreePlugin` waits for each parent to load, which costs a round trip
+  per level.
+- **Node boxes are converted one by one.** The scene is not an affine image of
+  Web Mercator; across the city a single transform is off by metres.
+- **Code loads on demand too.** Each layer kind is its own chunk
+  (`GEO_LAYER_KINDS` in `geo-layer.js`), fetched when a scene first has one.
+- **Hidden or at opacity 0**, a layer does not download.
+- **Nothing is saved with the scene** but the source id and settings. A reload
+  fetches again, from the browser's HTTP cache where it kept the files.
+- **Colour:** the survey has no RGB. `colorBy` is height above the origin's
+  ground, laser intensity or class.
+- **Classes are thin:** the nodes sampled hold only ground, water, bridge deck,
+  noise, ignored ground and _unclassified_; buildings and trees are all
+  unclassified, so they cannot be told apart by class.
+- **Noise** (classes 7 and 18) and withheld points are dropped.
+- **Heights** are orthometric metres: 2.95 m at the Ferry Building, and Mt
+  Davidson's top at its published 283 m. They use the same `geo` / `self`
+  anchors as terrain; `self` takes the ground point nearest the origin.
+
+Another survey from the [USGS index](https://usgs.entwine.io/) needs only a
+registry entry, if its CRS is one `geo-reference.js` supports.
+
 ## Why each layer is an entity
 
 The first draft used multi-instance components on `#reference-layers`
@@ -124,10 +228,16 @@ identity, and in A-Frame and 3DStreet the unit of identity is an entity.
 - Unlit (the source's shade is baked in), shadow-receiving via `flat-shadow`
   like 3D Tiles. Opacity through `applyReferenceLayerOpacity`, so a
   translucent layer moves to the reference-overlay `renderOrder` band and
-  blends over splats. Opacity 0 skips the draw on the layer's own inner group;
-  the entity's `visible` remains the user's hide toggle.
-- Credits: every built layer adds its name (linked), attribution and caveat
-  to `#geo-layer-credits`, above the base map's attribution line.
+  blends over splats. The layer reports its opacity (`setReferenceOpacity`) each
+  tick, so shape fills above it are repainted over it. Opacity 0 skips the draw
+  on the layer's own inner group; the entity's `visible` remains the user's hide
+  toggle.
+- Selecting a layer behaves like selecting the base map: no orbiting about it, no
+  framing, no selection box. Its origin is only the scene's (`isBackdrop` in
+  `src/editor/lib/geo/dataLayers.js`).
+- Credits: every built layer adds its source's short `credit` (linked; the full
+  attribution and caveat are its tooltip) to `#geo-layer-credits`, after the base
+  map's in one line. Google's policy wants its credit complete and apart from others.
 - Load state: `stream-active` / `stream-idle` with `kind: 'geo-layer'` feed
   the asset-load indicators.
 
@@ -166,16 +276,25 @@ date, author and an overlay slider in the layer's panel.
 
 1. Add a descriptor to `GEO_DATA_SOURCES`; the registry test validates every
    field. Pin `baseUrl` to an immutable version (a commit, a dated archive)
-   and put the `version` in it. The host must send CORS headers.
-2. If the format is new, add an adapter to `TERRAIN_GRID_FORMATS` (or a new
+   and put the `version` in it, or mark a source of current data `live: true`.
+   The host must send CORS headers.
+   `homepage` and `dataUrl` are pages people open from the panels (More info,
+   Source data).
+2. Give it an `icon` of its own, in `src/editor/lib/geo/dataLayerIcons.jsx`. The
+   Geospatial icon is for the Geospatial row only.
+3. If the format is new, add an adapter to `TERRAIN_GRID_FORMATS` (or a new
    kind with its own model and renderer in `GEO_LAYER_KINDS`).
-3. Record the license and attribution as published; mark anything that needs
+4. Record the license and attribution as published, and a short `credit` that
+   still names everyone the license requires; mark anything that needs
    consent (cultural sites) in `optInFeatures` and do not read it by default.
-4. Add a note to the prior-art repo if the source has its own pipeline worth
+5. Add a note to the prior-art repo if the source has its own pipeline worth
    learning from.
 
 ## Follow-ups
 
+- **Point clouds:** eye-dome lighting (`edlStrength`, built into the library's
+  plugin, at the cost of a second pass); sources from the USGS index; offering
+  `EptPlugin` upstream.
 - **Parcels / zoning kind** (#1784): vector polygons, picking, the PMTiles
   container from #2090; custom sources from a URL (GeoJSON, PMTiles, COG,
   ArcGIS FeatureServer) behind the same descriptor shape.

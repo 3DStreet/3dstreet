@@ -2,6 +2,7 @@ import { createUniqueId } from '../../../lib/entity.jsx';
 import * as defaultStreetObjects from './defaultStreets.js';
 import { VEHICLE_PRESETS } from '../../../../aframe-components/play/vehicle-presets.js';
 import { encodeManifest } from '../../../../aframe-components/play/manifest-codec.js';
+import { PDF_EXT } from '../../../lib/asset-upload/planFile.js';
 import { uploadAndPlaceAsset } from '../../../lib/asset-upload/uploadAndPlaceAsset.js';
 import {
   GLB_EXTS,
@@ -27,7 +28,7 @@ import {
 // each card accepts exactly what the upload pipeline accepts for that kind.
 const ASSET_PICKER_ACCEPT = {
   glb: GLB_EXTS.join(','),
-  image: IMAGE_EXTS.join(','),
+  image: [...IMAGE_EXTS, PDF_EXT].join(','),
   splat: SPLAT_EXTS.join(',')
 };
 

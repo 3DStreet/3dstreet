@@ -207,12 +207,12 @@ export const layerCardMessages = defineMessages({
   // --- Custom Layers ---
   uploadImageName: {
     id: 'addLayer.card.uploadImage.name',
-    defaultMessage: 'Upload Image'
+    defaultMessage: 'Upload Image or PDF'
   },
   uploadImageDesc: {
     id: 'addLayer.card.uploadImage.desc',
     defaultMessage:
-      'Upload an image (sign, reference photo, custom map, etc.) from your device and place it in the scene.'
+      'Upload an image (sign, reference photo, custom map, etc.) or a page of a PDF plan from your device and place it in the scene.'
   },
   uploadModelName: {
     id: 'addLayer.card.uploadModel.name',

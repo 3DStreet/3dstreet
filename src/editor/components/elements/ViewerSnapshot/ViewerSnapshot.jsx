@@ -10,6 +10,11 @@ import {
   saveScreenshotToGallery,
   snapshotLibraryOrgId
 } from '@/editor/api/snapshot';
+import {
+  CAPTURE_KINDS,
+  captureFilename,
+  downloadUrl
+} from '@shared/utils/captureDownload.js';
 import { Button } from '../Button';
 import { AwesomeIcon } from '../AwesomeIcon';
 import { ToolTip } from '../PrimaryToolbar/PrimaryToolbar';
@@ -30,7 +35,7 @@ export const ViewerSnapshot = () => {
   const intl = useIntl();
   const { currentUser } = useAuthContext() || {};
   const isPro = currentUser?.isPro || currentUser?.isProTeam;
-  // toast: null | { dataUrl, savedToGallery, toTeam }
+  // toast: null | { dataUrl, capturedAt, savedToGallery, toTeam }
   const [toast, setToast] = useState(null);
   const [busy, setBusy] = useState(false);
   const timeoutRef = useRef(null);
@@ -44,6 +49,7 @@ export const ViewerSnapshot = () => {
       const { dataUrl, width, height } = await captureScreenshotAsJpeg(isPro);
       setToast({
         dataUrl,
+        capturedAt: new Date(),
         savedToGallery: !!currentUser?.uid,
         toTeam: !!currentUser?.uid && !!snapshotLibraryOrgId(currentUser)
       });
@@ -87,13 +93,14 @@ export const ViewerSnapshot = () => {
 
   const handleDownload = () => {
     if (!toast) return;
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const link = document.createElement('a');
-    link.href = toast.dataUrl;
-    link.download = `3dstreet-snapshot-${timestamp}.jpg`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadUrl(toast.dataUrl, (extension) =>
+      captureFilename({
+        kind: CAPTURE_KINDS.SNAPSHOT,
+        extension,
+        sceneTitle: useStore.getState().sceneTitle,
+        capturedAt: toast.capturedAt
+      })
+    );
     posthog.capture('viewer_snapshot_downloaded', {
       scene_id: STREET.utils.getCurrentSceneId()
     });

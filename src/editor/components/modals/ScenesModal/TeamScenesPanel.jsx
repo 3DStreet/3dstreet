@@ -7,11 +7,11 @@
  * projects and scenes are reloaded each time it opens (a scene saved
  * meanwhile shows up).
  */
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import useStore from '@/store';
 import { commonMessages } from '@/editor/i18n/commonMessages';
-import { Loader } from '@shared/icons';
+import { SceneCardsSkeleton, lazyOrReload } from '../LoadOnOpen';
 import { Button } from '../../elements';
 import { SceneCard } from '../../elements/SceneCard';
 import { getTeamScenes } from '../../../api/scene';
@@ -33,8 +33,12 @@ import {
 import styles from './ScenesModal.module.scss';
 
 // Its own chunk, loaded on the first "Move to…" (bundle budget).
-const MoveSceneDialog = lazy(() =>
-  import('./MoveSceneDialog.jsx').then((m) => ({ default: m.MoveSceneDialog }))
+const MoveSceneDialog = lazyOrReload(
+  () =>
+    import('./MoveSceneDialog.jsx').then((m) => ({
+      default: m.MoveSceneDialog
+    })),
+  () => useStore.getState().setModal(null)
 );
 
 const ALL = '__all__';
@@ -313,9 +317,7 @@ export function TeamScenesPanel({ org, isOpen, handleSceneClick }) {
       </div>
 
       {isLoading && scenes.length === 0 ? (
-        <div className={styles.loadingSpinner}>
-          <Loader className={styles.spinner} />
-        </div>
+        <SceneCardsSkeleton />
       ) : scenes.length === 0 ? (
         <p className={styles.teamEmpty}>
           <FormattedMessage

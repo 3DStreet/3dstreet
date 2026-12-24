@@ -120,7 +120,7 @@ describe('geo-data-sources', () => {
     assert.strictEqual(new Set(ids).size, ids.length, 'ids are unique');
   });
 
-  it('every source pins its data to a version, except live APIs', () => {
+  it('every source pins its data to a version, unless it is live', () => {
     for (const source of GEO_DATA_SOURCES.filter((s) => !s.live)) {
       assert.ok(
         source.baseUrl.includes(source.version),
@@ -150,10 +150,12 @@ describe('geo-data-sources', () => {
     }
   });
 
-  it('finds Yelamu in San Francisco and nothing in Oakland', () => {
+  it('finds Yelamu in San Francisco but not in Oakland', () => {
     const sf = sourcesForLocation(-122.4193, 37.7793).map((s) => s.id);
     assert.ok(sf.includes('yelamu-1769'));
-    assert.deepStrictEqual(sourcesForLocation(-122.2711, 37.8044), []);
+    const oakland = sourcesForLocation(-122.2711, 37.8044).map((s) => s.id);
+    assert.ok(!oakland.includes('yelamu-1769'));
+    assert.ok(oakland.includes('bike-bureau-reports'), 'worldwide');
     assert.deepStrictEqual(sourcesForLocation(NaN, 37.7793), []);
     assert.strictEqual(getDataSource('nope'), null);
   });

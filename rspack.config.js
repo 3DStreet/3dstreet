@@ -71,6 +71,11 @@ const config = {
       }
     ]
   },
+  // `rspack serve` turns this on by default for import(). After rebuilds it can
+  // wire a file's static import to the lazy proxy (a promise) instead of the
+  // module: SceneUtils.js got an undefined `db`, so saves failed with
+  // "Expected first argument to doc()" until the server was restarted.
+  lazyCompilation: false,
   devtool: 'source-map',
   entry: {
     core: { import: './src/index.js', filename: 'aframe-street-component.js' },
@@ -123,7 +128,12 @@ const config = {
         // Draco's Emscripten loader fetches its WASM relative to publicPath
         // (/dist/). Copy both decoder + encoder blobs alongside the bundle.
         { from: 'node_modules/draco3dgltf/draco_decoder_gltf.wasm' },
-        { from: 'node_modules/draco3dgltf/draco_encoder.wasm' }
+        { from: 'node_modules/draco3dgltf/draco_encoder.wasm' },
+        // What pdf.js fetches for some PDFs (src/editor/lib/asset-upload/pdfPages.js).
+        ...['cmaps', 'iccs', 'standard_fonts', 'wasm'].map((dir) => ({
+          from: `node_modules/pdfjs-dist/${dir}`,
+          to: `pdfjs/${dir}`
+        }))
       ]
     })
   ],

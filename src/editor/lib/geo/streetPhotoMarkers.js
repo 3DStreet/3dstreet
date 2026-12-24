@@ -17,7 +17,6 @@ import {
   photoExtent,
   undistort
 } from '../../../tested/street-photos.js';
-import { loadPhotoDetails } from '../../../aframe-components/geo-layer-street-photos.js';
 
 const FRUSTUM_LENGTH_M = 2;
 const COLOR = 0x05cb63;
@@ -32,8 +31,12 @@ const OVERLAY_SEGMENTS = 24;
 const OVERLAY_DISTANCE_M = 1;
 const OVERLAY_RENDER_ORDER = 1000;
 
-export const photoDetails = (photo) =>
-  loadPhotoDetails(getDataSource(photo.sourceId), photo.id);
+// Imported on demand: each layer kind is a chunk of its own.
+export const photoDetails = async (photo) => {
+  const { loadPhotoDetails } =
+    await import('../../../aframe-components/geo-layer-street-photos.js');
+  return loadPhotoDetails(getDataSource(photo.sourceId), photo.id);
+};
 
 function placeAt(object, { position: p, rotation: r }) {
   object.position.set(p.x, p.y, p.z);

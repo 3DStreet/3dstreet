@@ -31,6 +31,11 @@ import {
   forceJobNotifyEmail
 } from '@shared/utils/generationJobs.js';
 import { t } from './i18n/messages.js';
+import {
+  CAPTURE_KINDS,
+  captureFilename,
+  downloadUrl
+} from '@shared/utils/captureDownload.js';
 import { isTokenExhaustedError } from '@shared/utils/tokens.js';
 import { MODEL3D_MODELS } from './model3d-models.js';
 import { mountModelSelector } from './mount-model-selector.js';
@@ -449,7 +454,7 @@ const Model3DTab = {
       this.activeJobId = result.data.jobId;
       this.elements.notifyEmailRow?.classList.remove('hidden');
 
-      this.pollMeshStatus(result.data.jobId);
+      this.pollMeshStatus(result.data.jobId, model);
     } catch (error) {
       console.error('Error starting 3D generation:', error);
       this.stopTimer();
@@ -460,7 +465,7 @@ const Model3DTab = {
   // Drive the live UI off the shared getGenerationJobStatus poll until the
   // job is terminal. Any non-terminal status (queued|running|saving) just
   // keeps polling.
-  pollMeshStatus(jobId) {
+  pollMeshStatus(jobId, modelId) {
     this.stopPolling();
     this.activePoll = pollGenerationJob(jobId, {
       resultField: 'mesh_url',
@@ -474,6 +479,8 @@ const Model3DTab = {
         // closed). Reflect it in the UI and refresh the gallery island.
         this.stopTimer();
         this.toggleLoading(false);
+        this.currentModelName = this.getModelConfig(modelId).name;
+        this.currentModelAt = new Date();
         this.showResult(data.mesh_url, data.assetId, data.assetOwner);
         window.dispatchEvent(new Event('assets:refresh'));
         FluxUI.showNotification(t('model3d.generatedSuccess'), 'success');
@@ -563,17 +570,14 @@ const Model3DTab = {
   async downloadModel() {
     if (!this.currentModelUrl) return;
     try {
-      const response = await fetch(this.currentModelUrl);
-      const blob = await response.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = `${this.selectedModel}-${stamp}.glb`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(blobUrl);
+      await downloadUrl(this.currentModelUrl, () =>
+        captureFilename({
+          kind: CAPTURE_KINDS.AI_MODEL,
+          extension: 'glb',
+          model: this.currentModelName,
+          capturedAt: this.currentModelAt
+        })
+      );
     } catch (e) {
       console.error('Model download failed, opening in new tab:', e);
       window.open(this.currentModelUrl, '_blank');

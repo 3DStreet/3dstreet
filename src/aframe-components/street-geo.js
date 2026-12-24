@@ -1,6 +1,7 @@
 /* global AFRAME */
 import { firebaseConfig } from '@shared/services/firebase.js';
 import useStore from '../store.js';
+import { baseMapOpacity, baseMapType } from '../tested/base-map.js';
 import {
   resolveBasemapSource,
   resolveVectorTileSource,
@@ -18,6 +19,11 @@ const BASEMAP_KEYS = {
   maptiler: process.env.MAPTILER_API_KEY,
   mapbox: process.env.MAPBOX_ACCESS_TOKEN
 };
+
+/** The base map's credit shows while the map does. */
+function showBaseMapCredit(visible) {
+  document.getElementById('map-copyright').hidden = !visible;
+}
 
 AFRAME.registerComponent('street-geo', {
   schema: {
@@ -62,6 +68,8 @@ AFRAME.registerComponent('street-geo', {
     // Map layer opacity in percent (0 = invisible, 100 = fully opaque).
     // Applies to the active map layer (google3d tiles, tiles2d basemap).
     opacity: { type: 'number', default: 100, min: 0, max: 100 },
+    // Off hides the active map layer, keeping the choice and its opacity.
+    mapVisible: { type: 'boolean', default: true },
     // Deprecated (#1738/#1236/#1235): kept in the schema only so stray
     // legacy attribute strings parse without warnings. Saved scenes are
     // migrated to `opacity` at load time (createEntities in
@@ -97,14 +105,15 @@ AFRAME.registerComponent('street-geo', {
   // (e.g. an old URL param or tool call setting the attribute directly,
   // bypassing the load-time migration) render as the tiled 2D basemap.
   activeMapType: function () {
-    return this.data.maps === 'mapbox2d' ? 'tiles2d' : this.data.maps;
+    return baseMapType(this.data);
   },
   remove: function () {
-    document.getElementById('map-data-attribution').style.visibility = 'hidden';
+    showBaseMapCredit(false);
   },
-  // Single percent→fraction boundary for every map layer's opacity.
+  // Single percent→fraction boundary for every map layer's opacity. A hidden
+  // map is at 0, where the layers also stop downloading.
   opacityFraction: function () {
-    return this.data.opacity / 100;
+    return baseMapOpacity(this.data) / 100;
   },
   hasSuggestedLocation: function () {
     // A real location to activate, as opposed to the schema default 0,0.
@@ -167,9 +176,8 @@ AFRAME.registerComponent('street-geo', {
         }
         // create Map element and save a link to it in this[mapType]
         if (!this.isAR) {
-          document.getElementById('map-data-attribution').style.visibility =
-            'visible';
           this[mapType + 'Create']();
+          showBaseMapCredit(activeMap !== 'none' && this.opacityFraction() > 0);
         }
       } else if (
         activeMap === mapType &&
@@ -178,10 +186,12 @@ AFRAME.registerComponent('street-geo', {
           updatedData.ellipsoidalHeight !== undefined ||
           updatedData.enableFlattening !== undefined ||
           updatedData.opacity !== undefined ||
+          updatedData.mapVisible !== undefined ||
           updatedData.basemapStyle !== undefined)
       ) {
         // call update map function with name: <mapType>Update
         this[mapType + 'Update']();
+        showBaseMapCredit(activeMap !== 'none' && this.opacityFraction() > 0);
       } else if (
         activeMap !== mapType &&
         (this[mapType] ||
@@ -208,7 +218,7 @@ AFRAME.registerComponent('street-geo', {
   },
   noneCreate: function () {
     // do nothing
-    document.getElementById('map-data-attribution').style.visibility = 'hidden';
+    showBaseMapCredit(false);
   },
   google3dCreate: function () {
     const data = this.data;
@@ -232,7 +242,7 @@ AFRAME.registerComponent('street-geo', {
     // At opacity 0 hide the layer outright — google-maps-aerial's tick also
     // stops tile updates so no metered tile data downloads while invisible.
     // setAttribute (not raw object3D.visible) per the mesh-batching rule.
-    google3dElement.setAttribute('visible', data.opacity > 0);
+    google3dElement.setAttribute('visible', this.opacityFraction() > 0);
     google3dElement.classList.add('autocreated');
 
     if (AFRAME.INSPECTOR?.opened) {
@@ -251,7 +261,7 @@ AFRAME.registerComponent('street-geo', {
   },
   noneUpdate: function () {
     // do nothing
-    document.getElementById('map-data-attribution').style.visibility = 'hidden';
+    showBaseMapCredit(false);
   },
   google3dUpdate: function () {
     const data = this.data;
@@ -263,7 +273,7 @@ AFRAME.registerComponent('street-geo', {
       enableFlattening: data.enableFlattening,
       opacity: this.opacityFraction()
     });
-    this.google3d.setAttribute('visible', data.opacity > 0);
+    this.google3d.setAttribute('visible', this.opacityFraction() > 0);
   },
   // Resolve a tiled raster source from the provider registry. Dev builds
   // without a provider key fall back to OSM dev tiles (with a console note);
@@ -324,7 +334,7 @@ AFRAME.registerComponent('street-geo', {
     });
     // At opacity 0 hide the layer outright — tiled-basemap's tick also stops
     // tile updates so nothing downloads while invisible.
-    tiles2dElement.setAttribute('visible', data.opacity > 0);
+    tiles2dElement.setAttribute('visible', this.opacityFraction() > 0);
     tiles2dElement.setAttribute('data-no-pause', '');
     tiles2dElement.classList.add('autocreated');
     tiles2dElement.setAttribute('data-ignore-raycaster', '');
@@ -359,7 +369,7 @@ AFRAME.registerComponent('street-geo', {
       longitude: data.longitude,
       opacity: this.opacityFraction()
     });
-    this.tiles2d.setAttribute('visible', data.opacity > 0);
+    this.tiles2d.setAttribute('visible', this.opacityFraction() > 0);
     document.getElementById('map-copyright').textContent = source.attribution;
   },
   osm3dCreate: function () {
@@ -388,7 +398,7 @@ AFRAME.registerComponent('street-geo', {
         longitude: data.longitude,
         opacity: this.opacityFraction()
       });
-      groundElement.setAttribute('visible', data.opacity > 0);
+      groundElement.setAttribute('visible', this.opacityFraction() > 0);
       groundElement.setAttribute('data-no-pause', '');
       groundElement.classList.add('autocreated');
       groundElement.setAttribute('data-ignore-raycaster', '');
@@ -433,7 +443,7 @@ AFRAME.registerComponent('street-geo', {
     });
     // At opacity 0 hide the buildings outright — osm-buildings' tick also
     // stops scanning so no vector tiles download while invisible.
-    osm3dBuildingElement.setAttribute('visible', data.opacity > 0);
+    osm3dBuildingElement.setAttribute('visible', this.opacityFraction() > 0);
     osm3dBuildingElement.setAttribute('data-no-pause', '');
     osm3dBuildingElement.classList.add('autocreated');
     osm3dBuildingElement.setAttribute('data-ignore-raycaster', '');
@@ -472,6 +482,7 @@ AFRAME.registerComponent('street-geo', {
         buildingSource.transportationLayer || 'transportation',
       opacity: this.opacityFraction()
     });
+    osmStreetsElement.setAttribute('visible', this.opacityFraction() > 0);
     osmStreetsElement.setAttribute('data-no-pause', '');
     osmStreetsElement.classList.add('autocreated');
     osmStreetsElement.setAttribute('data-ignore-raycaster', '');
@@ -498,7 +509,7 @@ AFRAME.registerComponent('street-geo', {
           longitude: data.longitude,
           opacity: this.opacityFraction()
         });
-        this.osm3d.setAttribute('visible', data.opacity > 0);
+        this.osm3d.setAttribute('visible', this.opacityFraction() > 0);
         document.getElementById('map-copyright').textContent =
           source.attribution;
       }
@@ -509,7 +520,7 @@ AFRAME.registerComponent('street-geo', {
         longitude: data.longitude,
         opacity: this.opacityFraction()
       });
-      this.osm3dBuilding.setAttribute('visible', data.opacity > 0);
+      this.osm3dBuilding.setAttribute('visible', this.opacityFraction() > 0);
     }
     if (this.osm3dStreets) {
       this.osm3dStreets.setAttribute('osm-streets', {
@@ -517,7 +528,7 @@ AFRAME.registerComponent('street-geo', {
         longitude: data.longitude,
         opacity: this.opacityFraction()
       });
-      this.osm3dStreets.setAttribute('visible', data.opacity > 0);
+      this.osm3dStreets.setAttribute('visible', this.opacityFraction() > 0);
     }
   }
 });

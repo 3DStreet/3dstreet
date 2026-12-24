@@ -189,10 +189,10 @@
     "defaultMessage": "(Beta) Traffic Replay from Sensor Data"
   },
   "addLayer.card.uploadImage.desc": {
-    "defaultMessage": "Upload an image (sign, reference photo, custom map, etc.) from your device and place it in the scene."
+    "defaultMessage": "Upload an image (sign, reference photo, custom map, etc.) or a page of a PDF plan from your device and place it in the scene."
   },
   "addLayer.card.uploadImage.name": {
-    "defaultMessage": "Upload Image"
+    "defaultMessage": "Upload Image or PDF"
   },
   "addLayer.card.uploadModel.desc": {
     "defaultMessage": "Upload a glTF or GLB model from your device. It is rendered immediately and saved to your asset library."
@@ -243,13 +243,73 @@
     "defaultMessage": "🚗 Vehicles"
   },
   "addLayer.unsupportedFileType": {
-    "defaultMessage": "Unsupported file type: {fileName}. Supported formats: GLB, GLTF, JPG, PNG, WebP, AVIF, PLY, SPLAT, SPZ."
+    "defaultMessage": "Unsupported file type: {fileName}. Supported formats: GLB, GLTF, JPG, PNG, WebP, AVIF, PDF, PLY, SPLAT, SPZ."
   },
   "advancedComponents.warning": {
     "defaultMessage": "Warning: editing raw component data may cause unexpected scene damage that you cannot undo. Save a copy of your scene if you want to tinker with these at your own risk."
   },
   "aiChatPanel.inputPlaceholder": {
     "defaultMessage": "Type a command or type /help for options"
+  },
+  "aiRenderBatch.approve": {
+    "defaultMessage": "{renders,plural,one{{tokens,plural,one{Approve {renders, number} render — # token} other{Approve {renders, number} render — # tokens}}} other{{tokens,plural,one{Approve {renders, number} renders — # token} other{Approve {renders, number} renders — # tokens}}}}"
+  },
+  "aiRenderBatch.blockedTokens": {
+    "defaultMessage": "Not enough tokens for these renders. Nothing was charged. Deselect some, or get more tokens."
+  },
+  "aiRenderBatch.cancelled": {
+    "defaultMessage": "Your agent cancelled this request. Nothing was charged."
+  },
+  "aiRenderBatch.changed": {
+    "defaultMessage": "Your agent changed this render. Review it again."
+  },
+  "aiRenderBatch.copyPrompt": {
+    "defaultMessage": "Use this prompt for all"
+  },
+  "aiRenderBatch.note": {
+    "defaultMessage": "Nothing is charged until you approve. You can keep working while the renders are made; they are saved to your gallery and listed under their shots."
+  },
+  "aiRenderBatch.promptFor": {
+    "defaultMessage": "Prompt for {name}"
+  },
+  "aiRenderBatch.titleAgent": {
+    "defaultMessage": "AI renders requested by your agent"
+  },
+  "aiRenderBatch.titleUser": {
+    "defaultMessage": "Render shots"
+  },
+  "aiRenderProgress.collapse": {
+    "defaultMessage": "Collapse"
+  },
+  "aiRenderProgress.dismiss": {
+    "defaultMessage": "Dismiss finished renders"
+  },
+  "aiRenderProgress.done": {
+    "defaultMessage": "Done"
+  },
+  "aiRenderProgress.expand": {
+    "defaultMessage": "Expand"
+  },
+  "aiRenderProgress.failed": {
+    "defaultMessage": "Failed"
+  },
+  "aiRenderProgress.generating": {
+    "defaultMessage": "Generating"
+  },
+  "aiRenderProgress.queued": {
+    "defaultMessage": "Queued"
+  },
+  "aiRenderProgress.retry": {
+    "defaultMessage": "{count,plural,one{Retry # failed render…} other{Retry # failed renders…}}"
+  },
+  "aiRenderProgress.sending": {
+    "defaultMessage": "Sending"
+  },
+  "aiRenderProgress.title": {
+    "defaultMessage": "Renders: {done} of {total} finished"
+  },
+  "aiRenderProgress.titleDone": {
+    "defaultMessage": "Renders finished"
   },
   "aiRenderRequest.approve": {
     "defaultMessage": "{count,plural,one{Render · # token} other{Render · # tokens}}"
@@ -328,6 +388,12 @@
   },
   "aiRenderRequest.title": {
     "defaultMessage": "AI render requested by your agent"
+  },
+  "aiRenderRequest.titleUser": {
+    "defaultMessage": "Render"
+  },
+  "aiRenderReview.style": {
+    "defaultMessage": "Style for all"
   },
   "appMenu.edit": {
     "defaultMessage": "Edit"
@@ -1448,6 +1514,9 @@
   "focusHotspot.tip": {
     "defaultMessage": "💡 In view mode visitors click this to fly in and read the info panel (the layer name is its title), then return to the overview. See-through hotspots pulse and hide themselves while focused."
   },
+  "geoDataLayers.moreInfoAbout": {
+    "defaultMessage": "More info about {name}"
+  },
   "geoDataLayers.none": {
     "defaultMessage": "No data layers cover this location yet."
   },
@@ -1463,17 +1532,44 @@
   "geoDataLayers.title": {
     "defaultMessage": "Data Layers"
   },
+  "geoLayerSidebar.colorBy": {
+    "defaultMessage": "Color By"
+  },
   "geoLayerSidebar.creeks": {
     "defaultMessage": "Creeks"
   },
+  "geoLayerSidebar.detail": {
+    "defaultMessage": "Detail"
+  },
+  "geoLayerSidebar.empty": {
+    "defaultMessage": "This layer has no data near this scene for these settings."
+  },
+  "geoLayerSidebar.height": {
+    "defaultMessage": "Height (m)"
+  },
   "geoLayerSidebar.license": {
     "defaultMessage": "License"
+  },
+  "geoLayerSidebar.moreInfo": {
+    "defaultMessage": "More info"
+  },
+  "geoLayerSidebar.period": {
+    "defaultMessage": "Period"
+  },
+  "geoLayerSidebar.pieceLength": {
+    "defaultMessage": "Length (m)"
+  },
+  "geoLayerSidebar.pointSize": {
+    "defaultMessage": "Point Size"
   },
   "geoLayerSidebar.provider": {
     "defaultMessage": "Provider"
   },
   "geoLayerSidebar.radius": {
     "defaultMessage": "Radius (m)"
+  },
+  "geoLayerSidebar.sourceData": {
+    "defaultMessage": "Source data"
   },
   "geoLayerSidebar.unknownSource": {
     "defaultMessage": "This layer's data source is no longer available."
@@ -1595,6 +1691,9 @@
   "geoSidebar.baseMap": {
     "defaultMessage": "Base Map"
   },
+  "geoSidebar.baseMapHidden": {
+    "defaultMessage": "The base map is hidden."
+  },
   "geoSidebar.centerpointTooltip": {
     "defaultMessage": "This scene's centerpoint is {latitude}, {longitude}"
   },
@@ -1621,6 +1720,9 @@
   },
   "geoSidebar.geoTokenAlt": {
     "defaultMessage": "Geo Token"
+  },
+  "geoSidebar.goToLocation": {
+    "defaultMessage": "Go to Location"
   },
   "geoSidebar.locationSet": {
     "defaultMessage": "Location Set"
@@ -1666,6 +1768,9 @@
   },
   "geoSidebar.savedLocationWithSource": {
     "defaultMessage": "This scene has a saved location {sourcePhrase}. Add the geo layer to load 3D buildings, terrain, and satellite imagery."
+  },
+  "geoSidebar.showBaseMap": {
+    "defaultMessage": "Show"
   },
   "geoSidebar.signInToAddLocation": {
     "defaultMessage": "Sign in to add a location"
@@ -2045,6 +2150,9 @@
   "managedStreetSidebar.toShapes": {
     "defaultMessage": "To shapes…"
   },
+  "modal.loadFailed": {
+    "defaultMessage": "Could not open this window. 3DStreet may have been updated: save your work, then reload the page."
+  },
   "modalTextures.back": {
     "defaultMessage": "BACK"
   },
@@ -2266,6 +2374,78 @@
   },
   "orgs.roleDescription.viewerSite": {
     "defaultMessage": "Can view the team's work."
+  },
+  "pdfPageModal.page": {
+    "defaultMessage": "Page {number}"
+  },
+  "pdfPageModal.title": {
+    "defaultMessage": "Choose a page"
+  },
+  "planAlign.apply": {
+    "defaultMessage": "Apply"
+  },
+  "planAlign.back": {
+    "defaultMessage": "Undo point"
+  },
+  "planAlign.check": {
+    "defaultMessage": "Does the plan line up? Look around, then apply."
+  },
+  "planAlign.step1": {
+    "defaultMessage": "Click a point on the plan you can also find in the scene, like a street corner."
+  },
+  "planAlign.step2": {
+    "defaultMessage": "Now click the same place in the scene."
+  },
+  "planAlign.step3": {
+    "defaultMessage": "Click a second point on the plan, far from the first."
+  },
+  "planAlign.step4": {
+    "defaultMessage": "Click that place in the scene."
+  },
+  "planAlign.title": {
+    "defaultMessage": "Align to map"
+  },
+  "planAlign.tooCloseInScene": {
+    "defaultMessage": "The two places in the scene are too close together. Go back and pick one farther away."
+  },
+  "planAlign.tooCloseOnPlan": {
+    "defaultMessage": "The two points on the plan are too close together. Go back and pick one farther away."
+  },
+  "planLayer.elevation": {
+    "defaultMessage": "Elevation (m)"
+  },
+  "planLayer.heading": {
+    "defaultMessage": "Heading (°)"
+  },
+  "planLayer.imageUnreadable": {
+    "defaultMessage": "This image couldn't be loaded, so it can't be aligned."
+  },
+  "planLayer.lock": {
+    "defaultMessage": "Lock in place"
+  },
+  "planLayer.needsLocation": {
+    "defaultMessage": "Set the scene's location to align this image to the map."
+  },
+  "planLayer.needsUpload": {
+    "defaultMessage": "You can align this image to the map once it is saved to the cloud."
+  },
+  "planLayer.pdfPassword": {
+    "defaultMessage": "This PDF is protected with a password. Save a copy without one and try again."
+  },
+  "planLayer.pdfUnreadable": {
+    "defaultMessage": "This PDF couldn't be read. Try exporting it again."
+  },
+  "planLayer.readingPdf": {
+    "defaultMessage": "Reading the PDF…"
+  },
+  "planLayer.realign": {
+    "defaultMessage": "Align again"
+  },
+  "planLayer.refused": {
+    "defaultMessage": "The image couldn't be moved. Try again."
+  },
+  "planLayer.unpin": {
+    "defaultMessage": "Unpin from map"
   },
   "playControls.brakeForce": {
     "defaultMessage": "Brake force"
@@ -2582,6 +2762,12 @@
   "sceneGraph.addLayerButton": {
     "defaultMessage": "Add Layer"
   },
+  "sceneGraph.baseMap": {
+    "defaultMessage": "Base map: {name}"
+  },
+  "sceneGraph.baseMapNone": {
+    "defaultMessage": "Base map: None"
+  },
   "sceneGraph.emptyStateMessage": {
     "defaultMessage": "Add a new layer to get started."
   },
@@ -2705,6 +2891,9 @@
   "screenshotModal.noScreenshotToRender": {
     "defaultMessage": "No screenshot available to render"
   },
+  "screenshotModal.onThisDevice": {
+    "defaultMessage": "On this device, free"
+  },
   "screenshotModal.onlyAuthorCanSetThumbnail": {
     "defaultMessage": "Only the scene author can set the thumbnail"
   },
@@ -2728,6 +2917,21 @@
   },
   "screenshotModal.promptStylePlaceholder": {
     "defaultMessage": "No style; instructions only"
+  },
+  "screenshotModal.rayTraceDropped": {
+    "defaultMessage": "{count,plural,one{This scene is very large: # small or distant object was left out of the ray traced render.} other{This scene is very large: # small or distant objects were left out of the ray traced render.}}"
+  },
+  "screenshotModal.rayTraceFailed": {
+    "defaultMessage": "Ray tracing did not work on this device. Close other tabs and try again, or pick an AI model."
+  },
+  "screenshotModal.rayTraceInfo": {
+    "defaultMessage": "Traces real light through your scene for soft shadows, sky light and reflections. Nothing is invented or moved: you get exactly what you built. Runs on your graphics card, so keep this window open. Splats and text labels are not included."
+  },
+  "screenshotModal.rayTracePreparing": {
+    "defaultMessage": "Preparing the scene..."
+  },
+  "screenshotModal.rayTraceStop": {
+    "defaultMessage": "{percent}% · Stop and keep"
   },
   "screenshotModal.ready": {
     "defaultMessage": "Ready"
@@ -3464,11 +3668,20 @@
   "signInModal.signingIn": {
     "defaultMessage": "Signing in"
   },
+  "story.bulkActions": {
+    "defaultMessage": "Actions for the selected shots"
+  },
   "story.camera": {
     "defaultMessage": "Camera"
   },
   "story.captures": {
     "defaultMessage": "Captures"
+  },
+  "story.capturingShots": {
+    "defaultMessage": "Capturing shots…"
+  },
+  "story.clearSelection": {
+    "defaultMessage": "Clear selection"
   },
   "story.empty": {
     "defaultMessage": "Frame a view and add it as a shot. The scene opens at the first shot, and visitors press Next to see the others."
@@ -3499,6 +3712,21 @@
   },
   "story.playFrom": {
     "defaultMessage": "Play from here"
+  },
+  "story.render": {
+    "defaultMessage": "Render…"
+  },
+  "story.renderLimit": {
+    "defaultMessage": "Render up to {max} shots at a time."
+  },
+  "story.selectAll": {
+    "defaultMessage": "Select all"
+  },
+  "story.selectShot": {
+    "defaultMessage": "Select {name}"
+  },
+  "story.selectedCount": {
+    "defaultMessage": "{count} selected"
   },
   "story.title": {
     "defaultMessage": "Story"

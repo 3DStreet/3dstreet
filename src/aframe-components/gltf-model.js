@@ -9,6 +9,10 @@ import {
   BATCHING_ENABLED
 } from '../batch-models';
 import { applyBlendedSurfaceDepth } from '../tested/transparent-layering.js';
+import {
+  fixModelMaterial,
+  isStreetPlanModel
+} from '../tested/model-material-fixes.js';
 
 // Share one decoded THREE.Source across textures (within and across GLBs) that embed the
 // byte-identical image. The server bakes images[].extras.imageHash; GLTFLoader.loadImageSource
@@ -329,6 +333,7 @@ export const gltfModelPlus = {
         // transparent surfaces behind them are occluded instead of painting
         // over them (#1732; see transparent-layering.js).
         const convertedMaterials = new Map();
+        const hasWrongMaterials = isStreetPlanModel(src);
         self.model.traverse((node) => {
           if (node.isMesh) {
             const materials = Array.isArray(node.material)
@@ -352,6 +357,7 @@ export const gltfModelPlus = {
                 mat = newMat;
               }
               applyBlendedSurfaceDepth(mat);
+              if (hasWrongMaterials) fixModelMaterial(mat);
             }
           }
         });

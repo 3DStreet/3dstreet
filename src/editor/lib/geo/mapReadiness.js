@@ -23,6 +23,7 @@
  * than throwing.
  */
 import { GeoFrameError, getGeoFrame } from './geoFrame.js';
+import { baseMapOpacity, baseMapType } from '../../../tested/base-map.js';
 
 export const DEFAULT_SETTLE_MS = 400;
 export const POLL_MS = 100;
@@ -188,8 +189,8 @@ export function readMapReadiness({
       visual: { ready: true, note: 'No map layer: nothing to wait for.' }
     };
   }
-  const mapType = geo.maps === 'mapbox2d' ? 'tiles2d' : geo.maps;
-  const opacity = Number.isFinite(geo.opacity) ? geo.opacity : 100;
+  const mapType = baseMapType(geo);
+  const opacity = baseMapOpacity(geo);
   const elevation = Number.isFinite(geo.ellipsoidalHeight)
     ? { ready: true, ellipsoidalHeight: geo.ellipsoidalHeight }
     : { ready: false, reason: 'not-activated' };

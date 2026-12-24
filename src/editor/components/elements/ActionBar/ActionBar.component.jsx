@@ -18,6 +18,7 @@ import { useShapeDrawTool } from './ShapeDrawAction.jsx';
 import { TransformModeMenu } from './TransformModeMenu.jsx';
 import { isManagedStreetSegment } from '../../../lib/entity';
 import { commonMessages } from '@/editor/i18n/commonMessages';
+import { isTransformLocked } from '../../../lib/transformLock.js';
 import {
   DEFAULT_TRANSFORM_MODE,
   nextMoveGizmo
@@ -53,6 +54,7 @@ const ActionBar = ({ selectedEntity }) => {
   // it, #2011.)
   const selectionNotTransformable =
     !!selectedEntity?.hasAttribute('data-no-transform') ||
+    isTransformLocked(selectedEntity) ||
     isManagedStreetSegment(selectedEntity);
 
   // The shape draw tool owns its own canvas listeners + preview via this hook,
@@ -172,7 +174,7 @@ const ActionBar = ({ selectedEntity }) => {
         variant="toolbtn"
         onPointerDown={() => {
           captureNavDiscovery('reset_view');
-          AFRAME.INSPECTOR.controls.resetZoom();
+          AFRAME.INSPECTOR.controls.flyToDefaultView();
         }}
         title={intl.formatMessage(commonMessages.resetCameraView)}
       >

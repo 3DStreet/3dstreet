@@ -12,7 +12,7 @@
 import { AssetsPanelBody, teamAssetOwner } from '@shared/assets';
 import useAssetLibraryChoice from '@shared/assets/hooks/useAssetLibraryChoice.js';
 import { teamsUserCanAddTo } from '@shared/assets/teamLibrary.js';
-import { uploadAsset, FILE_PICKER_ACCEPT } from '@shared/asset-upload';
+import { uploadAsset } from '@shared/asset-upload';
 import { useSharedMessages } from '@shared/i18n/sharedMessages';
 import { useAuthContext } from '@shared/contexts';
 import posthog from 'posthog-js';
@@ -21,6 +21,11 @@ import {
   uploadAndPlaceAsset,
   placeCloudAsset
 } from '@/editor/lib/asset-upload/uploadAndPlaceAsset.js';
+import {
+  SCENE_FILE_ACCEPT,
+  isPdfFile,
+  pdfToImageFile
+} from '@/editor/lib/asset-upload/planFile.js';
 import {
   openInGenerator,
   focusSnapshotScene
@@ -41,7 +46,7 @@ const handlePlaceAsset = (asset) => {
  * when the scene can use that library's assets; in a team scene, a
  * personal (or another team's) upload only lands in its library.
  */
-const handleUpload = (file, { orgId = null } = {}) => {
+const handleUpload = async (file, { orgId = null } = {}) => {
   // Any non-team key stands for a personal asset here.
   const owner = orgId ? teamAssetOwner(orgId) : 'personal';
   if (assetAllowedInScene(owner)) {
@@ -49,9 +54,12 @@ const handleUpload = (file, { orgId = null } = {}) => {
       orgId
     });
   }
-  return uploadAsset(file, { orgId }).then((res) => {
-    if (!res.ok && res.error) STREET.notify.errorMessage(res.error);
-  });
+  // The library holds images, not PDFs: store the page picked.
+  const upload = isPdfFile(file) ? await pdfToImageFile(file) : file;
+  if (!upload) return undefined;
+  const res = await uploadAsset(upload, { orgId });
+  if (!res.ok && res.error) STREET.notify.errorMessage(res.error);
+  return undefined;
 };
 
 // Picker values besides a team's orgId.
@@ -127,7 +135,7 @@ const AssetsPanel = () => {
     if (!canUploadToLibrary) return;
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = FILE_PICKER_ACCEPT;
+    input.accept = SCENE_FILE_ACCEPT;
     input.onchange = (event) => {
       const file = event.target.files?.[0];
       if (file) handleUpload(file, { orgId: library });
@@ -172,6 +180,7 @@ const AssetsPanel = () => {
           placeable
           onPlaceAsset={handlePlaceAsset}
           onUpload={handleUpload}
+          uploadAccept={SCENE_FILE_ACCEPT}
           onUseForGenerator={(item) => openInGenerator(item, 'image')}
           onUseForVideo={(item) => openInGenerator(item, 'video')}
           onFocusScene={focusSnapshotScene}

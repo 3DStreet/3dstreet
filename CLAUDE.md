@@ -93,6 +93,11 @@ SF c. 1769): read [docs/geo-data-layers.md](docs/geo-data-layers.md) before
 adding a source or layer kind; the proposed source catalog, base map rows and
 streaming are in
 [docs/geo-data-sources-design.md](docs/geo-data-sources-design.md).
+**Plan layers and locked images** (#2278): a PDF page or image pinned to the
+map keeps its image entity, plus `plan-layer`, under `#reference-layers`.
+"Can this be moved?" is `isTransformLocked`, never an attribute check. Read
+[docs/plan-layers.md](docs/plan-layers.md) before touching image placement,
+PDF import, `plan-layer` or `transform-lock`.
 
 **Environment:** `street-environment`, `viewer-mode`, `ocean`
 
@@ -149,8 +154,14 @@ carry the toasts a call raised and the scene's cloud persistence state
 tracker sees it. Entity tools return ids and poses; the entity
 batches (#2235) address entities by id only and never touch the selection.
 Agent AI renders (#2231) spend tokens only after the user approves the
-exact request in the editor (`src/editor/lib/aiRender/`); never submit one
-without that approval.
+exact request in the editor (`src/editor/lib/aiRender/`), one render or a
+batch of shots at once (#2267); never submit one without that approval.
+
+**Ray traced render:** the picker's _Ray Traced_ option path traces the view on
+the user's GPU, in its own WebGL context (`src/editor/lib/rayTrace/`, lazy
+chunk; `three-gpu-pathtracer` is pinned to match three). Read
+[docs/ray-traced-render.md](docs/ray-traced-render.md) before touching it or
+adding a material type or mesh class it must understand.
 
 ## Asset System
 
@@ -163,7 +174,9 @@ without that approval.
 **Left panel tabs:** Scene, Story, Assets. The Scene tab has two sections.
 **World** holds what every scene has exactly one of, as fixed rows (`WorldRow`):
 Geospatial (`#reference-layers`, controls in `GeoSidebar`) and Environment
-(`#environment`, controls in `EnvironmentSidebar`). They select like any entity,
+(`#environment`, controls in `EnvironmentSidebar`). Once located, Geospatial
+also lists the scene's one base map as a fixed row (`baseMapSelected` in the
+store, not an entity selection). They select like any entity,
 with their controls in the right panel's Properties, and can never be moved,
 copied or removed (`isContainer`). **Layers** holds everything a user adds; a new
 kind of thing that can be added or deleted is a layer, never a World row. The

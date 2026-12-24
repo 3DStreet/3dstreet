@@ -9,6 +9,33 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Put your site plan on the map.** Drop a PDF or an image into your scene, then
+  choose _Align to map_ and click two places on the plan and the same two in the
+  scene. The plan turns, scales and stays pinned there, with its own opacity
+  under Geospatial. You can also lock any image in place, so you can work on top
+  of it without moving it
+  ([#2278](https://github.com/3DStreet/3dstreet/issues/2278)).
+- **Ray traced renders, free.** Pick _Ray Traced_ in Screenshot & Render to see
+  your street with realistic sunlight, soft shadows and reflections. It shows
+  exactly what you built, uses no tokens and runs on your own graphics card, so
+  a faster computer finishes sooner.
+- **See where bike lanes get blocked.** Turn on _Blocked bike lanes (Bike
+  Bureau)_ under Geospatial → Data Layers to see how many vehicles people have
+  reported parked in bike lanes on each stretch of street, for all time or the
+  last year, month or week
+  ([#2266](https://github.com/3DStreet/3dstreet/issues/2266)).
+- **See which streets have bike lanes.** Turn on _Bike lanes (Bike Bureau)_ under
+  Geospatial → Data Layers to see painted, protected and separated lanes in over
+  100 cities, drawn under the reports of blocked lanes.
+- **Find your way back to your scene.** _Go to Location_, next to Change Location
+  in the Geospatial panel, flies the camera back from wherever you have
+  wandered. Reset Camera View now flies there too, instead of jumping.
+- **Tidier map credits.** Credits for the base map and data layers share one line
+  at the bottom of the scene, and always match the map in view.
+- **San Francisco in lidar.** In a San Francisco scene, turn on _San Francisco
+  lidar 2023_ under Geospatial → Data Layers to see the city as
+  laser-measured points. Detail loads as you move around
+  ([#2263](https://github.com/3DStreet/3dstreet/issues/2263)).
 - **Shots.** Save the camera views that tell your scene's story, in the new
   Story tab on the left. Drag to reorder them, click one to return to it, and
   find the images you captured from it. Your scene opens at the first shot.
@@ -16,6 +43,20 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   If your scene has a car or helicopter, they can drive or fly it after the
   last one. Presentation remotes work too
   ([#2230](https://github.com/3DStreet/3dstreet/issues/2230)).
+- **AI agents can save stills of your shots.** An agent working in your scene can
+  add a capture to a shot without opening Capture & Render or spending tokens
+  ([#2275](https://github.com/3DStreet/3dstreet/issues/2275)).
+- **Work on several shots at once.** In the Story tab, tick the shots you want,
+  then delete or render them together. Rendering uses AI: choose one style for
+  all of them, check each image, prompt and token cost, and approve them all
+  with one click. You can
+  keep working while they are made, and each picture is saved under its shot.
+  AI assistants connected to 3DStreet can ask for a set of renders the same
+  way, and nothing is spent until you approve
+  ([#2267](https://github.com/3DStreet/3dstreet/issues/2267)).
+- **See and hide your base map from the Scene tab.** The map you chose (Google
+  3D, satellite or 2.5D buildings) now has its own row under Geospatial. Click
+  its eye to hide the map without losing your choice or its opacity.
 - **Add everything from the Assets tab.** The Add Layer panel has moved into
   the Assets tab on the left. Pick the 3DStreet Library, your own assets, or
   your team's library from one menu, and browse the 3DStreet Library by
@@ -23,8 +64,22 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   ([#2216](https://github.com/3DStreet/3dstreet/pull/2216)).
 - **Shape fills mix correctly with splats and 3D Tiles.** A fill at 100%
   opacity no longer paints over splats standing in front of it, and
-  see-through 3D Tiles no longer hide the fills beneath them
+  see-through 3D Tiles and data layers no longer hide the fills beneath them or
+  tint the ones above them
   ([#2219](https://github.com/3DStreet/3dstreet/issues/2219)).
+- **Dimmed layers no longer vanish behind the grid.** In the editor, a map or data
+  layer below 100% opacity now stays visible at and below ground level.
+- **Clearer names for downloaded images.** Snapshots, AI renders, videos and
+  3D models you download are now named after 3DStreet, your scene, the type of
+  capture, the AI model, and when you made it, like
+  `3DStreet_Market-Street_AI-Render_Nano-Banana-Pro_2026-12-21_14-22-02.jpg`
+  ([#2268](https://github.com/3DStreet/3dstreet/issues/2268)).
+- **Keyboard shortcuts for gallery images.** With an image or video open,
+  press Delete to delete it or Shift+D to download it
+  ([#2258](https://github.com/3DStreet/3dstreet/issues/2258)).
+- **The Console remembers.** Your list of changes and your AI chat are still in
+  the Console after you press Play and Stop, and agents you set to read-only stay
+  read-only ([#2281](https://github.com/3DStreet/3dstreet/issues/2281)).
 
 ## 2026.12.0
 

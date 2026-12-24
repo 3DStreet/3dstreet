@@ -7,17 +7,24 @@
  * docs/webmcp.md ("AI renders").
  */
 import { getTokenProfile } from '@shared/utils/tokens';
+import { MAX_BATCH_RENDERS } from '@/tested/render-request-model.js';
 import {
+  awaitRenderBatch,
   awaitRenderStatus,
+  batchSourcesForAgent,
+  cancelRenderBatch,
   cancelRenderRequest,
+  createRenderBatch,
   createRenderRequest,
   defaultRenderPrompt,
+  describeRenderBatch,
   describeRenderRequest,
   listRenderModels,
   readJobStatus,
   readRenderRequest,
   renderImageForAgent,
   renderImagesForAgent,
+  retryRenderBatch,
   retryRenderRequest,
   updateRenderRequest
 } from '../aiRender/renderRequests.js';
@@ -35,6 +42,14 @@ const requestIdProperty = {
   type: 'string',
   description: 'The requestId requestRender returned.'
 };
+
+const batchIdProperty = {
+  type: 'string',
+  description: 'The batchId requestRenderBatch returned.'
+};
+
+const waitOf = (waitMs) =>
+  Math.max(0, Math.min(MAX_WAIT_MS, Number(waitMs) || 0));
 
 const modelProperty = {
   type: 'string',
@@ -94,7 +109,7 @@ async function withRenderImages(metadata, load) {
       ...metadata,
       warnings: [
         ...(metadata.warnings || []),
-        `The images could not be attached (${error.message}); imageUrl has the render.`
+        `The images could not be attached (${error.message}).${metadata.imageUrl ? ' imageUrl has the render.' : ''}`
       ]
     };
   }
@@ -141,7 +156,7 @@ export const mcpRenderTools = [
   {
     name: 'requestRender',
     description:
-      'Ask the user to render an AI image of a source through a chosen model. Captures the source now and opens a review in the editor showing the exact image sent, the model, resolution, prompt and token cost; the user approves or cancels it there. NOTHING is spent until they approve, and only they can approve. Returns the requestId and the source image at once; then wait for the decision and the result with getRenderStatus { requestId, waitMs }. For a presentation still, frame the view in the shared viewport first (setCameraPose or activateShot) and let the user see it. A new request cancels one still waiting for approval. The finished image is saved to the gallery with the source capture, camera pose, model, prompt and settings.',
+      'Ask the user to render an AI image of a source through a chosen model. Captures the source now and opens a review in the editor showing the exact image sent, the model, resolution, prompt and token cost; the user can edit those, and approves or cancels it there (`editedByUser` in the status lists what they changed). NOTHING is spent until they approve, and only they can approve. Returns the requestId and the source image at once; then wait for the decision and the result with getRenderStatus { requestId, waitMs }. For a presentation still, frame the view in the shared viewport first (setCameraPose or activateShot) and let the user see it. A new request cancels one still waiting for approval: for several shots, use requestRenderBatch. The finished image is saved to the gallery with the source capture, camera pose, model, prompt and settings.',
     mutating: true,
     consequential: true,
     inputSchema: schema(
@@ -182,9 +197,71 @@ export const mcpRenderTools = [
     }
   },
   {
+    name: 'requestRenderBatch',
+    description: `Ask the user to approve AI renders of several shots at once (up to ${MAX_BATCH_RENDERS}), each with its own prompt, through one model and resolution. The viewport visits each shot and captures it now (a few seconds per shot, more while map tiles load), then returns to where it was; the editor opens one review with every image, prompt and cost and the total. The user can deselect renders and edit the model, resolution and prompts, then approves the rest once. NOTHING is spent until they approve, and only they can approve. The images and settings are fixed: later scene edits do not change them. Returns the batchId, a requestId per render and the source images, without waiting for the decision; follow with getRenderBatchStatus { batchId, waitMs }. A new request cancels one still waiting for approval. If a shot cannot be captured, no batch is made.`,
+    mutating: true,
+    consequential: true,
+    inputSchema: schema(
+      {
+        model: modelProperty,
+        resolution: resolutionProperty,
+        renders: {
+          type: 'array',
+          description: 'One entry per image, in the order to review them.',
+          minItems: 1,
+          maxItems: MAX_BATCH_RENDERS,
+          items: schema(
+            {
+              shotId: {
+                type: 'string',
+                description: 'The shot to render, from listShots.'
+              },
+              prompt: promptProperty
+            },
+            ['shotId']
+          )
+        }
+      },
+      ['model', 'renders']
+    ),
+    handler: async (args, currentUser) => {
+      const { batchId, superseded } = await createRenderBatch(
+        args,
+        currentUser
+      );
+      return withRenderImages(
+        {
+          ...describeRenderBatch(batchId),
+          ...(superseded.length && { cancelledWaitingRequests: superseded })
+        },
+        () => batchSourcesForAgent(batchId)
+      );
+    }
+  },
+  {
+    name: 'getRenderBatchStatus',
+    description:
+      'Where a batch stands: its state (awaiting-approval, generating, succeeded, partly-failed, failed or cancelled), counts, tokens, and per render its state (awaiting-approval, queued, submitting, rendering, succeeded, failed or cancelled), assetId, imageUrl and error; `editedByUser` lists what the user changed from your request, with the prompt they approved: judge the result against that. One failed render does not stop the others. With waitMs (up to 120000) it returns as soon as there is news since your last call: the user decided, or a render ended. No images: get each finished one with getRenderStatus { requestId } while the others keep going.',
+    inputSchema: schema(
+      {
+        batchId: batchIdProperty,
+        waitMs: {
+          type: 'number',
+          description:
+            'Wait up to this many milliseconds for news (max 120000). Default 0.'
+        }
+      },
+      ['batchId']
+    ),
+    handler: async ({ batchId, waitMs }) => {
+      await awaitRenderBatch(batchId, waitOf(waitMs));
+      return describeRenderBatch(batchId);
+    }
+  },
+  {
     name: 'getRenderStatus',
     description:
-      'Where a render stands: awaiting-approval (the user is reviewing it), submitting, rendering, succeeded, failed (with error.code, error.message and error.action saying what to do) or cancelled (nothing spent). On success it returns two images, the source the model got and the render (at most 1280 px wide), with the gallery assetId and imageUrl: compare them with the prompt before reporting back. A render that takes longer than 10 minutes stays `rendering` with `longRunning: true`; each call then asks the server. With waitMs (up to 120000) it waits for the next change first. By requestId (this tab) or, after a reload, by jobId (the render image alone).',
+      'Where a render stands: awaiting-approval (the user is reviewing it), queued (approved, about to be sent), submitting, rendering, succeeded, failed (with error.code, error.message and error.action saying what to do) or cancelled (nothing spent). On success it returns two images, the source the model got and the render (at most 1280 px wide), with the gallery assetId and imageUrl: compare them with the prompt before reporting back. A render that takes longer than 10 minutes stays `rendering` with `longRunning: true`; each call then asks the server. With waitMs (up to 120000) it waits for the next change first. By requestId (this tab) or, after a reload, by jobId (the render image alone).',
     inputSchema: schema({
       requestId: requestIdProperty,
       jobId: {
@@ -206,8 +283,7 @@ export const mcpRenderTools = [
     handler: async ({ requestId, jobId, waitMs = 0, includeImages = true }) => {
       if (!requestId && !jobId) throw new Error('Give requestId or jobId.');
       if (!requestId) return await jobStatus(jobId, includeImages);
-      const wait = Math.max(0, Math.min(MAX_WAIT_MS, Number(waitMs) || 0));
-      const request = await awaitRenderStatus(requestId, wait);
+      const request = await awaitRenderStatus(requestId, waitOf(waitMs));
       const metadata = describeRenderRequest(request);
       if (!includeImages || request.state !== 'succeeded') return metadata;
       return withRenderImages(metadata, async () => {
@@ -247,21 +323,37 @@ export const mcpRenderTools = [
   {
     name: 'cancelRenderRequest',
     description:
-      'Cancel a request the user has not approved: nothing is spent and the review closes. A submitted render cannot be cancelled; it finishes and is saved to the gallery.',
-    inputSchema: schema({ requestId: requestIdProperty }, ['requestId']),
-    handler: async ({ requestId }) =>
-      describeRenderRequest(
-        cancelRenderRequest(requestId, 'cancelled by the agent')
-      )
+      'Cancel a request that has not been sent (waiting for approval, or queued): nothing is spent. A submitted render cannot be cancelled; it finishes and is saved to the gallery. Give requestId, or batchId for everything a batch has not sent.',
+    inputSchema: schema({
+      requestId: requestIdProperty,
+      batchId: batchIdProperty
+    }),
+    handler: async ({ requestId, batchId }) => {
+      if (!requestId && !batchId) throw new Error('Give requestId or batchId.');
+      const reason = 'cancelled by the agent';
+      if (requestId) {
+        return describeRenderRequest(cancelRenderRequest(requestId, reason));
+      }
+      cancelRenderBatch(batchId, reason);
+      return describeRenderBatch(batchId);
+    }
   },
   {
     name: 'retryRender',
     description:
-      'After a failed request, show it to the user again for approval. A render the provider failed was refunded, so the retry is a new attempt (charged once more if it is approved). Any other failure resends the same attempt, which the server never charges twice.',
+      'After a failed request, show it to the user again for approval. A render the provider failed was refunded, so the retry is a new attempt (charged once more if it is approved). Any other failure resends the same attempt, which the server never charges twice. Give requestId, or batchId to put every failed render of a batch in one review.',
     mutating: true,
     consequential: true,
-    inputSchema: schema({ requestId: requestIdProperty }, ['requestId']),
-    handler: async ({ requestId }) => {
+    inputSchema: schema({
+      requestId: requestIdProperty,
+      batchId: batchIdProperty
+    }),
+    handler: async ({ requestId, batchId }) => {
+      if (!requestId && !batchId) throw new Error('Give requestId or batchId.');
+      if (!requestId) {
+        retryRenderBatch(batchId);
+        return describeRenderBatch(batchId);
+      }
       retryRenderRequest(requestId);
       return readRenderRequest(requestId);
     }

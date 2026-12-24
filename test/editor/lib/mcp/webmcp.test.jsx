@@ -31,10 +31,13 @@ describe('WebMCP annotations (spec draft 2026-12-10)', () => {
     const consequential = listMCPTools()
       .map((t) => t.name)
       .filter((name) => getWebMCPAnnotations(name).consequentialHint);
-    // The render requests spend the user's tokens (#2231).
+    // The render requests spend the user's tokens (#2231); captureShot saves
+    // a picture to their gallery (#2275).
     expect(consequential.sort()).toEqual([
+      'captureShot',
       'loadScene',
       'requestRender',
+      'requestRenderBatch',
       'retryRender',
       'saveScene',
       'updateRenderRequest'

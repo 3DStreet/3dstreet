@@ -33,7 +33,8 @@ that could not keep the item's world pose, and a create or paste whose
 `requireParent` parent can no longer take the item. The markers are **not**
 the same thing as the far more common `data-no-transform`, which is a UI gate
 only (it hides the properties-panel transform rows and the gizmo) and is
-enforced nowhere at the command layer. Every command through
+enforced nowhere at the command layer (a locked item or plan layer is:
+`isTransformLocked`, [plan layers](../plan-layers.md)). Every command through
 `Inspector.execute` is judged, but not a direct `setAttribute` from scene load
 or component code (scene load, paste and create bring every item within its
 kind's limits first; a load that changed anything logs one `[scene-load]`
@@ -107,7 +108,25 @@ nodes that rewrite position/rotation/length, segment width bars), additive to
 the standard TransformControls gizmo. Code in `src/editor/lib/gizmos/`; doc is
 [docs/street-gizmos.md](../street-gizmos.md).
 
-**AI tool surface (WebMCP primary, MCP relay fallback):** one registry (`src/editor/lib/commands/registry.js`) feeds three consumers: the in-editor Gemini chat, WebMCP (`src/editor/lib/mcp/useWebMCP.js` registers the same tools with `document.modelContext` so a browser-embedded agent — Chrome 149+ origin trial / ChatGPT desktop browser — calls them in-process, no relay; this is the primary agent interface), and the MCP relay (fallback for clients without WebMCP such as Claude Desktop/Code: tab = MCP server, external `3dstreet-mcp` npm relay bridges stdio↔localhost WS; design in #1582; retire once those clients read WebMCP natively). Shared executor `callToolAsMCPContent` in `src/editor/lib/mcp/dispatch.js`; it returns the toasts a call raised (`editorNotices`, from the notify component's `street-notify` event) and, on mutations, the scene's cloud persistence state (`src/editor/lib/scenePersistence.js`, fed by History and `saveScene`: unsaved / pending / saving / confirmed / failed) (#2224). Map readiness for agents (coordinate frame, elevation, tiles, flattening, camera-invalidated visual readiness) is `src/editor/lib/geo/mapReadiness.js`. Deterministic camera poses and diagnostic captures (`getCameraPose` / `setCameraPose` / `captureView`: explicit target, bearing, pitch, distance, true orthographic width; composite / design / map passes from one frozen camera, never moving the viewport or persisting visibility) are `src/editor/lib/geo/cameraPose.js` and `diagnosticCapture.js` (#2226). AI renders (#2231): agents propose a render (`requestRender`, `src/editor/lib/mcp/renderTools.js`) and the user approves the exact image, model, resolution, prompt and cost in `AIRenderRequestModal`; the submit is the Screenshot modal's (`src/editor/lib/aiRender/submitImageRender.js`), with a request id per attempt so a retry is never charged twice. Entity ids and batches (#2235): `entityCreate` / `entityUpdate` return structured results (id, parent, poses) via a command's `static llmResult`; `entityCreateBatch` / `entityUpdateBatch` / `getEntities` (`src/editor/lib/commands/entityBatchTools.js`, poses in `entityPose.js`) never read or change the selection, default to world coordinates, validate every item through `resolveCommand` and run as one `multi`. Entry point: [docs/webmcp.md](../webmcp.md).
+**AI tool surface (WebMCP primary, MCP relay fallback):** one registry (`src/editor/lib/commands/registry.js`) feeds three consumers: the in-editor Gemini chat, WebMCP (`src/editor/lib/mcp/useWebMCP.js` registers the same tools with `document.modelContext` so a browser-embedded agent — Chrome 149+ origin trial / ChatGPT desktop browser — calls them in-process, no relay; this is the primary agent interface), and the MCP relay (fallback for clients without WebMCP such as Claude Desktop/Code: tab = MCP server, external `3dstreet-mcp` npm relay bridges stdio↔localhost WS; design in #1582; retire once those clients read WebMCP natively). Shared executor `callToolAsMCPContent` in `src/editor/lib/mcp/dispatch.js`; it returns the toasts a call raised (`editorNotices`, from the notify component's `street-notify` event) and, on mutations, the scene's cloud persistence state (`src/editor/lib/scenePersistence.js`, fed by History and `saveScene`: unsaved / pending / saving / confirmed / failed) (#2224). Map readiness for agents (coordinate frame, elevation, tiles, flattening, camera-invalidated visual readiness) is `src/editor/lib/geo/mapReadiness.js`. Deterministic camera poses and diagnostic captures (`getCameraPose` / `setCameraPose` / `captureView`: explicit target, bearing, pitch, distance, true orthographic width; composite / design / map passes from one frozen camera, never moving the viewport or persisting visibility) are `src/editor/lib/geo/cameraPose.js` and `diagnosticCapture.js` (#2226). AI renders (#2231): agents propose a render (`requestRender`, `src/editor/lib/mcp/renderTools.js`) and the user approves the exact image, model, resolution, prompt and cost in `AIRenderRequestModal`; the submit is the Screenshot modal's (`src/editor/lib/aiRender/submitImageRender.js`), with a request id per attempt so a retry is never charged twice. Batches (#2267): `requestRenderBatch`, or selecting shots in the Story tab and choosing Render…, makes one request per shot with one review (`AIRenderBatchModal`) and one approval; approved renders show in the non-blocking `AIRenderProgress` tray at the bottom of the left panel, never in a modal. Entity ids and batches (#2235): `entityCreate` / `entityUpdate` return structured results (id, parent, poses) via a command's `static llmResult`; `entityCreateBatch` / `entityUpdateBatch` / `getEntities` (`src/editor/lib/commands/entityBatchTools.js`, poses in `entityPose.js`) never read or change the selection, default to world coordinates, validate every item through `resolveCommand` and run as one `multi`. Entry point: [docs/webmcp.md](../webmcp.md).
+
+**Console session (#2281):** opening the viewer (View, Play) unmounts the right
+panel, so what the Console must keep (chat, tool-call feed, read-only toggle)
+lives in `src/editor/lib/consoleSession.js`, not in component state. The command
+pills are matched to the undo and redo stacks on every mount. A scene load clears the pills and chat, even with the panel unmounted.
+
+**Modals loaded on first open (#2293):** a click must show something at once.
+Heavy modals (Open, Screenshot & Render) load through `LoadOnOpen`
+(`src/editor/components/modals/LoadOnOpen/`) with a skeleton: the same window
+with sheens for content, never a `null` fallback. Heavy main-thread work on
+opening (the capture, a save) goes through `afterNextPaint`
+(`src/editor/lib/afterNextPaint.js`), since React flushes a click's effects
+before the paint. The Screenshot modal takes its own capture; openers only call
+`setModal('screenshot')`. Anything else loaded
+when it opens uses `lazyOrReload` (same folder), never bare `React.lazy`: chunk
+names are the same in every build, so a tab left open across a deploy fails to
+load them, and an uncaught failure replaces the whole editor with the
+ErrorBoundary.
 
 **Properties panel & scene graph UI (#1979–#1982):** every entity panel shares
 one compact footer (`PanelFooter.jsx`: Add Component select + Advanced pill;

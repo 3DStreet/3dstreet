@@ -1,0 +1,83 @@
+.panel {
+  position: fixed;
+  top: 72px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 400px;
+  height: 440px;
+  min-width: 300px;
+  min-height: 280px;
+  max-width: 70vw;
+  max-height: calc(100vh - 160px);
+  padding: 14px;
+  box-sizing: border-box;
+  overflow: hidden;
+  resize: both;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(24, 24, 28, 0.96);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  color: #fff;
+  pointer-events: all;
+}
+
+.header {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.step {
+  margin: 0;
+  min-height: 38px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #d6d6d6;
+}
+
+.image {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #3a3a3a;
+  cursor: grab;
+  touch-action: none;
+
+  img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    user-select: none;
+  }
+}
+
+.picking {
+  cursor: crosshair;
+}
+
+.point {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

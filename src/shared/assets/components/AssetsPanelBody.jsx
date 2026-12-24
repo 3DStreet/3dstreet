@@ -71,6 +71,8 @@ const AssetsPanelBody = ({
   // { ok, error } and is the only branch where the body forwards errors to
   // onNotification.
   onUpload,
+  // What the file picker offers; more only when onUpload handles it.
+  uploadAccept = FILE_PICKER_ACCEPT,
   // Storage upsell entry point (#1644). Editor passes a startCheckout
   // wrapper; when omitted (generator today) the usage meter still warns but
   // no upgrade CTAs render — keeps this shared body free of checkout wiring.
@@ -225,7 +227,7 @@ const AssetsPanelBody = ({
   const triggerUploadPicker = () => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = FILE_PICKER_ACCEPT;
+    input.accept = uploadAccept;
     input.onchange = async (event) => {
       const file = event.target.files?.[0];
       if (!file) return;

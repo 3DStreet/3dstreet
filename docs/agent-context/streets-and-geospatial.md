@@ -22,9 +22,18 @@ scene; their meshes are rebuilt from the source. Registry
 `src/tested/geo-data-sources.js` (descriptor → format adapter → kind
 renderer); every vertex goes through `src/tested/geo-reference.js` (source CRS
 → lon/lat → the exact ellipsoid tangent frame Google 3D Tiles use, +X north,
-+Z east). `#reference-layers` now saves its non-autocreated children. Read
++Z east). The SF 2023 lidar (#2263) is the `point-cloud` kind, streamed by
+3d-tiles-renderer through `src/point-cloud/ept-plugin.js`; its worker must never
+import `three`.
+`#reference-layers` now saves its non-autocreated children. Read
 [docs/geo-data-layers.md](../geo-data-layers.md) before adding a source or a
 layer kind, or changing how geo entities save.
+
+**Base map row:** `street-geo` holds one base map (`maps`), shown as a fixed
+row under Geospatial. `street-geo.mapVisible: false` (the row's eye) hides it
+without losing the choice or its opacity. Read the state with `baseMapType` /
+`baseMapOpacity` (`src/tested/base-map.js`), never `maps` and `opacity` alone:
+a hidden map is drawn at opacity 0, where the layers stop downloading.
 
 **Layer opacity (#1754):** `street-geo.opacity` (percent) fans out to every
 map layer as a 0–1 fraction. Each layer keeps its stock materials, flips

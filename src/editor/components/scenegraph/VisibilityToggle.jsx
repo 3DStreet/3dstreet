@@ -5,19 +5,24 @@ import { AwesomeIcon } from '../elements/AwesomeIcon';
 
 /**
  * A scene graph row's eye, in the row's badge bar. Revealed on hover, except a
- * hidden entity's slashed eye, which stays visible as the row's state.
+ * hidden entity's slashed eye, which stays visible as the row's state. A row
+ * that is not an entity of its own passes `visible` and `onToggle` instead.
  */
-const VisibilityToggle = ({ entity }) => {
+const VisibilityToggle = ({ entity, visible: visibleProp, onToggle }) => {
   const intl = useIntl();
-  const visible = entity.object3D.visible;
+  const visible = visibleProp ?? entity.object3D.visible;
 
   const toggle = (event) => {
     // The eye is inside the clickable row: don't also select or focus it.
     event.stopPropagation();
+    if (onToggle) {
+      onToggle(!visible);
+      return;
+    }
     AFRAME.INSPECTOR.execute('entityupdate', {
       entity,
       component: 'visible',
-      value: !entity.object3D.visible
+      value: !visible
     });
   };
 
@@ -40,7 +45,9 @@ const VisibilityToggle = ({ entity }) => {
 };
 
 VisibilityToggle.propTypes = {
-  entity: PropTypes.object.isRequired
+  entity: PropTypes.object,
+  visible: PropTypes.bool,
+  onToggle: PropTypes.func
 };
 
 export default VisibilityToggle;
