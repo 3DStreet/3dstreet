@@ -133,7 +133,7 @@ export const StreetPhotoDetails = ({ layerPhotoCount }) => {
       <div className={styles.note}>
         <FormattedMessage
           id="streetPhotos.hint"
-          defaultMessage="{count, plural, =0 {No photos found here yet.} one {# photo around the scene. Click its marker to look from there.} other {# photos around the scene. Click a marker to look from there.}}"
+          defaultMessage="{count, plural, =0 {No photos found here yet.} one {# photo. Click its marker to look from there.} other {# photos. Click a marker to look from there.}}"
           values={{ count: layerPhotoCount }}
         />
       </div>
@@ -201,3 +201,53 @@ export const StreetPhotoDetails = ({ layerPhotoCount }) => {
 StreetPhotoDetails.propTypes = {
   layerPhotoCount: PropTypes.number.isRequired
 };
+
+/** Loads photos around where the user is looking, under the layer's radius. */
+export const StreetPhotoSearch = ({ entity }) => {
+  const [status, setStatus] = useState('idle');
+
+  useEffect(() => {
+    const onDone = () => setStatus('idle');
+    const onError = () => setStatus('failed');
+    entity.addEventListener('geo-layer-built', onDone);
+    entity.addEventListener('geo-layer-error', onError);
+    return () => {
+      entity.removeEventListener('geo-layer-built', onDone);
+      entity.removeEventListener('geo-layer-error', onError);
+    };
+  }, [entity]);
+
+  return (
+    <div className={styles.search}>
+      <button
+        type="button"
+        className={styles.look}
+        disabled={status === 'searching'}
+        onClick={() => {
+          setStatus('searching');
+          Events.emit('streetphotosearch', entity);
+        }}
+      >
+        {status === 'searching' ? (
+          <FormattedMessage
+            id="streetPhotos.searching"
+            defaultMessage="Searching…"
+          />
+        ) : (
+          <FormattedMessage
+            id="streetPhotos.searchHere"
+            defaultMessage="Search this area"
+          />
+        )}
+      </button>
+      {status === 'failed' && (
+        <FormattedMessage
+          id="streetPhotos.searchFailed"
+          defaultMessage="Could not load photos here. Try again."
+        />
+      )}
+    </div>
+  );
+};
+
+StreetPhotoSearch.propTypes = { entity: PropTypes.object.isRequired };

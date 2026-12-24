@@ -58,8 +58,8 @@ function placePhotos(unplaced, geo) {
   };
 }
 
-const thinAround = (photos, { longitude, latitude, radiusM }) =>
-  thinPhotos(photos, { longitude, latitude, radiusM, max: MAX_PHOTOS });
+const thinAround = (photos, around) =>
+  thinPhotos(photos, { ...around, max: MAX_PHOTOS });
 
 /**
  * Placed photos around any point, nearest first, thinned as the layer's are.
@@ -87,10 +87,12 @@ export async function findPhoto(source, geo, id) {
   return placePhotos([photo, ...others], geo).photos[0];
 }
 
-const around = (geo, options) => ({
-  longitude: geo.longitude,
-  latitude: geo.latitude,
-  radiusM: photoRadius(options.radius)
+// The scene's location, or where the user searched (geo-layer searchAround).
+const around = (geo, { center, radius }) => ({
+  longitude: center?.longitude ?? geo.longitude,
+  latitude: center?.latitude ?? geo.latitude,
+  keepId: center?.keepId,
+  radiusM: photoRadius(radius)
 });
 
 function loadPhotos(source, options, geo) {

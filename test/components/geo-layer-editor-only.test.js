@@ -58,3 +58,32 @@ it('loads street photos only once the editor opens', async () => {
   layer.play();
   expect(load).toHaveBeenCalledTimes(1);
 });
+
+it('searches elsewhere until the scene moves, and never saves where', async () => {
+  load.mockClear();
+  window.AFRAME.INSPECTOR = { opened: true };
+  const geo = await elFactory();
+  sceneEl = geo.sceneEl;
+  geo.setAttribute('street-geo', { latitude: 37.79, longitude: -122.4 });
+  const layer = document.createElement('a-entity');
+  const built = () =>
+    new Promise((resolve) =>
+      layer.addEventListener('geo-layer-built', resolve, { once: true })
+    );
+  const first = built();
+  layer.setAttribute('geo-layer', 'source: mapillary; radius: 100');
+  geo.appendChild(layer);
+  await first;
+  const lastCenter = () => load.mock.lastCall[1].center;
+  expect(lastCenter()).toBeUndefined();
+
+  const center = { latitude: 37.8, longitude: -122.41 };
+  await layer.components['geo-layer'].searchAround(center);
+  expect(lastCenter()).toEqual(center);
+  expect(layer.getAttribute('geo-layer').center).toBeUndefined();
+
+  const moved = built();
+  geo.setAttribute('street-geo', 'latitude', 40);
+  await moved;
+  expect(lastCenter()).toBeUndefined();
+});

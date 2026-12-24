@@ -202,6 +202,23 @@ describe('street-photos', () => {
     );
   });
 
+  it('always keeps the photo one is looking from', () => {
+    const [best, seen] = [0.9, 0.1].map((quality, i) =>
+      parsePhoto(image({ id: String(i), quality_score: quality }))
+    );
+    const { longitude, latitude } = best;
+    const thin = (keepId) =>
+      thinPhotos([best, seen], {
+        longitude,
+        latitude,
+        radiusM: 50,
+        max: 10,
+        keepId
+      }).map((p) => p.id);
+    assert.deepStrictEqual(thin(), ['0']);
+    assert.deepStrictEqual(thin('1'), ['1']);
+  });
+
   it('searches boxes that cover the circle', () => {
     const box = boxAround(-122.3937, 37.7955, 100);
     near((box[3] - box[1]) * 111320, 200, 0.01);

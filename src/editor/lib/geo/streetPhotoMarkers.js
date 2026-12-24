@@ -14,11 +14,16 @@ import * as THREE from 'three';
 import useStore from '@/store';
 import Events from '../Events';
 import { shouldCaptureKeyEvent } from '../keyCapture.js';
+import { readOrigin } from '../../../aframe-components/geo-origin.js';
 import { getDataSource } from '../../../tested/geo-data-sources.js';
 import {
+  distanceM,
   fovToFit,
+  MAX_PHOTO_RADIUS_M,
+  offsetLonLat,
   photoAhead,
   photoExtent,
+  STEP_MAX_M,
   undistort
 } from '../../../tested/street-photos.js';
 
@@ -31,6 +36,8 @@ const CLICK_MAX_DRAG_PX = 5;
 const PANEL_WIDTH_PX = 370;
 // The view counts as the photo's while the camera is this close to it.
 const AT_PHOTO_M = 0.25;
+// Beyond this, the middle of the view is the horizon rather than a place.
+const SEARCH_LOOK_M = 500;
 const OVERLAY_SEGMENTS = 24;
 const OVERLAY_DISTANCE_M = 1;
 const OVERLAY_RENDER_ORDER = 1000;
@@ -137,6 +144,13 @@ function dispose(object) {
   });
   object.removeFromParent();
 }
+
+const isSamePose = (a, b) =>
+  Math.hypot(
+    a.position.x - b.position.x,
+    a.position.y - b.position.y,
+    a.position.z - b.position.z
+  ) < 0.01;
 
 const isShown = (el) => {
   for (let node = el; node?.object3D; node = node.parentElement) {
@@ -252,7 +266,15 @@ export function showStreetPhotos() {
       const now = layers
         .flatMap((layer) => layer.photos)
         .find((p) => p.id === selected.id);
-      useStore.setState({ streetPhoto: now ?? null });
+      if (now && isSamePose(now, selected)) {
+        updateSteps();
+      } else {
+        // New neighbours can correct its altitude: stay with it.
+        const isLooking = !!now && !!useStore.getState().streetPhotoSteps;
+        isStepping = isLooking;
+        useStore.setState({ streetPhoto: now ?? null });
+        if (isLooking) lookFrom(now);
+      }
     }
     useStore.setState({ hoveredStreetPhoto: null });
     updateVisibility();
@@ -325,15 +347,57 @@ export function showStreetPhotos() {
     });
   };
 
+  // Where a search was made is `center`; without one, at the scene's location.
+  const searchedAt = ({ center, builtOrigin }) => center ?? builtOrigin;
+
+  // No photo a step away may only mean that the search ended there: search
+  // again around this one, so that one can keep going down the street.
+  const searchPastEdge = (layer, photo) => {
+    const component = layer?.el.components['geo-layer'];
+    const at = component && searchedAt(component);
+    if (!at) return;
+    const { longitude, latitude, id } = photo;
+    const radius = Math.min(component.data.radius, MAX_PHOTO_RADIUS_M);
+    const fromCenter = distanceM(photo, at.longitude, at.latitude);
+    if (fromCenter <= radius - STEP_MAX_M || at.keepId === id) return;
+    component.searchAround({ longitude, latitude, keepId: id });
+  };
+
+  // The panel's Search this area: around the ground in the middle of the view,
+  // or the camera when that is far off.
+  const searchHere = (el) => {
+    const component = el?.components?.['geo-layer'];
+    const origin = component && readOrigin(component.geoEl);
+    if (!origin) return;
+    const { camera } = inspector;
+    const position = camera.getWorldPosition(new THREE.Vector3());
+    const ray = new THREE.Ray(
+      position,
+      camera.getWorldDirection(new THREE.Vector3())
+    );
+    const ground = ray.intersectPlane(
+      new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
+      new THREE.Vector3()
+    );
+    const isNear = ground?.distanceTo(position) < SEARCH_LOOK_M;
+    const { x, z } = isNear ? ground : position;
+    // Scene axes: +X north, +Z east.
+    component.searchAround(offsetLonLat(origin, { north: x, east: z }));
+  };
+
   const updateSteps = () => {
     const selected = getSelected();
-    const photos =
-      layers.find((layer) => layer.photos.some((p) => p.id === selected?.id))
-        ?.photos ?? [];
+    const layer = layers.find((l) =>
+      l.photos.some((p) => p.id === selected?.id)
+    );
+    const photos = layer?.photos ?? [];
     steps = selected && {
       ahead: photoAhead(photos, selected, 1),
       behind: photoAhead(photos, selected, -1)
     };
+    if (steps && !(steps.ahead && steps.behind)) {
+      searchPastEdge(layer, selected);
+    }
     // Fetch their pictures now, so a step arrives at one.
     for (const photo of Object.values(steps ?? {})) {
       if (!photo) continue;
@@ -482,6 +546,7 @@ export function showStreetPhotos() {
   Events.on('entityupdate', onEntityUpdate);
   Events.on('streetphotolook', onLookFrom);
   Events.on('streetphotostep', step);
+  Events.on('streetphotosearch', searchHere);
   const unsubscribes = [
     useStore.subscribe(
       (s) => s.streetPhoto,
@@ -517,6 +582,7 @@ export function showStreetPhotos() {
     Events.off('entityupdate', onEntityUpdate);
     Events.off('streetphotolook', onLookFrom);
     Events.off('streetphotostep', step);
+    Events.off('streetphotosearch', searchHere);
     dispose(root);
   };
 }

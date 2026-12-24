@@ -3744,7 +3744,7 @@
     "defaultMessage": "Could not load this photo."
   },
   "streetPhotos.hint": {
-    "defaultMessage": "{count,plural,one{# photo around the scene. Click its marker to look from there.} other{# photos around the scene. Click a marker to look from there.} =0{No photos found here yet.}}"
+    "defaultMessage": "{count,plural,one{# photo. Click its marker to look from there.} other{# photos. Click a marker to look from there.} =0{No photos found here yet.}}"
   },
   "streetPhotos.look": {
     "defaultMessage": "Look from here"
@@ -3756,7 +3756,16 @@
     "defaultMessage": "Overlay (%)"
   },
   "streetPhotos.radiusLimit": {
-    "defaultMessage": "Up to {max} m from the scene's location."
+    "defaultMessage": "Up to {max} m, around the scene's location or where you search."
+  },
+  "streetPhotos.searchFailed": {
+    "defaultMessage": "Could not load photos here. Try again."
+  },
+  "streetPhotos.searchHere": {
+    "defaultMessage": "Search this area"
+  },
+  "streetPhotos.searching": {
+    "defaultMessage": "Searching…"
   },
   "sunDial.azimuth": {
     "defaultMessage": "From {azimuth}°"

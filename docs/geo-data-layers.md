@@ -267,6 +267,10 @@ date, author and an overlay slider in the layer's panel.
   source is not offered. Only `config/.env.development` has one.
 - **Never save picture URLs:** they are signed and expire. They are fetched
   per photo, by id.
+- **Where:** around the scene's location, or around where the user looks after
+  _Search this area_ in the layer's panel (`geo-layer`'s `searchAround`; not
+  saved). Stepping past the edge of a search searches again around the photo one
+  is at. Agents pass a `center`. Loading by tile as the camera moves is a follow-up.
 - **Search:** at most 250 m, 360° photos left out, four boxes of up to 500
   photos in parallel, then thinned to the best per 4 m cell and 45° of
   heading, 400 at most.

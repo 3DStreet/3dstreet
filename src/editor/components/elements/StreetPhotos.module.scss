@@ -103,6 +103,18 @@
   }
 }
 
+.search {
+  padding: 4px 12px 8px;
+  color: #e0b060;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.look:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .note {
   padding: 4px 12px;
   color: #b8b8b8;

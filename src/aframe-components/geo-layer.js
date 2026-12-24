@@ -197,6 +197,8 @@ AFRAME.registerComponent('geo-layer', {
     this.generation = 0;
     this.source = null;
     this.layer = null;
+    // Where a kind that can look elsewhere does: see searchAround.
+    this.center = null;
     this.built = false;
     this.builtOrigin = null;
     // What the last build reported; the layer's panel reads its status.
@@ -213,6 +215,7 @@ AFRAME.registerComponent('geo-layer', {
       if (event.target !== this.geoEl) return;
       if (event.detail?.name !== 'street-geo') return;
       if (!sameOrigin(readOrigin(this.geoEl), this.builtOrigin)) {
+        this.center = null;
         this.rebuild();
       } else {
         this.followGround();
@@ -292,6 +295,18 @@ AFRAME.registerComponent('geo-layer', {
     renderCredits();
   },
 
+  /**
+   * Load around another place than the scene's location, for the kinds that
+   * can (street-photos). Not saved: a scene opens at its location.
+   *
+   * @param {Object} center `{ longitude, latitude, keepId }`, where `keepId` is
+   *   a photo that must stay
+   */
+  searchAround: function (center) {
+    this.center = center;
+    return this.rebuild();
+  },
+
   /** Rebuild from scratch for the current source and origin. */
   rebuild: async function () {
     const generation = ++this.generation;
@@ -324,9 +339,12 @@ AFRAME.registerComponent('geo-layer', {
     // A streaming kind reports its own activity.
     if (!kind.streams) el.emit('stream-active', { kind: 'geo-layer' });
     try {
-      const build = await kind.load(source, this.data, origin);
+      const options = this.center
+        ? { ...this.data, center: this.center }
+        : this.data;
+      const build = await kind.load(source, options, origin);
       if (generation !== this.generation) return;
-      const layer = build(origin, this.data, {
+      const layer = build(origin, options, {
         onStreaming: (active) =>
           el.emit(active ? 'stream-active' : 'stream-idle', {
             kind: 'geo-layer'

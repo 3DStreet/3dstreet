@@ -103,15 +103,17 @@ export function distanceM(photo, longitude, latitude) {
 /**
  * Thin photos out: a drive-by leaves one every metre or two. Keeps the best
  * photo (sharp, recent) per 4 m cell and 45° of heading, inside the radius,
- * then the nearest `max`.
+ * then the nearest `max`. The photo `keepId` always wins its cell.
  */
 export function thinPhotos(
   photos,
-  { longitude, latitude, radiusM, max, now = Date.now() }
+  { longitude, latitude, radiusM, max, keepId, now = Date.now() }
 ) {
   const CELL_M = 4;
   const score = (p) =>
-    (p.quality ?? 0.5) - (0.05 * (now - (p.capturedAt ?? 0))) / YEAR_MS;
+    p.id === keepId
+      ? Infinity
+      : (p.quality ?? 0.5) - (0.05 * (now - (p.capturedAt ?? 0))) / YEAR_MS;
   const best = new Map();
   for (const photo of photos) {
     if (distanceM(photo, longitude, latitude) > radiusM) continue;
@@ -293,7 +295,7 @@ export function photoPose(photo, frame, geoidHeight, fallbackAltitude) {
 /* ---------------- stepping ---------------- */
 
 const STEP_MIN_M = 3;
-const STEP_MAX_M = 25;
+export const STEP_MAX_M = 25;
 const STEP_CONE = Math.cos(30 / RAD2DEG);
 const STEP_MAX_TURN = Math.cos(45 / RAD2DEG);
 // Another drive's photo must be this much nearer: its light and date differ.
