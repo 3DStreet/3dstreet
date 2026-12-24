@@ -28,6 +28,8 @@ import { getPhotoProvider } from './street-photo-providers.js';
 const MAX_PHOTOS = 400;
 // Photos this near one say what its altitude should be (steadyAltitudes).
 const NEIGHBOR_RADIUS_M = 30;
+// Where the origin's ground is looked for, nearest first (groundAltitude).
+const GROUND_RADII_M = [30, MAX_PHOTO_RADIUS_M];
 
 export function photoRadius(radius) {
   return Math.min(radius, MAX_PHOTO_RADIUS_M);
@@ -38,12 +40,64 @@ export function loadPhotoDetails(source, id) {
   return getPhotoProvider(source).pictures(source, id);
 }
 
+// A search, with the neighbours that the photos at its edge are checked against.
+const searchAround = (source, { longitude, latitude, radiusM }) =>
+  getPhotoProvider(source).search(source, {
+    longitude,
+    latitude,
+    radiusM: radiusM + NEIGHBOR_RADIUS_M
+  });
+
+// A photo's altitude is worked out once a session: which neighbours a search
+// brings differs, and the same photo must not move between two of them.
+const altitudes = new Map();
+
+/** The photos with the altitudes they keep, given all that were `found`. */
+function withAltitudes(source, photos, found) {
+  const key = (photo) => `${source.id} ${photo.id}`;
+  const unknown = photos.filter((photo) => !altitudes.has(key(photo)));
+  for (const photo of steadyAltitudes(unknown, { among: found })) {
+    altitudes.set(key(photo), {
+      altitude: photo.altitude ?? medianAltitude(found),
+      altitudeCorrected: !!photo.altitudeCorrected
+    });
+  }
+  return photos.map((photo) => ({ ...photo, ...altitudes.get(key(photo)) }));
+}
+
+const grounds = new Map();
+
+/**
+ * The altitude of the ground at an origin without an elevation, where y = 0
+ * is the ground its photos were taken above; null when the elevation is known.
+ * It comes from the origin's own photos, whatever place is searched, so that
+ * every search agrees on y. `found` is for an origin without photos.
+ */
+async function groundAltitude(source, geo, found) {
+  if (Number.isFinite(geo.ellipsoidalHeight)) return null;
+  const { longitude, latitude } = geo;
+  const key = [source.id, longitude, latitude].join();
+  if (!grounds.has(key)) {
+    let typical = null;
+    for (const radiusM of GROUND_RADII_M) {
+      const around = { longitude, latitude, radiusM };
+      typical ??= medianAltitude(
+        await getPhotoProvider(source).search(source, around)
+      );
+    }
+    // Another search may have set it meanwhile: the first one stays.
+    if (!grounds.has(key)) {
+      typical ??= medianAltitude(found);
+      if (typical === null) return 0;
+      grounds.set(key, typical - ASSUMED_CAMERA_HEIGHT_M);
+    }
+  }
+  return grounds.get(key);
+}
+
 /** Photos with their poses in the scene of the `street-geo` origin `geo`. */
-function placePhotos(unplaced, geo) {
-  const photos = steadyAltitudes(unplaced);
-  // Without an elevation, y = 0 is the ground the cameras were above.
-  const typical = medianAltitude(photos) ?? 0;
-  const anchor = resolveVerticalAnchor(geo, typical - ASSUMED_CAMERA_HEIGHT_M);
+function placePhotos(photos, geo, ground) {
+  const anchor = resolveVerticalAnchor(geo, ground);
   const frame = createSceneFrame({
     longitude: geo.longitude,
     latitude: geo.latitude,
@@ -53,7 +107,7 @@ function placePhotos(unplaced, geo) {
     anchor: anchor.mode,
     photos: photos.map((photo) => ({
       ...photo,
-      ...photoPose(photo, frame, anchor.geoidHeight, typical)
+      ...photoPose(photo, frame, anchor.geoidHeight, 0)
     }))
   };
 }
@@ -68,23 +122,26 @@ const thinAround = (photos, around) =>
  * @param {Function} keep picks the photos to choose from
  */
 export async function findPhotos(source, geo, around, keep = () => true) {
-  const found = await getPhotoProvider(source).search(source, around);
-  return placePhotos(thinAround(found.filter(keep), around), geo).photos;
+  const found = await searchAround(source, around);
+  const ground = await groundAltitude(source, geo, found);
+  const photos = thinAround(found.filter(keep), around);
+  return placePhotos(withAltitudes(source, photos, found), geo, ground).photos;
 }
 
 /** One placed photo by id, or null. */
 export async function findPhoto(source, geo, id) {
-  const provider = getPhotoProvider(source);
-  const photo = await provider.photo(source, id);
+  const photo = await getPhotoProvider(source).photo(source, id);
   if (!photo) return null;
   const { longitude, latitude } = photo;
-  const nearby = await provider.search(source, {
+  const nearby = await searchAround(source, {
     longitude,
     latitude,
-    radiusM: NEIGHBOR_RADIUS_M
+    radiusM: 0
   });
-  const others = nearby.filter((p) => p.id !== photo.id);
-  return placePhotos([photo, ...others], geo).photos[0];
+  const found = [photo, ...nearby.filter((p) => p.id !== photo.id)];
+  const ground = await groundAltitude(source, geo, found);
+  return placePhotos(withAltitudes(source, [photo], found), geo, ground)
+    .photos[0];
 }
 
 // The scene's location, or where the user searched (geo-layer searchAround).
@@ -95,14 +152,16 @@ const around = (geo, { center, radius }) => ({
   radiusM: photoRadius(radius)
 });
 
-function loadPhotos(source, options, geo) {
-  return getPhotoProvider(source).search(source, around(geo, options));
+async function loadPhotos(source, options, geo) {
+  const found = await searchAround(source, around(geo, options));
+  return { source, found, ground: await groundAltitude(source, geo, found) };
 }
 
-function buildPhotos(found, geo, options) {
+function buildPhotos({ source, found, ground }, geo, options) {
   const { photos, anchor } = placePhotos(
-    thinAround(found, around(geo, options)),
-    geo
+    withAltitudes(source, thinAround(found, around(geo, options)), found),
+    geo,
+    ground
   );
   if (!photos.length) return { object: null, info: { status: 'empty' } };
   const object = new AFRAME.THREE.Group();

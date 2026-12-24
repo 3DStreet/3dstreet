@@ -59,7 +59,17 @@ beforeEach(() => {
       return { ok: true, blob: async () => blob };
     }
     const id = url.pathname.slice(1);
-    if (id === 'images') return Response.json({ data: images });
+    if (id === 'images') {
+      const [west, south, east, north] = url.searchParams
+        .get('bbox')
+        .split(',')
+        .map(Number);
+      const data = images.filter(({ computed_geometry: { coordinates } }) => {
+        const [lon, lat] = coordinates;
+        return lon >= west && lon <= east && lat >= south && lat <= north;
+      });
+      return Response.json({ data });
+    }
     const found = images.find((i) => i.id === id);
     return Response.json({
       ...found,
@@ -122,11 +132,11 @@ describe('street photo tools', () => {
     images = [at('there', 1000)];
     const { photos } = await list({ center: { point: { x: 1000, z: 0 } } });
     expect(photos[0].distanceMeters).toBeLessThan(1);
-    const [west, south, , north] = requests[0].searchParams
-      .get('bbox')
-      .split(',')
-      .map(Number);
-    expect(west).toBeLessThan(ORIGIN.longitude);
+    const boxes = requests.map((url) =>
+      url.searchParams.get('bbox').split(',').map(Number)
+    );
+    const south = Math.min(...boxes.map((box) => box[1]));
+    const north = Math.max(...boxes.map((box) => box[3]));
     const middle = (south + north) / 2;
     expect(middle).toBeCloseTo(ORIGIN.latitude + serial + 1000 / 111320, 5);
   });
@@ -159,6 +169,36 @@ describe('street photo tools', () => {
     const bearing = (Math.atan2(forward.z, forward.x) * 180) / Math.PI + 360;
     expect(bearing).toBeCloseTo(meta.bearingDeg, 1);
     expect(width / height).toBeCloseTo(4 / 3, 1);
+  });
+
+  it.each([
+    ['known', {}],
+    ['unknown', { ellipsoidalHeight: null, orthometricHeight: null }]
+  ])('gives a photo one height, scene elevation %s', async (_, elevation) => {
+    const { data } =
+      document.querySelector('#reference-layers').components['street-geo'];
+    Object.assign(data, elevation);
+    // One that is metres off among older ones, up a hill from the origin.
+    const older = { captured_at: Date.parse('2015-01-01') };
+    images = [
+      at(`origin-${serial}`, 0, { computed_altitude: 3 }),
+      at(`off-${serial}`, 100, { computed_altitude: 20 }),
+      ...[104, 108, 112].map((north) =>
+        at(`${north}-${serial}`, north, { ...older, computed_altitude: 14 })
+      )
+    ];
+    const height = async (args) =>
+      (await list({ radiusMeters: 150, ...args })).photos.find(
+        (p) => p.id === `off-${serial}`
+      ).position.y;
+    const recent = await height({ capturedSince: '2020-01-01' });
+    expect(recent).toBeCloseTo(elevation.ellipsoidalHeight === null ? 13 : 11);
+    expect(await height()).toBe(recent);
+    expect(await height({ center: { point: { x: 100, z: 0 } } })).toBe(recent);
+    const content = await callToolAsMCPContent('getStreetPhoto', {
+      id: `off-${serial}`
+    });
+    expect(JSON.parse(content[2].text).position.y).toBe(recent);
   });
 
   it('says where ids come from when a photo does not load', async () => {

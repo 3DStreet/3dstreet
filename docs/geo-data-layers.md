@@ -264,7 +264,7 @@ date, author and an overlay slider in the layer's panel.
   the layer loads when the editor opens.
 - **A live API.** The descriptor has `live: true` (not pinned) and
   `requiresToken`: without `MAPILLARY_ACCESS_TOKEN` in `config/.env.*` the
-  source is not offered. Only `config/.env.development` has one.
+  source is not offered.
 - **Never save picture URLs:** they are signed and expire. They are fetched
   per photo, by id.
 - **Where:** around the scene's location, or around where the user looks after
@@ -280,7 +280,11 @@ date, author and an overlay slider in the layer's panel.
   distortion (`camera_parameters`: focal, k1, k2).
 - **Height:** `computed_altitude` is above sea level, so it goes through the
   origin's geoid undulation. Some are metres off: one that disagrees with the
-  median within 30 m is replaced by it (`steadyAltitudes`).
+  median within 30 m is replaced by it (`steadyAltitudes`). Every photo found
+  counts for that, not only the shown ones, and the result is kept for the
+  session, so the layer and the agent tools give a photo one height. Without a
+  scene elevation, y = 0 is the ground under the photos nearest the origin,
+  wherever one searches (`groundAltitude`).
 - **Logo:** the descriptor's `logo` shows in the panel's About this source, linked
   to their homepage (their terms, section 11). The footer credit is text, like
   every other source's.

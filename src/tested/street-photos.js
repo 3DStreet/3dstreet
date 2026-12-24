@@ -150,11 +150,14 @@ export function medianAltitude(photos) {
 /**
  * Replace altitudes that disagree with the photos nearby: a few sequences are
  * metres off, which puts their cameras under the street or above the trees.
- * Local, so a street may climb.
+ * Local, so a street may climb. `among` holds the photos to compare with.
  */
-export function steadyAltitudes(photos, { nearM = 30, maxOffM = 2.5 } = {}) {
+export function steadyAltitudes(
+  photos,
+  { among = photos, nearM = 30, maxOffM = 2.5 } = {}
+) {
   return photos.map((photo) => {
-    const nearby = photos.filter(
+    const nearby = among.filter(
       (p) => distanceM(p, photo.longitude, photo.latitude) <= nearM
     );
     const typical = medianAltitude(nearby);
