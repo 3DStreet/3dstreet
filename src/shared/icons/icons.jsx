@@ -1031,16 +1031,35 @@ export const LayersIcon = ({ className }) => (
   </svg>
 );
 
-// Illustration-grade art: served from ui_assets (cached, on-demand)
-// instead of inlining tens of KiB of path data into the JS bundle.
-export const GoogleSignInButtonSVG = ({ className }) => (
-  <img
-    className={className}
-    src="/ui_assets/icons/google-signin-button.svg"
-    width="175"
-    height="40"
-    alt="Sign in with Google"
-  />
+// Provider marks for the sign-in buttons, which supply the name as text.
+export const GoogleLogo = ({ className }) => (
+  <svg viewBox="12 10 20 20" className={className} aria-hidden="true">
+    <path
+      d="M31.6 20.2273C31.6 19.5182 31.5364 18.8364 31.4182 18.1818H22V22.05H27.3818C27.15 23.3 26.4455 24.3591 25.3864 25.0682V27.5773H28.6182C30.5091 25.8364 31.6 23.2727 31.6 20.2273Z"
+      fill="#4285F4"
+    />
+    <path
+      d="M22 30C24.7 30 26.9636 29.1045 28.6181 27.5773L25.3863 25.0682C24.4909 25.6682 23.3454 26.0227 22 26.0227C19.3954 26.0227 17.1909 24.2636 16.4045 21.9H13.0636V24.4909C14.7091 27.7591 18.0909 30 22 30Z"
+      fill="#34A853"
+    />
+    <path
+      d="M16.4045 21.9C16.2045 21.3 16.0909 20.6591 16.0909 20C16.0909 19.3409 16.2045 18.7 16.4045 18.1V15.5091H13.0636C12.3864 16.8591 12 18.3864 12 20C12 21.6136 12.3864 23.1409 13.0636 24.4909L16.4045 21.9Z"
+      fill="#FBBC04"
+    />
+    <path
+      d="M22 13.9773C23.4681 13.9773 24.7863 14.4818 25.8227 15.4727L28.6909 12.6045C26.9591 10.9909 24.6954 10 22 10C18.0909 10 14.7091 12.2409 13.0636 15.5091L16.4045 18.1C17.1909 15.7364 19.3954 13.9773 22 13.9773Z"
+      fill="#E94235"
+    />
+  </svg>
+);
+
+export const MicrosoftLogo = ({ className }) => (
+  <svg viewBox="0 0 21 21" className={className} aria-hidden="true">
+    <rect x="1" y="1" width="9" height="9" fill="#F25022" />
+    <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
+    <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
+    <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
+  </svg>
 );
 
 export const Chevron24Down = ({ className }) => (
@@ -1201,42 +1220,12 @@ export const Geometry24Icon = () => (
   </svg>
 );
 
-// Illustration-grade art: served from ui_assets (cached, on-demand)
-// instead of inlining tens of KiB of path data into the JS bundle.
-export const SignInMicrosoftIconSVG = () => (
-  <img
-    src="/ui_assets/icons/microsoft-signin.svg"
-    width="215"
-    height="41"
-    alt="Sign in with Microsoft"
-  />
-);
-
-export const SignInAppleIconSVG = () => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="175"
-    height="40"
-    viewBox="0 0 175 40"
-  >
-    <title>Sign in with Apple</title>
-    <rect width="175" height="40" rx="20" fill="#000000" />
-    <g transform="translate(-13, 0)">
-      <path
-        d="M43.945 12.639c.636-.78 1.066-1.847 1.066-2.915 0-.149-.013-.298-.04-.42-.998.04-2.198.675-2.916 1.522-.567.648-1.079 1.712-1.079 2.793 0 .163.027.326.04.379.067.013.175.027.283.027.905 0 2.024-.608 2.646-1.386zm.756 1.67c-1.469 0-2.713.893-3.469.893-.796 0-1.914-.838-3.15-.838-2.39 0-4.817 1.994-4.817 5.762 0 2.347.905 4.831 2.023 6.44.958 1.386 1.806 2.522 3.031 2.522 1.186 0 1.703-.797 3.166-.797 1.49 0 1.833.77 3.152.77 1.28 0 2.157-1.258 2.983-2.494.918-1.413 1.307-2.794 1.32-2.862-.08-.027-2.618-1.08-2.618-4.017 0-2.509 1.954-3.644 2.076-3.738-1.32-1.915-3.329-1.941-3.697-1.941z"
-        fill="#FFFFFF"
-      />
-      <text
-        x="58"
-        y="25"
-        fill="#FFFFFF"
-        fontFamily="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-        fontSize="13"
-        fontWeight="500"
-      >
-        Sign in with Apple
-      </text>
-    </g>
+export const AppleLogo = ({ className }) => (
+  <svg viewBox="29.5 8 20 20" className={className} aria-hidden="true">
+    <path
+      d="M43.945 12.639c.636-.78 1.066-1.847 1.066-2.915 0-.149-.013-.298-.04-.42-.998.04-2.198.675-2.916 1.522-.567.648-1.079 1.712-1.079 2.793 0 .163.027.326.04.379.067.013.175.027.283.027.905 0 2.024-.608 2.646-1.386zm.756 1.67c-1.469 0-2.713.893-3.469.893-.796 0-1.914-.838-3.15-.838-2.39 0-4.817 1.994-4.817 5.762 0 2.347.905 4.831 2.023 6.44.958 1.386 1.806 2.522 3.031 2.522 1.186 0 1.703-.797 3.166-.797 1.49 0 1.833.77 3.152.77 1.28 0 2.157-1.258 2.983-2.494.918-1.413 1.307-2.794 1.32-2.862-.08-.027-2.618-1.08-2.618-4.017 0-2.509 1.954-3.644 2.076-3.738-1.32-1.915-3.329-1.941-3.697-1.941z"
+      fill="currentColor"
+    />
   </svg>
 );
 

@@ -178,7 +178,9 @@ describe('ProfileButton (Generator)', () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText('Sign in to use AI image generation.')
+          screen.getByText(
+            'Generate images with AI using your 3DStreet account.'
+          )
         ).toBeInTheDocument();
       });
     });
