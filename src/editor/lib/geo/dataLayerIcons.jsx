@@ -3,7 +3,8 @@ import {
   BlockedBikeLanesIcon,
   HistoricTerrainIcon,
   LayersIcon,
-  PointCloudIcon
+  PointCloudIcon,
+  StreetPhotosIcon
 } from '@shared/icons';
 import { getDataSource } from '../../../tested/geo-data-sources.js';
 
@@ -12,7 +13,8 @@ export const DATA_LAYER_ICONS = {
   'bike-lanes': BikeLanesIcon,
   'blocked-bike-lanes': BlockedBikeLanesIcon,
   'historic-terrain': HistoricTerrainIcon,
-  'point-cloud': PointCloudIcon
+  'point-cloud': PointCloudIcon,
+  'street-photos': StreetPhotosIcon
 };
 
 /** The icon of a data source; a plain layer icon when the source is gone. */

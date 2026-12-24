@@ -513,6 +513,14 @@ const useStore = create(
         shotLocationsVisible: false,
         setShotLocationsVisible: (shotLocationsVisible) =>
           set({ shotLocationsVisible }),
+        // Street photos (lib/geo/streetPhotoMarkers.js): the photo looked
+        // through, the one under the pointer as { photo, x, y }, and how
+        // strongly (percent) the first is drawn over the view.
+        streetPhoto: null,
+        hoveredStreetPhoto: null,
+        streetPhotoOverlay: 100,
+        // The photos a step ahead and behind, while looking from a photo.
+        streetPhotoSteps: null,
         isGridVisible: true,
         setIsGridVisible: (newIsGridVisible) => {
           Events.emit('gridvisibilitychanged', newIsGridVisible);

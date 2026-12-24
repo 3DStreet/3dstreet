@@ -32,6 +32,8 @@
  *   (`streams: true`) also returns `ready` (a promise: the source opened),
  *   `tick(camera, renderer)`, `applyOpacity(opacity)`, `restyle(data)` for
  *   display settings that need no rebuild, and `dispose()`.
+ *   A kind only the editor draws (`editorOnly: true`) loads nothing until the
+ *   editor opens.
  * - **Following the ground.** A kind whose source has no heights can return a
  *   `drape` from build: `follow(meshes, viewer)`, a generator that moves its
  *   geometry onto the surface those make, and `flatten()`. Google 3D Tiles are the only
@@ -57,6 +59,7 @@ import {
   COLOR_MODES,
   POINT_CLOUD_DETAIL
 } from '../tested/point-cloud-settings.js';
+import { ORIGIN_FIELDS, readOrigin } from './geo-origin.js';
 import { debugLog } from '../shared/utils/debug.js';
 
 // Each kind's code is a chunk of its own, fetched the first time a scene has a
@@ -89,18 +92,16 @@ export const GEO_LAYER_KINDS = {
       const model = await bikeLanesKind.load(...request);
       return (...args) => bikeLanesKind.build(model, ...args);
     }
+  },
+  [KIND_IDS.STREET_PHOTOS]: {
+    editorOnly: true,
+    load: async (...request) => {
+      const { streetPhotosKind } = await import('./geo-layer-street-photos.js');
+      const found = await streetPhotosKind.load(...request);
+      return (...args) => streetPhotosKind.build(found, ...args);
+    }
   }
 };
-
-// street-geo fields that move the layer; a change to any other street-geo
-// property (map type, base map opacity, ...) leaves the layer as it is.
-const ORIGIN_FIELDS = [
-  'latitude',
-  'longitude',
-  'ellipsoidalHeight',
-  'geoidHeight',
-  'orthometricHeight'
-];
 
 // Milliseconds of each frame that following the ground may take.
 const DRAPE_BUDGET_MS = 5;
@@ -129,23 +130,6 @@ function renderCredits() {
     el.append(link);
   }
   el.hidden = !credits.size;
-}
-
-/** A street-geo entity's location fields, or null when it has none. */
-export function readOrigin(geoEl) {
-  const geo = geoEl?.components?.['street-geo']?.data;
-  if (!geo) return null;
-  const origin = {};
-  for (const field of ORIGIN_FIELDS) origin[field] = geo[field];
-  // 0,0 is street-geo's "no location" default.
-  if (
-    !Number.isFinite(origin.latitude) ||
-    !Number.isFinite(origin.longitude) ||
-    (origin.latitude === 0 && origin.longitude === 0)
-  ) {
-    return null;
-  }
-  return origin;
 }
 
 function sameOrigin(a, b) {
@@ -178,7 +162,7 @@ AFRAME.registerComponent('geo-layer', {
     opacity: { type: 'number', default: 100, min: 0, max: 100 },
     // Metres around the street-geo origin to draw, clamped to the source's
     // extent. The default covers a whole city-scale source.
-    radius: { type: 'int', default: 20000, min: 250, max: 20000 },
+    radius: { type: 'int', default: 20000, min: 25, max: 20000 },
     // Feature toggles for terrain-grid sources.
     water: { type: 'boolean', default: true },
     creeks: { type: 'boolean', default: true },
@@ -213,6 +197,8 @@ AFRAME.registerComponent('geo-layer', {
     this.generation = 0;
     this.source = null;
     this.layer = null;
+    // Where a kind that can look elsewhere does: see searchAround.
+    this.center = null;
     this.built = false;
     this.builtOrigin = null;
     // What the last build reported; the layer's panel reads its status.
@@ -229,6 +215,7 @@ AFRAME.registerComponent('geo-layer', {
       if (event.target !== this.geoEl) return;
       if (event.detail?.name !== 'street-geo') return;
       if (!sameOrigin(readOrigin(this.geoEl), this.builtOrigin)) {
+        this.center = null;
         this.rebuild();
       } else {
         this.followGround();
@@ -250,6 +237,11 @@ AFRAME.registerComponent('geo-layer', {
     };
     if (el.hasLoaded) playInEditor();
     else el.addEventListener('loaded', playInEditor, { once: true });
+  },
+
+  // Opening the editor plays every `data-no-pause` entity.
+  play: function () {
+    if (this.waitsForEditor && AFRAME.INSPECTOR?.opened) this.rebuild();
   },
 
   tick: function () {
@@ -303,6 +295,18 @@ AFRAME.registerComponent('geo-layer', {
     renderCredits();
   },
 
+  /**
+   * Load around another place than the scene's location, for the kinds that
+   * can (street-photos). Not saved: a scene opens at its location.
+   *
+   * @param {Object} center `{ longitude, latitude, keepId }`, where `keepId` is
+   *   a photo that must stay
+   */
+  searchAround: function (center) {
+    this.center = center;
+    return this.rebuild();
+  },
+
   /** Rebuild from scratch for the current source and origin. */
   rebuild: async function () {
     const generation = ++this.generation;
@@ -326,12 +330,21 @@ AFRAME.registerComponent('geo-layer', {
       return;
     }
 
+    this.waitsForEditor = !!kind.editorOnly && !AFRAME.INSPECTOR?.opened;
+    if (this.waitsForEditor) {
+      this.clear();
+      return;
+    }
+
     // A streaming kind reports its own activity.
     if (!kind.streams) el.emit('stream-active', { kind: 'geo-layer' });
     try {
-      const build = await kind.load(source, this.data, origin);
+      const options = this.center
+        ? { ...this.data, center: this.center }
+        : this.data;
+      const build = await kind.load(source, options, origin);
       if (generation !== this.generation) return;
-      const layer = build(origin, this.data, {
+      const layer = build(origin, options, {
         onStreaming: (active) =>
           el.emit(active ? 'stream-active' : 'stream-idle', {
             kind: 'geo-layer'
@@ -450,6 +463,7 @@ AFRAME.registerComponent('geo-layer', {
 
   clear: function () {
     this.replaceObject(null);
+    this.el.emit('geo-layer-cleared');
     this.info = null;
     this.built = false;
     this.builtOrigin = null;

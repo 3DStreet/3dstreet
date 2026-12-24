@@ -24,6 +24,10 @@ import { mcpSceneTools, persistenceLines } from './sceneTools.js';
 import { mcpCameraTools } from './cameraTools.js';
 import { mcpShotTools } from './shotTools.js';
 import { mcpRenderTools, RENDER_TOOL_NAMES } from './renderTools.js';
+import {
+  mcpStreetPhotoTools,
+  STREET_PHOTO_TOOL_NAMES
+} from './streetPhotoTools.js';
 import { entityBatchTools } from '../commands/entityBatchTools.js';
 import { noticesText, withEditorNotices } from './editorNotices.js';
 import useStore from '@/store';
@@ -71,6 +75,7 @@ function buildToolIndex() {
     ...mcpReadTools,
     ...mcpSceneTools,
     ...mcpCameraTools,
+    ...mcpStreetPhotoTools,
     ...mcpShotTools,
     ...mcpRenderTools,
     ...entityBatchTools
@@ -191,10 +196,11 @@ function toMCPContent(toolName, value) {
     });
     return content;
   }
-  // takeSnapshot, captureShot and the render requests: caption, image, metadata.
+  // takeSnapshot, captureShot, street photos and the render requests: caption, image, metadata.
   if (
     (toolName === 'takeSnapshot' ||
       toolName === 'captureShot' ||
+      STREET_PHOTO_TOOL_NAMES.includes(toolName) ||
       (RENDER_TOOL_NAMES.includes(toolName) && value?.metadata)) &&
     value &&
     value.imageData

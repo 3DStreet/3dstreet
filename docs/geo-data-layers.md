@@ -10,9 +10,10 @@ A **data layer** draws one Geospatial Data Source (an open dataset with a
 known location, such as a historical terrain reconstruction, parcels or
 zoning) over the scene's base map. The first source is Yelamu, San Francisco
 around 1769 ([Yelamu](https://github.com/ThomasParas/yelamu)). This is a first slice of #2090:
-the registry, the georeferencing path, and the layer entity, with four layer
+the registry, the georeferencing path, and the layer entity, with five layer
 kinds: `terrain-grid` (Yelamu), `point-cloud` (the 2023 San Francisco lidar
-survey, #2263), `street-heat` (Bike Bureau reports, #2266) and `bike-lanes`.
+survey, #2263), `street-heat` (Bike Bureau reports, #2266), `bike-lanes` and
+`street-photos` (Mapillary, #2103, prototype).
 
 An image the user pins to the map is a [plan layer](plan-layers.md): listed
 beside these, but not a registry source.
@@ -239,6 +240,60 @@ identity, and in A-Frame and 3DStreet the unit of identity is an entity.
   map's in one line. Google's policy wants its credit complete and apart from others.
 - Load state: `stream-active` / `stream-idle` with `kind: 'geo-layer'` feed
   the asset-load indicators.
+
+## Street photos (`street-photos`, prototype)
+
+Mapillary's photos around the scene as cameras in the editor: hover a marker
+for its picture, click it to look from where it was taken, with the photo,
+date, author and an overlay slider in the layer's panel.
+
+- **Code:** `src/tested/street-photos.js` (poses, lens, thinning, stepping; pure),
+  `src/aframe-components/geo-layer-street-photos.js` (`load` / `build`, finding and
+  placing photos), `src/editor/lib/geo/streetPhotoMarkers.js` (markers, picking,
+  overlay), `src/editor/components/elements/StreetPhotos.jsx` (hover card, panel,
+  arrows), `src/editor/lib/mcp/streetPhotoTools.js` (agent tools,
+  [WebMCP](webmcp.md#street-photos-2103)).
+- **Another provider** (Google Street View, a user's own photos) needs a
+  descriptor and an entry in `src/aframe-components/street-photo-providers.js`,
+  the only file that calls a provider's API. The layer, panel and agent tools then
+  work with it. `parsePhoto` reads OpenSfM's camera model: a provider with
+  another one converts to it.
+- **Editor only.** `build` returns an empty object with the photos in
+  `userData.photos`; the markers live in `inspector.sceneHelpers`, which
+  captures hide. The kind is `editorOnly`: the viewer never runs the search, and
+  the layer loads when the editor opens.
+- **A live API.** The descriptor has `live: true` (not pinned) and
+  `requiresToken`: without `MAPILLARY_ACCESS_TOKEN` in `config/.env.*` the
+  source is not offered.
+- **Never save picture URLs:** they are signed and expire. They are fetched
+  per photo, by id.
+- **Where:** around the scene's location, or around where the user looks after
+  _Search this area_ in the layer's panel (`geo-layer`'s `searchAround`; not
+  saved). Stepping past the edge of a search searches again around the photo one
+  is at. Agents pass a `center`. Loading by tile as the camera moves is a follow-up.
+- **Search:** at most 250 m, 360° photos left out, four boxes of up to 500
+  photos in parallel, then thinned to the best per 4 m cell and 45° of
+  heading, 400 at most.
+- **Pose:** `computed_rotation` is OpenSfM's world → camera axis-angle; its
+  heading equals `computed_compass_angle` exactly. The API serves pictures
+  upright, so quarter turns of roll are taken out. The overlay undoes the lens
+  distortion (`camera_parameters`: focal, k1, k2).
+- **Height:** `computed_altitude` is above sea level, so it goes through the
+  origin's geoid undulation. Some are metres off: one that disagrees with the
+  median within 30 m is replaced by it (`steadyAltitudes`). Every photo found
+  counts for that, not only the shown ones, and the result is kept for the
+  session, so the layer and the agent tools give a photo one height. Without a
+  scene elevation, y = 0 is the ground under the photos nearest the origin,
+  wherever one searches (`groundAltitude`).
+- **Logo:** the descriptor's `logo` shows in the panel's About this source, linked
+  to their homepage (their terms, section 11). The footer credit is text, like
+  every other source's.
+- **Stepping:** while the view is a photo's, arrows on the road and the up and down
+  keys go to the nearest shown photo 3 to 25 m ahead or behind that looks about the
+  same way, on the same drive (`sequence`) unless another is 10 m nearer
+  (`photoAhead`). No arrow means no photo there. No turning at intersections yet.
+- **Tokens:** development and production each have their own Mapillary application.
+- **Not yet:** 360° photos.
 
 ## Adding a source
 

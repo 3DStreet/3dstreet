@@ -388,6 +388,30 @@ export const BlockedBikeLanesIcon = () => (
   </svg>
 );
 
+// A photo's frustum as the street photos layer draws it: apex, then picture.
+export const StreetPhotosIcon = () => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="#05CB63"
+    strokeWidth="2"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <rect
+      x="3"
+      y="3"
+      width="18"
+      height="11"
+      fill="#05CB63"
+      fillOpacity="0.25"
+    />
+    <path d="M3 14L12 21L21 14" />
+  </svg>
+);
+
 // (GeospatialIconWhite was removed — no consumers; the art lives on in git history.)
 
 export const Camera32Icon = () => (

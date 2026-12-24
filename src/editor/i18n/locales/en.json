@@ -3731,6 +3731,42 @@
   "story.title": {
     "defaultMessage": "Story"
   },
+  "streetPhotos.ahead": {
+    "defaultMessage": "Next photo ahead (↑)"
+  },
+  "streetPhotos.alt": {
+    "defaultMessage": "Street-level photo"
+  },
+  "streetPhotos.behind": {
+    "defaultMessage": "Next photo behind (↓)"
+  },
+  "streetPhotos.failed": {
+    "defaultMessage": "Could not load this photo."
+  },
+  "streetPhotos.hint": {
+    "defaultMessage": "{count,plural,one{# photo. Click its marker to look from there.} other{# photos. Click a marker to look from there.} =0{No photos found here yet.}}"
+  },
+  "streetPhotos.look": {
+    "defaultMessage": "Look from here"
+  },
+  "streetPhotos.openAt": {
+    "defaultMessage": "View on {provider}"
+  },
+  "streetPhotos.overlay": {
+    "defaultMessage": "Overlay (%)"
+  },
+  "streetPhotos.radiusLimit": {
+    "defaultMessage": "Up to {max} m, around the scene's location or where you search."
+  },
+  "streetPhotos.searchFailed": {
+    "defaultMessage": "Could not load photos here. Try again."
+  },
+  "streetPhotos.searchHere": {
+    "defaultMessage": "Search this area"
+  },
+  "streetPhotos.searching": {
+    "defaultMessage": "Searching…"
+  },
   "sunDial.azimuth": {
     "defaultMessage": "From {azimuth}°"
   },

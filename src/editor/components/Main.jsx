@@ -37,6 +37,7 @@ import { ShotTourBar } from './elements/ShotTourBar';
 import { Compass } from './elements/Compass';
 import { ContextViewButton } from './elements/ContextViewButton';
 import { OsmUpgradeChip } from './elements/OsmUpgradeChip';
+import { StreetPhotosOverlay } from './elements/StreetPhotos';
 import { PlanAlignPanel } from './elements/PlanAlignPanel';
 import { PlayModeControls, FlyModeControls } from './elements/PlayModeControls';
 import { RaceFinishBanner } from './elements/RaceFinishBanner';
@@ -295,6 +296,7 @@ export default function Main() {
       {isInspectorEnabled && (
         <div className="clickable">
           <SceneDropTarget />
+          <StreetPhotosOverlay />
         </div>
       )}
     </div>

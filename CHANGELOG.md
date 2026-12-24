@@ -9,6 +9,12 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **See the real street in photos.** Turn on _Street photos (Mapillary)_ under
+  Geospatial → Data Layers to see where street-level photos were taken. Click
+  one to look from the same spot, fade it over your scene to compare, and step
+  along the street from photo to photo. _Search this area_ finds photos wherever
+  you are looking
+  ([#2103](https://github.com/3DStreet/3dstreet/issues/2103)).
 - **Put your site plan on the map.** Drop a PDF or an image into your scene, then
   choose _Align to map_ and click two places on the plan and the same two in the
   scene. The plan turns, scales and stays pinned there, with its own opacity

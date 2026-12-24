@@ -37,6 +37,8 @@ export const GEO_LAYER_KINDS = {
   // class raster (land cover, habitat), a shade raster, water bodies and
   // linear features. Drawn as a draped terrain surface.
   TERRAIN_GRID: 'terrain-grid',
+  // Street-level photos with a camera pose, shown as frustums in the editor.
+  STREET_PHOTOS: 'street-photos',
   // Report counts along streets, one count per short piece of street. Drawn
   // as flat strips coloured by count.
   STREET_HEAT: 'street-heat',
@@ -97,6 +99,43 @@ export const GEO_DATA_SOURCES = [
     // cultural content needs the Association of Ramaytush Ohlone's
     // permission, so 3DStreet never draws them by default.
     optInFeatures: ['villages']
+  },
+  {
+    id: 'mapillary',
+    name: 'Street photos (Mapillary)',
+    provider: 'Mapillary',
+    description:
+      'Street-level photos taken around the scene, each shown as a camera. Hover one to see its picture; click it to look from where it was taken.',
+    kind: GEO_LAYER_KINDS.STREET_PHOTOS,
+    format: 'mapillary@4',
+    // A live API, not a pinned dataset.
+    live: true,
+    baseUrl: 'https://graph.mapillary.com/',
+    version: 'v4',
+    // A client token: public by design, like the basemap keys.
+    requiresToken: true,
+    // Read when used: the bundler fills it in, and a browser test has no
+    // `process`.
+    get accessToken() {
+      return process.env.MAPILLARY_ACCESS_TOKEN;
+    },
+    // Layer settings a new layer starts with.
+    defaults: { radius: 100 },
+    crs: 'EPSG:4326',
+    verticalDatum: 'Mean sea level',
+    coverage: { west: -180, south: -85, east: 180, north: 85 },
+    license: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    credit: 'Mapillary contributors',
+    // Shown in the layer's panel (their terms, section 11). The file is theirs,
+    // unmodified (mapillary_press, CC BY-ND 4.0).
+    logo: '/ui_assets/mapillary-logo.png',
+    attribution: 'Images by Mapillary contributors (CC BY-SA)',
+    homepage: 'https://www.mapillary.com/',
+    dataUrl: 'https://www.mapillary.com/developer/api-documentation',
+    icon: 'street-photos',
+    confidence: GEO_CONFIDENCE.MEASURED,
+    caveat: 'Camera positions are estimated and can be off by several metres.'
   },
   {
     id: 'bike-bureau-reports',
@@ -259,11 +298,18 @@ export function sourceCovers(source, longitude, latitude) {
   );
 }
 
-/** Sources whose coverage contains the location, in registry order. */
+/** Can this build read the source: does it have the token it needs? */
+export function sourceIsConfigured(source) {
+  return !source.requiresToken || !!source.accessToken;
+}
+
+/** Usable sources whose coverage contains the location, in registry order. */
 export function sourcesForLocation(
   longitude,
   latitude,
   registry = GEO_DATA_SOURCES
 ) {
-  return registry.filter((s) => sourceCovers(s, longitude, latitude));
+  return registry.filter(
+    (s) => sourceIsConfigured(s) && sourceCovers(s, longitude, latitude)
+  );
 }

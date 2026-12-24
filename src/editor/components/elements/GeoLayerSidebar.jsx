@@ -5,6 +5,8 @@ import Collapsible from '../Collapsible';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
 import PropertyRow from './PropertyRow';
 import PanelFooter from './PanelFooter';
+import { MAX_PHOTO_RADIUS_M } from '../../../tested/street-photos.js';
+import { StreetPhotoDetails, StreetPhotoSearch } from './StreetPhotos';
 import ExternalLink from './ExternalLink';
 import styles from './DataSourceLinks.module.scss';
 import Events from '../../lib/Events';
@@ -37,7 +39,13 @@ const KIND_SETTINGS = {
   [GEO_LAYER_KINDS.TERRAIN_GRID]: ['radius', 'water', 'creeks'],
   [GEO_LAYER_KINDS.STREET_HEAT]: ['radius', 'period', 'pieceLength', 'height'],
   [GEO_LAYER_KINDS.BIKE_LANES]: ['radius'],
-  [GEO_LAYER_KINDS.POINT_CLOUD]: ['detail', 'colorBy', 'pointSize']
+  [GEO_LAYER_KINDS.POINT_CLOUD]: ['detail', 'colorBy', 'pointSize'],
+  [GEO_LAYER_KINDS.STREET_PHOTOS]: ['radius']
+};
+
+// Narrower limits than the geo-layer property's own.
+const SETTING_LIMITS = {
+  [GEO_LAYER_KINDS.STREET_PHOTOS]: { radius: { max: MAX_PHOTO_RADIUS_M } }
 };
 
 const AboutRow = ({ label, children }) => (
@@ -126,6 +134,12 @@ const GeoLayerSidebar = ({ entity }) => {
               />
             </div>
           )}
+          {source?.kind === GEO_LAYER_KINDS.STREET_PHOTOS &&
+            component.info?.status !== 'empty' && (
+              <StreetPhotoDetails
+                layerPhotoCount={component.info?.shown ?? 0}
+              />
+            )}
           <OpacitySliderRow
             id="geo-layer-opacity"
             label={intl.formatMessage({
@@ -152,7 +166,10 @@ const GeoLayerSidebar = ({ entity }) => {
               key={name}
               name={name}
               label={intl.formatMessage(messages[name])}
-              schema={schema[name]}
+              schema={{
+                ...schema[name],
+                ...SETTING_LIMITS[source.kind]?.[name]
+              }}
               data={data[name]}
               componentname="geo-layer"
               isSingle={false}
@@ -160,6 +177,18 @@ const GeoLayerSidebar = ({ entity }) => {
               noSelectEntity={true}
             />
           ))}
+          {source?.kind === GEO_LAYER_KINDS.STREET_PHOTOS && (
+            <>
+              <div style={noteStyle}>
+                <FormattedMessage
+                  id="streetPhotos.radiusLimit"
+                  defaultMessage="Up to {max} m, around the scene's location or where you search."
+                  values={{ max: MAX_PHOTO_RADIUS_M }}
+                />
+              </div>
+              <StreetPhotoSearch entity={entity} />
+            </>
+          )}
           {source?.legend?.map(({ color, label }) => (
             <div
               key={label}
@@ -194,6 +223,20 @@ const GeoLayerSidebar = ({ entity }) => {
                 </span>
               </div>
               <div className="collapsible-content">
+                {source.logo && (
+                  <a
+                    href={source.homepage}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: 'inline-block', margin: '4px 12px' }}
+                  >
+                    <img
+                      src={source.logo}
+                      alt={source.provider}
+                      style={{ display: 'block', height: '36px' }}
+                    />
+                  </a>
+                )}
                 <div style={noteStyle}>{source.description}</div>
                 <div className={styles.links}>
                   <ExternalLink href={source.homepage}>

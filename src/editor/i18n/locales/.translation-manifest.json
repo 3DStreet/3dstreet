@@ -1384,7 +1384,19 @@
     "story.clearSelection": "Clear selection",
     "story.render": "Render…",
     "story.selectShot": "Select {name}",
-    "story.selectedCount": "{count} selected"
+    "story.selectedCount": "{count} selected",
+    "streetPhotos.alt": "Street-level photo",
+    "streetPhotos.failed": "Could not load this photo.",
+    "streetPhotos.hint": "{count,plural,one{# photo. Click its marker to look from there.} other{# photos. Click a marker to look from there.} =0{No photos found here yet.}}",
+    "streetPhotos.look": "Look from here",
+    "streetPhotos.overlay": "Overlay (%)",
+    "streetPhotos.ahead": "Next photo ahead (↑)",
+    "streetPhotos.behind": "Next photo behind (↓)",
+    "streetPhotos.radiusLimit": "Up to {max} m, around the scene's location or where you search.",
+    "streetPhotos.openAt": "View on {provider}",
+    "streetPhotos.searching": "Searching…",
+    "streetPhotos.searchHere": "Search this area",
+    "streetPhotos.searchFailed": "Could not load photos here. Try again."
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2771,7 +2783,19 @@
     "story.clearSelection": "Clear selection",
     "story.render": "Render…",
     "story.selectShot": "Select {name}",
-    "story.selectedCount": "{count} selected"
+    "story.selectedCount": "{count} selected",
+    "streetPhotos.alt": "Street-level photo",
+    "streetPhotos.failed": "Could not load this photo.",
+    "streetPhotos.hint": "{count,plural,one{# photo. Click its marker to look from there.} other{# photos. Click a marker to look from there.} =0{No photos found here yet.}}",
+    "streetPhotos.look": "Look from here",
+    "streetPhotos.overlay": "Overlay (%)",
+    "streetPhotos.ahead": "Next photo ahead (↑)",
+    "streetPhotos.behind": "Next photo behind (↓)",
+    "streetPhotos.radiusLimit": "Up to {max} m, around the scene's location or where you search.",
+    "streetPhotos.openAt": "View on {provider}",
+    "streetPhotos.searching": "Searching…",
+    "streetPhotos.searchHere": "Search this area",
+    "streetPhotos.searchFailed": "Could not load photos here. Try again."
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -4158,6 +4182,18 @@
     "story.clearSelection": "Clear selection",
     "story.render": "Render…",
     "story.selectShot": "Select {name}",
-    "story.selectedCount": "{count} selected"
+    "story.selectedCount": "{count} selected",
+    "streetPhotos.alt": "Street-level photo",
+    "streetPhotos.failed": "Could not load this photo.",
+    "streetPhotos.hint": "{count,plural,one{# photo. Click its marker to look from there.} other{# photos. Click a marker to look from there.} =0{No photos found here yet.}}",
+    "streetPhotos.look": "Look from here",
+    "streetPhotos.overlay": "Overlay (%)",
+    "streetPhotos.ahead": "Next photo ahead (↑)",
+    "streetPhotos.behind": "Next photo behind (↓)",
+    "streetPhotos.radiusLimit": "Up to {max} m, around the scene's location or where you search.",
+    "streetPhotos.openAt": "View on {provider}",
+    "streetPhotos.searching": "Searching…",
+    "streetPhotos.searchHere": "Search this area",
+    "streetPhotos.searchFailed": "Could not load photos here. Try again."
   }
 }
