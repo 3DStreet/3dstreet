@@ -464,7 +464,6 @@
   "exportModal.layerSegments": "Segmentos",
   "exportModal.layerShapes": "Formas",
   "exportModal.layersLabel": "Camadas",
-  "exportModal.loading": "Carregando as opções de exportação…",
   "exportModal.pdfDescription": "Baixe uma vista em planta 2D das ruas desta cena como um arquivo <code>.pdf</code> vetorial, pronto para imprimir ou publicar.",
   "exportModal.planEmpty": "Ainda não há nada para desenhar. Adicione uma camada de rua ou interseção para ver uma prévia da planta.",
   "exportModal.planEmptyFiltered": "Não há nada para desenhar com a seleção de camadas atual. Ative mais camadas para ver uma prévia da planta.",

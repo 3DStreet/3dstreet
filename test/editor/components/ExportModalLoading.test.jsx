@@ -34,9 +34,7 @@ it('shows a dismissible loading shell while Export downloads, then shows the con
   expect(screen.queryByRole('status')).toBeNull();
   await act(async () => useStore.getState().setModal('export'));
   expect(screen.getByText('Export Scene')).toBeTruthy();
-  expect(screen.getByRole('status').textContent).toBe(
-    'Loading export options…'
-  );
+  expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true');
   expect(screen.queryByText('Ready to export')).toBeNull();
 
   await act(async () => {

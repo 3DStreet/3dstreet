@@ -85,16 +85,17 @@ export const ExportSkeleton = ({ onClose }) => (
       </div>
     }
   >
-    <div className={exportStyles.wrapper}>
+    <div className={exportStyles.wrapper} role="status" aria-busy="true">
       <div className={exportStyles.controlsPanel}>
-        <span className="text-white" role="status">
-          <FormattedMessage
-            id="exportModal.loading"
-            defaultMessage="Loading export options…"
-          />
-        </span>
-        <Sheen className={styles.controlRow} />
-        <Sheen className={styles.controlRow} />
+        <div className={exportStyles.formatPills}>
+          <Sheen className={styles.exportPill} />
+          <Sheen className={styles.exportPillShort} />
+          <Sheen className={styles.exportPill} />
+          <Sheen className={styles.exportPill} />
+        </div>
+        <Sheen className={styles.exportDescription} />
+        <Sheen className={styles.exportSettings} />
+        <Sheen className={styles.exportDownload} />
       </div>
       <div className={exportStyles.previewPanel}>
         <Sheen className={styles.exportPreview} />
