@@ -20,6 +20,7 @@ import {
   viewRayGroundPoint
 } from './navMath.js';
 import { captureNavDiscovery, captureRotateGesture } from '../navAnalytics.js';
+import { entityTypeOf } from '../entityType.js';
 import { isUserGroup } from '../groups/groupModel.js';
 import { getGroupCenter } from '../groups/groupBounds.js';
 import { isBackdrop } from '../geo/dataLayers.js';
@@ -27,29 +28,6 @@ import { isBackdrop } from '../geo/dataLayers.js';
 // Frozen read-only world-up axis (cross-product operand). Never mutated,
 // never returned.
 const _WORLD_UP = Object.freeze(new THREE.Vector3(0, 1, 0));
-
-// `selected_type` buckets for the rotate telemetry: the first component the
-// selected entity carries wins; otherwise a mixin means a catalog model.
-const _SELECTED_TYPE_COMPONENTS = [
-  'managed-street',
-  'street-segment',
-  'managed-intersection',
-  'intersection',
-  'shape',
-  'splat',
-  'gltf-model'
-];
-
-function selectedTypeOf(el) {
-  if (!el) return null;
-  if (el.isScene) return 'scene';
-  if (!el.hasAttribute) return 'other';
-  for (const name of _SELECTED_TYPE_COMPONENTS) {
-    if (el.hasAttribute(name)) return name === 'gltf-model' ? 'model' : name;
-  }
-  if (el.hasAttribute('mixin')) return 'model';
-  return 'other';
-}
 
 // The drag-gesture controller — the merged pan + rotate mouse gesture core. Owns
 // the letterbox sub-mode comparator (the `nav-experimental:modechange` LB
@@ -724,7 +702,7 @@ export class DragGestureController {
     this._rotateStats = {
       startMs: performance.now(),
       pivotSource,
-      selectedType: selectedTypeOf(this._ctx.selectedEntity),
+      selectedType: entityTypeOf(this._ctx.selectedEntity),
       dxPx: 0,
       dyPx: 0,
       moved: false

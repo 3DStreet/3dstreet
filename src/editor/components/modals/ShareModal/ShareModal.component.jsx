@@ -254,6 +254,7 @@ function ShareModal() {
   const copyToClipboard = async (text) => {
     try {
       await navigator.clipboard.writeText(text);
+      posthog.capture('share_link_copied', { scene_id: sceneId, visibility });
       STREET.notify.successMessage(
         intl.formatMessage({
           id: 'shareModal.linkCopied',
