@@ -100,7 +100,7 @@ ${giver} a 3DStreet Project Pass: ${duration} of 3DStreet Pro, plus ${tokens} AI
 
 3DStreet is a browser-based tool for designing and sharing 3D street scenes. Pro includes watermark-free snapshots and HD renders, unlimited geospatial maps, glTF export, and more storage for your own 3D models, scans and images.
 
-To claim it, open this link and sign in (or create a free account):
+To claim it, open this link and log in or sign up for free:
 ${redeemLink(code, baseUrl)}
 
 Or enter this code: ${code}
