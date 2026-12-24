@@ -117,10 +117,10 @@ const SHARED_MESSAGES = {
     fr: 'Non connecté'
   },
   signInOrCreateAccount: {
-    en: 'Log in or sign up',
-    es: 'Inicia sesión o regístrate',
-    'pt-BR': 'Entrar ou cadastrar-se',
-    fr: 'Se connecter ou s’inscrire'
+    en: 'Sign in or create account',
+    es: 'Inicia sesión o crea una cuenta',
+    'pt-BR': 'Entrar ou criar conta',
+    fr: 'Se connecter ou créer un compte'
   },
   language: {
     en: 'Language',
@@ -437,10 +437,10 @@ const SHARED_MESSAGES = {
     fr: 'À la fin, vous revenez au forfait gratuit. Vos scènes et fichiers sont conservés.'
   },
   projectPassSignInPrompt: {
-    en: 'Log in or sign up for free to buy the pass.',
-    es: 'Inicia sesión o regístrate gratis para comprar el pase.',
-    'pt-BR': 'Entre ou cadastre-se grátis para comprar o passe.',
-    fr: 'Connectez-vous ou inscrivez-vous gratuitement pour acheter le pass.'
+    en: 'Sign in or create a free account to buy the pass.',
+    es: 'Inicia sesión o crea una cuenta gratuita para comprar el pase.',
+    'pt-BR': 'Entre ou crie uma conta gratuita para comprar o passe.',
+    fr: 'Connectez-vous ou créez un compte gratuit pour acheter le pass.'
   },
   projectPassActiveLead: {
     en: 'You have an active pass.',
@@ -515,10 +515,10 @@ const SHARED_MESSAGES = {
     fr: "Votre code débloque {days} jours de 3DStreet Pro et {tokens} jetons IA. Les jours commencent à courir quand vous l'utilisez."
   },
   redeemPassSignInPrompt: {
-    en: 'Log in or sign up for free to redeem your code.',
-    es: 'Inicia sesión o regístrate gratis para canjear tu código.',
-    'pt-BR': 'Entre ou cadastre-se grátis para resgatar seu código.',
-    fr: 'Connectez-vous ou inscrivez-vous gratuitement pour utiliser votre code.'
+    en: 'Sign in or create a free account to redeem your code.',
+    es: 'Inicia sesión o crea una cuenta gratuita para canjear tu código.',
+    'pt-BR': 'Entre ou crie uma conta gratuita para resgatar seu código.',
+    fr: 'Connectez-vous ou créez un compte gratuit pour utiliser votre code.'
   },
   redeemPassCodeLabel: {
     en: 'Code',

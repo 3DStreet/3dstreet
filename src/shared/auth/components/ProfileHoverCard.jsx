@@ -180,7 +180,7 @@ const ProfileHoverCard = ({
     }
   };
 
-  // Log in or sign up (signed-out state)
+  // Sign in / create account (signed-out state)
   const handleSignIn = (e) => {
     e.stopPropagation();
     setIsOpen(false);
