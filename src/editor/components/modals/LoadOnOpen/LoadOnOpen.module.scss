@@ -116,7 +116,8 @@
   height: 220px;
 }
 
-.screenshotImage {
+.screenshotImage,
+.exportPreview {
   flex: 1;
   min-width: 0;
 }
@@ -128,5 +129,54 @@
 
   .screenshotSidebar {
     width: 100%;
+  }
+}
+
+// The Export controls stack above the preview on narrow screens, so these match
+// the heights of the real controls (3D Model format, not Pro) and their text
+// wrapping: a difference here moves the preview when the real modal lands.
+.exportPill,
+.exportPillShort {
+  width: 133px;
+  height: 32px;
+  border-radius: 999px;
+}
+
+.exportPillShort {
+  width: 72px;
+}
+
+.exportDescription {
+  height: 68px;
+}
+
+.exportSettings {
+  height: 124px;
+}
+
+.exportDownload {
+  height: 94px;
+  margin-top: auto;
+}
+
+@media (max-width: 429px) {
+  .exportSettings {
+    height: 142px;
+  }
+}
+
+@media (min-width: 520px) and (max-width: 900px) {
+  .exportDescription {
+    height: 46px;
+  }
+
+  .exportDownload {
+    height: 76px;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 900px) {
+  .exportSettings {
+    height: 105px;
   }
 }
