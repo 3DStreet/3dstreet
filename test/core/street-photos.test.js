@@ -13,6 +13,7 @@ import {
   fovToFit,
   medianAltitude,
   parsePhoto,
+  photoAhead,
   photoAxes,
   photoExtent,
   photoPose,
@@ -233,6 +234,56 @@ describe('street-photos', () => {
       [5, 5.5, 5, 5, 20]
     );
     assert.strictEqual(steady[2].altitudeCorrected, true);
+  });
+
+  describe('stepping', () => {
+    // Compass 329°: ahead is north-northwest, +X north and +Z east.
+    const angle = (image().computed_compass_angle * Math.PI) / 180;
+    const at = (id, ahead, right = 0, over = {}) => ({
+      ...parsePhoto(image({ id, sequence: 'a', ...over })),
+      position: {
+        x: ahead * Math.cos(angle) - right * Math.sin(angle),
+        y: 0,
+        z: ahead * Math.sin(angle) + right * Math.cos(angle)
+      }
+    });
+    const from = at('from', 0);
+    const ids = (photos) =>
+      [1, -1].map((way) => photoAhead([from, ...photos], from, way)?.id);
+
+    it('goes to the nearest photo ahead, or behind', () => {
+      assert.deepStrictEqual(
+        ids([at('far', 16), at('near', 8), at('back', -7), at('touching', 1)]),
+        ['near', 'back']
+      );
+    });
+
+    it('stops at a dead end', () => {
+      assert.deepStrictEqual(ids([at('aside', 2, 8), at('too-far', 40)]), [
+        undefined,
+        undefined
+      ]);
+    });
+
+    it('skips photos looking another way', () => {
+      const other = { computed_rotation: others[1][0] };
+      assert.deepStrictEqual(ids([at('oncoming', 6, 0, other), at('b', 12)]), [
+        'b',
+        undefined
+      ]);
+    });
+
+    it('stays on the same drive unless another is much nearer', () => {
+      const drive = { sequence: 'b' };
+      assert.strictEqual(
+        ids([at('other', 5, 0, drive), at('same', 12)])[0],
+        'same'
+      );
+      assert.strictEqual(
+        ids([at('other', 5, 0, drive), at('same', 20)])[0],
+        'other'
+      );
+    });
   });
 
   it('is offered only by a build with a token', () => {

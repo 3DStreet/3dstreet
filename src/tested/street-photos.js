@@ -62,6 +62,8 @@ export function parsePhoto(image) {
   }
   return {
     id: String(image.id),
+    // The drive (or walk) it was taken on.
+    sequence: image.sequence ?? null,
     longitude,
     latitude,
     // Above sea level. The raw `altitude` is often 0 or worse: not used.
@@ -277,4 +279,47 @@ export function photoPose(photo, frame, geoidHeight, fallbackAltitude) {
     rotation: eulerOfAxes(photoAxes(photo)),
     extent: photoExtent(photo)
   };
+}
+
+/* ---------------- stepping ---------------- */
+
+const STEP_MIN_M = 3;
+const STEP_MAX_M = 25;
+const STEP_CONE = Math.cos(30 / RAD2DEG);
+const STEP_MAX_TURN = Math.cos(45 / RAD2DEG);
+// Another drive's photo must be this much nearer: its light and date differ.
+const OTHER_SEQUENCE_M = 10;
+
+// The way a photo looks along the ground, as [x, z] in the scene.
+function facing(photo) {
+  const { back } = photoAxes(photo);
+  const length = Math.hypot(back[0], back[2]) || 1;
+  return [-back[0] / length, -back[2] / length];
+}
+
+/**
+ * The photo one step ahead of a placed one (or behind it, `direction` -1),
+ * looking about the same way; null at a dead end.
+ */
+export function photoAhead(photos, from, direction = 1) {
+  const [fx, fz] = facing(from);
+  let best = null;
+  let bestCost = Infinity;
+  for (const photo of photos) {
+    const dx = photo.position.x - from.position.x;
+    const dz = photo.position.z - from.position.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance < STEP_MIN_M || distance > STEP_MAX_M) continue;
+    if ((dx * fx + dz * fz) * direction < STEP_CONE * distance) continue;
+    const [x, z] = facing(photo);
+    if (x * fx + z * fz < STEP_MAX_TURN) continue;
+    const isSameDrive =
+      photo.sequence !== null && photo.sequence === from.sequence;
+    const cost = distance + (isSameDrive ? 0 : OTHER_SEQUENCE_M);
+    if (cost < bestCost) {
+      best = photo;
+      bestCost = cost;
+    }
+  }
+  return best;
 }

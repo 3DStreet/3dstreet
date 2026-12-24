@@ -273,6 +273,10 @@ date, author and an overlay slider in the layer's panel.
 - **Logo:** the descriptor's `logo` shows in the panel's About this source, linked
   to their homepage (their terms, section 11). The footer credit is text, like
   every other source's.
+- **Stepping:** while the view is a photo's, arrows on the road and the up and down
+  keys go to the nearest shown photo 3 to 25 m ahead or behind that looks about the
+  same way, on the same drive (`sequence`) unless another is 10 m nearer
+  (`photoAhead`). No arrow means no photo there. No turning at intersections yet.
 - **Before release:** a production token, 360° photos.
 
 ## Adding a source

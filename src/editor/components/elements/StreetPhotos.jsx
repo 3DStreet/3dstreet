@@ -51,6 +51,43 @@ const PhotoDate = ({ photo }) =>
 
 PhotoDate.propTypes = { photo: PropTypes.object.isRequired };
 
+/** Arrows lying on the road, to the next photo ahead and behind. */
+const StepArrows = () => {
+  const intl = useIntl();
+  const steps = useStore((s) => s.streetPhotoSteps);
+  if (!steps?.ahead && !steps?.behind) return null;
+  const labels = {
+    ahead: intl.formatMessage({
+      id: 'streetPhotos.ahead',
+      defaultMessage: 'Next photo ahead (↑)'
+    }),
+    behind: intl.formatMessage({
+      id: 'streetPhotos.behind',
+      defaultMessage: 'Next photo behind (↓)'
+    })
+  };
+  return (
+    <div className={styles.steps}>
+      {['ahead', 'behind'].map((name) => (
+        <button
+          key={name}
+          type="button"
+          className={styles[name]}
+          // Keeps its place, so the other arrow does not move.
+          style={{ visibility: steps[name] ? 'visible' : 'hidden' }}
+          title={labels[name]}
+          aria-label={labels[name]}
+          onClick={() => Events.emit('streetphotostep', name)}
+        >
+          <svg viewBox="0 0 64 40" aria-hidden="true">
+            <path d="M6 34L32 10L58 34" />
+          </svg>
+        </button>
+      ))}
+    </div>
+  );
+};
+
 /** The markers, and a card with the picture of the one under the pointer. */
 export const StreetPhotosOverlay = () => {
   const hovered = useStore((s) => s.hoveredStreetPhoto);
@@ -58,7 +95,7 @@ export const StreetPhotosOverlay = () => {
 
   useEffect(() => showStreetPhotos(), []);
 
-  if (!hovered) return null;
+  if (!hovered) return <StepArrows />;
   const { photo, x, y } = hovered;
   // Open towards the middle of the window.
   const style = {

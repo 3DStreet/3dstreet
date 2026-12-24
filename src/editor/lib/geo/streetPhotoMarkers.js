@@ -2,7 +2,9 @@
 /**
  * Markers of the `street-photos` data layers (docs/geo-data-layers.md): a
  * frustum where each photo was taken. Hovering one shows its picture, clicking
- * it glides the viewport to its view and shows it in the layer's panel.
+ * it glides the viewport to its view and shows it in the layer's panel. From
+ * there the arrows on the road (StreetPhotos.jsx) and the up and down keys step
+ * to the next photo along the street.
  *
  * Like the shot markers (lib/shots/shotLocations.js) they live in
  * inspector.sceneHelpers, which every capture and render path hides. There can
@@ -11,9 +13,11 @@
 import * as THREE from 'three';
 import useStore from '@/store';
 import Events from '../Events';
+import { shouldCaptureKeyEvent } from '../keyCapture.js';
 import { getDataSource } from '../../../tested/geo-data-sources.js';
 import {
   fovToFit,
+  photoAhead,
   photoExtent,
   undistort
 } from '../../../tested/street-photos.js';
@@ -174,10 +178,21 @@ export function showStreetPhotos() {
     return camera.distanceTo(new THREE.Vector3(x, y, z)) < AT_PHOTO_M;
   };
 
+  // The photos ahead of and behind the selected one.
+  let steps = null;
+  // Gliding from one photo to the next: the view stays a photo's all the way.
+  let isStepping = false;
+
   // From a photo's own camera, the other markers would be in the way.
   const updateVisibility = () => {
     const selected = getSelected();
-    const looking = !!selected && isAtPhoto(selected);
+    const isThere = !!selected && isAtPhoto(selected);
+    if (isThere || !selected) isStepping = false;
+    const looking = isThere || isStepping;
+    const shownSteps = looking ? steps : null;
+    if (useStore.getState().streetPhotoSteps !== shownSteps) {
+      useStore.setState({ streetPhotoSteps: shownSteps });
+    }
     for (const layer of layers) {
       layer.group.visible = !looking && isShown(layer.el);
     }
@@ -312,6 +327,52 @@ export function showStreetPhotos() {
     });
   };
 
+  const updateSteps = () => {
+    const selected = getSelected();
+    const photos =
+      layers.find((layer) => layer.photos.some((p) => p.id === selected?.id))
+        ?.photos ?? [];
+    steps = selected && {
+      ahead: photoAhead(photos, selected, 1),
+      behind: photoAhead(photos, selected, -1)
+    };
+    // Fetch their pictures now, so a step arrives at one.
+    for (const photo of Object.values(steps ?? {})) {
+      if (!photo) continue;
+      photoDetails(photo)
+        .then((details) => {
+          const picture = new Image();
+          picture.crossOrigin = 'anonymous';
+          picture.src = details.thumb_1024_url;
+        })
+        .catch(() => {}); // Reported if the photo is stepped to.
+    }
+  };
+
+  const step = (name) => {
+    const photo = useStore.getState().streetPhotoSteps?.[name];
+    if (!photo) return;
+    isStepping = true;
+    useStore.setState({ streetPhoto: photo, hoveredStreetPhoto: null });
+    lookFrom(photo);
+  };
+
+  // While looking from a photo these keys step, also at a dead end, rather
+  // than fly the camera out of it.
+  const onKeyDown = (event) => {
+    const name = { ArrowUp: 'ahead', ArrowDown: 'behind' }[event.code];
+    if (!name || !useStore.getState().streetPhotoSteps) return;
+    if (!inspector.opened || !shouldCaptureKeyEvent(event)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!event.repeat) step(name);
+  };
+
+  // Taking the camera over ends a step midway.
+  const onWheel = (event) => {
+    if (event.target === canvas) isStepping = false;
+  };
+
   // Nothing else restores the lens: it would stay on the camera, and be saved.
   const restoreLens = () => {
     const { camera } = inspector;
@@ -364,6 +425,7 @@ export function showStreetPhotos() {
   const onMouseDown = (event) => {
     // A-Frame's cursor echoes each press as an event of its own.
     if (event instanceof CustomEvent) return;
+    if (event.target === canvas) isStepping = false;
     const hit = event.button === 0 ? photoAt(event) : null;
     pressed = hit && { ...hit, x: event.clientX, y: event.clientY };
   };
@@ -396,7 +458,9 @@ export function showStreetPhotos() {
   const listeners = [
     [window, 'mousemove', onMouseMove],
     [window, 'mousedown', onMouseDown],
-    [window, 'mouseup', onMouseUp]
+    [window, 'mouseup', onMouseUp],
+    [window, 'keydown', onKeyDown],
+    [window, 'wheel', onWheel]
   ];
   listeners.forEach(([target, name, fn]) =>
     target.addEventListener(name, fn, true)
@@ -419,10 +483,12 @@ export function showStreetPhotos() {
   Events.on('entityselect', onEntitySelect);
   Events.on('entityupdate', onEntityUpdate);
   Events.on('streetphotolook', onLookFrom);
+  Events.on('streetphotostep', step);
   const unsubscribes = [
     useStore.subscribe(
       (s) => s.streetPhoto,
       (photo) => {
+        updateSteps();
         updateOverlay();
         updateHighlight();
         updateVisibility();
@@ -436,7 +502,11 @@ export function showStreetPhotos() {
   updateHighlight();
 
   return () => {
-    useStore.setState({ streetPhoto: null, hoveredStreetPhoto: null });
+    useStore.setState({
+      streetPhoto: null,
+      hoveredStreetPhoto: null,
+      streetPhotoSteps: null
+    });
     unsubscribes.forEach((off) => off());
     listeners.forEach(([target, name, fn]) =>
       target.removeEventListener(name, fn, true)
@@ -448,6 +518,7 @@ export function showStreetPhotos() {
     Events.off('entityselect', onEntitySelect);
     Events.off('entityupdate', onEntityUpdate);
     Events.off('streetphotolook', onLookFrom);
+    Events.off('streetphotostep', step);
     dispose(root);
   };
 }

@@ -43,6 +43,47 @@
   }
 }
 
+.steps {
+  position: fixed;
+  bottom: 84px;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  // Lying on the road.
+  transform: translateX(-50%) perspective(400px) rotateX(50deg);
+  transform-origin: bottom;
+  pointer-events: none;
+
+  button {
+    width: 168px;
+    padding: 6px 8px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  svg {
+    display: block;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+  }
+
+  button:hover svg {
+    stroke: #05cb63;
+  }
+}
+
+.behind svg {
+  transform: rotate(180deg);
+}
+
 .details {
   padding: 4px 12px 8px;
 }

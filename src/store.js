@@ -518,7 +518,9 @@ const useStore = create(
         // strongly (percent) the first is drawn over the view.
         streetPhoto: null,
         hoveredStreetPhoto: null,
-        streetPhotoOverlay: 0,
+        streetPhotoOverlay: 100,
+        // The photos a step ahead and behind, while looking from a photo.
+        streetPhotoSteps: null,
         isGridVisible: true,
         setIsGridVisible: (newIsGridVisible) => {
           Events.emit('gridvisibilitychanged', newIsGridVisible);

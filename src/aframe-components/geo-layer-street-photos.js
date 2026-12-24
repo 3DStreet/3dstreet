@@ -32,6 +32,7 @@ const PHOTOS_PER_BOX = 500;
 
 const FIELDS = [
   'id',
+  'sequence',
   'computed_geometry',
   'computed_rotation',
   'computed_compass_angle',

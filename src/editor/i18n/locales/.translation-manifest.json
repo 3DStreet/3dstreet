@@ -1390,7 +1390,9 @@
     "streetPhotos.hint": "{count,plural,one{# photo around the scene. Click its marker to look from there.} other{# photos around the scene. Click a marker to look from there.} =0{No photos found here yet.}}",
     "streetPhotos.look": "Look from here",
     "streetPhotos.open": "View on Mapillary",
-    "streetPhotos.overlay": "Overlay (%)"
+    "streetPhotos.overlay": "Overlay (%)",
+    "streetPhotos.ahead": "Next photo ahead (↑)",
+    "streetPhotos.behind": "Next photo behind (↓)"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2783,7 +2785,9 @@
     "streetPhotos.hint": "{count,plural,one{# photo around the scene. Click its marker to look from there.} other{# photos around the scene. Click a marker to look from there.} =0{No photos found here yet.}}",
     "streetPhotos.look": "Look from here",
     "streetPhotos.open": "View on Mapillary",
-    "streetPhotos.overlay": "Overlay (%)"
+    "streetPhotos.overlay": "Overlay (%)",
+    "streetPhotos.ahead": "Next photo ahead (↑)",
+    "streetPhotos.behind": "Next photo behind (↓)"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -4176,6 +4180,8 @@
     "streetPhotos.hint": "{count,plural,one{# photo around the scene. Click its marker to look from there.} other{# photos around the scene. Click a marker to look from there.} =0{No photos found here yet.}}",
     "streetPhotos.look": "Look from here",
     "streetPhotos.open": "View on Mapillary",
-    "streetPhotos.overlay": "Overlay (%)"
+    "streetPhotos.overlay": "Overlay (%)",
+    "streetPhotos.ahead": "Next photo ahead (↑)",
+    "streetPhotos.behind": "Next photo behind (↓)"
   }
 }

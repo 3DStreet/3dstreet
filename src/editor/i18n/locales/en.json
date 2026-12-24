@@ -3731,8 +3731,14 @@
   "story.title": {
     "defaultMessage": "Story"
   },
+  "streetPhotos.ahead": {
+    "defaultMessage": "Next photo ahead (↑)"
+  },
   "streetPhotos.alt": {
     "defaultMessage": "Street-level photo"
+  },
+  "streetPhotos.behind": {
+    "defaultMessage": "Next photo behind (↓)"
   },
   "streetPhotos.failed": {
     "defaultMessage": "Could not load this photo."
