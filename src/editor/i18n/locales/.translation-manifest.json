@@ -1389,11 +1389,11 @@
     "streetPhotos.failed": "Could not load this photo.",
     "streetPhotos.hint": "{count,plural,one{# photo around the scene. Click its marker to look from there.} other{# photos around the scene. Click a marker to look from there.} =0{No photos found here yet.}}",
     "streetPhotos.look": "Look from here",
-    "streetPhotos.open": "View on Mapillary",
     "streetPhotos.overlay": "Overlay (%)",
     "streetPhotos.ahead": "Next photo ahead (↑)",
     "streetPhotos.behind": "Next photo behind (↓)",
-    "streetPhotos.radiusLimit": "Up to {max} m from the scene's location."
+    "streetPhotos.radiusLimit": "Up to {max} m from the scene's location.",
+    "streetPhotos.openAt": "View on {provider}"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2785,11 +2785,11 @@
     "streetPhotos.failed": "Could not load this photo.",
     "streetPhotos.hint": "{count,plural,one{# photo around the scene. Click its marker to look from there.} other{# photos around the scene. Click a marker to look from there.} =0{No photos found here yet.}}",
     "streetPhotos.look": "Look from here",
-    "streetPhotos.open": "View on Mapillary",
     "streetPhotos.overlay": "Overlay (%)",
     "streetPhotos.ahead": "Next photo ahead (↑)",
     "streetPhotos.behind": "Next photo behind (↓)",
-    "streetPhotos.radiusLimit": "Up to {max} m from the scene's location."
+    "streetPhotos.radiusLimit": "Up to {max} m from the scene's location.",
+    "streetPhotos.openAt": "View on {provider}"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -4181,10 +4181,10 @@
     "streetPhotos.failed": "Could not load this photo.",
     "streetPhotos.hint": "{count,plural,one{# photo around the scene. Click its marker to look from there.} other{# photos around the scene. Click a marker to look from there.} =0{No photos found here yet.}}",
     "streetPhotos.look": "Look from here",
-    "streetPhotos.open": "View on Mapillary",
     "streetPhotos.overlay": "Overlay (%)",
     "streetPhotos.ahead": "Next photo ahead (↑)",
     "streetPhotos.behind": "Next photo behind (↓)",
-    "streetPhotos.radiusLimit": "Up to {max} m from the scene's location."
+    "streetPhotos.radiusLimit": "Up to {max} m from the scene's location.",
+    "streetPhotos.openAt": "View on {provider}"
   }
 }

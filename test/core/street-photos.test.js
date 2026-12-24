@@ -9,9 +9,11 @@ import {
 } from '../../src/tested/geo-data-sources.js';
 import {
   boxAround,
+  distanceM,
   eulerOfAxes,
   fovToFit,
   medianAltitude,
+  offsetLonLat,
   parsePhoto,
   photoAhead,
   photoAxes,
@@ -207,6 +209,13 @@ describe('street-photos', () => {
     assert.strictEqual(parts.length, 4);
     near(parts[3][2], box[2], 1e-12);
     near(parts[3][3], box[3], 1e-12);
+  });
+
+  it('finds the place some metres away', () => {
+    const from = { longitude: -122.4, latitude: 37.8 };
+    const to = offsetLonLat(from, { north: 300, east: -400 });
+    near(distanceM(to, from.longitude, from.latitude), 500, 0.1);
+    assert.ok(to.latitude > from.latitude && to.longitude < from.longitude);
   });
 
   it('takes the middle altitude', () => {

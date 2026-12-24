@@ -1249,7 +1249,7 @@
   "streetPhotos.failed": "Não foi possível carregar esta foto.",
   "streetPhotos.hint": "{count,plural,one{# foto ao redor da cena. Clique no marcador para olhar de lá.} other{# fotos ao redor da cena. Clique em um marcador para olhar de lá.} =0{Nenhuma foto encontrada aqui ainda.}}",
   "streetPhotos.look": "Olhar daqui",
-  "streetPhotos.open": "Ver no Mapillary",
+  "streetPhotos.openAt": "Ver no {provider}",
   "streetPhotos.overlay": "Sobreposição (%)",
   "streetPhotos.radiusLimit": "Até {max} m da localização da cena.",
   "sunDial.azimuth": "De {azimuth}°",

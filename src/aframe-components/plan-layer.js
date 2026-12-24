@@ -10,7 +10,7 @@
  * position and rotation from the saved latitude, longitude and heading, again
  * whenever the scene's origin changes.
  */
-import { readOrigin } from './geo-layer.js';
+import { readOrigin } from './geo-origin.js';
 import { scenePlacement } from '../tested/plan-georeference.js';
 import {
   applyReferenceLayerOpacity,

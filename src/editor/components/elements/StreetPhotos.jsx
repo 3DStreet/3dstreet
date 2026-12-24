@@ -7,6 +7,7 @@ import {
   photoDetails,
   showStreetPhotos
 } from '../../lib/geo/streetPhotoMarkers.js';
+import { getDataSource } from '../../../tested/geo-data-sources.js';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
 import styles from './StreetPhotos.module.scss';
 
@@ -110,11 +111,11 @@ export const StreetPhotosOverlay = () => {
         className={styles.hoverPicture}
         style={{ aspectRatio: photo.extent.pictureW / photo.extent.pictureH }}
       >
-        {details?.thumb_256_url && <img src={details.thumb_256_url} alt="" />}
+        {details?.small && <img src={details.small} alt="" />}
       </div>
       <div className={styles.caption}>
         <PhotoDate photo={photo} />
-        {details?.creator && <span>{details.creator.username}</span>}
+        {details?.author && <span>{details.author}</span>}
       </div>
     </div>
   );
@@ -148,9 +149,7 @@ export const StreetPhotoDetails = ({ layerPhotoCount }) => {
         className={styles.picture}
         style={{ aspectRatio: photo.extent.pictureW / photo.extent.pictureH }}
       >
-        {details?.thumb_1024_url && (
-          <img src={details.thumb_1024_url} alt={alt} />
-        )}
+        {details?.large && <img src={details.large} alt={alt} />}
         {details?.error && (
           <FormattedMessage
             id="streetPhotos.failed"
@@ -160,18 +159,17 @@ export const StreetPhotoDetails = ({ layerPhotoCount }) => {
       </div>
       <div className={styles.caption}>
         <PhotoDate photo={photo} />
-        {details?.creator && <span>{details.creator.username}</span>}
+        {details?.author && <span>{details.author}</span>}
         {photo.compass !== null && <span>{Math.round(photo.compass)}°</span>}
-        <a
-          href={`https://www.mapillary.com/app/?pKey=${photo.id}&focus=photo`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <FormattedMessage
-            id="streetPhotos.open"
-            defaultMessage="View on Mapillary"
-          />
-        </a>
+        {details?.page && (
+          <a href={details.page} target="_blank" rel="noopener noreferrer">
+            <FormattedMessage
+              id="streetPhotos.openAt"
+              defaultMessage="View on {provider}"
+              values={{ provider: getDataSource(photo.sourceId)?.provider }}
+            />
+          </a>
+        )}
       </div>
       <OpacitySliderRow
         id="street-photo-overlay"

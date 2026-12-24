@@ -1,12 +1,15 @@
 /* global AFRAME */
 /**
  * `street-photos` layer kind for `geo-layer`: street-level photos around the
- * scene's origin, from the Mapillary API v4.
+ * scene's origin, from a photo provider (street-photo-providers.js).
  *
  * It draws nothing itself. The photos and their poses go on the layer's object
  * (`userData.photos`), and the editor draws and picks their markers
  * (src/editor/lib/geo/streetPhotoMarkers.js), so they never show up in the
  * viewer, a capture or a render.
+ *
+ * The agent tools (src/editor/lib/mcp/streetPhotoTools.js) find and place
+ * photos through the same functions.
  *
  * Doc: docs/geo-data-layers.md.
  */
@@ -15,129 +18,99 @@ import { resolveVerticalAnchor } from '../tested/terrain-grid.js';
 import {
   ASSUMED_CAMERA_HEIGHT_M,
   MAX_PHOTO_RADIUS_M,
-  boxAround,
   medianAltitude,
-  parsePhoto,
   photoPose,
-  splitBox,
   steadyAltitudes,
   thinPhotos
 } from '../tested/street-photos.js';
+import { getPhotoProvider } from './street-photo-providers.js';
 
 const MAX_PHOTOS = 400;
-// A search returns the photos nearest its box's center first and slows down
-// with its limit, so several small ones are faster and cover more evenly.
-const BOXES_PER_SIDE = 2;
-const PHOTOS_PER_BOX = 500;
-
-const FIELDS = [
-  'id',
-  'sequence',
-  'computed_geometry',
-  'computed_rotation',
-  'computed_compass_angle',
-  'computed_altitude',
-  'camera_parameters',
-  'width',
-  'height',
-  'captured_at',
-  'quality_score'
-];
-
-const searches = new Map();
-const details = new Map();
-
-// Cache a request by key; a failed one is dropped, so it can be retried.
-function cached(cache, key, start) {
-  if (!cache.has(key)) {
-    const promise = start().catch((err) => {
-      cache.delete(key);
-      throw err;
-    });
-    cache.set(key, promise);
-  }
-  return cache.get(key);
-}
-
-async function request(source, path, params) {
-  if (!source.accessToken) {
-    throw new Error('MAPILLARY_ACCESS_TOKEN is not set (config/.env.*)');
-  }
-  const url = new URL(path, source.baseUrl);
-  url.search = new URLSearchParams(params);
-  const response = await fetch(url, {
-    headers: { Authorization: `OAuth ${source.accessToken}` }
-  });
-  if (!response.ok) {
-    throw new Error(`Mapillary ${path}: HTTP ${response.status}`);
-  }
-  return response.json();
-}
+// Photos this near one say what its altitude should be (steadyAltitudes).
+const NEIGHBOR_RADIUS_M = 30;
 
 export function photoRadius(radius) {
   return Math.min(radius, MAX_PHOTO_RADIUS_M);
 }
 
-function loadPhotos(source, options, { longitude, latitude }) {
-  const radius = photoRadius(options.radius);
-  const box = boxAround(longitude, latitude, radius);
-  return cached(searches, box.join(), async () => {
-    const results = await Promise.all(
-      splitBox(box, BOXES_PER_SIDE).map((bbox) =>
-        request(source, 'images', {
-          fields: FIELDS.join(),
-          bbox: bbox.map((v) => v.toFixed(7)).join(),
-          is_pano: false,
-          limit: PHOTOS_PER_BOX
-        })
-      )
-    );
-    const byId = new Map();
-    for (const image of results.flatMap((r) => r.data ?? [])) {
-      const photo = parsePhoto(image);
-      if (photo) byId.set(photo.id, photo);
-    }
-    return [...byId.values()];
-  });
-}
-
-/** A photo's pictures and author. Picture URLs expire, so never save them. */
+/** A photo's pictures, author and page. */
 export function loadPhotoDetails(source, id) {
-  return cached(details, id, () =>
-    request(source, id, { fields: 'thumb_256_url,thumb_1024_url,creator' })
-  );
+  return getPhotoProvider(source).pictures(source, id);
 }
 
-function buildPhotos(found, geo, options) {
-  const { longitude, latitude } = geo;
-  const photos = steadyAltitudes(
-    thinPhotos(found, {
-      longitude,
-      latitude,
-      radiusM: photoRadius(options.radius),
-      max: MAX_PHOTOS
-    })
-  );
-  if (!photos.length) return { object: null, info: { status: 'empty' } };
+/** Photos with their poses in the scene of the `street-geo` origin `geo`. */
+function placePhotos(unplaced, geo) {
+  const photos = steadyAltitudes(unplaced);
   // Without an elevation, y = 0 is the ground the cameras were above.
   const typical = medianAltitude(photos) ?? 0;
   const anchor = resolveVerticalAnchor(geo, typical - ASSUMED_CAMERA_HEIGHT_M);
   const frame = createSceneFrame({
-    longitude,
-    latitude,
+    longitude: geo.longitude,
+    latitude: geo.latitude,
     ellipsoidalHeight: anchor.frameEllipsoidalHeight
   });
+  return {
+    anchor: anchor.mode,
+    photos: photos.map((photo) => ({
+      ...photo,
+      ...photoPose(photo, frame, anchor.geoidHeight, typical)
+    }))
+  };
+}
+
+const thinAround = (photos, { longitude, latitude, radiusM }) =>
+  thinPhotos(photos, { longitude, latitude, radiusM, max: MAX_PHOTOS });
+
+/**
+ * Placed photos around any point, nearest first, thinned as the layer's are.
+ *
+ * @param {Object} around `{ longitude, latitude, radiusM }`
+ * @param {Function} keep picks the photos to choose from
+ */
+export async function findPhotos(source, geo, around, keep = () => true) {
+  const found = await getPhotoProvider(source).search(source, around);
+  return placePhotos(thinAround(found.filter(keep), around), geo).photos;
+}
+
+/** One placed photo by id, or null. */
+export async function findPhoto(source, geo, id) {
+  const provider = getPhotoProvider(source);
+  const photo = await provider.photo(source, id);
+  if (!photo) return null;
+  const { longitude, latitude } = photo;
+  const nearby = await provider.search(source, {
+    longitude,
+    latitude,
+    radiusM: NEIGHBOR_RADIUS_M
+  });
+  const others = nearby.filter((p) => p.id !== photo.id);
+  return placePhotos([photo, ...others], geo).photos[0];
+}
+
+const around = (geo, options) => ({
+  longitude: geo.longitude,
+  latitude: geo.latitude,
+  radiusM: photoRadius(options.radius)
+});
+
+function loadPhotos(source, options, geo) {
+  return getPhotoProvider(source).search(source, around(geo, options));
+}
+
+function buildPhotos(found, geo, options) {
+  const { photos, anchor } = placePhotos(
+    thinAround(found, around(geo, options)),
+    geo
+  );
+  if (!photos.length) return { object: null, info: { status: 'empty' } };
   const object = new AFRAME.THREE.Group();
   object.name = 'geo-layer street-photos';
-  object.userData.photos = photos.map((photo) => ({
-    ...photo,
-    ...photoPose(photo, frame, anchor.geoidHeight, typical)
-  }));
+  object.userData.photos = photos;
   return {
     object,
     info: {
       status: 'ok',
-      anchor: anchor.mode,
+      anchor,
       found: found.length,
       shown: photos.length,
       altitudesCorrected: photos.filter((p) => p.altitudeCorrected).length

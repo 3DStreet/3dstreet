@@ -247,10 +247,17 @@ Mapillary's photos around the scene as cameras in the editor: hover a marker
 for its picture, click it to look from where it was taken, with the photo,
 date, author and an overlay slider in the layer's panel.
 
-- **Code:** `src/tested/street-photos.js` (poses, lens, thinning; pure),
-  `src/aframe-components/geo-layer-street-photos.js` (API, `load` / `build`),
-  `src/editor/lib/geo/streetPhotoMarkers.js` (markers, picking, overlay),
-  `src/editor/components/elements/StreetPhotos.jsx` (hover card, panel).
+- **Code:** `src/tested/street-photos.js` (poses, lens, thinning, stepping; pure),
+  `src/aframe-components/geo-layer-street-photos.js` (`load` / `build`, finding and
+  placing photos), `src/editor/lib/geo/streetPhotoMarkers.js` (markers, picking,
+  overlay), `src/editor/components/elements/StreetPhotos.jsx` (hover card, panel,
+  arrows), `src/editor/lib/mcp/streetPhotoTools.js` (agent tools,
+  [WebMCP](webmcp.md#street-photos-2103)).
+- **Another provider** (Google Street View, a user's own photos) needs a
+  descriptor and an entry in `src/aframe-components/street-photo-providers.js`,
+  the only file that calls a provider's API. The layer, panel and agent tools then
+  work with it. `parsePhoto` reads OpenSfM's camera model: a provider with
+  another one converts to it.
 - **Editor only.** `build` returns an empty object with the photos in
   `userData.photos`; the markers live in `inspector.sceneHelpers`, which
   captures hide. The kind is `editorOnly`: the viewer never runs the search, and

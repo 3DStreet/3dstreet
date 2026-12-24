@@ -283,9 +283,7 @@ export function showStreetPhotos() {
     root.add(mesh);
     overlay = mesh;
     photoDetails(photo)
-      .then((details) =>
-        new THREE.TextureLoader().loadAsync(details.thumb_1024_url)
-      )
+      .then((details) => new THREE.TextureLoader().loadAsync(details.large))
       .then((texture) => {
         if (overlay !== mesh) {
           texture.dispose();
@@ -343,7 +341,7 @@ export function showStreetPhotos() {
         .then((details) => {
           const picture = new Image();
           picture.crossOrigin = 'anonymous';
-          picture.src = details.thumb_1024_url;
+          picture.src = details.large;
         })
         .catch(() => {}); // Reported if the photo is stepped to.
     }

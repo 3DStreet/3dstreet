@@ -3749,8 +3749,8 @@
   "streetPhotos.look": {
     "defaultMessage": "Look from here"
   },
-  "streetPhotos.open": {
-    "defaultMessage": "View on Mapillary"
+  "streetPhotos.openAt": {
+    "defaultMessage": "View on {provider}"
   },
   "streetPhotos.overlay": {
     "defaultMessage": "Overlay (%)"

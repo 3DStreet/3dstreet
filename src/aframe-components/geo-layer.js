@@ -59,6 +59,7 @@ import {
   COLOR_MODES,
   POINT_CLOUD_DETAIL
 } from '../tested/point-cloud-settings.js';
+import { ORIGIN_FIELDS, readOrigin } from './geo-origin.js';
 import { debugLog } from '../shared/utils/debug.js';
 
 // Each kind's code is a chunk of its own, fetched the first time a scene has a
@@ -102,16 +103,6 @@ export const GEO_LAYER_KINDS = {
   }
 };
 
-// street-geo fields that move the layer; a change to any other street-geo
-// property (map type, base map opacity, ...) leaves the layer as it is.
-const ORIGIN_FIELDS = [
-  'latitude',
-  'longitude',
-  'ellipsoidalHeight',
-  'geoidHeight',
-  'orthometricHeight'
-];
-
 // Milliseconds of each frame that following the ground may take.
 const DRAPE_BUDGET_MS = 5;
 
@@ -139,23 +130,6 @@ function renderCredits() {
     el.append(link);
   }
   el.hidden = !credits.size;
-}
-
-/** A street-geo entity's location fields, or null when it has none. */
-export function readOrigin(geoEl) {
-  const geo = geoEl?.components?.['street-geo']?.data;
-  if (!geo) return null;
-  const origin = {};
-  for (const field of ORIGIN_FIELDS) origin[field] = geo[field];
-  // 0,0 is street-geo's "no location" default.
-  if (
-    !Number.isFinite(origin.latitude) ||
-    !Number.isFinite(origin.longitude) ||
-    (origin.latitude === 0 && origin.longitude === 0)
-  ) {
-    return null;
-  }
-  return origin;
 }
 
 function sameOrigin(a, b) {

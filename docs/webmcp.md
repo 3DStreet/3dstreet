@@ -589,6 +589,25 @@ capture pose may show sorting artifacts. Verified with unit tests against a
 real WGS84 frame and a recording renderer; not yet against live Google 3D
 Tiles here (no API key in CI).
 
+## Street photos (#2103)
+
+Real photos of the street as it is, from the providers of the
+[Street photos layer](geo-data-layers.md#street-photos-street-photos-prototype),
+so an agent can see what it is rebuilding and check its work. Code:
+`src/editor/lib/mcp/streetPhotoTools.js`; tests:
+`test/editor/lib/mcp/streetPhotoTools.test.js`. Both are read tools, need the
+scene's location but not the layer, and work anywhere, not only near the origin.
+
+| Tool               | What it does                                                                                             |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `listStreetPhotos` | Photos around a point, nearest first, with date and bearing. Filters: `facingDeg`, `capturedSince`.      |
+| `getStreetPhoto`   | One photo's picture, date, author and license, and the `captureView` arguments for the photo's own view. |
+
+**The loop:** list photos, look at a few, build, then call `captureView` with a
+photo's `captureView` arguments and compare. The picture keeps its lens distortion
+and roll, so compare near its center. Camera positions can be metres off: take
+from photos what is there and in which order, and widths from the map.
+
 ## Shots (#2230)
 
 The scene's storyboard: ordered, named camera views, the same list the user

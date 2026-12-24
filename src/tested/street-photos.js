@@ -29,6 +29,15 @@ export function boxAround(longitude, latitude, radiusM) {
   return [longitude - dLon, latitude - dLat, longitude + dLon, latitude + dLat];
 }
 
+/** The lon/lat some metres north and east of a place, within a few km. */
+export function offsetLonLat({ longitude, latitude }, { north, east }) {
+  const metersPerDegLon = M_PER_DEG_LAT * Math.cos(latitude / RAD2DEG);
+  return {
+    longitude: longitude + east / metersPerDegLon,
+    latitude: latitude + north / M_PER_DEG_LAT
+  };
+}
+
 /** Split a box into n x n boxes. */
 export function splitBox([west, south, east, north], n) {
   const boxes = [];
