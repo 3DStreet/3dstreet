@@ -1394,6 +1394,9 @@
   "exportModal.layersLabel": {
     "defaultMessage": "Layers"
   },
+  "exportModal.loading": {
+    "defaultMessage": "Loading export options…"
+  },
   "exportModal.pdfDescription": {
     "defaultMessage": "Download a 2D plan view of this scene's streets as a vector <code>.pdf</code> file, ready to print or publish."
   },
