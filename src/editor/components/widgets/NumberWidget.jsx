@@ -8,6 +8,12 @@ export default class NumberWidget extends React.Component {
     min: PropTypes.number,
     name: PropTypes.string.isRequired,
     onChange: PropTypes.func,
+    // Reads the typed text (e.g. lengthUnits' parseLength for 13'6"); NaN
+    // restores the previous value. Defaults to parseFloat.
+    parse: PropTypes.func,
+    // Commit typed values only, for a change that cannot merge into one undo
+    // step the way a drag-scrubbed property does. A cleared field reverts.
+    noScrub: PropTypes.bool,
     // Sentinel-friendly mode: when the value equals `emptyValue` the field
     // renders blank (with `placeholder`, e.g. "auto") instead of "0.00", and
     // clearing the field commits `emptyValue`. For schema props where 0
@@ -31,7 +37,9 @@ export default class NumberWidget extends React.Component {
     precision: 3,
     step: 1,
     allowEmpty: false,
-    emptyValue: 0
+    emptyValue: 0,
+    parse: parseFloat,
+    noScrub: false
   };
 
   toDisplay(value) {
@@ -158,11 +166,11 @@ export default class NumberWidget extends React.Component {
     // A cleared field commits 0 (clamped to min/max by setValue), the way a
     // user who deleted the number expects (#2188). Without this the empty
     // string parsed to NaN and silently reverted to the previous value.
-    if (this.input.current.value.trim() === '') {
+    if (!this.props.noScrub && this.input.current.value.trim() === '') {
       this.setValue(0);
       return;
     }
-    this.setValue(parseFloat(this.input.current.value));
+    this.setValue(this.props.parse(this.input.current.value));
   };
 
   onChange = (e) => {
@@ -228,7 +236,10 @@ export default class NumberWidget extends React.Component {
           value={this.state.displayValue}
           onKeyDown={this.onKeyDown}
           onChange={this.onChange}
-          onMouseDown={this.onMouseDown}
+          onMouseDown={this.props.noScrub ? undefined : this.onMouseDown}
+          onFocus={
+            this.props.noScrub ? (event) => event.target.select() : undefined
+          }
           onBlur={this.onBlur}
         />
         {this.props.unit && <span className="unit">{this.props.unit}</span>}

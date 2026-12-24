@@ -289,7 +289,9 @@ export function createBuildingBox(position) {
   const height = 10; // ~3 stories
   const definition = {
     components: {
-      position: groundedPositionString(position, height / 2),
+      position: groundedPositionString(position, 0),
+      // The origin is at the base, so height grows up from the ground (#2205).
+      'base-anchor': '',
       geometry: `primitive: box; width: 10; height: ${height}; depth: 10;`,
       material: 'color: #2962ff; roughness: 0.8;',
       'data-layer-name': 'Building Box • 3 Stories',
@@ -332,7 +334,8 @@ export function createConcreteCylinder(position) {
   const height = 8;
   const definition = {
     components: {
-      position: groundedPositionString(position, height / 2),
+      position: groundedPositionString(position, 0),
+      'base-anchor': '',
       geometry: `primitive: cylinder; radius: 0.6; height: ${height};`,
       material: 'color: #9e9e9e; roughness: 0.9;',
       'data-layer-name': 'Concrete Cylinder • Highway Pillar',

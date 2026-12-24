@@ -9,6 +9,16 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Size buildings in feet, up from the ground.** Switch to Imperial in the
+  toolbar and a shape's width, height and depth read in feet; type `45`, `13'6"`
+  or `10m`. They stay true to life when you scale the shape. New Building Boxes
+  and Concrete Cylinders stand on their base, so changing the height never sinks
+  them into the ground. For shapes you already have, turn on _Fixed base_
+  ([#2205](https://github.com/3DStreet/3dstreet/issues/2205)).
+- **Make a model 45 feet tall.** Select a generated or imported 3D model and type
+  its real width, height or depth under _Size_. The rest scales to match, and its
+  base stays where it is
+  ([#2205](https://github.com/3DStreet/3dstreet/issues/2205)).
 - **See the real street in photos.** Turn on _Street photos (Mapillary)_ under
   Geospatial → Data Layers to see where street-level photos were taken. Click
   one to look from the same spot, fade it over your scene to compare, and step

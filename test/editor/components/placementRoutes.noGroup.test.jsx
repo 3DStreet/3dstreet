@@ -267,11 +267,9 @@ describe('adding an item with no group in the scene', () => {
     expect(circle['data-layer-name']).toBe('Geometry • Circle Asphalt');
     expect(circle.components.rotation).toBe('-90 -90 0');
     expectAt(circle.components.position, viewCenter());
-    // Raised by half its 10 m height.
-    expectAt(
-      building.components.position,
-      viewCenter().add({ x: 0, y: 5, z: 0 })
-    );
+    // On the point itself: its origin is at its base (#2205).
+    expectAt(building.components.position, viewCenter());
+    expect(building.components).toHaveProperty('base-anchor');
     expect(building.parentEl).toBeUndefined();
   });
 
