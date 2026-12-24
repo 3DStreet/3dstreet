@@ -229,8 +229,8 @@ function setSegmentDirection(segmentValue, direction) {
 }
 
 // First unused street-generated-striping key in a serialized components
-// object. First instance is __1; a bare unsuffixed instance occupies the same
-// export index as __1 (see managed-street's GENERATED_RE), so it blocks __1.
+// object. First instance is __1; a bare unsuffixed instance takes the
+// place of __1 (see generator-slots.js), so it blocks __1.
 function findFreeStripingKey(components) {
   if (
     !('street-generated-striping' in components) &&

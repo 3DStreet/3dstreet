@@ -4,6 +4,7 @@ import {
   calculateHeight,
   calculateSlopedHeights
 } from '../tested/street-segment-utils';
+import { assignGeneratorSlots } from '../tested/generator-slots.js';
 import { getRibbonGeometryAttr } from './street-path.js';
 
 /*
@@ -481,8 +482,18 @@ AFRAME.registerComponent('street-segment', {
       return Object.assign(attributes, overrides);
     };
 
+    // Entry N updates the segment's Nth existing generator of that kind,
+    // whatever its name, so an update never lands beside it (#2303).
+    const slotsFor = (kind) =>
+      assignGeneratorSlots(
+        Object.keys(this.el.components),
+        kind,
+        componentsToGenerate[kind].length
+      );
+
     // for each of clones, stencils, rail, pedestrians, etc.
     if (componentsToGenerate?.clones?.length > 0) {
+      const slots = slotsFor('clones');
       componentsToGenerate.clones.forEach((clone, index) => {
         // modelsArray may be an authored string or a re-imported array
         const models = Array.isArray(clone.modelsArray)
@@ -500,7 +511,7 @@ AFRAME.registerComponent('street-segment', {
         }
 
         this.el.setAttribute(
-          `street-generated-clones__${index + 1}`,
+          slots[index],
           buildGeneratedAttributes('street-generated-clones', clone, {
             modelsArray: models,
             // entries without an explicit direction follow the segment
@@ -512,9 +523,10 @@ AFRAME.registerComponent('street-segment', {
     }
 
     if (componentsToGenerate?.stencil?.length > 0) {
+      const slots = slotsFor('stencil');
       componentsToGenerate.stencil.forEach((stencil, index) => {
         this.el.setAttribute(
-          `street-generated-stencil__${index + 1}`,
+          slots[index],
           buildGeneratedAttributes('street-generated-stencil', stencil, {
             direction: stencil.direction ?? this.data.direction
           })
@@ -523,9 +535,10 @@ AFRAME.registerComponent('street-segment', {
     }
 
     if (componentsToGenerate?.pedestrians?.length > 0) {
+      const slots = slotsFor('pedestrians');
       componentsToGenerate.pedestrians.forEach((pedestrian, index) => {
         this.el.setAttribute(
-          `street-generated-pedestrians__${index + 1}`,
+          slots[index],
           // pedestrians read the segment direction themselves (no own field)
           buildGeneratedAttributes('street-generated-pedestrians', pedestrian)
         );
@@ -533,18 +546,20 @@ AFRAME.registerComponent('street-segment', {
     }
 
     if (componentsToGenerate?.striping?.length > 0) {
+      const slots = slotsFor('striping');
       componentsToGenerate.striping.forEach((stripe, index) => {
         this.el.setAttribute(
-          `street-generated-striping__${index + 1}`,
+          slots[index],
           buildGeneratedAttributes('street-generated-striping', stripe)
         );
       });
     }
 
     if (componentsToGenerate?.rail?.length > 0) {
+      const slots = slotsFor('rail');
       componentsToGenerate.rail.forEach((rail, index) => {
         this.el.setAttribute(
-          `street-generated-rail__${index + 1}`,
+          slots[index],
           buildGeneratedAttributes('street-generated-rail', rail)
         );
       });

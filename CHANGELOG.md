@@ -86,6 +86,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 - **The Console remembers.** Your list of changes and your AI chat are still in
   the Console after you press Play and Stop, and agents you set to read-only stay
   read-only ([#2281](https://github.com/3DStreet/3dstreet/issues/2281)).
+- **Swapping a repeated model replaces the whole row.** When an AI assistant
+  changed the model of a row you had added to a lane yourself, the old row could
+  stay on screen under the new one. Now it is replaced
+  ([#2303](https://github.com/3DStreet/3dstreet/issues/2303)).
 
 ## 2026.12.0
 
