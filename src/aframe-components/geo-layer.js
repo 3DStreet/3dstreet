@@ -32,6 +32,8 @@
  *   (`streams: true`) also returns `ready` (a promise: the source opened),
  *   `tick(camera, renderer)`, `applyOpacity(opacity)`, `restyle(data)` for
  *   display settings that need no rebuild, and `dispose()`.
+ *   A kind only the editor draws (`editorOnly: true`) loads nothing until the
+ *   editor opens.
  * - **Following the ground.** A kind whose source has no heights can return a
  *   `drape` from build: `follow(meshes, viewer)`, a generator that moves its
  *   geometry onto the surface those make, and `flatten()`. Google 3D Tiles are the only
@@ -91,6 +93,7 @@ export const GEO_LAYER_KINDS = {
     }
   },
   [KIND_IDS.STREET_PHOTOS]: {
+    editorOnly: true,
     load: async (...request) => {
       const { streetPhotosKind } = await import('./geo-layer-street-photos.js');
       const found = await streetPhotosKind.load(...request);
@@ -259,6 +262,11 @@ AFRAME.registerComponent('geo-layer', {
     else el.addEventListener('loaded', playInEditor, { once: true });
   },
 
+  // Opening the editor plays every `data-no-pause` entity.
+  play: function () {
+    if (this.waitsForEditor && AFRAME.INSPECTOR?.opened) this.rebuild();
+  },
+
   tick: function () {
     const shown = this.data.opacity > 0 && this.isVisible();
     // Shape fills are repainted over a translucent layer. Reported each tick
@@ -329,6 +337,12 @@ AFRAME.registerComponent('geo-layer', {
     const origin = readOrigin(this.geoEl);
     if (!origin) {
       // No location yet; a street-geo change retries.
+      this.clear();
+      return;
+    }
+
+    this.waitsForEditor = !!kind.editorOnly && !AFRAME.INSPECTOR?.opened;
+    if (this.waitsForEditor) {
       this.clear();
       return;
     }

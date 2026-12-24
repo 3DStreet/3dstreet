@@ -253,7 +253,8 @@ date, author and an overlay slider in the layer's panel.
   `src/editor/components/elements/StreetPhotos.jsx` (hover card, panel).
 - **Editor only.** `build` returns an empty object with the photos in
   `userData.photos`; the markers live in `inspector.sceneHelpers`, which
-  captures hide. The viewer still runs the search: skip it before release.
+  captures hide. The kind is `editorOnly`: the viewer never runs the search, and
+  the layer loads when the editor opens.
 - **A live API.** The descriptor has `live: true` (not pinned) and
   `requiresToken`: without `MAPILLARY_ACCESS_TOKEN` in `config/.env.*` the
   source is not offered. Only `config/.env.development` has one.
