@@ -262,17 +262,11 @@ const SHARED_MESSAGES = {
     fr: 'Connectez-vous pour acheter des jetons.'
   },
   // Sign-in dialog (SignInModal) and its errors
-  signInToContinue: {
-    en: 'Sign in to continue',
-    es: 'Inicia sesión para continuar',
-    'pt-BR': 'Faça login para continuar',
-    fr: 'Connectez-vous pour continuer'
-  },
   signInToGenerateImages: {
-    en: 'Sign in to use AI image generation.',
-    es: 'Inicia sesión para usar la generación de imágenes con IA.',
-    'pt-BR': 'Faça login para usar a geração de imagens com IA.',
-    fr: 'Connectez-vous pour utiliser la génération d’images par IA.'
+    en: 'Generate images with AI using your 3DStreet account.',
+    es: 'Genera imágenes con IA con tu cuenta de 3DStreet.',
+    'pt-BR': 'Gere imagens com IA usando sua conta 3DStreet.',
+    fr: 'Générez des images par IA avec votre compte 3DStreet.'
   },
   continueWithProvider: {
     en: 'Continue with {provider}',
@@ -1362,10 +1356,10 @@ const SHARED_MESSAGES = {
   // Bollard Buddy — AR island strings (ProfileButton sign-in prompt + gallery
   // toasts). "Bollard Buddy" is the product name and is never translated.
   bbSignInMessage: {
-    en: 'Sign in to save your scenes and access your gallery.',
-    es: 'Inicia sesión para guardar tus escenas y acceder a tu galería.',
-    'pt-BR': 'Faça login para salvar suas cenas e acessar sua galeria.',
-    fr: 'Connectez-vous pour enregistrer vos scènes et accéder à votre galerie.'
+    en: 'Save your scenes and access your gallery with your 3DStreet account.',
+    es: 'Guarda tus escenas y accede a tu galería con tu cuenta de 3DStreet.',
+    'pt-BR': 'Salve suas cenas e acesse sua galeria com sua conta 3DStreet.',
+    fr: 'Enregistrez vos scènes et accédez à votre galerie avec votre compte 3DStreet.'
   },
   bbPhotoSaved: {
     en: 'Photo saved to gallery!',

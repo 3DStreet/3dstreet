@@ -49,7 +49,7 @@ const mockFirebaseAuth = {
 export const Default = {
   args: {
     isOpen: true,
-    message: 'Sign in to continue',
+    message: 'Save and share scenes with your 3DStreet account.',
     firebaseAuth: mockFirebaseAuth
   }
 };
@@ -58,7 +58,7 @@ export const Default = {
 export const CustomMessage = {
   args: {
     isOpen: true,
-    message: 'Sign in to generate AI images',
+    message: 'Generate images with AI using your 3DStreet account.',
     firebaseAuth: mockFirebaseAuth
   }
 };
@@ -67,7 +67,7 @@ export const CustomMessage = {
 export const Closed = {
   args: {
     isOpen: false,
-    message: 'Sign in to continue',
+    message: 'Save and share scenes with your 3DStreet account.',
     firebaseAuth: mockFirebaseAuth
   }
 };
@@ -88,7 +88,7 @@ export const LongMessage = {
   args: {
     isOpen: true,
     message:
-      'Sign in to unlock premium features, save your work, and collaborate with your team. Your account gives you access to advanced tools and resources.',
+      'Unlock premium features, save your work, and collaborate with your team. Your account gives you access to advanced tools and resources.',
     firebaseAuth: mockFirebaseAuth
   }
 };

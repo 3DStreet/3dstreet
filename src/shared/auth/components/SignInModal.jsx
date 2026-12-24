@@ -31,7 +31,7 @@ const FOCUS_RETURN_GRACE_MS = 1000;
  *
  * @param {boolean} isOpen - Whether the modal is open
  * @param {Function} onClose - Callback when modal is closed
- * @param {string} [message] - Why to sign in (default: "Sign in to continue", localized)
+ * @param {string} [message] - What signing in is for, shown under the title; it should not repeat it
  * @param {Object} firebaseAuth - Firebase auth instance
  * @param {Function} [prepareSignIn] - Optional async work to finish before the buttons accept clicks, so the popup opens straight from the click; must not reject
  * @param {Function} [onAnalytics] - Optional analytics callback (eventName, properties)
@@ -163,7 +163,7 @@ const SignInModal = ({
       >
         <div className={styles.contentWrapper}>
           <h2 className={styles.title}>{t('signInOrCreateAccount')}</h2>
-          <p className={styles.message}>{message ?? t('signInToContinue')}</p>
+          {message && <p className={styles.message}>{message}</p>}
           {errorMessage && (
             <p role="alert" className={styles.error}>
               {errorMessage}

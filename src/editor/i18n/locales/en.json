@@ -3657,10 +3657,10 @@
     "defaultMessage": "Transform"
   },
   "signInModal.geoMessage": {
-    "defaultMessage": "Sign in to place your scene on a real-world map. New accounts get 3 free geo tokens."
+    "defaultMessage": "Place your scene on a real-world map. New accounts get 3 free geo tokens."
   },
   "signInModal.message": {
-    "defaultMessage": "Sign in to save and share scenes."
+    "defaultMessage": "Save and share scenes with your 3DStreet account."
   },
   "signInModal.privateSceneMessage": {
     "defaultMessage": "This scene is private. Sign in with the account of its author to open it."
