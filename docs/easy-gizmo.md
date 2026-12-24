@@ -63,12 +63,21 @@ few attribute reads and an ancestor walk per hit.
 
 Landing targets appear when the object is more than 2 cm from a surface and
 disappear under 1 cm (centimetre accuracy; the band between stops flicker).
-When the nearest surface above cuts through the object (above its base, below
+When the nearest solid surface above cuts through the object (above its base, below
 the top of its bounding box, or within 2 cm above the base for a thin object),
 only that surface is offered: the object is stuck in it, and nothing beneath
 is a sensible correction (#2128). A surface clear above the object's top, such
 as an overpass deck over a car, cuts nothing, and both targets stay. The top
-comes from the same bounding box as the base, so this costs no ray.
+comes from the same bounding box as the base, so this costs no ray. The 3D
+Tiles are looked past: they never cut, and tiles between the object and the
+surface it is stuck in do not hide that surface.
+
+A drag follows the same reading. An object stuck in a surface within one step
+(35 cm) of its base starts the drag standing on that surface, with no clearance,
+so it slides flush along it instead of carrying its height over whatever lies
+beneath. Beyond a step it keeps following the support below, so a tree on a road
+does not leap onto a deck passing through it.
+
 Each catalog building contributes only its highest intersected surface in the
 column. Separate stacked buildings retain separate roof targets. Intermediate
 surfaces within imported meshes and Google 3D Tiles remain eligible.

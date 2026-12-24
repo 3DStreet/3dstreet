@@ -267,37 +267,52 @@ export function pickSurfaceAbove(hits, refY) {
   return best;
 }
 
+/** The nearest surface above a reference height, the 3D Tiles set aside. */
+export function pickSolidAbove(hits, refY) {
+  return pickSurfaceAbove(
+    hits.filter((hit) => groundHitClass(hit) !== 'tiles'),
+    refY
+  );
+}
+
 /**
- * The landing targets a column offers an object whose base is at `refY`.
+ * The solid surface an object is stuck in, or null: the nearest one above its
+ * base that is below its top (`topY`), or within `restingGap` of the base for
+ * a thin object whose top is barely above it.
  *
- * Normally the nearest support below and the nearest surface above. One rule
- * on top (#2128): when the nearest surface above cuts through the object —
- * above its base, below its top (`topY`) — the object is stuck in that
- * surface, and the only sensible correction is up onto it, so nothing
- * beneath is offered. Without this, a car half-buried in a plan image lifted
- * over the 3D Tiles was offered the tiles too, and one 1cm under it was
- * offered ONLY the tiles (the image's own target hidden as already placed).
- * `restingGap` is a floor for thin objects whose top is barely above their
- * base: a surface that close above counts as cutting through.
- *
- * A surface above the object's top (an overpass deck over a car) cuts
- * nothing, so both targets stay. Neither does the 3D Tiles drape: it lies
- * over streets and kerbs, routinely a few centimetres above a road an
- * object stands on, and is terrain rather than something placed to build
- * on. Reads only values in hand: no ray.
+ * The 3D Tiles drape is looked past, in both senses. It never cuts: it lies
+ * over streets and kerbs, routinely a few centimetres above a road an object
+ * stands on, and is terrain rather than something placed to build on. And it
+ * never hides what does: tiles between the base and a plan image lifted over
+ * them leave the image the surface the object is stuck in.
  */
-export function landingTargets(
+export function cuttingSurface(
   column,
   refY,
   { topY = refY, restingGap = 0 } = {}
 ) {
-  const below = column?.below ?? null;
-  const above = column?.above ?? null;
-  const cuts =
-    above !== null &&
-    above.cls !== 'tiles' &&
-    (above.y < topY || above.y - refY < restingGap);
-  return { down: cuts ? null : below, up: above };
+  const solid = column?.solidAbove ?? null;
+  if (solid === null) return null;
+  return solid.y < topY || solid.y - refY < restingGap ? solid : null;
+}
+
+/**
+ * The landing targets a column offers an object whose base is at `refY`.
+ *
+ * Normally the nearest support below and the nearest surface above. One rule
+ * on top (#2128): when a solid surface cuts through the object
+ * (`cuttingSurface`), the only sensible correction is up onto it, so it is
+ * the one target offered. Without this, a car half-buried in a plan image lifted
+ * over the 3D Tiles was offered the tiles too, and one 1cm under it was
+ * offered ONLY the tiles (the image's own target hidden as already placed).
+ *
+ * A surface above the object's top (an overpass deck over a car) cuts
+ * nothing, so both targets stay. Reads only values in hand: no ray.
+ */
+export function landingTargets(column, refY, opts) {
+  const cutting = cuttingSurface(column, refY, opts);
+  if (cutting) return { down: null, up: cutting };
+  return { down: column?.below ?? null, up: column?.above ?? null };
 }
 
 /**
@@ -309,7 +324,8 @@ export function landingTargets(
 export function resplitColumn(hits, refY) {
   return {
     below: pickSupportBelow(hits, refY),
-    above: pickSurfaceAbove(hits, refY)
+    above: pickSurfaceAbove(hits, refY),
+    solidAbove: pickSolidAbove(hits, refY)
   };
 }
 

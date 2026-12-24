@@ -629,6 +629,45 @@ describe('classified rays composed with real move gestures', () => {
     expect(f.controls.landingDownY).toBeNull();
   });
 
+  it('offers the image, not tiles lying between it and the object (#2128)', () => {
+    const f = fixture({ base: -0.45 });
+    f.surface(-0.35, { kind: 'tiles' });
+    const image = f.surface(0.01, { kind: 'image' });
+    f.attach();
+    f.controls._refreshSupport();
+    expect(f.controls._landingUpEntity).toBe(image.el);
+    expect(f.controls.landingUpY).toBeCloseTo(0.01, 6);
+    expect(f.controls.landingDownY).toBeNull();
+  });
+
+  for (const base of [0, -0.1]) {
+    it(`drags an object at ${base} m, stuck in an image, along the image (#2128)`, () => {
+      const f = fixture({ base });
+      f.surface(-0.3, { kind: 'tiles' });
+      f.surface(0.01, { kind: 'image' });
+      f.attach();
+      f.controls.landingUpGroup.visible = false; // press the square itself
+      f.start();
+      f.pointer('pointerup', new THREE.Vector3(1, base, 0));
+      f.frame();
+      expect(f.object.position.x).toBeGreaterThan(0.5);
+      expect(f.object.position.y).toBeCloseTo(0.01, 3);
+    });
+  }
+
+  it('drags a tall object along its road, not onto a deck through it (#2128)', () => {
+    const f = fixture();
+    f.surface(0);
+    f.surface(0.6, { kind: 'import' }); // inside the 1 m object
+    f.attach();
+    f.controls.landingUpGroup.visible = false;
+    f.start();
+    f.pointer('pointerup', new THREE.Vector3(1, 0, 0));
+    f.frame();
+    expect(f.object.position.x).toBeGreaterThan(0.5);
+    expect(f.object.position.y).toBeCloseTo(0, 6);
+  });
+
   it('keeps both targets under a surface clear of the object top, like a deck (#2128)', () => {
     const f = fixture();
     f.surface(-0.2, { kind: 'tiles' });

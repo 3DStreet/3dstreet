@@ -8,7 +8,8 @@ import {
   owningPlacementEntity,
   placementKindOf,
   pickSupportBelow,
-  pickSurfaceAbove
+  pickSurfaceAbove,
+  resplitColumn
 } from '@/editor/lib/gizmos/easyGizmoGround.js';
 import {
   PATH_PROBE_BUDGET,
@@ -568,7 +569,8 @@ describe('the sampler and its budget', () => {
 
 describe('landing targets (#2128)', () => {
   const at = (y) => ({ y });
-  const column = { below: at(-0.2), above: at(0.01) };
+  const image = at(0.01);
+  const column = { below: at(-0.2), above: image, solidAbove: image };
 
   it('offers only the surface cutting through the object', () => {
     expect(landingTargets(column, -0.5, { topY: 1, restingGap: 0.02 })).toEqual(
@@ -584,7 +586,8 @@ describe('landing targets (#2128)', () => {
   });
 
   it('keeps both under a surface clear above the object, like a deck', () => {
-    const c = { below: at(-0.2), above: at(5) };
+    const deck = at(5);
+    const c = { below: at(-0.2), above: deck, solidAbove: deck };
     expect(landingTargets(c, 0, { topY: 1.5, restingGap: 0.02 })).toEqual({
       down: c.below,
       up: c.above
@@ -592,11 +595,21 @@ describe('landing targets (#2128)', () => {
   });
 
   it('never lets the tiles drape cut through an object', () => {
-    const c = { below: at(0), above: { y: 0.1, cls: 'tiles' } };
+    const c = resplitColumn([segment(0), tiles(0.1)], 0);
     expect(landingTargets(c, 0, { topY: 1, restingGap: 0.02 })).toEqual({
       down: c.below,
       up: c.above
     });
+  });
+
+  it('looks past tiles lying between the object and what cuts it', () => {
+    const c = resplitColumn([tiles(-0.35), segment(0.01)], -0.45);
+    expect(c.above.y).toBe(-0.35);
+    expect(landingTargets(c, -0.45, { topY: 1, restingGap: 0.02 })).toEqual({
+      down: null,
+      up: c.solidAbove
+    });
+    expect(c.solidAbove.y).toBe(0.01);
   });
 
   it('passes a column with nothing above straight through', () => {

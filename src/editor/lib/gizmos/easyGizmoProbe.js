@@ -21,8 +21,7 @@ import {
   isUserImportedMeshHit,
   owningPlacementEntity,
   placementKindOf,
-  pickSupportBelow,
-  pickSurfaceAbove
+  resplitColumn
 } from './easyGizmoGround.js';
 import { PROBE_UP_MARGIN_METRES } from './easyGizmoConstants.js';
 
@@ -111,7 +110,7 @@ export class EasyGizmoProbe {
   /**
    * The column at (x, z), split about `baseY`.
    *
-   * Returns `{ below, above }`, each `{ y, cls, hit, entity }` or null.
+   * Returns `{ below, above, solidAbove }`, each `{ y, cls, hit, entity }` or null.
    *
    * SELF-EXCLUSION IS A SUBTREE TEST, NOT AN IDENTITY TEST. A managed street
    * contains its own road surface, and every child of one carries its own
@@ -120,7 +119,7 @@ export class EasyGizmoProbe {
    * a neighbouring roof and back off again.
    */
   probeColumn(x, z, baseY) {
-    const empty = { below: null, above: null };
+    const empty = { below: null, above: null, solidAbove: null };
     if (!this.sceneEl) {
       this.lastHits.length = 0;
       return empty;
@@ -170,10 +169,7 @@ export class EasyGizmoProbe {
     qualifying.length = count;
     roofs.clear();
 
-    return {
-      below: pickSupportBelow(qualifying, baseY),
-      above: pickSurfaceAbove(qualifying, baseY)
-    };
+    return resplitColumn(qualifying, baseY);
   }
 
   dispose() {

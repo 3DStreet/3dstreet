@@ -32,6 +32,7 @@ import Events from '../Events.js';
 import { calculateHeight } from '../../../tested/street-segment-utils.js';
 import { EasyGizmoProbe } from './easyGizmoProbe.js';
 import {
+  cuttingSurface,
   evaluatePath,
   isStreetEntity,
   landingTargets,
@@ -129,7 +130,8 @@ import {
   ROTATE_LEVER_PROBE_RAD,
   STRIP_LEN_FRAC,
   STRIP_NARROW_FRAC,
-  YAW_DECIMALS
+  YAW_DECIMALS,
+  STEP_METRES
 } from './easyGizmoConstants.js';
 
 const DEG = Math.PI / 180;
@@ -274,6 +276,8 @@ class EasyGizmoControls extends GizmoPointerControls {
     this.baseOffset = 0;
     // Box top above the origin; with baseOffset, the object's own height.
     this.topOffset = 0;
+    // Height of the solid surface cutting through the object, or null.
+    this.cuttingY = null;
     this._mpp = 0;
     this._anchor = new THREE.Vector3();
 
@@ -2132,11 +2136,9 @@ class EasyGizmoControls extends GizmoPointerControls {
   _applyColumn(column, baseY) {
     // Following keeps the support directly below; the targets drop it when
     // a surface cuts through the object (`landingTargets`, #2128).
-    const { down, up } = landingTargets(
-      column,
-      baseY,
-      this._landingOpts(baseY)
-    );
+    const opts = this._landingOpts(baseY);
+    const { down, up } = landingTargets(column, baseY, opts);
+    this.cuttingY = cuttingSurface(column, baseY, opts)?.y ?? null;
     this._landingDownEntity = down ? down.entity : null;
     this._landingUpEntity = up ? up.entity : null;
     this.supportY = column.below ? column.below.y : null;
@@ -2887,7 +2889,15 @@ class EasyGizmoControls extends GizmoPointerControls {
    */
   _seedDragReference(baseY) {
     this._refreshSupport();
-    if (this.supportY === null) {
+    if (this.cuttingY !== null && this.cuttingY - baseY <= STEP_METRES) {
+      // Stuck in a surface within a step of its base: that surface is what it
+      // stands on, as the landing targets have it. Measured from whatever
+      // lies beneath instead, a car 1 cm under a plan image carried its
+      // height over the tiles onto the image and floated (#2128). Limited to
+      // a step so a tree does not leap onto the deck passing through it.
+      this.dragSupportY = this.cuttingY;
+      this.dragClearance = 0;
+    } else if (this.supportY === null) {
       // No support at all under the object is a reachable state; treat its own
       // base as its support and carry no clearance, so it holds its height and
       // offers nothing rather than misbehaving.
