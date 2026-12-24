@@ -266,6 +266,7 @@ Inspector.prototype = {
   // For automatic edits (an intersection settling), which skip a view-only
   // scene without a word instead of having execute refuse them.
   isEditingBlocked,
+  refuseIfViewOnly,
 
   execute: function (cmdName, payload, optionalName, callback = undefined) {
     if (refuseIfViewOnly()) return TRANSFORM_REFUSED;

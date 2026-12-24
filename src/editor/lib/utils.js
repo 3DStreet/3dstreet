@@ -1,4 +1,3 @@
-import { refuseIfViewOnly } from './viewOnly.js';
 import { GEO_SOURCES } from '@shared/constants/geoSources.js';
 import { formatLocationString } from '../../utils.js';
 
@@ -95,7 +94,7 @@ export async function setSceneLocation(latitude, longitude, options = {}) {
   }
 
   // Before the lookup, which can cost a geo token.
-  if (refuseIfViewOnly()) return { success: false };
+  if (AFRAME.INSPECTOR?.refuseIfViewOnly?.()) return { success: false };
   try {
     // Import the httpsCallable and functions from firebase
     const { httpsCallable } = await import('firebase/functions');

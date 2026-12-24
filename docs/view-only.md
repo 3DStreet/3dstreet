@@ -42,7 +42,9 @@ Visitor Build change the live scene of anybody, never the saved one.
    a toast (`TRANSFORM_REFUSED`).
 3. **Work around a command is not.** Code that uploads, spends a token, asks
    for confirmation or writes to the DOM first calls `refuseIfViewOnly()`
-   before it starts.
+   before it starts. `lib/entity.jsx` and `lib/utils.js` call it as
+   `AFRAME.INSPECTOR?.refuseIfViewOnly?.()`: the browser component tests import
+   them and can't load the store.
 4. **AI and MCP tools** go through `assertToolAllowed`
    (`src/editor/lib/viewOnlyTools.js`). A mutating tool is refused unless it is
    listed there.

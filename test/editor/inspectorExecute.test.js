@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import useStore from '@/store';
+import { removeEntity } from '@/editor/lib/entity';
 import { TRANSFORM_REFUSED } from '@/editor/lib/transformGuard.js';
 import { defineEntityElement } from './lib/groups/_entityElement.js';
 import { vec3Components } from './lib/groups/_groupFixtures.js';
@@ -153,6 +154,14 @@ describe('a view-only scene (#2196)', () => {
     open({ viewOnly: 'other-scene', isInspectorEnabled: false });
     expect(rename(item)).not.toBe(TRANSFORM_REFUSED);
     expect(item.getAttribute('class')).toBe('renamed');
+  });
+
+  it('refuses a delete before asking to confirm it', async () => {
+    const item = entityIn(root, { id: 'item' });
+    open({ viewOnly: 'other-scene' });
+    await removeEntity(item);
+    expect(document.querySelector('[data-app-dialog]')).toBeNull();
+    expect(item.isConnected).toBe(true);
   });
 
   it('is over as soon as another scene starts loading', () => {

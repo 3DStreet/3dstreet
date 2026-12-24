@@ -4,7 +4,6 @@ import Events from './Events';
 import { equal } from './utils';
 import posthog from 'posthog-js';
 import { faBullseye, faCubes } from '@fortawesome/free-solid-svg-icons';
-import { refuseIfViewOnly } from './viewOnly.js';
 import { dialog } from '@shared/dialog';
 import { formatSharedMessage } from '@shared/i18n/sharedMessages';
 import { captureFocusPose } from './focusPose.js';
@@ -101,8 +100,10 @@ export function updateEntity(entity, component, property, value) {
 export async function removeEntity(entity, force = false) {
   // The fixed top-level layers (geospatial among them) stay.
   if (!entity || isContainer(entity)) return;
-  // Before asking to confirm what would then be refused.
-  if (refuseIfViewOnly()) return;
+  // Before asking to confirm what would then be refused. Asked through the
+  // inspector: importing viewOnly.js would load the store, which the component
+  // tests that import this file can't.
+  if (AFRAME.INSPECTOR?.refuseIfViewOnly?.()) return;
   if (force !== true) {
     const ok = await dialog.confirm({
       title: formatSharedMessage('removeEntityTitle', {
