@@ -1,4 +1,5 @@
 import { SignInModal } from './SignInModal';
+import { setLastSignInProvider } from '../lastSignInProvider';
 
 export default {
   title: 'Shared/Auth/SignInModal',
@@ -21,10 +22,6 @@ export default {
     },
     message: {
       description: 'Custom message to display in the modal',
-      control: 'text'
-    },
-    loadingMessage: {
-      description: 'Message shown during authentication',
       control: 'text'
     },
     onClose: { action: 'closed' },
@@ -53,8 +50,7 @@ export const Default = {
   args: {
     isOpen: true,
     message: 'Sign in to continue',
-    firebaseAuth: mockFirebaseAuth,
-    loadingMessage: 'Signing in...'
+    firebaseAuth: mockFirebaseAuth
   }
 };
 
@@ -67,16 +63,6 @@ export const CustomMessage = {
   }
 };
 
-// With custom loading message
-export const CustomLoadingMessage = {
-  args: {
-    isOpen: true,
-    message: 'Sign in to continue',
-    firebaseAuth: mockFirebaseAuth,
-    loadingMessage: 'Authenticating with Google...'
-  }
-};
-
 // Closed modal
 export const Closed = {
   args: {
@@ -86,32 +72,15 @@ export const Closed = {
   }
 };
 
-// With custom loading component
-export const WithCustomLoading = {
-  args: {
-    isOpen: true,
-    message: 'Sign in to continue',
-    firebaseAuth: mockFirebaseAuth,
-    LoadingComponent: () => (
-      <div
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0,0,0,0.5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'white',
-          fontSize: '18px'
-        }}
-      >
-        Custom Loading Component
-      </div>
-    )
-  }
+// Someone who signed in with Microsoft on this device before
+export const LastUsed = {
+  args: Default.args,
+  decorators: [
+    (Story) => {
+      setLastSignInProvider('microsoft');
+      return <Story />;
+    }
+  ]
 };
 
 // Long message example

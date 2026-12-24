@@ -78,14 +78,7 @@ const SignInModal = () => {
       onAnalytics={handleAnalytics}
       onNotification={handleNotification}
       onSuccess={handleSuccess}
-      LoadingComponent={() => (
-        <SavingModal
-          action={intl.formatMessage({
-            id: 'signInModal.signingIn',
-            defaultMessage: 'Signing in'
-          })}
-        />
-      )}
+      LoadingComponent={SavingModal}
     />
   );
 };

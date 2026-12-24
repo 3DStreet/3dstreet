@@ -3665,9 +3665,6 @@
   "signInModal.privateSceneMessage": {
     "defaultMessage": "This scene is private. Sign in with the account of its author to open it."
   },
-  "signInModal.signingIn": {
-    "defaultMessage": "Signing in"
-  },
   "story.bulkActions": {
     "defaultMessage": "Actions for the selected shots"
   },
