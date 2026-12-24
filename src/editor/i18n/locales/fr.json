@@ -1251,6 +1251,7 @@
   "streetPhotos.look": "Regarder d'ici",
   "streetPhotos.open": "Voir sur Mapillary",
   "streetPhotos.overlay": "Superposition (%)",
+  "streetPhotos.radiusLimit": "Jusqu’à {max} m de l’emplacement de la scène.",
   "sunDial.azimuth": "Depuis {azimuth}°",
   "sunDial.east": "E",
   "sunDial.elevation": "{elevation}° de hauteur",

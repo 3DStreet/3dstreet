@@ -1251,6 +1251,7 @@
   "streetPhotos.look": "Olhar daqui",
   "streetPhotos.open": "Ver no Mapillary",
   "streetPhotos.overlay": "Sobreposição (%)",
+  "streetPhotos.radiusLimit": "Até {max} m da localização da cena.",
   "sunDial.azimuth": "De {azimuth}°",
   "sunDial.east": "L",
   "sunDial.elevation": "{elevation}° de altura",

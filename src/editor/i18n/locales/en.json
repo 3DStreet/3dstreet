@@ -3755,6 +3755,9 @@
   "streetPhotos.overlay": {
     "defaultMessage": "Overlay (%)"
   },
+  "streetPhotos.radiusLimit": {
+    "defaultMessage": "Up to {max} m from the scene's location."
+  },
   "sunDial.azimuth": {
     "defaultMessage": "From {azimuth}°"
   },

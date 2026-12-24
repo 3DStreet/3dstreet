@@ -177,6 +177,15 @@ const GeoLayerSidebar = ({ entity }) => {
               noSelectEntity={true}
             />
           ))}
+          {source?.kind === GEO_LAYER_KINDS.STREET_PHOTOS && (
+            <div style={noteStyle}>
+              <FormattedMessage
+                id="streetPhotos.radiusLimit"
+                defaultMessage="Up to {max} m from the scene's location."
+                values={{ max: MAX_PHOTO_RADIUS_M }}
+              />
+            </div>
+          )}
           {source?.legend?.map(({ color, label }) => (
             <div
               key={label}

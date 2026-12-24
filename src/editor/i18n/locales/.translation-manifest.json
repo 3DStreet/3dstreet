@@ -1392,7 +1392,8 @@
     "streetPhotos.open": "View on Mapillary",
     "streetPhotos.overlay": "Overlay (%)",
     "streetPhotos.ahead": "Next photo ahead (↑)",
-    "streetPhotos.behind": "Next photo behind (↓)"
+    "streetPhotos.behind": "Next photo behind (↓)",
+    "streetPhotos.radiusLimit": "Up to {max} m from the scene's location."
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2787,7 +2788,8 @@
     "streetPhotos.open": "View on Mapillary",
     "streetPhotos.overlay": "Overlay (%)",
     "streetPhotos.ahead": "Next photo ahead (↑)",
-    "streetPhotos.behind": "Next photo behind (↓)"
+    "streetPhotos.behind": "Next photo behind (↓)",
+    "streetPhotos.radiusLimit": "Up to {max} m from the scene's location."
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -4182,6 +4184,7 @@
     "streetPhotos.open": "View on Mapillary",
     "streetPhotos.overlay": "Overlay (%)",
     "streetPhotos.ahead": "Next photo ahead (↑)",
-    "streetPhotos.behind": "Next photo behind (↓)"
+    "streetPhotos.behind": "Next photo behind (↓)",
+    "streetPhotos.radiusLimit": "Up to {max} m from the scene's location."
   }
 }
