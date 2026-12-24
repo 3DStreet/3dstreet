@@ -288,7 +288,8 @@ date, author and an overlay slider in the layer's panel.
   keys go to the nearest shown photo 3 to 25 m ahead or behind that looks about the
   same way, on the same drive (`sequence`) unless another is 10 m nearer
   (`photoAhead`). No arrow means no photo there. No turning at intersections yet.
-- **Before release:** a production token, 360° photos.
+- **Tokens:** development and production each have their own Mapillary application.
+- **Not yet:** 360° photos.
 
 ## Adding a source
 
