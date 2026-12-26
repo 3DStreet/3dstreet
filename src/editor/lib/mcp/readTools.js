@@ -1,13 +1,11 @@
 /* global VERSION */
 /**
- * MCP-only read and meta tools.
+ * Read and meta tools for agents that work in steps: WebMCP, the MCP relay
+ * and the Console agent (`lib/agent/`), all through `listMCPTools`.
  *
- * The in-editor Gemini assistant gets the current scene baked into its
- * prompt on every turn, so it doesn't need read tools — exposing them to
- * Gemini would just trade a free piece of context for a tool roundtrip.
- * The MCP relay can't bake context: it talks to Claude over a process
- * boundary and needs explicit reads. Keep these in their own list, away
- * from `nonCommandTools` (which is shared with Gemini).
+ * The one-shot Console assistant (`?agent=off`) does not get them: it never
+ * sees a tool's result, so a read would tell it nothing. Keep these in their
+ * own list, away from `nonCommandTools` (which is shared with it).
  *
  * Same shape as a `nonCommandTools` entry: name, description, inputSchema,
  * handler. The MCP dispatcher merges these with the shared registry tools

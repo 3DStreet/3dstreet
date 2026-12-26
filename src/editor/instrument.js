@@ -80,6 +80,22 @@ if (process.env.SENTRY_DSN) {
       extra: { reason: event.detail }
     });
   });
+
+  // A user ran out of the day's assistant steps (consoleAgent.js). Not a
+  // fault: we want the email. One issue per user and limit day, as Sentry
+  // mails about new issues, not about repeats of one.
+  window.addEventListener('assistantdailylimit', ({ detail }) => {
+    Sentry.captureMessage(`Assistant daily limit reached (${detail.tier})`, {
+      level: 'error',
+      fingerprint: [
+        'agent-daily-limit',
+        String(detail.uid),
+        String(detail.resetAt)
+      ],
+      user: { id: detail.uid },
+      tags: { plan: detail.tier, membership: detail.membership }
+    });
+  });
 } else {
   console.debug('[Sentry] DSN not set – error reporting disabled.');
 }
