@@ -11,11 +11,13 @@ import { useMemo, useState } from 'react';
 import AssetsItem from './AssetsItem.jsx';
 import AssetDetailModal from './AssetDetailModal.jsx';
 import { teamIdOfOwner } from '../assetOwner.js';
+import { getAssetTypeLabel } from '../utils.js';
 import PendingUploadCard from './PendingUploadCard.jsx';
 import PendingJobCard from './PendingJobCard.jsx';
 import useCurrentUploadStore from '../state/currentUploadStore.js';
 import { ASSET_TYPES } from '../constants.js';
 import { useSharedMessages } from '../../i18n/sharedMessages';
+import { dialog } from '@shared/dialog';
 import styles from './Assets.module.scss';
 
 // Stable empty fallback so a gallery without optimizingAssetIds doesn't allocate
@@ -59,14 +61,31 @@ const AssetsContent = ({
   const [selectedItem, setSelectedItem] = useState(null);
   const t = useSharedMessages();
 
+  // The detail modals confirm before they call this.
   const handleDelete = async (id) => {
+    const noun = getAssetTypeLabel(items.find((i) => i.id === id));
     try {
       await removeItem(id);
-      if (onNotification) onNotification('Image deleted.', 'success');
+      if (onNotification) onNotification(`${noun} deleted.`, 'success');
     } catch (error) {
-      console.error('Failed to remove image:', error);
-      if (onNotification) onNotification('Error deleting image.', 'error');
+      console.error('Failed to remove asset:', error);
+      if (onNotification) {
+        onNotification(`Error deleting ${noun.toLowerCase()}.`, 'error');
+      }
     }
+  };
+
+  // The grid reflows after a delete, so the next card moves under the cursor:
+  // without a confirmation, repeated clicks delete one asset after another.
+  const handleCardDelete = async (id) => {
+    const item = items.find((i) => i.id === id);
+    const name = item?.name || item?.originalFilename;
+    const ok = await dialog.confirm({
+      message: name ? t('meshDeleteConfirm', { name }) : t('deleteItemConfirm'),
+      confirmLabel: t('dialogDelete'),
+      danger: true
+    });
+    if (ok) await handleDelete(id);
   };
 
   const handleDownload = (item) => {
@@ -149,7 +168,9 @@ const AssetsContent = ({
                 onItemClick={setSelectedItem}
                 // Team assets (#1267 Phase 4) are removed from their details,
                 // which checks who may.
-                onDelete={teamIdOfOwner(item.userId) ? undefined : handleDelete}
+                onDelete={
+                  teamIdOfOwner(item.userId) ? undefined : handleCardDelete
+                }
                 onDownload={handleDownload}
                 placeable={placeable}
                 isOptimizing={optimizingAssetIds.has(item.id)}
