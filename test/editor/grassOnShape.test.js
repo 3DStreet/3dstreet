@@ -204,6 +204,33 @@ describe('street-generated-grass on a closed shape', () => {
     expect(el.children).toHaveLength(0);
   });
 
+  it('clears the field when the shape component is removed', () => {
+    const { el, shape, rederive } = makeShapeHost(toRing(L_RING));
+    const component = grow(el);
+    rederive(toRing(L_RING, 3)); // a regrow is still pending
+
+    delete el.components.shape;
+    el.dispatchEvent(
+      new CustomEvent('componentremoved', { detail: { name: 'shape' } })
+    );
+    vi.runAllTimers();
+    expect(component.instancedMesh).toBeNull();
+    expect(el.children).toHaveLength(0);
+
+    el.components.shape = shape;
+    rederive();
+    expect(el.children).toHaveLength(1);
+  });
+
+  it('keeps the field when another component is removed', () => {
+    const { el } = makeShapeHost(toRing(L_RING));
+    grow(el);
+    el.dispatchEvent(
+      new CustomEvent('componentremoved', { detail: { name: 'material' } })
+    );
+    expect(el.children).toHaveLength(1);
+  });
+
   it('stops listening once removed', () => {
     const { el, rederive } = makeShapeHost(toRing(L_RING));
     const component = grow(el);

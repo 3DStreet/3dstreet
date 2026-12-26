@@ -109,6 +109,15 @@ AFRAME.registerComponent('street-generated-grass', {
     this.shapeSettleTimer = null;
     this.onShapeChanged = this.onShapeChanged.bind(this);
     this.el.addEventListener('shape-geometry-changed', this.onShapeChanged);
+    // Removing the shape emits no shape-geometry-changed, so the field would
+    // outlive its outline.
+    this.onComponentRemoved = (e) => {
+      if (e.detail.name !== 'shape') return;
+      clearTimeout(this.shapeSettleTimer);
+      this.shapeRingVersion = -1;
+      this.clearEntities();
+    };
+    this.el.addEventListener('componentremoved', this.onComponentRemoved);
   },
 
   // A host shape re-derived. Its ring version says whether the outline moved or
@@ -395,6 +404,7 @@ AFRAME.registerComponent('street-generated-grass', {
     this.el.removeEventListener('base-anchor-changed', this.followHostMesh);
     this.el.removeEventListener('segment-changed', this.onSegmentChanged);
     this.el.removeEventListener('shape-geometry-changed', this.onShapeChanged);
+    this.el.removeEventListener('componentremoved', this.onComponentRemoved);
     clearTimeout(this.shapeSettleTimer);
     this.clearEntities();
   }
