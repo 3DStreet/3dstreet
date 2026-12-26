@@ -1544,6 +1544,21 @@
   "geoLayerSidebar.empty": {
     "defaultMessage": "This layer has no data near this scene for these settings."
   },
+  "geoLayerSidebar.feedDown": {
+    "defaultMessage": "The agency is not sending vehicle positions right now. Trying again shortly."
+  },
+  "geoLayerSidebar.feedLive": {
+    "defaultMessage": "{count,plural,one{# vehicle shown. Last report: {time}.} other{# vehicles shown. Last report: {time}.}}"
+  },
+  "geoLayerSidebar.feedLoading": {
+    "defaultMessage": "Waiting for vehicle positions…"
+  },
+  "geoLayerSidebar.feedNone": {
+    "defaultMessage": "No vehicles are reporting in this area right now."
+  },
+  "geoLayerSidebar.feedNotConfigured": {
+    "defaultMessage": "Live vehicle positions are not available yet. The routes are shown."
+  },
   "geoLayerSidebar.height": {
     "defaultMessage": "Height (m)"
   },
@@ -1568,11 +1583,17 @@
   "geoLayerSidebar.radius": {
     "defaultMessage": "Radius (m)"
   },
+  "geoLayerSidebar.routes": {
+    "defaultMessage": "Routes"
+  },
   "geoLayerSidebar.sourceData": {
     "defaultMessage": "Source data"
   },
   "geoLayerSidebar.unknownSource": {
     "defaultMessage": "This layer's data source is no longer available."
+  },
+  "geoLayerSidebar.vehicleSize": {
+    "defaultMessage": "Vehicle Size"
   },
   "geoLayerSidebar.water": {
     "defaultMessage": "Water"

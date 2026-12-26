@@ -295,6 +295,14 @@ date, author and an overlay slider in the layer's panel.
 - **Tokens:** development and production each have their own Mapillary application.
 - **Not yet:** 360° photos.
 
+## Live transit (`transit`)
+
+An agency's routes and its moving vehicles, from GTFS and GTFS Realtime through
+a relay. Rules, deploying and adding an agency:
+[transit-layers.md](transit-layers.md). It is the one kind whose `info` changes
+after the build; it emits `geo-layer-info` through the `onInfo` callback so the
+panel can follow.
+
 ## Adding a source
 
 1. Add a descriptor to `GEO_DATA_SOURCES`; the registry test validates every
@@ -303,8 +311,8 @@ date, author and an overlay slider in the layer's panel.
    The host must send CORS headers.
    `homepage` and `dataUrl` are pages people open from the panels (More info,
    Source data).
-2. Give it an `icon` of its own, in `src/editor/lib/geo/dataLayerIcons.jsx`. The
-   Geospatial icon is for the Geospatial row only.
+2. Give it an `icon` of its own, in `src/editor/lib/geo/dataLayerIcons.jsx`; transit
+   sources share one. The Geospatial icon is for the Geospatial row only.
 3. If the format is new, add an adapter to `TERRAIN_GRID_FORMATS` (or a new
    kind with its own model and renderer in `GEO_LAYER_KINDS`).
 4. Record the license and attribution as published, and a short `credit` that

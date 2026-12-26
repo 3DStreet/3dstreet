@@ -21,7 +21,9 @@ const schema = {
   height: { type: 'number', default: 10, min: 4 },
   detail: { type: 'string', default: 'medium', oneOf: ['low', 'medium'] },
   colorBy: { type: 'string', default: 'height', oneOf: ['height', 'class'] },
-  pointSize: { type: 'number', default: 1 }
+  pointSize: { type: 'number', default: 1 },
+  routes: { type: 'boolean', default: true },
+  vehicleSize: { type: 'number', default: 1 }
 };
 
 function show(source, geo, info = null) {
@@ -43,7 +45,9 @@ function show(source, geo, info = null) {
         height: 10,
         detail: 'medium',
         colorBy: 'height',
-        pointSize: 1
+        pointSize: 1,
+        routes: true,
+        vehicleSize: 1
       }
     }
   };
@@ -98,6 +102,26 @@ describe('data layer panel', () => {
     expect(screen.getByText(/no data near/)).toBeTruthy();
   });
 
+  it('says what the feed of a transit layer is doing', () => {
+    const place = { longitude: -122.4079, latitude: 37.7843 };
+    const showFeed = (feed) => {
+      cleanup();
+      show('sf-muni', place, { status: 'ok', vehicles: 0, ...feed });
+    };
+    showFeed({ feed: 'live', vehicles: 412, reported: 1.7e9 });
+    expect(screen.getByText(/412 vehicles shown/)).toBeTruthy();
+    expect(screen.getByText('Routes')).toBeTruthy();
+    expect(screen.getByText('Vehicle Size')).toBeTruthy();
+    // The agency's license asks for this notice.
+    expect(screen.getByText(/Reproduced with permission/)).toBeTruthy();
+    showFeed({ feed: 'live' });
+    expect(screen.getByText(/No vehicles are reporting/)).toBeTruthy();
+    showFeed({ feed: 'not-configured' });
+    expect(screen.getByText(/not available yet/)).toBeTruthy();
+    showFeed({ feed: 'down' });
+    expect(screen.getByText(/Trying again/)).toBeTruthy();
+  });
+
   it('shows point cloud settings for a lidar survey', () => {
     show('usgs-lidar-sf-2023', { longitude: -122.3937, latitude: 37.7955 });
     expect(screen.getByText('Color By')).toBeTruthy();
@@ -113,8 +137,13 @@ describe('data layer panel', () => {
     expect(href(/Source data/)).toBe(s.dataUrl);
   });
 
-  it('has an icon of its own for every source', () => {
-    const icons = GEO_DATA_SOURCES.map((s) => s.icon);
+  it('has an icon of its own for every source, and one for transit', () => {
+    // Every city's transit is the same thing, so a new city needs no icon.
+    const transit = GEO_DATA_SOURCES.filter((s) => s.kind === 'transit');
+    expect(new Set(transit.map((s) => s.icon))).toEqual(new Set(['transit']));
+    const icons = GEO_DATA_SOURCES.filter(
+      (s) => !transit.slice(1).includes(s)
+    ).map((s) => s.icon);
     expect(icons.filter((icon) => !DATA_LAYER_ICONS[icon])).toEqual([]);
     expect(new Set(icons).size).toBe(icons.length);
   });
