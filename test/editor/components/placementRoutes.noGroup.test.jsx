@@ -260,7 +260,7 @@ describe('adding an item with no group in the scene', () => {
     openFolder('🔵 Shapes');
     fireEvent.mouseEnter(card('Asphalt Circle'));
     fireEvent.click(card('Asphalt Circle'));
-    fireEvent.click(card('Building Box'));
+    fireEvent.click(card('Box'));
     const [[, circle], [, building]] = creates();
     expect(Object.keys(circle).sort()).toEqual([
       'components',
@@ -273,6 +273,19 @@ describe('adding an item with no group in the scene', () => {
     expectAt(building.components.position, viewCenter());
     expect(building.components).toHaveProperty('base-anchor');
     expect(building.parentEl).toBeUndefined();
+  });
+
+  it('plain shapes take each color in turn', () => {
+    panel();
+    openFolder('🔵 Shapes');
+    for (let i = 0; i < 7; i++) {
+      fireEvent.click(card(i % 2 ? 'Sphere' : 'Box'));
+    }
+    const colors = creates().map(
+      ([, { components }]) => components.material.match(/#\w{6}/)[0]
+    );
+    expect(new Set(colors.slice(0, 6)).size).toBe(6);
+    expect(colors[6]).toBe(colors[0]);
   });
 
   it('every shape card has its own thumbnail and creates its shape', () => {

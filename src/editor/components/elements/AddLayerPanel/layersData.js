@@ -114,12 +114,6 @@ export const shapeLayersData = [
     requiresPro: false,
     handlerFunction: createFunctions.createBasicDome
   }),
-  card(m.buildingBoxName, m.buildingBoxDesc, {
-    img: '/ui_assets/cards/shapes/building-box.jpg',
-    icon: '',
-    requiresPro: false,
-    handlerFunction: createFunctions.createBuildingBox
-  }),
   card(m.asphaltCircleName, m.asphaltCircleDesc, {
     img: '/ui_assets/cards/shapes/asphalt-circle.jpg',
     icon: '',

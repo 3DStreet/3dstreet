@@ -39,7 +39,7 @@
     "defaultMessage": "Asphalt Circle"
   },
   "addLayer.card.basicBox.desc": {
-    "defaultMessage": "Add a plain 2 m (6.5 ft) box standing on the ground. Set its real size in the properties panel."
+    "defaultMessage": "Add a plain 2 m (6.5 ft) box standing on the ground. Type its width, height and depth to make it a building, a crate or a wall."
   },
   "addLayer.card.basicBox.name": {
     "defaultMessage": "Box"
@@ -79,12 +79,6 @@
   },
   "addLayer.card.basicSphere.name": {
     "defaultMessage": "Sphere"
-  },
-  "addLayer.card.buildingBox.desc": {
-    "defaultMessage": "Add a simple box roughly the size of a 3-story building, sitting on the ground in a bright blue. A quick placeholder for blocking out buildings."
-  },
-  "addLayer.card.buildingBox.name": {
-    "defaultMessage": "Building Box"
   },
   "addLayer.card.buildingDemo.desc": {
     "defaultMessage": "Demo street with buildings on both sides using the new fit mode for building placement"

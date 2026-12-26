@@ -31,6 +31,8 @@ const cards = [
   )
 ].map(([, key, file]) => ({
   file,
+  // The plain shapes change color with every placement; show them neutral.
+  color: key.startsWith('basic') ? '#d5d9e0' : null,
   name: messages.match(
     new RegExp(`${key}: \\{[^}]*defaultMessage:\\s*'([^']+)'`)
   )[1]
@@ -90,7 +92,7 @@ try {
     .click();
 
   mkdirSync(OUT, { recursive: true });
-  for (const { name, file } of wanted) {
+  for (const { name, file, color } of wanted) {
     const before = await page.evaluate(
       () => window.AFRAME.INSPECTOR.selectedEntity?.object3D.uuid
     );
@@ -111,7 +113,7 @@ try {
       { timeout: 20000 }
     );
     await page.waitForTimeout(700);
-    const data = await page.evaluate(renderSelected);
+    const data = await page.evaluate(renderSelected, color);
     writeFileSync(join(OUT, `${file}.jpg`), Buffer.from(data, 'base64'));
     console.log(`${file}.jpg  ${name}`);
   }
@@ -120,7 +122,7 @@ try {
 }
 
 // Runs in the page.
-function renderSelected() {
+function renderSelected(color) {
   const { THREE, INSPECTOR } = window.AFRAME;
   // Twice the card's 206 x 114, for dense screens.
   const [WIDTH, HEIGHT] = [412, 228];
@@ -177,7 +179,12 @@ function renderSelected() {
   object.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
   holder.scale.setScalar(1 / box.getBoundingSphere(new THREE.Sphere()).radius);
   object.traverse((node) => {
-    if (node.isMesh) node.castShadow = node.receiveShadow = true;
+    if (!node.isMesh) return;
+    node.castShadow = node.receiveShadow = true;
+    if (color) {
+      node.material = node.material.clone();
+      node.material.color.set(color);
+    }
   });
   holder.updateMatrixWorld(true);
   const fitted = new THREE.Box3().setFromObject(holder);

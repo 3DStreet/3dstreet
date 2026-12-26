@@ -144,7 +144,7 @@ export const layerCardMessages = defineMessages({
   basicBoxDesc: {
     id: 'addLayer.card.basicBox.desc',
     defaultMessage:
-      'Add a plain 2 m (6.5 ft) box standing on the ground. Set its real size in the properties panel.'
+      'Add a plain 2 m (6.5 ft) box standing on the ground. Type its width, height and depth to make it a building, a crate or a wall.'
   },
   basicSphereName: {
     id: 'addLayer.card.basicSphere.name',
@@ -187,15 +187,6 @@ export const layerCardMessages = defineMessages({
     id: 'addLayer.card.basicDome.desc',
     defaultMessage:
       'Add a half sphere 2 m (6.5 ft) across, flat side on the ground.'
-  },
-  buildingBoxName: {
-    id: 'addLayer.card.buildingBox.name',
-    defaultMessage: 'Building Box'
-  },
-  buildingBoxDesc: {
-    id: 'addLayer.card.buildingBox.desc',
-    defaultMessage:
-      'Add a simple box roughly the size of a 3-story building, sitting on the ground in a bright blue. A quick placeholder for blocking out buildings.'
   },
   asphaltCircleName: {
     id: 'addLayer.card.asphaltCircle.name',
