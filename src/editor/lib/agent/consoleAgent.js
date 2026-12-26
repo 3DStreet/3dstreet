@@ -321,15 +321,25 @@ export async function runConsoleAgent({
     });
     if (!isCurrent()) return;
 
-    const { stopReason, steps, toolCalls, toolErrors, tokens, workMs, error } =
-      outcome;
+    const { steps, toolCalls, toolErrors, tokens, workMs, error } = outcome;
+    // The day's steps are used up (ai-chat-limits.js): not a fault.
+    const dailyLimit =
+      error?.details?.reason === 'agent-daily-limit' ? error.details : null;
+    const stopReason = dailyLimit ? 'dailyLimit' : outcome.stopReason;
     // The next request brings its own scene and picture: keep only the words
     // of this one, so an old scene never contradicts the current one.
     const kept = [...outcome.contents];
     kept[history.length] = userTurn(text);
     patchSession({ agentContents: fitTranscript(kept, { maxImages: 1 }) });
 
-    if (error) {
+    if (dailyLimit) {
+      posthog.capture('ai_agent_limit_reached', {
+        ai_run_id: runId,
+        ai_steps: steps,
+        plan: dailyLimit.tier,
+        membership: dailyLimit.membership
+      });
+    } else if (error) {
       console.error('Console agent step failed:', error);
       const reason =
         error.message && error.message.toLowerCase() !== 'internal'
@@ -364,8 +374,15 @@ export async function runConsoleAgent({
       undoIdBefore,
       undoIdAfter: lastUndoId()
     };
-    addMessage({ type: 'agentRun', id: uid(), ...summary });
-    addMessage({ type: 'rating', id: uid(), isRated: false });
+    // Nothing ran when the limit was reached before the first step.
+    if (steps || !dailyLimit) {
+      addMessage({ type: 'agentRun', id: uid(), ...summary });
+    }
+    if (dailyLimit) {
+      addMessage({ type: 'agentLimit', id: uid(), limit: dailyLimit });
+    } else {
+      addMessage({ type: 'rating', id: uid(), isRated: false });
+    }
     logEntry({
       type: 'end',
       runId,

@@ -229,6 +229,28 @@ it('logs requests, calls and outcomes for /log, without pictures', async () => {
   expect(entries[2]).toMatchObject({ name: 'getEntity', ok: false });
 });
 
+it('shows the limit card, not an error, when the day is used up', async () => {
+  const details = { reason: 'agent-daily-limit', tier: 'FREE', limit: 50 };
+  const refuse = () => {
+    throw Object.assign(new Error('used up'), { details });
+  };
+  script(turn(call('entityCreate', { mixin: 'tree3' })), refuse);
+  await ask();
+  expect(ofType('agentLimit')[0].limit).toEqual(details);
+  // The work done before it can still be undone.
+  expect(ofType('agentRun')[0]).toMatchObject({
+    stopReason: 'dailyLimit',
+    steps: 1
+  });
+  expect(ofType('rating')).toHaveLength(0);
+  expect(JSON.stringify(state().messages)).not.toContain('hit an error');
+
+  script(refuse);
+  await ask('again');
+  expect(ofType('agentLimit')).toHaveLength(2);
+  expect(ofType('agentRun')).toHaveLength(1);
+});
+
 it('is on unless the URL says otherwise', () => {
   expect(isConsoleAgentEnabled('')).toBe(true);
   expect(isConsoleAgentEnabled('?agent=on')).toBe(true);

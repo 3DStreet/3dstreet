@@ -63,6 +63,14 @@ give (`resolvePlanForUser`). Thinking runs at `MEDIUM` with a 16,384-token outpu
 agent mode (vs `LOW` / 8,192 for one-shot chat) so spatial geometry math and
 visual checks have room to reason without starving replies.
 
+When the day's steps are used up, the proxy refuses with `details` (`reason:
+'agent-daily-limit'`, plan, limits, `resetAt`) and the chat shows
+`AgentLimitCard.jsx`: Free gets _Get Pro_ (the `assistant` paywall surface), a
+Pro subscriber _Get Max_ (the billing portal), a team seat is sent to the
+team's owner, and a Project Pass, email-domain Pro or Max only sees when the
+steps are back. _Continue_ appears once there are more steps. The proxy reads
+the plan afresh on every step, so a new plan counts at once.
+
 ## What the user controls
 
 - **Stop** (in place of Send) ends the run. A tool that has begun finishes.

@@ -40,7 +40,7 @@ const admin = require('firebase-admin');
 const { FieldValue } = require('firebase-admin/firestore');
 const { assertAppCheck } = require('./app-check.js');
 const { resolvePlanForUser } = require('./asset-quota.js');
-const { agentStepsPerDay, agentLimitMessage } = require('./ai-chat-limits.js');
+const { agentStepsPerDay, agentLimitDetails, agentLimitMessage } = require('./ai-chat-limits.js');
 const { GoogleGenAI } = require('@google/genai');
 const {
   sanitizeContents,
@@ -124,7 +124,8 @@ async function enforceRateLimit(
   kind = 'chat',
   {
     perDay = RATE_LIMITS[kind].perDay,
-    dayMessage = 'Daily AI assistant limit reached. Try again tomorrow.'
+    dayMessage = 'Daily AI assistant limit reached. Try again tomorrow.',
+    dayDetails = {}
   } = {}
 ) {
   const { perMin, fields } = RATE_LIMITS[kind];
@@ -160,7 +161,8 @@ async function enforceRateLimit(
     if (dayCount >= perDay) {
       throw new functions.https.HttpsError(
         'resource-exhausted',
-        dayMessage
+        dayMessage,
+        { ...dayDetails, resetAt: nextDayStart + 24 * 60 * 60 * 1000 }
       );
     }
 
@@ -318,10 +320,11 @@ const generateEditorChat = functions
     }
 
     if (isAgent) {
-      const { tier } = await resolvePlanForUser(uid);
+      const plan = await resolvePlanForUser(uid);
       await enforceRateLimit(uid, kind, {
-        perDay: agentStepsPerDay(tier),
-        dayMessage: agentLimitMessage(tier)
+        perDay: agentStepsPerDay(plan.tier),
+        dayMessage: agentLimitMessage(plan.tier),
+        dayDetails: agentLimitDetails(plan)
       });
     } else {
       await enforceRateLimit(uid, kind);

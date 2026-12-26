@@ -248,6 +248,33 @@
   "advancedComponents.warning": {
     "defaultMessage": "Warning: editing raw component data may cause unexpected scene damage that you cannot undo. Save a copy of your scene if you want to tinker with these at your own risk."
   },
+  "agentLimit.continue": {
+    "defaultMessage": "Continue"
+  },
+  "agentLimit.getMax": {
+    "defaultMessage": "Get Max"
+  },
+  "agentLimit.getPro": {
+    "defaultMessage": "Get Pro"
+  },
+  "agentLimit.max": {
+    "defaultMessage": "Max includes {steps} a day."
+  },
+  "agentLimit.pro": {
+    "defaultMessage": "Pro includes {steps} a day."
+  },
+  "agentLimit.ready": {
+    "defaultMessage": "You have more steps now. Carry on where you left off."
+  },
+  "agentLimit.reset": {
+    "defaultMessage": "{hours,plural,one{Your work is still here. You get {limit} more in about # hour.} other{Your work is still here. You get {limit} more in about # hours.}}"
+  },
+  "agentLimit.team": {
+    "defaultMessage": "Max includes {steps} a day: ask your team's owner."
+  },
+  "agentLimit.title": {
+    "defaultMessage": "You've used today's {limit} assistant steps"
+  },
   "aiChatPanel.inputPlaceholder": {
     "defaultMessage": "Type a command or type /help for options"
   },

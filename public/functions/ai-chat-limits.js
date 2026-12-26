@@ -11,6 +11,15 @@ const AGENT_STEPS_PER_DAY = { FREE: 50, PRO: 125, MAX: 500 };
 const agentStepsPerDay = (tier) =>
   AGENT_STEPS_PER_DAY[tier] || AGENT_STEPS_PER_DAY.FREE;
 
+/** What the Console's limit card needs; `resetAt` (epoch ms) is added later. */
+const agentLimitDetails = ({ tier, membership }) => ({
+  reason: 'agent-daily-limit',
+  tier,
+  membership,
+  limit: agentStepsPerDay(tier),
+  nextLimit: { FREE: AGENT_STEPS_PER_DAY.PRO, PRO: AGENT_STEPS_PER_DAY.MAX }[tier] ?? null
+});
+
 /** What the user reads when the day's steps are used up. */
 function agentLimitMessage(tier) {
   const { PRO, MAX } = AGENT_STEPS_PER_DAY;
@@ -21,4 +30,4 @@ function agentLimitMessage(tier) {
   return `You have used your ${agentStepsPerDay(tier)} assistant steps for today. They are back within 24 hours.${more}`;
 }
 
-module.exports = { AGENT_STEPS_PER_DAY, agentStepsPerDay, agentLimitMessage };
+module.exports = { AGENT_STEPS_PER_DAY, agentStepsPerDay, agentLimitDetails, agentLimitMessage };

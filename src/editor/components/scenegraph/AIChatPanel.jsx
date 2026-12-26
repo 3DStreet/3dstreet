@@ -45,6 +45,7 @@ import {
 } from '../../lib/consoleSession.js';
 import { isConsoleAgentEnabled } from '../../lib/agent/agentFlag.js';
 import { undoRun, undoableEdits } from '../../lib/agent/agentUndo.js';
+import { AgentLimitCard } from './AgentLimitCard.jsx';
 
 // Lazy-loaded on first agent run so the agent loop and prompt stay out of the
 // core entry bundle (and never download when the agent is off).
@@ -871,7 +872,8 @@ const STOP_LABELS = {
   stopped: 'stopped',
   error: 'ended by an error',
   empty: 'no answer',
-  truncated: 'reply cut short'
+  truncated: 'reply cut short',
+  dailyLimit: 'daily limit reached'
 };
 
 /** The line under an agent run: how much it did, Undo all, Continue. */
@@ -2014,6 +2016,20 @@ function AIChatPanel() {
                   run={message}
                   isLatest={message.responseId === latestResponseId}
                   isLoading={isLoading}
+                  onContinue={() =>
+                    processMessage('Continue from where you stopped.')
+                  }
+                />
+              );
+            } else if (message.type === 'agentLimit') {
+              return (
+                <AgentLimitCard
+                  key={message.id}
+                  limit={message.limit}
+                  currentUser={currentUser}
+                  canContinue={
+                    message.responseId === latestResponseId && !isLoading
+                  }
                   onContinue={() =>
                     processMessage('Continue from where you stopped.')
                   }
