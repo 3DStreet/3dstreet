@@ -834,6 +834,20 @@
   }
 }
 
+.agentRun {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 0 15px;
+  color: variables.$gray-400;
+  font-size: 12px;
+
+  .inlineResetButton {
+    margin-top: 0;
+  }
+}
+
 .inlineResetButton {
   display: inline-flex;
   align-items: center;

@@ -1,0 +1,221 @@
+/* global AFRAME */
+/**
+ * The Console agent over the real tool dispatcher, commands and History, with
+ * a scripted model in place of the proxy.
+ */
+import { createRequire } from 'node:module';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+const model = vi.hoisted(() => ({ send: null }));
+const confirm = vi.hoisted(() => vi.fn());
+vi.mock('@/editor/services/aiChatProxy.js', () => ({
+  sendAgentStep: (request) => model.send(request)
+}));
+vi.mock('@shared/dialog', () => ({ dialog: { confirm } }));
+vi.mock('@/editor/lib/viewportScreenshot.js', () => ({
+  captureViewportScreenshot: () => null
+}));
+vi.mock('posthog-js', () => ({ default: { capture: vi.fn() } }));
+
+const { mountPlacementScene } = await import('../groups/_placementHarness.js');
+const { useConsoleSessionStore } =
+  await import('@/editor/lib/consoleSession.js');
+const agent = await import('@/editor/lib/agent/consoleAgent.js');
+const { isConsoleAgentEnabled } =
+  await import('@/editor/lib/agent/agentFlag.js');
+const require = createRequire(import.meta.url);
+const {
+  sanitizeTools
+} = require('../../../../public/functions/ai-chat-contents.js');
+
+const call = (name, args = {}) => ({ functionCall: { name, args } });
+const turn = (...parts) => ({ content: { role: 'model', parts }, usage: {} });
+const state = () => useConsoleSessionStore.getState();
+const ofType = (type) => state().messages.filter((m) => m.type === type);
+const ask = (text = 'go') =>
+  agent.runConsoleAgent({
+    text,
+    currentUser: { uid: 'u' },
+    conversationId: 'c'
+  });
+
+let requests;
+/** Reply n of the model; a function gets the request. */
+const script = (...replies) => {
+  requests = [];
+  model.send = async (request) => {
+    requests.push(request);
+    const next = replies[requests.length - 1];
+    return typeof next === 'function' ? next(request) : next;
+  };
+};
+
+beforeEach(() => {
+  mountPlacementScene();
+  AFRAME.INSPECTOR.undo = () => AFRAME.INSPECTOR.history.undo();
+  // Real scene serialization is covered elsewhere.
+  Object.assign(globalThis.STREET.utils ?? (globalThis.STREET.utils = {}), {
+    convertDOMElToObject: () => ({}),
+    filterJSONstreet: () =>
+      JSON.stringify({ data: [{ id: 'street-container' }] }),
+    getElementData: () => ({})
+  });
+  useConsoleSessionStore.setState(
+    useConsoleSessionStore.getInitialState(),
+    true
+  );
+  confirm.mockReset();
+});
+afterEach(() => agent.resetConsoleAgent());
+
+it('offers the full tool set, in a form the API accepts', () => {
+  const tools = sanitizeTools(agent.agentTools());
+  const names = tools[0].functionDeclarations.map((t) => t.name);
+  expect(names).toEqual(
+    expect.arrayContaining([
+      'getEntities',
+      'captureView',
+      'entityCreateBatch',
+      'undo'
+    ])
+  );
+  expect(names).not.toContain('loadScene');
+  const check = (schema, path) => {
+    expect(typeof schema.type, `${path} has a type`).toBe('string');
+    if (schema.type === 'array') expect(schema.items, path).toBeTruthy();
+    for (const value of schema.enum || []) {
+      expect(typeof value, `${path} enum`).toBe('string');
+    }
+    for (const key of schema.required || []) {
+      expect(schema.properties, `${path}.${key}`).toHaveProperty(key);
+    }
+    for (const [key, value] of Object.entries(schema.properties || {})) {
+      check(value, `${path}.${key}`);
+    }
+    if (schema.items) check(schema.items, `${path}[]`);
+  };
+  for (const { name, parameters } of tools[0].functionDeclarations) {
+    expect(name.length).toBeLessThanOrEqual(64);
+    if (parameters) check(parameters, name);
+  }
+});
+
+it('uses the id a tool returned in its next step, then undoes the whole run', async () => {
+  let id;
+  script(
+    turn(call('entityCreate', { mixin: 'tree3', position: '1 0 2' })),
+    ({ contents }) => {
+      const { output } = contents.at(-1).parts[0].functionResponse.response;
+      id = /"entityId": "([^"]+)"/.exec(output)?.[1];
+      return turn(
+        call('entityUpdate', {
+          entityId: id,
+          component: 'position',
+          property: 'x',
+          value: '5'
+        })
+      );
+    },
+    turn({ text: 'Moved it.' })
+  );
+  await ask();
+  expect(id).toBeTruthy();
+  expect(ofType('functionCall').map((m) => m.status)).toEqual([
+    'success',
+    'success'
+  ]);
+  expect(state().isLoading).toBe(false);
+  // No save nudge: the Console's user saves when they want to.
+  expect(JSON.stringify(requests.map((r) => r.contents))).not.toContain(
+    'persistence:'
+  );
+
+  const [run] = ofType('agentRun');
+  expect(run).toMatchObject({ steps: 3, toolCalls: 2, stopReason: 'done' });
+  expect(agent.undoableEdits(run)).toBe(2);
+  expect(agent.undoRun(run)).toBe(2);
+  expect(document.getElementById(id)).toBeNull();
+  expect(agent.undoableEdits(run)).toBe(0);
+});
+
+it('asks before saving, and tells the model when the user says no', async () => {
+  confirm.mockResolvedValue(false);
+  script(turn(call('saveScene')), turn({ text: 'Not saved.' }));
+  await ask();
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(ofType('functionCall')[0]).toMatchObject({ status: 'error' });
+  expect(JSON.stringify(requests[1].contents.at(-1))).toMatch(/declined/);
+});
+
+it('waits for models before a picture, and says how many are still loading', async () => {
+  const { waitForSceneAssets } =
+    await import('@/editor/lib/agent/agentAssets.js');
+  const { AssetLoadTracker, LOAD_STATUS } =
+    await import('@/asset-load-tracker.js');
+  const tracker = new AssetLoadTracker({ isAlive: () => true });
+  AFRAME.scenes[0].systems = {
+    ...AFRAME.scenes[0].systems,
+    'asset-load-status': { tracker }
+  };
+  tracker.begin('car', { kind: 'model' });
+  expect(await waitForSceneAssets({ timeoutMs: 200 })).toBe(1);
+  setTimeout(() => tracker.settle('car', LOAD_STATUS.LOADED), 300);
+  const startedAt = Date.now();
+  expect(await waitForSceneAssets()).toBe(0);
+  expect(Date.now() - startedAt).toBeGreaterThanOrEqual(290);
+});
+
+it('honours read-only mode', async () => {
+  useConsoleSessionStore.setState({ mcpReadOnly: true });
+  script(turn(call('entityCreate', { mixin: 'tree3' })), turn({ text: 'ok' }));
+  await ask();
+  expect(ofType('functionCall')[0].result).toMatch(/Read-only mode/);
+});
+
+it('carries the conversation over without the old scene', async () => {
+  script(turn({ text: 'first' }));
+  await ask('one');
+  script(turn({ text: 'second' }));
+  await ask('two');
+  const [old, , current] = requests[0].contents;
+  expect(old.parts).toEqual([{ text: 'one' }]);
+  expect(current.parts.at(-1).text).toMatch(
+    /Scene now:[\s\S]*User request: two/
+  );
+});
+
+it('writes nothing to a console that was reset during the run', async () => {
+  script(() => {
+    agent.resetConsoleAgent();
+    useConsoleSessionStore.setState({ messages: [] });
+    return turn(call('entityCreate', { mixin: 'tree3' }));
+  });
+  await ask();
+  expect(state()).toMatchObject({
+    messages: [],
+    agentContents: [],
+    isLoading: false
+  });
+});
+
+it('logs requests, calls and outcomes for /log, without pictures', async () => {
+  script(turn(call('getEntity', { entityId: 'nope' })), turn({ text: 'gone' }));
+  await ask('find it');
+  const { entries } = agent.buildAgentLog();
+  expect(entries.map((e) => e.type)).toEqual([
+    'request',
+    'step',
+    'tool',
+    'step',
+    'end'
+  ]);
+  expect(entries[2]).toMatchObject({ name: 'getEntity', ok: false });
+});
+
+it('is on outside production, and the URL decides', () => {
+  expect(isConsoleAgentEnabled('', 'dev-3dstreet')).toBe(true);
+  expect(isConsoleAgentEnabled('', 'dstreet-305604')).toBe(false);
+  expect(isConsoleAgentEnabled('', '')).toBe(false);
+  expect(isConsoleAgentEnabled('?agent=on', 'dstreet-305604')).toBe(true);
+  expect(isConsoleAgentEnabled('?agent=off', 'dev-3dstreet')).toBe(false);
+});

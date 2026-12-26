@@ -1,0 +1,237 @@
+/**
+ * The agent loop: ask the model, run the tools it calls, show it the results,
+ * until it answers without calling a tool or a limit is reached.
+ *
+ * Knows nothing of the editor, Gemini's transport or the UI: they come in as
+ * functions, so the rules here are unit tested on their own.
+ */
+import {
+  fitTranscript,
+  functionCallsOf,
+  modelTurn,
+  resultPart,
+  textOf
+} from './agentContents.js';
+
+export const DEFAULT_LIMITS = {
+  // Model calls that may use tools; the closing summary comes on top.
+  maxSteps: 25,
+  // Time spent working. Waiting for the user to answer a dialog is not work.
+  maxMs: 6 * 60 * 1000,
+  // Input and output tokens over all steps.
+  maxTokens: 2000000,
+  // The same call with the same arguments failing this often ends the run.
+  maxSameFailure: 3
+};
+
+const WRAP_UP = {
+  limit:
+    'You have reached the limit for one run and cannot call tools now. Say briefly what is done, what is not, and what you would do next. Do not claim anything you have not checked. The user can press Continue.',
+  stuck:
+    'The same tool call keeps failing, so tools are off now. Say briefly what is done, what failed and with which error, and what the user could change. Do not claim anything you have not checked.'
+};
+
+class AbortedError extends Error {}
+
+/** Settle with `promise`, or throw at once when the user stops the run. */
+function orAborted(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(new AbortedError());
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(new AbortedError());
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener('abort', onAbort));
+  });
+}
+
+/**
+ * @param {object} options
+ * @param {object[]} options.contents   Transcript ending in the user's request.
+ * @param {(step: { contents, allowTools, note }) => Promise<{ content, usage, finishReason }>} options.sendStep
+ * @param {(call) => Promise<object[]>} options.callTool  Returns MCP content blocks; throws on failure.
+ * @param {(call) => Promise<boolean>} [options.approve]  Ask the user before a call; false declines it.
+ * @param {(event) => void} [options.onEvent]
+ * @param {AbortSignal} [options.signal]
+ * @returns {Promise<{ contents, stopReason, steps, toolCalls, toolErrors, tokens, workMs, error? }>}
+ *   `stopReason`: done | limit | stuck | empty | stopped | error. `contents`
+ *   always ends in a model turn, so the next request can follow it.
+ */
+export async function runAgentLoop({
+  contents: initial,
+  sendStep,
+  callTool,
+  approve = async () => true,
+  onEvent = () => {},
+  signal,
+  limits: customLimits = {},
+  now = () => Date.now()
+}) {
+  const limits = { ...DEFAULT_LIMITS, ...customLimits };
+  const contents = [...initial];
+  const failures = new Map();
+  const startedAt = now();
+  let waitedMs = 0;
+  let steps = 0;
+  let toolCalls = 0;
+  let toolErrors = 0;
+  let tokens = 0;
+  let emptyTurns = 0;
+
+  const workMs = () => now() - startedAt - waitedMs;
+  const finish = (stopReason, extra = {}) => {
+    if (contents[contents.length - 1]?.role !== 'model') {
+      contents.push(modelTurn(`[The run ended here: ${stopReason}.]`));
+    }
+    return {
+      contents,
+      stopReason,
+      steps,
+      toolCalls,
+      toolErrors,
+      tokens,
+      workMs: workMs(),
+      ...extra
+    };
+  };
+
+  const step = async ({ allowTools, note = '' }) => {
+    const stepStartedAt = now();
+    const reply = await orAborted(
+      sendStep({ contents: fitTranscript(contents), allowTools, note }),
+      signal
+    );
+    steps++;
+    const usage = reply.usage || {};
+    tokens +=
+      (usage.promptTokenCount || 0) +
+      (usage.candidatesTokenCount || 0) +
+      (usage.thoughtsTokenCount || 0);
+    const calls = allowTools ? functionCallsOf(reply.content) : [];
+    const text = textOf(reply.content);
+    onEvent({
+      type: 'step',
+      step: steps,
+      text,
+      calls,
+      usage,
+      finishReason: reply.finishReason,
+      ms: now() - stepStartedAt
+    });
+    return { content: reply.content, calls, text };
+  };
+
+  const wrapUp = async (stopReason) => {
+    try {
+      const { content, text } = await step({
+        allowTools: false,
+        note: WRAP_UP[stopReason]
+      });
+      if (text) contents.push(content);
+    } catch (error) {
+      if (error instanceof AbortedError) return finish('stopped');
+      // The work is done and shown; only the summary is missing.
+      console.error('agent: closing summary failed:', error);
+    }
+    return finish(stopReason);
+  };
+
+  /** Run one call; returns its result part and whether the run is stuck. */
+  const runCall = async (call) => {
+    const startedCallAt = now();
+    const key = `${call.name}:${JSON.stringify(call.args || {})}`;
+    toolCalls++;
+    onEvent({ type: 'toolStart', call });
+    try {
+      const askedAt = now();
+      let approved;
+      try {
+        approved = await orAborted(approve(call), signal);
+      } finally {
+        waitedMs += now() - askedAt;
+      }
+      if (!approved) {
+        throw new Error(
+          'The user declined this. Do not try it again unless they ask for it.'
+        );
+      }
+      // Not raced against the abort: a tool that has begun changing the scene
+      // is let finish, so the undo history is whole.
+      const blocks = await callTool(call);
+      failures.delete(key);
+      onEvent({
+        type: 'toolEnd',
+        call,
+        ok: true,
+        blocks,
+        ms: now() - startedCallAt
+      });
+      return { part: resultPart(call, { blocks }), stuck: false };
+    } catch (error) {
+      const aborted = error instanceof AbortedError;
+      const count = (failures.get(key) || 0) + 1;
+      failures.set(key, count);
+      let message = aborted
+        ? 'Not run: the user stopped the run.'
+        : error?.message || String(error);
+      if (!aborted) toolErrors++;
+      onEvent({
+        type: 'toolEnd',
+        call,
+        ok: false,
+        error: message,
+        ms: now() - startedCallAt
+      });
+      if (!aborted && count > 1) {
+        message += `\n(This exact call has now failed ${count} times. Change the arguments or the approach.)`;
+      }
+      return {
+        part: resultPart(call, { error: message }),
+        stuck: !aborted && count >= limits.maxSameFailure
+      };
+    }
+  };
+
+  try {
+    for (;;) {
+      if (signal?.aborted) return finish('stopped');
+      if (
+        steps >= limits.maxSteps ||
+        workMs() >= limits.maxMs ||
+        tokens >= limits.maxTokens
+      ) {
+        return await wrapUp('limit');
+      }
+      const { content, calls, text } = await step({ allowTools: true });
+
+      if (!calls.length && !text) {
+        // Gemini sometimes spends its output on thinking, or malforms a call.
+        if (++emptyTurns > 1) return finish('empty');
+        continue;
+      }
+      emptyTurns = 0;
+      contents.push(content);
+      if (!calls.length) return finish('done');
+
+      const parts = [];
+      let stuck = false;
+      for (const call of calls) {
+        if (signal?.aborted || stuck) {
+          parts.push(
+            resultPart(call, { error: 'Not run: the run was ended first.' })
+          );
+          continue;
+        }
+        const outcome = await runCall(call);
+        parts.push(outcome.part);
+        stuck = outcome.stuck;
+      }
+      contents.push({ role: 'user', parts });
+      if (stuck && !signal?.aborted) return await wrapUp('stuck');
+    }
+  } catch (error) {
+    if (error instanceof AbortedError) return finish('stopped');
+    return finish('error', { error });
+  }
+}

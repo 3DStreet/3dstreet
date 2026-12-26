@@ -157,6 +157,14 @@ Agent AI renders (#2231) spend tokens only after the user approves the
 exact request in the editor (`src/editor/lib/aiRender/`), one render or a
 batch of shots at once (#2267); never submit one without that approval.
 
+**Console agent:** the Console's Gemini assistant runs as a loop in the browser
+(`src/editor/lib/agent/`) over the same tools and executor as WebMCP, one
+`generateEditorChat` call per step; on for staging, off in production unless
+`?agent=on`. Model turns go back unchanged (thought signatures). Read
+[docs/console-agent.md](docs/console-agent.md) before touching the loop, its
+limits, prompt, approvals or the proxy, and try changes with
+[docs/console-agent-qa.md](docs/console-agent-qa.md).
+
 **Ray traced render:** the picker's _Ray Traced_ option path traces the view on
 the user's GPU, in its own WebGL context (`src/editor/lib/rayTrace/`, lazy
 chunk; `three-gpu-pathtracer` is pinned to match three). Read

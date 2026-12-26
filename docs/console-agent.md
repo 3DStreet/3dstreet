@@ -1,0 +1,86 @@
+# The Console agent
+
+The Console's Gemini assistant works in a loop: it calls tools, sees the
+results (pictures too), and goes on until the request is done. Before, it
+planned every call up front, had 21 of the 66 tools and could only comment on
+the outcome. ChatGPT over [WebMCP](webmcp.md) brings its own loop, which is
+why the same editor gave it far better results.
+
+## Turning it on
+
+`?agent=on` / `?agent=off` decides for a page load. Without it the agent is on
+wherever the build talks to a project other than production (staging, local),
+and off in production (`agentFlag.js`). Off means the older one-shot assistant,
+still in `AIChatPanel.jsx`; delete that path when the agent replaces it.
+
+**Deploy the function first.** The loop needs the `generateEditorChat` of the
+same version; an older one answers "Message is required". `deploy:staging`
+deploys hosting only.
+
+## How a run goes
+
+| File (`src/editor/lib/agent/`) | Job                                                               |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `consoleAgent.js`              | One run: request, tools, approvals, chat messages, log, telemetry |
+| `agentLoop.js`                 | The loop, its limits and how it ends. No editor or UI in it       |
+| `agentContents.js`             | The transcript, kept within a budget                              |
+| `agentPrompt.js`               | System prompt: how to work and the scene's conventions            |
+| `agentAssets.js`               | Waits for models before a picture (else it shows ghost boxes)     |
+| `agentImages.js`               | Shrinks tool pictures to fit the proxy                            |
+
+The loop runs in the browser because the tools act on the live scene. Each step
+sends the whole transcript to `generateEditorChat` (`mode: 'agent'`), which
+stays stateless and rebuilds every part from a whitelist
+(`public/functions/ai-chat-contents.js`).
+
+- **Model turns go back exactly as they came.** Gemini 3 answers 400 when a
+  thought signature is missing or changed. Only our own turns are ever trimmed.
+- **Every function call is answered**, all in the next user turn, in order,
+  also when the user stops the run.
+- **`fileData` must never pass the proxy**: our service account would read
+  whatever Cloud Storage file the caller names.
+- **One bad tool schema fails every request.** The sanitizer converts what the
+  API does not take (`oneOf`, non-string enums); `consoleAgent.test.js` checks
+  the whole tool set.
+- `loadScene` is left out: loading a scene ends the console session.
+
+## Limits
+
+| What                 | Value                     | Where              |
+| -------------------- | ------------------------- | ------------------ |
+| Steps per run        | 25, plus a closing answer | `agentLoop.js`     |
+| Working time per run | 6 minutes                 | `agentLoop.js`     |
+| Tokens per run       | 2 million                 | `agentLoop.js`     |
+| Same call failing    | 3 times                   | `agentLoop.js`     |
+| Steps per user       | 40 a minute, 600 a day    | `ai-chat-proxy.js` |
+| Transcript           | 200k characters, 4 images | `agentContents.js` |
+
+The run limits live in the client and only shape behaviour. What bounds cost is
+the per-user step limit on the server, counted apart from the one-shot
+assistant's. Thinking stays at `LOW`, as for the one-shot assistant, so that the
+two can be compared on the loop and tools alone.
+
+## What the user controls
+
+- **Stop** (in place of Send) ends the run. A tool that has begun finishes.
+- **Undo all** takes back every edit since the request, including any the user
+  made meanwhile. It goes away once the user edits again; the pills remain.
+  Like the undo button, it does not cover what is outside the undo history
+  (`setLatLon`, story edits, cloud writes).
+- **Continue** after a limit, a stop or an error.
+- **Approval**: `saveScene` and other tools marked `consequential` ask first.
+  Render requests keep their own approval, with the cost (#2231).
+- **Read-only** in the MCP bar applies to the agent as well.
+- **`/log`** downloads the session's requests, tool calls, results and how runs
+  ended. No pictures and no account details, but it does hold scene content.
+
+## Telemetry
+
+PostHog: `ai_agent_run` per run (`ai_stop_reason`, steps, tool calls, errors,
+tokens, time), `ai_agent_run_undone`, and `$ai_generation` per step with
+`ai_step: 'agent'`. Cloud Logging: `ai_chat_outcome` has `kind: chat | agent`.
+
+## Trying it out
+
+[console-agent-qa.md](console-agent-qa.md) has the prompts with which Gemini
+tests this itself and reports back.
