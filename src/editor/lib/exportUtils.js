@@ -4,6 +4,14 @@ import { saveBlob } from './utils';
 import { convertToObject, getExportFilename } from './SceneUtils';
 import { expandBatchedMeshesForExport } from '../../batch-models';
 
+// three's GLTFExporter, kept out of the core bundle (its size budget is in
+// rspack.prod.config.js) and loaded by the first export.
+export const loadGltfExporter = async () => {
+  const { GLTFExporter } =
+    await import('three/examples/jsm/exporters/GLTFExporter');
+  return new GLTFExporter();
+};
+
 const filterHelpers = (scene, visible) => {
   scene.traverse((o) => {
     if (o.userData.source === 'INSPECTOR') {
@@ -54,12 +62,6 @@ const filterRiggedEntities = (scene, visible) => {
     }
   });
 };
-
-// Its own chunk: only an export needs it.
-export const loadGltfExporter = () =>
-  import('three/examples/jsm/exporters/GLTFExporter').then(
-    ({ GLTFExporter }) => new GLTFExporter()
-  );
 
 // Generate the current scene as a GLB Blob. Shared by the download path
 // (exportSceneToGLTF) and the Export modal's on-demand preview. No store or

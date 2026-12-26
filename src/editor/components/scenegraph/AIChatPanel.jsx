@@ -1,4 +1,11 @@
-import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  Suspense,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef
+} from 'react';
 import { useIntl } from 'react-intl';
 import { Tooltip } from 'radix-ui';
 import { createProxyChat } from '../../services/aiChatProxy.js';
@@ -32,6 +39,7 @@ import {
   faPlug,
   faLock,
   faLockOpen,
+  faStop,
   faWandMagicSparkles
 } from '@fortawesome/free-solid-svg-icons';
 import { getGroupedMixinOptions } from '../../lib/mixinUtils';
@@ -42,6 +50,52 @@ import {
   useConsoleSession,
   useConsoleSessionStore
 } from '../../lib/consoleSession.js';
+import { isConsoleAgentEnabled } from '../../lib/agent/agentFlag.js';
+import { undoRun, undoableEdits } from '../../lib/agent/agentUndo.js';
+import { lazyOrReload } from '../modals/LoadOnOpen/lazyOrReload.jsx';
+
+// Few sessions reach the daily limit, so its card is a chunk of its own.
+const AgentLimitCard = lazyOrReload(
+  () =>
+    import('./AgentLimitCard.jsx').then((module) => ({
+      default: module.AgentLimitCard
+    })),
+  () => {}
+);
+
+// Lazy-loaded on first agent run so the agent loop and prompt stay out of the
+// core entry bundle (and never download when the agent is off).
+let agentModulePromise = null;
+let loadedAgentModule = null;
+let agentResetGeneration = 0;
+
+function loadConsoleAgent() {
+  if (!agentModulePromise) {
+    agentModulePromise = import('../../lib/agent/consoleAgent.js')
+      .then((mod) => {
+        loadedAgentModule = mod;
+        return mod;
+      })
+      .catch((err) => {
+        agentModulePromise = null;
+        throw err;
+      });
+  }
+  return agentModulePromise;
+}
+
+function stopConsoleAgent() {
+  loadedAgentModule?.stopConsoleAgent();
+}
+
+function resetConsoleAgent() {
+  agentResetGeneration++;
+  if (loadedAgentModule) {
+    loadedAgentModule.resetConsoleAgent();
+  } else {
+    useConsoleSessionStore.setState({ agentContents: [] });
+  }
+}
 
 const AI_MODEL_ID = 'gemini-3.8-flash';
 let AI_CONVERSATION_ID = uuidv4();
@@ -54,6 +108,7 @@ let AI_CONVERSATION_ID = uuidv4();
 Events.on('historychanged', (cmd) => {
   if (cmd !== null) return;
   AI_CONVERSATION_ID = uuidv4();
+  resetConsoleAgent();
   useConsoleSessionStore.setState({ messages: [], input: '' });
 });
 
@@ -94,6 +149,11 @@ const HELP_COMMANDS = [
     command: '/mcp',
     description:
       'Connect an AI agent: WebMCP in agentic browsers (primary), or the MCP relay for Claude Desktop/Code (fallback)'
+  },
+  {
+    command: '/log',
+    description:
+      'Download what the assistant did in this session (requests, tool calls, results) as a JSON file'
   }
 ];
 
@@ -822,6 +882,68 @@ function syncCommandPills(messages) {
   return [...kept, ...current.values()];
 }
 
+const STOP_LABELS = {
+  limit: 'reached the limit for one run',
+  stuck: 'kept failing on the same step',
+  stopped: 'stopped',
+  error: 'ended by an error',
+  empty: 'no answer',
+  truncated: 'reply cut short',
+  dailyLimit: 'daily limit reached'
+};
+
+/** The line under an agent run: how much it did, Undo all, Continue. */
+const AgentRunMessage = ({ run, isLatest, isLoading, onContinue }) => {
+  const edits = undoableEdits(run);
+  const canContinue = [
+    'limit',
+    'stopped',
+    'error',
+    'empty',
+    'truncated'
+  ].includes(run.stopReason);
+  const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  return (
+    <div className={styles.agentRun}>
+      <span>
+        {[
+          count(run.steps, 'step'),
+          count(run.toolCalls, 'tool call'),
+          run.toolErrors > 0 && `${run.toolErrors} failed`,
+          STOP_LABELS[run.stopReason]
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </span>
+      {edits > 0 && !isLoading && (
+        <button
+          type="button"
+          onClick={() => {
+            const steps = undoRun(run);
+            posthog.capture('ai_agent_run_undone', { steps });
+          }}
+          className={styles.inlineResetButton}
+          title="Undo every change since this request started"
+        >
+          <AwesomeIcon icon={faRotateLeft} />
+          <span>Undo all ({edits})</span>
+        </button>
+      )}
+      {isLatest && canContinue && !isLoading && (
+        <button
+          type="button"
+          onClick={onContinue}
+          className={styles.inlineResetButton}
+          title="Ask the assistant to carry on"
+        >
+          <AwesomeIcon icon={faWandMagicSparkles} />
+          <span>Continue</span>
+        </button>
+      )}
+    </div>
+  );
+};
+
 function AIChatPanel() {
   const intl = useIntl();
   // Survives the panel unmounting while the viewer is open (#2281).
@@ -1127,7 +1249,40 @@ function AIChatPanel() {
     );
   }, [agentDriven, setMessages]);
 
+  // Mostly a tab left open across a deploy, which only a reload helps.
+  const reportAgentLoadFailure = (error) => {
+    console.error('Loading the Console agent failed:', error);
+    STREET.notify.errorMessage(
+      'Could not load the assistant. 3DStreet may have been updated: save your work, then reload the page.'
+    );
+  };
+
   const processMessage = async (messageText) => {
+    if (isConsoleAgentEnabled()) {
+      if (!messageText.trim() || isLoading) return;
+      const gen = agentResetGeneration;
+      let agent;
+      try {
+        agent = await loadConsoleAgent();
+      } catch (error) {
+        reportAgentLoadFailure(error);
+        // Give the request back, unless the user has typed on.
+        if (gen === agentResetGeneration) {
+          setInput((current) => current || messageText);
+        }
+        return;
+      }
+      if (gen !== agentResetGeneration) return;
+      await agent.runConsoleAgent({
+        text: messageText,
+        currentUser,
+        conversationId: AI_CONVERSATION_ID,
+        modelId: AI_MODEL_ID
+      });
+      return;
+    }
+    // Below: the one-shot assistant, kept for `?agent=off` as a way
+    // back while the agent is new (docs/console-agent.md).
     if (!messageText.trim() || !modelRef.current) return;
     // One turn at a time: tool execution + verification are awaited below, so
     // a second send mid-turn would interleave transcripts and histories.
@@ -1632,6 +1787,27 @@ function AIChatPanel() {
     setMessages((prev) => [...prev, userMessage, helpMessage]);
   };
 
+  const downloadAgentLog = async () => {
+    let agent;
+    try {
+      agent = await loadConsoleAgent();
+    } catch (error) {
+      reportAgentLoadFailure(error);
+      return;
+    }
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(agent.buildAgentLog(), null, 2)], {
+        type: 'application/json'
+      })
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '3dstreet-agent-log.json';
+    link.click();
+    // Not at once: Safari reads the blob after the click returns.
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+
   // Handler for the send button in the chat interface
   const handleSendMessage = async () => {
     const currentInput = input;
@@ -1643,6 +1819,10 @@ function AIChatPanel() {
     }
     if (trimmed === '/mcp') {
       showMCPHelpMessage(currentInput);
+      return;
+    }
+    if (trimmed === '/log') {
+      downloadAgentLog();
       return;
     }
     await processMessage(currentInput);
@@ -1660,6 +1840,7 @@ function AIChatPanel() {
     // Preserve command history pills — the underlying A-Frame undo stack
     // survives the reset, so the visual timeline should too. Only clear
     // chat-side messages (user/assistant/function calls/snapshots/ratings/help).
+    resetConsoleAgent();
     setMessages((prev) => prev.filter((m) => m.type === 'commandPill'));
     setInput('');
     setShowResetConfirm(false);
@@ -1843,6 +2024,33 @@ function AIChatPanel() {
                     Model: {AI_MODEL_ID}
                   </div>
                 </div>
+              );
+            } else if (message.type === 'agentRun') {
+              return (
+                <AgentRunMessage
+                  key={message.id}
+                  run={message}
+                  isLatest={message.responseId === latestResponseId}
+                  isLoading={isLoading}
+                  onContinue={() =>
+                    processMessage('Continue from where you stopped.')
+                  }
+                />
+              );
+            } else if (message.type === 'agentLimit') {
+              return (
+                <Suspense key={message.id} fallback={null}>
+                  <AgentLimitCard
+                    limit={message.limit}
+                    currentUser={currentUser}
+                    canContinue={
+                      message.responseId === latestResponseId && !isLoading
+                    }
+                    onContinue={() =>
+                      processMessage('Continue from where you stopped.')
+                    }
+                  />
+                </Suspense>
               );
             } else if (message.type === 'commandPill') {
               const tooltipContent = (
@@ -2030,14 +2238,25 @@ function AIChatPanel() {
                     <AwesomeIcon icon={faRotate} />
                   </button>
                 )}
-                <button
-                  className={styles.sendButton}
-                  onClick={handleSendMessage}
-                  disabled={isLoading || !currentUser}
-                  title="Send"
-                >
-                  <ArrowUp24Icon />
-                </button>
+                {isLoading && isConsoleAgentEnabled() ? (
+                  <button
+                    type="button"
+                    className={styles.sendButton}
+                    onClick={stopConsoleAgent}
+                    title="Stop"
+                  >
+                    <AwesomeIcon icon={faStop} />
+                  </button>
+                ) : (
+                  <button
+                    className={styles.sendButton}
+                    onClick={handleSendMessage}
+                    disabled={isLoading || !currentUser}
+                    title="Send"
+                  >
+                    <ArrowUp24Icon />
+                  </button>
+                )}
               </div>
             </div>
           </div>

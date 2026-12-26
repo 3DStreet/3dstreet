@@ -70,6 +70,8 @@ require('./aframe-components/geojson.js');
 require('./aframe-components/geo-layer.js');
 require('./aframe-components/plan-layer.js');
 require('./aframe-components/transform-lock.js');
+require('./aframe-components/base-anchor.js');
+require('./aframe-components/primitive-geometries.js');
 require('./aframe-components/asset-fallback-system.js');
 require('./aframe-components/asset-load-status.js');
 require('./aframe-components/model-placeholder.js');

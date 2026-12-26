@@ -77,6 +77,8 @@ AFRAME.registerComponent('street-generated-grass', {
       }
     };
     this.el.addEventListener('componentchanged', this.onComponentChanged);
+    this.followHostMesh = this.followHostMesh.bind(this);
+    this.el.addEventListener('base-anchor-changed', this.followHostMesh);
     // street-segment hosts rebuild their geometry with removeAttribute +
     // setAttribute, which re-initializes the component instead of firing
     // componentchanged — so segment resizes announce themselves via
@@ -283,8 +285,19 @@ AFRAME.registerComponent('street-generated-grass', {
 
     this.el.appendChild(grassEntity);
     this.createdEntities.push(grassEntity);
+    this.followHostMesh();
     this.instancedMesh = instancedMesh;
     this.uniforms = uniforms;
+  },
+
+  // Blades are laid out on the host's geometry; follow the mesh when
+  // base-anchor offsets it inside the host entity. Not from tick, which does
+  // not run while editing.
+  followHostMesh: function () {
+    const y = this.el.getObject3D('mesh')?.position.y ?? 0;
+    for (const child of this.createdEntities) {
+      child.setAttribute('position', { x: 0, y, z: 0 });
+    }
   },
 
   // Drive the wind from A-Frame's tick (not window.requestAnimationFrame) so the
@@ -312,6 +325,7 @@ AFRAME.registerComponent('street-generated-grass', {
 
   remove: function () {
     this.el.removeEventListener('componentchanged', this.onComponentChanged);
+    this.el.removeEventListener('base-anchor-changed', this.followHostMesh);
     this.el.removeEventListener('segment-changed', this.onSegmentChanged);
     this.clearEntities();
   }
