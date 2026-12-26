@@ -1,4 +1,7 @@
-import { ringSelfIntersects } from '../../../aframe-components/polygonMath.js';
+import {
+  ringEnclosesArea,
+  ringSelfIntersects
+} from '../../../aframe-components/polygonMath.js';
 
 /**
  * LLM-path check for adding `street-generated-grass`: it grows on a geometry
@@ -29,6 +32,11 @@ export function checkGrassHost(componentName, entity) {
   if (ringSelfIntersects(ring)) {
     throw new Error(
       'Grass cannot grow on a shape whose outline crosses itself: it has no interior. Fix its vertices first'
+    );
+  }
+  if (!ringEnclosesArea(ring)) {
+    throw new Error(
+      'Grass cannot grow on a shape that encloses no area: its vertices lie on one line. Move a vertex off the line first'
     );
   }
 }

@@ -96,8 +96,8 @@ closed. Blades grow inside the same ring terrain flattening uses, upright, at
 the first ring point's height. The field regrows when `flattenRingVersion`
 changes: never during a vertex drag, and only once the outline has held still
 for a moment. The AI `componentAdd` tool refuses grass on an open or
-self-crossing shape. The blade cap is shared with every other host, so a very
-large shape grows sparser than its density setting.
+self-crossing shape, or one that encloses no area. The blade cap is shared with
+every other host, so a very large shape grows sparser than its density setting.
 
 ## Measurements
 

@@ -284,6 +284,15 @@ describe('componentAdd of grass', () => {
     expect(() => add(shape(true, bowTie))).toThrow(/crosses itself/);
   });
 
+  it('refuses a closed shape that encloses no area', () => {
+    const line = [
+      [0, 0],
+      [5, 0],
+      [10, 0]
+    ];
+    expect(() => add(shape(true, line))).toThrow(/encloses no area/);
+  });
+
   it('refuses an entity with nothing to grow on', () => {
     expect(() => add({ 'gltf-model': {} })).toThrow(/geometry component/);
   });
