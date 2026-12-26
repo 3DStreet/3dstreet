@@ -282,6 +282,48 @@ export function createCustomModel(position) {
   openAssetUploadPicker(position, 'glb');
 }
 
+// The plain shapes of the Shapes folder: one neutral look, on their base.
+const createBasicShape = (name, geometry) => (position) =>
+  executePlacedCreate({
+    components: {
+      position: groundedPositionString(position, 0),
+      'base-anchor': '',
+      geometry,
+      material: 'color: #d5d9e0; roughness: 0.7;',
+      'data-layer-name': name,
+      shadow: 'receive: true; cast: true;'
+    }
+  });
+
+export const createBasicBox = createBasicShape(
+  'Box',
+  'primitive: box; width: 2; height: 2; depth: 2'
+);
+export const createBasicSphere = createBasicShape(
+  'Sphere',
+  'primitive: sphere; radius: 1'
+);
+export const createBasicPill = createBasicShape(
+  'Pill',
+  'primitive: capsule; radius: 0.25; height: 1.75'
+);
+export const createBasicCone = createBasicShape(
+  'Cone',
+  'primitive: cone; radiusBottom: 1; radiusTop: 0; height: 2'
+);
+export const createBasicCylinder = createBasicShape(
+  'Cylinder',
+  'primitive: cylinder; radius: 1; height: 2'
+);
+export const createBasicPyramid = createBasicShape(
+  'Pyramid',
+  'primitive: pyramid; width: 2; height: 2; depth: 2'
+);
+export const createBasicDome = createBasicShape(
+  'Dome',
+  'primitive: sphere; radius: 1; thetaLength: 90'
+);
+
 export function createBuildingBox(position) {
   // A simple massing block roughly the size of a 3-story building (~10m tall),
   // sitting on the ground in a bright primary blue. Meant as an easy placeholder
@@ -369,7 +411,7 @@ export function createHighlightRing(position) {
   const definition = {
     components: {
       position: groundedPositionString(position, 0.1),
-      rotation: '0 0 0',
+      rotation: '-90 0 0',
       geometry: 'primitive: torus; radius: 3; radiusTubular: 0.15;',
       material: 'shader: flat; color: #ff0000; side: double;',
       'data-layer-name': 'Highlight Ring • Red'

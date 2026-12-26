@@ -19,6 +19,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   its real width, height or depth under _Size_. The rest scales to match, and its
   base stays where it is
   ([#2205](https://github.com/3DStreet/3dstreet/issues/2205)).
+- **More basic shapes.** The Shapes folder now has a plain Box, Sphere, Cone,
+  Cylinder, Pyramid and Dome, plus a person-sized Pill for showing scale. They
+  stand on the ground and take real sizes in feet or metres. Every shape now has
+  a preview picture, and the Highlight Ring lies flat around what it marks.
 - **A clearer sign-in window.** The Google, Microsoft and Apple buttons now
   match, are translated and work from the keyboard. The one you used last on
   this device is marked, problems are explained right in the window, and closing

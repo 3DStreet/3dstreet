@@ -12,10 +12,12 @@ const ALL = ['x', 'y', 'z'];
 const LENGTH_AXES = {
   box: BOX,
   'below-box': BOX,
+  pyramid: BOX,
   plane: { width: ['x'], height: ['y'] },
   circle: { radius: FLAT_ROUND },
   ring: { radiusInner: FLAT_ROUND, radiusOuter: FLAT_ROUND },
   cylinder: { height: ['y'], radius: UPRIGHT_ROUND },
+  capsule: { height: ['y'], radius: UPRIGHT_ROUND },
   cone: {
     height: ['y'],
     radiusBottom: UPRIGHT_ROUND,
@@ -31,7 +33,7 @@ const LENGTH_AXES = {
 };
 
 /** The primitives that stand on something, so can be anchored at the base. */
-const ANCHORABLE = ['box', 'cylinder', 'cone', 'sphere'];
+const ANCHORABLE = ['box', 'cylinder', 'cone', 'sphere', 'capsule', 'pyramid'];
 
 export function canAnchorBase(entity) {
   return ANCHORABLE.includes(entity.getAttribute('geometry')?.primitive);

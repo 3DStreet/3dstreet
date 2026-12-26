@@ -1,4 +1,6 @@
 /* global AFRAME */
+import { existsSync } from 'node:fs';
+import { shapeLayersData } from '@/editor/components/elements/AddLayerPanel/layersData.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
@@ -271,6 +273,15 @@ describe('adding an item with no group in the scene', () => {
     expectAt(building.components.position, viewCenter());
     expect(building.components).toHaveProperty('base-anchor');
     expect(building.parentEl).toBeUndefined();
+  });
+
+  it('every shape card has its own thumbnail and creates its shape', () => {
+    const images = shapeLayersData.map(({ img }) => img);
+    expect(new Set(images).size).toBe(images.length);
+    for (const { img, handlerFunction } of shapeLayersData) {
+      expect(existsSync(`.${img}`), img).toBe(true);
+      expect(handlerFunction).toBeTypeOf('function');
+    }
   });
 
   it('dragging a card places at the dropped point', () => {
