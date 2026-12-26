@@ -4,6 +4,14 @@ import { saveBlob } from './utils';
 import { convertToObject, getExportFilename } from './SceneUtils';
 import { expandBatchedMeshesForExport } from '../../batch-models';
 
+// three's GLTFExporter, kept out of the core bundle (its size budget is in
+// rspack.prod.config.js) and loaded by the first export.
+export const loadGltfExporter = async () => {
+  const { GLTFExporter } =
+    await import('three/examples/jsm/exporters/GLTFExporter');
+  return new GLTFExporter();
+};
+
 const filterHelpers = (scene, visible) => {
   scene.traverse((o) => {
     if (o.userData.source === 'INSPECTOR') {
@@ -61,6 +69,8 @@ const filterRiggedEntities = (scene, visible) => {
 // { blob, uvTransformSkipped } so callers can surface the AR-Ready
 // post-processing fallback their own way.
 export const generateGlbBlob = async (arReady) => {
+  // Before anything is hidden for the export, so waiting never shows.
+  const exporter = await loadGltfExporter();
   let scene = AFRAME.scenes[0].object3D;
   if (arReady) {
     // only export user layers, not geospatial
@@ -76,7 +86,7 @@ export const generateGlbBlob = async (arReady) => {
   let buffer;
   try {
     buffer = await new Promise((resolve, reject) => {
-      AFRAME.INSPECTOR.exporters.gltf.parse(scene, resolve, reject, {
+      exporter.parse(scene, resolve, reject, {
         binary: true
       });
     });

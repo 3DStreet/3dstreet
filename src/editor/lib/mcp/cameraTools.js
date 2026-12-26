@@ -286,7 +286,13 @@ export const mcpCameraTools = [
           type: 'array',
           description:
             'Points to locate in every image: each { id?, point: { x, y, z } } | { id?, latitude, longitude, height? } | { id?, entityId, anchor? }. Up to 50. Results give pixel x/y, inFrame and depthMeters per pass.',
-          items: { type: 'object' }
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string', description: 'Optional caller label.' },
+              ...poseSchema.properties.target.properties
+            }
+          }
         },
         waitForReady: {
           type: 'boolean',

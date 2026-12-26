@@ -38,11 +38,47 @@
   "addLayer.card.asphaltCircle.name": {
     "defaultMessage": "Asphalt Circle"
   },
-  "addLayer.card.buildingBox.desc": {
-    "defaultMessage": "Add a simple box roughly the size of a 3-story building, sitting on the ground in a bright blue. A quick placeholder for blocking out buildings."
+  "addLayer.card.basicBox.desc": {
+    "defaultMessage": "Add a plain 2 m (6.5 ft) box standing on the ground. Type its width, height and depth to make it a building, a crate or a wall."
   },
-  "addLayer.card.buildingBox.name": {
-    "defaultMessage": "Building Box"
+  "addLayer.card.basicBox.name": {
+    "defaultMessage": "Box"
+  },
+  "addLayer.card.basicCone.desc": {
+    "defaultMessage": "Add a cone 2 m (6.5 ft) tall, standing on the ground."
+  },
+  "addLayer.card.basicCone.name": {
+    "defaultMessage": "Cone"
+  },
+  "addLayer.card.basicCylinder.desc": {
+    "defaultMessage": "Add a cylinder 2 m (6.5 ft) tall, standing on the ground."
+  },
+  "addLayer.card.basicCylinder.name": {
+    "defaultMessage": "Cylinder"
+  },
+  "addLayer.card.basicDome.desc": {
+    "defaultMessage": "Add a half sphere 2 m (6.5 ft) across, flat side on the ground."
+  },
+  "addLayer.card.basicDome.name": {
+    "defaultMessage": "Dome"
+  },
+  "addLayer.card.basicPill.desc": {
+    "defaultMessage": "Add a pill the size of a person, 1.75 m (5 ft 9 in) tall. A quick stand-in for people and scale."
+  },
+  "addLayer.card.basicPill.name": {
+    "defaultMessage": "Pill"
+  },
+  "addLayer.card.basicPyramid.desc": {
+    "defaultMessage": "Add a four-sided pyramid 2 m (6.5 ft) tall. Useful as a simple pitched roof."
+  },
+  "addLayer.card.basicPyramid.name": {
+    "defaultMessage": "Pyramid"
+  },
+  "addLayer.card.basicSphere.desc": {
+    "defaultMessage": "Add a sphere 2 m (6.5 ft) across, resting on the ground."
+  },
+  "addLayer.card.basicSphere.name": {
+    "defaultMessage": "Sphere"
   },
   "addLayer.card.buildingDemo.desc": {
     "defaultMessage": "Demo street with buildings on both sides using the new fit mode for building placement"
@@ -247,6 +283,33 @@
   },
   "advancedComponents.warning": {
     "defaultMessage": "Warning: editing raw component data may cause unexpected scene damage that you cannot undo. Save a copy of your scene if you want to tinker with these at your own risk."
+  },
+  "agentLimit.continue": {
+    "defaultMessage": "Continue"
+  },
+  "agentLimit.getMax": {
+    "defaultMessage": "Get Max"
+  },
+  "agentLimit.getPro": {
+    "defaultMessage": "Get Pro"
+  },
+  "agentLimit.max": {
+    "defaultMessage": "Max includes {steps} a day."
+  },
+  "agentLimit.pro": {
+    "defaultMessage": "Pro includes {steps} a day."
+  },
+  "agentLimit.ready": {
+    "defaultMessage": "You have more steps now. Carry on where you left off."
+  },
+  "agentLimit.reset": {
+    "defaultMessage": "{hours,plural,one{Your work is still here. You get {limit} more in about # hour.} other{Your work is still here. You get {limit} more in about # hours.}}"
+  },
+  "agentLimit.team": {
+    "defaultMessage": "Max includes {steps} a day: ask your team's owner."
+  },
+  "agentLimit.title": {
+    "defaultMessage": "You've used today's {limit} assistant steps"
   },
   "aiChatPanel.inputPlaceholder": {
     "defaultMessage": "Type a command or type /help for options"
@@ -1769,6 +1832,12 @@
   "geoSidebar.usesFreeTokens": {
     "defaultMessage": "Uses 1 of {geoToken} free geo tokens to add real-world map data."
   },
+  "geometrySection.anchorBase": {
+    "defaultMessage": "Fixed base"
+  },
+  "geometrySection.stretched": {
+    "defaultMessage": "This shape is stretched by an uneven scale, so its radius is shown before scaling."
+  },
   "groups.placement.backdropTopLevel": {
     "defaultMessage": "A 360° panorama surrounds the whole scene, so it cannot go inside a group. It was added at the top level of the scene."
   },
@@ -2173,6 +2242,21 @@
   },
   "modalTextures.title": {
     "defaultMessage": "Textures"
+  },
+  "modelSize.depth": {
+    "defaultMessage": "Depth"
+  },
+  "modelSize.height": {
+    "defaultMessage": "Height"
+  },
+  "modelSize.hint": {
+    "defaultMessage": "Changing one dimension scales the whole model in proportion. Its base stays in place."
+  },
+  "modelSize.title": {
+    "defaultMessage": "Size"
+  },
+  "modelSize.width": {
+    "defaultMessage": "Width"
   },
   "moveScene.assetsCopied": {
     "defaultMessage": "{count,plural,one{# asset in this scene now uses the team's library.} other{# assets in this scene now use the team's library.}}"

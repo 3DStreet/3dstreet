@@ -3,7 +3,6 @@ import '@shared/utils/translateGuard';
 import '../styles/tailwind.css';
 import posthog from 'posthog-js';
 import { createRoot } from 'react-dom/client';
-import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter';
 import MainWrapper from './components/MainWrapper';
 import { onTeamsJoined } from '@shared/utils/teamsJoined';
 import { AuthProvider, GeoProvider } from './contexts';
@@ -40,7 +39,6 @@ function isEmbedRequested() {
 
 function Inspector(configOverrides) {
   this.assetsLoader = new AssetsLoader();
-  this.exporters = { gltf: new GLTFExporter() };
   this.config = new Config(configOverrides);
   this.history = new History();
   this.isFirstOpen = true;

@@ -62,7 +62,9 @@ export class ComponentRemoveCommand extends Command {
       AFRAME.components[payload.component];
     this.value = component.isSingleProperty
       ? component.schema.stringify(entity.getAttribute(payload.component))
-      : structuredClone(entity.getDOMAttribute(payload.component));
+      : // A component without properties (base-anchor, transform-lock) has no
+        // value; undo needs '' to add it back.
+        (structuredClone(entity.getDOMAttribute(payload.component)) ?? '');
   }
 
   execute(nextCommandCallback) {

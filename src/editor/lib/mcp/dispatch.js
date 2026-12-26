@@ -240,9 +240,11 @@ function toMCPContent(toolName, value) {
 
 /**
  * Execute one tool and wrap its return as an MCP content array. Shared by
- * the WebSocket relay path (`handleFrame` below) and the in-browser WebMCP
- * path (`useWebMCP`), so both transports stay behavior-identical —
- * including the read-only gate. Throws on unknown tool, read-only block,
+ * the WebSocket relay path (`handleFrame` below), the in-browser WebMCP path
+ * (`useWebMCP`) and the Console's own agent (`lib/agent/consoleAgent.js`), so
+ * all three stay behavior-identical — including the read-only gate.
+ * `ctx.omitPersistence` leaves out the save status and nudge: the Console's
+ * user is in the editor, sees the save state, and saves when they want to. Throws on unknown tool, read-only block,
  * or handler failure; the caller owns the transport-specific error shape.
  */
 const NO_SAVE_NUDGE = new Set([
@@ -278,7 +280,12 @@ export async function callToolAsMCPContent(toolName, args, ctx = {}) {
   // (#2224). A dry run changes nothing, so it gets neither.
   const entry = ensureIndex().get(toolName);
   const isMutating = entry.source === 'registry' || entry.mutating;
-  if (isMutating && !NO_SAVE_NUDGE.has(toolName) && !args?.dryRun) {
+  if (
+    isMutating &&
+    !ctx.omitPersistence &&
+    !NO_SAVE_NUDGE.has(toolName) &&
+    !args?.dryRun
+  ) {
     for (const text of persistenceLines(ctx.currentUser)) {
       content.push({ type: 'text', text });
     }

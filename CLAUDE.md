@@ -163,6 +163,14 @@ commands refuse, and controls are disabled with the reason (`useViewOnlyTip`).
 Read [docs/view-only.md](docs/view-only.md) before adding an editing control,
 AI tool or anything that changes a scene outside a command.
 
+**Console agent:** the Console's Gemini assistant runs as a loop in the browser
+(`src/editor/lib/agent/`) over the same tools and executor as WebMCP, one
+`generateEditorChat` call per step; on by default,
+`?agent=off` for the older one-shot assistant. Model turns go back unchanged (thought signatures). Read
+[docs/console-agent.md](docs/console-agent.md) before touching the loop, its
+limits, prompt, approvals or the proxy, and try changes with
+[docs/console-agent-qa.md](docs/console-agent-qa.md).
+
 **Ray traced render:** the picker's _Ray Traced_ option path traces the view on
 the user's GPU, in its own WebGL context (`src/editor/lib/rayTrace/`, lazy
 chunk; `three-gpu-pathtracer` is pinned to match three). Read
