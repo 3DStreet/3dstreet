@@ -1,3 +1,4 @@
+/* global AFRAME */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The command is tested without the entity module (as in
@@ -115,6 +116,28 @@ describe('EntityUpdateCommand.transformLLMArgs schema validation', () => {
   it('allows primitive attribute mappings not yet set on the entity', () => {
     el.mappings = { color: 'material.color' };
     expect(() => transform(args({ component: 'color' }))).not.toThrow();
+  });
+
+  it('rejects an unknown geometry primitive before it reaches the entity', () => {
+    AFRAME.components.geometry = { schema: { primitive: {} } };
+    AFRAME.geometries = { box: {}, capsule: {} };
+    AFRAME.utils = {
+      styleParser: { parse: () => ({ primitive: 'bogus' }) }
+    };
+    const message = /Unknown geometry primitive 'bogus'.*box, capsule/;
+    expect(() =>
+      transform(
+        args({ component: 'geometry', property: 'primitive', value: 'bogus' })
+      )
+    ).toThrow(message);
+    expect(() =>
+      transform(args({ component: 'geometry', value: 'primitive: bogus' }))
+    ).toThrow(message);
+    expect(() =>
+      transform(
+        args({ component: 'geometry', property: 'primitive', value: 'capsule' })
+      )
+    ).not.toThrow();
   });
 
   it('rejects a missing component arg with a readable error', () => {
