@@ -6,6 +6,7 @@ const captureMessage = vi.hoisted(() => vi.fn());
 vi.mock('@sentry/react', () => ({
   captureMessage,
   init: vi.fn(),
+  addIntegration: vi.fn(),
   browserTracingIntegration: vi.fn(),
   replayIntegration: vi.fn(),
   captureConsoleIntegration: vi.fn()

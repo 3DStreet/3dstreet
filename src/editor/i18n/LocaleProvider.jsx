@@ -1,17 +1,20 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { IntlProvider } from 'react-intl';
 import useStore from '@/store';
 import { LOCALE_CHANGED_EVENT } from '@shared/i18n/sharedMessages';
 import { getActiveLocale } from '@shared/utils/format';
-import { MESSAGES } from './messages';
+import { MESSAGES, loadMessages } from './messages';
 import { DEFAULT_LOCALE } from './config';
+
+// Start on the user's language right away: it is usually here by the time the
+// scene has initialized and the UI mounts.
+loadMessages(useStore.getState().locale);
 
 /**
  * Wraps the app in a react-intl IntlProvider driven by the `locale` value in
- * the Zustand store. The provider is always mounted (even when the i18n
- * experiment is off) so that `FormattedMessage`/`useIntl` work everywhere;
- * when the flag is off the store locale stays 'en' and the English catalog
- * (defaultMessages) is used.
+ * the Zustand store. A locale's catalog is a separate download: the UI keeps
+ * the language it shows until the new one is here, and never waits to mount
+ * (the first render is English if the catalog is late).
  */
 export function LocaleProvider({ children }) {
   const locale = useStore((state) => state.locale);
@@ -28,13 +31,24 @@ export function LocaleProvider({ children }) {
     window.addEventListener(LOCALE_CHANGED_EVENT, follow);
     return () => window.removeEventListener(LOCALE_CHANGED_EVENT, follow);
   }, []);
-  const messages = MESSAGES[locale] || MESSAGES[DEFAULT_LOCALE];
+  const [shownLocale, setShownLocale] = useState(DEFAULT_LOCALE);
+  useEffect(() => {
+    let cancelled = false;
+    loadMessages(locale).then(() => {
+      if (!cancelled) setShownLocale(locale);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
+  // An already loaded catalog shows in this very render.
+  const activeLocale = MESSAGES[locale] ? locale : shownLocale;
 
   return (
     <IntlProvider
-      locale={locale}
+      locale={activeLocale}
       defaultLocale={DEFAULT_LOCALE}
-      messages={messages}
+      messages={MESSAGES[activeLocale] || MESSAGES[DEFAULT_LOCALE]}
       onError={handleIntlError}
     >
       {children}

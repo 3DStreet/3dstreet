@@ -5,11 +5,15 @@
  */
 import { useCallback, useState } from 'react';
 import { useIntl } from 'react-intl';
-import UpgradeModal from '@shared/components/UpgradeModal';
 import { useAuthContext } from '../contexts/index.js';
 import { isUserPro } from '@shared/auth/api/user';
 import { auth } from '@shared/services/firebase';
 import useStore from '@/store';
+import { LoadOnOpen } from './modals/LoadOnOpen';
+
+// Loads the first time it opens (bundle budget), with the checkout and Stripe.
+export const loadUpgradeModal = () =>
+  import('@shared/components/UpgradeModal').then((m) => m.default);
 
 // Maps a payment deep-link hash to a tier + billing cycle. e.g.
 // #payment-pro-annual → { initialTier: 'pro', initialCycle: 'yearly' }.
@@ -156,21 +160,25 @@ const EditorUpgradeModal = () => {
   };
 
   return (
-    <UpgradeModal
-      isOpen={modal === 'payment'}
-      onClose={onClose}
-      source={postCheckout || 'editor'}
-      trigger={postCheckout ? `${postCheckout}_paywall` : 'manual'}
-      surface={postCheckout}
-      verifyPurchase={verifyPurchase}
-      // rememberPrevious=true so closing/completing sign-in lands the user
-      // back in the upgrade modal where they started.
-      onSignIn={() => setModal('signin', true)}
-      onSecondaryCta={onSecondaryCta}
-      onAlreadyPro={onAlreadyPro}
-      onSuccess={onSuccess}
-      initialTier={deepLink.initialTier}
-      initialCycle={deepLink.initialCycle}
+    <LoadOnOpen
+      modal="payment"
+      load={loadUpgradeModal}
+      componentProps={{
+        isOpen: modal === 'payment',
+        onClose: onClose,
+        source: postCheckout || 'editor',
+        trigger: postCheckout ? `${postCheckout}_paywall` : 'manual',
+        surface: postCheckout,
+        verifyPurchase: verifyPurchase,
+        // rememberPrevious=true so closing/completing sign-in lands the user
+        // back in the upgrade modal where they started.
+        onSignIn: () => setModal('signin', true),
+        onSecondaryCta: onSecondaryCta,
+        onAlreadyPro: onAlreadyPro,
+        onSuccess: onSuccess,
+        initialTier: deepLink.initialTier,
+        initialCycle: deepLink.initialCycle
+      }}
     />
   );
 };

@@ -14,6 +14,10 @@ const IGNORED_SEGMENT = /(^|[/\\])(\.[^/\\]|node_modules([/\\]|$))/;
 const STATIC_WATCH_IGNORED = (file) =>
   IGNORED_SEGMENT.test(path.relative(__dirname, path.resolve(file)));
 
+// css-loader follows `devtool` unless told otherwise, and style-loader keeps
+// the map (with the whole SCSS source) inside the JS: 130 KiB on first load.
+const CSS_LOADER = { loader: 'css-loader', options: { sourceMap: false } };
+
 // Full build identity: CalVer base from package.json + short git SHA.
 // e.g. "2026.6.0+a1b2c3d". The base is bumped by hand at release time;
 // the SHA advances automatically on every build so each deploy is unique.
@@ -155,12 +159,18 @@ const config = {
         type: 'javascript/auto'
       },
       {
+        // The barrel is imported for the assets service all over the editor;
+        // this lets the components it also exports go to the chunks using them.
+        test: /src[\\/]shared[\\/]assets[\\/].*\.jsx?$/,
+        sideEffects: false
+      },
+      {
         test: /\.svg$/,
         type: 'asset/inline'
       },
       {
         test: /\.css$/,
-        use: ['style-loader', 'css-loader', 'postcss-loader']
+        use: ['style-loader', CSS_LOADER, 'postcss-loader']
       },
       {
         test: /\.module\.scss$/,
@@ -197,7 +207,7 @@ const config = {
         exclude: /\.module\.scss$/,
         use: [
           'style-loader',
-          'css-loader',
+          CSS_LOADER,
           {
             loader: 'sass-loader',
             options: {
@@ -222,6 +232,9 @@ const config = {
   resolve: {
     extensions: ['.js', '.jsx', '.json'],
     alias: {
+      // Kept out of the first load; each file says why and how.
+      'posthog-js$': path.resolve(__dirname, 'src/shims/posthog.js'),
+      re2js: path.resolve(__dirname, 'src/shims/re2js.js'),
       '@': path.resolve(__dirname, 'src'),
       '@shared': path.resolve(__dirname, 'src/shared')
     },
