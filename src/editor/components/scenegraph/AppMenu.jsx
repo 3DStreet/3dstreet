@@ -3,6 +3,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import '../../style/AppMenu.scss';
 import useStore from '@/store';
 import { canCopyScene, sceneSaveMode } from '@/editor/lib/sceneAccess';
+import { endPlay } from '@/editor/lib/copyScene';
 import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import posthog from 'posthog-js';
 import Events from '../../lib/Events.js';
@@ -48,7 +49,7 @@ import { beginPlacement } from '@/editor/lib/groups/groupPlacement.js';
 // north-up (a click would be a no-op) — the same pose tests as the compass
 // tooltip. Rendered as its own component so the pose is read fresh each
 // time the View menu opens (Radix unmounts closed menu content).
-const PlanViewMenuItem = () => {
+const PlanViewMenuItem = ({ disabled = false }) => {
   const camera = AFRAME.INSPECTOR?.camera;
   const isTopDown =
     camera?.type === 'PerspectiveCamera' &&
@@ -59,7 +60,7 @@ const PlanViewMenuItem = () => {
   return (
     <Menubar.Item
       className="MenubarItem"
-      disabled={isNorthUp}
+      disabled={disabled || isNorthUp}
       onClick={() => {
         captureNavDiscovery('orient_north');
         AFRAME.INSPECTOR.controls?.handleCompassBodyClick?.();
@@ -74,7 +75,11 @@ const PlanViewMenuItem = () => {
   );
 };
 
-const AppMenu = ({ currentUser }) => {
+/**
+ * `isViewer`: in the viewer, for someone who can't edit the scene (#2196).
+ * Everything that edits, or acts on the editor's panels or selection, is gone.
+ */
+const AppMenu = ({ currentUser, isViewer = false }) => {
   // What the File menu offers follows what the user may do with the open
   // scene (#2196); re-render when any input of that changes.
   useStore((state) => state.sceneOrgId);
@@ -82,8 +87,11 @@ const AppMenu = ({ currentUser }) => {
   useStore((state) => state.sceneAllowRemix);
   useStore((state) => state.editLock.status);
   const saveMode = currentUser ? sceneSaveMode(currentUser) : 'new';
-  const showSave = ['new', 'own', 'team', 'team-locked'].includes(saveMode);
+  const showSave =
+    !isViewer && ['new', 'own', 'team', 'team-locked'].includes(saveMode);
   const canCopy = canCopyScene(currentUser);
+  // Playing owns the camera (shots, driving).
+  const isPlaying = useStore((state) => state.isPlaying);
   const viewOnlyTip = useViewOnlyTip();
   const isViewOnly = !!viewOnlyTip;
   const intl = useIntl();
@@ -492,6 +500,7 @@ const AppMenu = ({ currentUser }) => {
               <Menubar.Item
                 className="MenubarItem"
                 onClick={() => {
+                  endPlay();
                   if (!currentUser) {
                     useStore.getState().openSignInToSave();
                     return;
@@ -520,22 +529,27 @@ const AppMenu = ({ currentUser }) => {
             <Menubar.Separator className="MenubarSeparator" />
             {/* The title is on a wrapper: a disabled item takes no pointer
                 events. */}
-            <div title={viewOnlyTip || undefined}>
-              <Menubar.Item
-                className="MenubarItem"
-                disabled={isViewOnly}
-                onClick={() => importAssetFromPicker()}
-              >
-                <FormattedMessage
-                  id="appMenu.file.import"
-                  defaultMessage="Import..."
-                />
-              </Menubar.Item>
-            </div>
+            {!isViewer && (
+              <div title={viewOnlyTip || undefined}>
+                <Menubar.Item
+                  className="MenubarItem"
+                  disabled={isViewOnly}
+                  onClick={() => importAssetFromPicker()}
+                >
+                  <FormattedMessage
+                    id="appMenu.file.import"
+                    defaultMessage="Import..."
+                  />
+                </Menubar.Item>
+              </div>
+            )}
             {canCopy && (
               <Menubar.Item
                 className="MenubarItem"
-                onClick={() => setModal('export')}
+                onClick={() => {
+                  endPlay();
+                  setModal('export');
+                }}
               >
                 <FormattedMessage
                   id="appMenu.file.export"
@@ -547,116 +561,118 @@ const AppMenu = ({ currentUser }) => {
         </Menubar.Portal>
       </Menubar.Menu>
 
-      <Menubar.Menu>
-        <Menubar.Trigger className="MenubarTrigger">
-          <FormattedMessage id="appMenu.edit" defaultMessage="Edit" />
-        </Menubar.Trigger>
-        <Menubar.Portal>
-          <Menubar.Content
-            className="MenubarContent"
-            title={viewOnlyTip || undefined}
-            align="start"
-            sideOffset={5}
-            alignOffset={-3}
-          >
-            <Menubar.Item
-              className="MenubarItem"
-              disabled={undoDisabled || isViewOnly}
-              onClick={() => {
-                AFRAME.INSPECTOR.undo();
-                posthog.capture('undo_clicked');
-              }}
+      {!isViewer && (
+        <Menubar.Menu>
+          <Menubar.Trigger className="MenubarTrigger">
+            <FormattedMessage id="appMenu.edit" defaultMessage="Edit" />
+          </Menubar.Trigger>
+          <Menubar.Portal>
+            <Menubar.Content
+              className="MenubarContent"
+              title={viewOnlyTip || undefined}
+              align="start"
+              sideOffset={5}
+              alignOffset={-3}
             >
-              <FormattedMessage id="undoRedo.undo" defaultMessage="Undo" />
-              <div className="RightSlot">{editShortcuts.undo}</div>
-            </Menubar.Item>
-            <Menubar.Item
-              className="MenubarItem"
-              disabled={redoDisabled || isViewOnly}
-              onClick={() => {
-                AFRAME.INSPECTOR.redo();
-                posthog.capture('redo_clicked');
-              }}
-            >
-              <FormattedMessage id="undoRedo.redo" defaultMessage="Redo" />
-              <div className="RightSlot">{editShortcuts.redo}</div>
-            </Menubar.Item>
-            <Menubar.Separator className="MenubarSeparator" />
-            <Menubar.Item
-              className="MenubarItem"
-              disabled={!canEditSelection || isViewOnly}
-              onClick={() => {
-                cutSelectedEntity();
-                posthog.capture('cut_clicked');
-              }}
-            >
-              <FormattedMessage {...commonMessages.cut} />
-              <div className="RightSlot">{editShortcuts.cut}</div>
-            </Menubar.Item>
-            <Menubar.Item
-              className="MenubarItem"
-              disabled={!canEditSelection}
-              onClick={() => {
-                copySelectedEntity();
-                posthog.capture('copy_clicked');
-              }}
-            >
-              <FormattedMessage {...commonMessages.copy} />
-              <div className="RightSlot">{editShortcuts.copy}</div>
-            </Menubar.Item>
-            <Menubar.Item
-              className="MenubarItem"
-              disabled={isViewOnly}
-              onClick={() => {
-                pasteFromClipboard();
-                posthog.capture('paste_clicked');
-              }}
-            >
-              <FormattedMessage {...commonMessages.paste} />
-              <div className="RightSlot">{editShortcuts.paste}</div>
-            </Menubar.Item>
-            <Menubar.Separator className="MenubarSeparator" />
-            <Menubar.Item
-              className="MenubarItem"
-              disabled={!canEditSelection || isViewOnly}
-              onClick={() => {
-                cloneSelectedEntity();
-                posthog.capture('duplicate_clicked');
-              }}
-            >
-              <FormattedMessage {...commonMessages.duplicate} />
-              <div className="RightSlot">{editShortcuts.duplicate}</div>
-            </Menubar.Item>
-            <Menubar.Item
-              className="MenubarItem"
-              disabled={!canEditSelection || isViewOnly}
-              onClick={() => {
-                // No confirm prompt: like Cut, the removal is undoable.
-                removeSelectedEntity(true);
-                posthog.capture('delete_clicked');
-              }}
-            >
-              <FormattedMessage {...commonMessages.delete} />
-              <div className="RightSlot">{editShortcuts.delete}</div>
-            </Menubar.Item>
-            <Menubar.Separator className="MenubarSeparator" />
-            <Menubar.Item
-              className="MenubarItem"
-              disabled={!hasSelectedEntity}
-              onClick={() => {
-                AFRAME.INSPECTOR.selectEntity(null);
-                posthog.capture('deselect_clicked');
-              }}
-            >
-              <FormattedMessage
-                id="appMenu.edit.deselect"
-                defaultMessage="Deselect"
-              />
-              <div className="RightSlot">{editShortcuts.deselect}</div>
-            </Menubar.Item>
-          </Menubar.Content>
-        </Menubar.Portal>
-      </Menubar.Menu>
+              <Menubar.Item
+                className="MenubarItem"
+                disabled={undoDisabled || isViewOnly}
+                onClick={() => {
+                  AFRAME.INSPECTOR.undo();
+                  posthog.capture('undo_clicked');
+                }}
+              >
+                <FormattedMessage id="undoRedo.undo" defaultMessage="Undo" />
+                <div className="RightSlot">{editShortcuts.undo}</div>
+              </Menubar.Item>
+              <Menubar.Item
+                className="MenubarItem"
+                disabled={redoDisabled || isViewOnly}
+                onClick={() => {
+                  AFRAME.INSPECTOR.redo();
+                  posthog.capture('redo_clicked');
+                }}
+              >
+                <FormattedMessage id="undoRedo.redo" defaultMessage="Redo" />
+                <div className="RightSlot">{editShortcuts.redo}</div>
+              </Menubar.Item>
+              <Menubar.Separator className="MenubarSeparator" />
+              <Menubar.Item
+                className="MenubarItem"
+                disabled={!canEditSelection || isViewOnly}
+                onClick={() => {
+                  cutSelectedEntity();
+                  posthog.capture('cut_clicked');
+                }}
+              >
+                <FormattedMessage {...commonMessages.cut} />
+                <div className="RightSlot">{editShortcuts.cut}</div>
+              </Menubar.Item>
+              <Menubar.Item
+                className="MenubarItem"
+                disabled={!canEditSelection}
+                onClick={() => {
+                  copySelectedEntity();
+                  posthog.capture('copy_clicked');
+                }}
+              >
+                <FormattedMessage {...commonMessages.copy} />
+                <div className="RightSlot">{editShortcuts.copy}</div>
+              </Menubar.Item>
+              <Menubar.Item
+                className="MenubarItem"
+                disabled={isViewOnly}
+                onClick={() => {
+                  pasteFromClipboard();
+                  posthog.capture('paste_clicked');
+                }}
+              >
+                <FormattedMessage {...commonMessages.paste} />
+                <div className="RightSlot">{editShortcuts.paste}</div>
+              </Menubar.Item>
+              <Menubar.Separator className="MenubarSeparator" />
+              <Menubar.Item
+                className="MenubarItem"
+                disabled={!canEditSelection || isViewOnly}
+                onClick={() => {
+                  cloneSelectedEntity();
+                  posthog.capture('duplicate_clicked');
+                }}
+              >
+                <FormattedMessage {...commonMessages.duplicate} />
+                <div className="RightSlot">{editShortcuts.duplicate}</div>
+              </Menubar.Item>
+              <Menubar.Item
+                className="MenubarItem"
+                disabled={!canEditSelection || isViewOnly}
+                onClick={() => {
+                  // No confirm prompt: like Cut, the removal is undoable.
+                  removeSelectedEntity(true);
+                  posthog.capture('delete_clicked');
+                }}
+              >
+                <FormattedMessage {...commonMessages.delete} />
+                <div className="RightSlot">{editShortcuts.delete}</div>
+              </Menubar.Item>
+              <Menubar.Separator className="MenubarSeparator" />
+              <Menubar.Item
+                className="MenubarItem"
+                disabled={!hasSelectedEntity}
+                onClick={() => {
+                  AFRAME.INSPECTOR.selectEntity(null);
+                  posthog.capture('deselect_clicked');
+                }}
+              >
+                <FormattedMessage
+                  id="appMenu.edit.deselect"
+                  defaultMessage="Deselect"
+                />
+                <div className="RightSlot">{editShortcuts.deselect}</div>
+              </Menubar.Item>
+            </Menubar.Content>
+          </Menubar.Portal>
+        </Menubar.Menu>
+      )}
 
       <Menubar.Menu>
         <Menubar.Trigger className="MenubarTrigger">
@@ -669,35 +685,39 @@ const AppMenu = ({ currentUser }) => {
             sideOffset={5}
             alignOffset={-3}
           >
-            <Menubar.CheckboxItem
-              className="MenubarCheckboxItem"
-              checked={isGridVisible}
-              onCheckedChange={setIsGridVisible}
-            >
-              <Menubar.ItemIndicator className="MenubarItemIndicator">
-                <AwesomeIcon icon={faCheck} size={14} />
-              </Menubar.ItemIndicator>
-              <FormattedMessage
-                id="appMenu.view.showGrid"
-                defaultMessage="Show Grid"
-              />
-              <div className="RightSlot">G</div>
-            </Menubar.CheckboxItem>
-            <Menubar.CheckboxItem
-              className="MenubarCheckboxItem"
-              checked={panelsVisible}
-              onCheckedChange={setPanelsVisible}
-            >
-              <Menubar.ItemIndicator className="MenubarItemIndicator">
-                <AwesomeIcon icon={faCheck} size={14} />
-              </Menubar.ItemIndicator>
-              <FormattedMessage
-                id="appMenu.view.showPanels"
-                defaultMessage="Show Panels"
-              />
-              <div className="RightSlot">`</div>
-            </Menubar.CheckboxItem>
-            <Menubar.Separator className="MenubarSeparator" />
+            {!isViewer && (
+              <>
+                <Menubar.CheckboxItem
+                  className="MenubarCheckboxItem"
+                  checked={isGridVisible}
+                  onCheckedChange={setIsGridVisible}
+                >
+                  <Menubar.ItemIndicator className="MenubarItemIndicator">
+                    <AwesomeIcon icon={faCheck} size={14} />
+                  </Menubar.ItemIndicator>
+                  <FormattedMessage
+                    id="appMenu.view.showGrid"
+                    defaultMessage="Show Grid"
+                  />
+                  <div className="RightSlot">G</div>
+                </Menubar.CheckboxItem>
+                <Menubar.CheckboxItem
+                  className="MenubarCheckboxItem"
+                  checked={panelsVisible}
+                  onCheckedChange={setPanelsVisible}
+                >
+                  <Menubar.ItemIndicator className="MenubarItemIndicator">
+                    <AwesomeIcon icon={faCheck} size={14} />
+                  </Menubar.ItemIndicator>
+                  <FormattedMessage
+                    id="appMenu.view.showPanels"
+                    defaultMessage="Show Panels"
+                  />
+                  <div className="RightSlot">`</div>
+                </Menubar.CheckboxItem>
+                <Menubar.Separator className="MenubarSeparator" />
+              </>
+            )}
             <Menubar.Sub>
               <Menubar.SubTrigger className="MenubarItem">
                 <FormattedMessage
@@ -754,30 +774,33 @@ const AppMenu = ({ currentUser }) => {
                 </Menubar.SubContent>
               </Menubar.Portal>
             </Menubar.Sub>
+            {!isViewer && (
+              <Menubar.Item
+                className="MenubarItem"
+                disabled={!hasSelectedEntity}
+                onClick={() => {
+                  const selectedEntity = AFRAME.INSPECTOR.selectedEntity;
+                  if (selectedEntity) {
+                    Events.emit('objectfocus', selectedEntity.object3D);
+                  }
+                  posthog.capture('zoom_to_selection_clicked');
+                }}
+              >
+                <FormattedMessage
+                  id="appMenu.view.focusOnSelection"
+                  defaultMessage="Focus on Selection"
+                />
+                <div className="RightSlot">{editShortcuts.focus}</div>
+              </Menubar.Item>
+            )}
             <Menubar.Item
               className="MenubarItem"
-              disabled={!hasSelectedEntity}
-              onClick={() => {
-                const selectedEntity = AFRAME.INSPECTOR.selectedEntity;
-                if (selectedEntity) {
-                  Events.emit('objectfocus', selectedEntity.object3D);
-                }
-                posthog.capture('zoom_to_selection_clicked');
-              }}
-            >
-              <FormattedMessage
-                id="appMenu.view.focusOnSelection"
-                defaultMessage="Focus on Selection"
-              />
-              <div className="RightSlot">{editShortcuts.focus}</div>
-            </Menubar.Item>
-            <Menubar.Item
-              className="MenubarItem"
+              disabled={isPlaying}
               onClick={() => AFRAME.INSPECTOR.controls.flyToDefaultView()}
             >
               <FormattedMessage {...commonMessages.resetCameraView} />
             </Menubar.Item>
-            <PlanViewMenuItem />
+            <PlanViewMenuItem disabled={isPlaying} />
             <Menubar.Separator className="MenubarSeparator" />
             <Menubar.Item
               className="MenubarItem"
@@ -885,13 +908,17 @@ const AppMenu = ({ currentUser }) => {
                 defaultMessage="Mouse and Touch Controls"
               />
             </Menubar.Item>
-            <Menubar.Separator className="MenubarSeparator" />
-            <Menubar.Item className="MenubarItem" onClick={showAIChatPanel}>
-              <FormattedMessage
-                id="appMenu.help.aiSceneAssistant"
-                defaultMessage="AI Scene Assistant"
-              />
-            </Menubar.Item>
+            {!isViewer && (
+              <>
+                <Menubar.Separator className="MenubarSeparator" />
+                <Menubar.Item className="MenubarItem" onClick={showAIChatPanel}>
+                  <FormattedMessage
+                    id="appMenu.help.aiSceneAssistant"
+                    defaultMessage="AI Scene Assistant"
+                  />
+                </Menubar.Item>
+              </>
+            )}
           </Menubar.Content>
         </Menubar.Portal>
       </Menubar.Menu>

@@ -30,6 +30,14 @@ body.aframe-inspector-opened {
   overflow: hidden;
 }
 
+// The viewer's File menu and the dialogs it opens (#2196) inherit the text
+// style they have in the editor.
+body:has(.viewer-header) {
+  color: variables.$white;
+  font-family: variables.$mainFont;
+  font-size: 12px;
+}
+
 #aframeInspector {
   @include meta.load-css('./scenegraph');
   @include meta.load-css('./components');

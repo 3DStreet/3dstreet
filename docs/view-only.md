@@ -1,8 +1,20 @@
 # View-only editor (#2196)
 
-A scene the user can't save opens in the editor **view-only**: they look
-around, select, inspect, play, share and copy, and nothing in the scene can be
-changed. There are never local changes that can't be saved.
+A scene the user can't save can't be changed, so there are never local changes
+that can't be saved. What they see depends on whether that will pass:
+
+- **They can't edit it** (someone else's scene, signed out, a team viewer, an
+  inactive team): the **viewer**, never the editor. Its header has the File,
+  View and Help menus and says why they can't edit, and _Make a copy_ takes the
+  place of _Edit_ where copying is allowed. No panels, no Edit menu.
+- **A teammate is editing it** (`locked`, `acquiring`): the **editor**, grayed
+  out, with a bar on top. Editing comes back by itself.
+
+`ViewOnlyBar` moves the user between the two (`isWaitingToEdit()` tells them
+apart): into the viewer when they can't edit, back into the editor when they
+can, because they signed in as the author, made a copy, or opened a scene of
+their own. An author who chose the viewer stays there, and an embed never opens
+the editor. File > New opens the editor itself (`openEditorForNewScene`).
 
 ## One source
 
@@ -19,18 +31,24 @@ changed. There are never local changes that can't be saved.
 | `locked`        | a teammate is editing                           | waits; managers can take over |
 | `acquiring`     | getting the edit lock (shown after 1.5 seconds) | none                          |
 
-"Make a copy" shows only when `canCopyScene()` allows it, "Open another scene"
-always. `ViewOnlyBar` (`src/editor/components/elements/ViewOnlyBar/`) starts
+"Make a copy" shows only when `canCopyScene()` allows it; other scenes are
+opened from the File menu, or from the bar. `ViewOnlyBar` (`src/editor/components/elements/ViewOnlyBar/`) starts
 and stops the team edit lock, writes the reason to `store.viewOnly` and is the
-one bar that explains it. Everything else reads the store. `newScene()` clears
+one bar that explains a teammate's lock; the viewer's header (`Toolbar.jsx`,
+`AppMenu` with `isViewer`) explains the rest. Everything else reads the store. `newScene()` clears
 it, so the commands a scene loader runs are not refused.
 
 `acquiring` counts because getting the lock may reload the scene. It doesn't
 right after this tab created or moved the scene into the team
 (`store.lockExpectedFor`): the user is mid-edit and nobody else can hold it.
 
-It applies only while the editor is open (`isEditingBlocked()`). Playing and
+Commands are refused only while the editor is open (`isEditingBlocked()`). Playing and
 Visitor Build change the live scene of anybody, never the saved one.
+
+Playing changes the live scene, so anything that copies or exports it from the
+viewer calls `endPlay()` first (`src/editor/lib/copyScene.js`). Saves run in
+`SceneSaver`, mounted in both modes; the `Save` button only shows the state.
+Autosave runs in the editor only.
 
 ## Adding an editing control
 

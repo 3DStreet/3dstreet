@@ -1,7 +1,11 @@
 /**
  * The editor's view-only state (#2196, docs/view-only.md): works out why the
- * open scene can't be edited, keeps that in the store (`viewOnly`), and says
- * it in one bar with the next step.
+ * open scene can't be edited and keeps that in the store (`viewOnly`).
+ *
+ * Someone who can't edit the scene is in the viewer, whose header says why
+ * (Toolbar.jsx); this moves them there, and into the editor once they can
+ * edit. Only a team scene that a teammate is editing stays open in the editor,
+ * grayed out, with this bar on top.
  *
  * Also starts and stops the team edit lock (#1267, src/editor/lib/editLock.js):
  * a team editor holds it while the scene is open in the editor. While someone
@@ -10,19 +14,18 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
-import posthog from 'posthog-js';
 import { createPortal } from 'react-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
 import useStore from '@/store';
 import { useAuthContext } from '../../../contexts';
 import { Button } from '../Button';
 import {
-  canCopyScene,
   canEditTeamScene,
   isTeamEditorRole,
   isTeamInactive,
   isTeamManagerRole,
   teamRoleOf,
+  isWaitingToEdit,
   viewOnlyReason
 } from '../../../lib/sceneAccess';
 import {
@@ -31,6 +34,7 @@ import {
   takeOverEditLock
 } from '../../../lib/editLock';
 import { viewOnlyText } from '../../../lib/viewOnly';
+import { makeSceneCopy } from '../../../lib/copyScene';
 import {
   formatSharedMessage,
   useSharedLocale
@@ -129,21 +133,41 @@ export function ViewOnlyBar() {
     if (viewOnly !== reason) useStore.getState().setViewOnly(reason);
   }, [viewOnly, reason]);
 
+  // The viewer while the user can't edit the scene, the editor again once they
+  // can: signed in as its author, made a copy, opened a scene of their own.
+  // Someone who chose the viewer for a scene they can edit is left there.
+  const mustView = !!reason && !isWaitingToEdit(reason);
+  const isEmbed = useStore((state) => state.isEmbed);
+  const wasMustView = useRef(false);
+  useEffect(() => {
+    if (mustView) {
+      wasMustView.current = true;
+      if (isInspectorEnabled) useStore.getState().enterViewerMode();
+      return;
+    }
+    // Between two scenes there is no reason either: wait for the next one.
+    if (!wasMustView.current || isAuthLoading || isLoadingScene) return;
+    wasMustView.current = false;
+    if (!isInspectorEnabled && !isEmbed) {
+      useStore.getState().setIsInspectorEnabled(true);
+    }
+  }, [mustView, isInspectorEnabled, isAuthLoading, isLoadingScene, isEmbed]);
+
   // A located scene that was never activated offers its location picker as it
   // loads (street-geo): not to someone who can't set it.
   const modal = useStore((state) => state.modal);
   useEffect(() => {
-    if (
-      isInspectorEnabled &&
-      modal === 'geo' &&
-      reason &&
-      reason !== 'acquiring'
-    ) {
+    if (modal === 'geo' && reason && reason !== 'acquiring') {
       useStore.getState().setModal(null);
     }
-  }, [isInspectorEnabled, modal, reason]);
+  }, [modal, reason]);
 
-  if (!isInspectorEnabled || !reason || isModalOpen || isLoadingScene) {
+  if (
+    !isInspectorEnabled ||
+    !isWaitingToEdit(reason) ||
+    isModalOpen ||
+    isLoadingScene
+  ) {
     return null;
   }
 
@@ -154,13 +178,6 @@ export function ViewOnlyBar() {
     } finally {
       setBusy(false);
     }
-  };
-
-  const makeCopy = () => {
-    posthog.capture('view_only_make_copy_clicked', { reason });
-    const store = useStore.getState();
-    if (currentUser) store.saveScene(true, true);
-    else store.openSignInToSave();
   };
 
   const isLocked = reason === 'locked';
@@ -200,14 +217,15 @@ export function ViewOnlyBar() {
             defaultMessage="Open another scene"
           />
         </Button>
-        {canCopyScene(currentUser) && (
-          <Button disabled={busy || isSavingScene} onClick={makeCopy}>
-            <FormattedMessage
-              id="viewOnlyBar.makeCopy"
-              defaultMessage="Make a copy"
-            />
-          </Button>
-        )}
+        <Button
+          disabled={busy || isSavingScene}
+          onClick={() => makeSceneCopy(currentUser, reason)}
+        >
+          <FormattedMessage
+            id="viewOnlyBar.makeCopy"
+            defaultMessage="Make a copy"
+          />
+        </Button>
       </div>
     </div>,
     document.body

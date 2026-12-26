@@ -34,6 +34,14 @@ import {
   sceneDocBytes
 } from '@/editor/lib/sceneDocSize';
 
+// A new scene is edited, so it opens the editor when started from the viewer's
+// File menu (#2196). Called right before the old scene is erased, in the same
+// task: that also ends play while its scene is still there.
+function openEditorForNewScene() {
+  const { isInspectorEnabled, setIsInspectorEnabled } = useStore.getState();
+  if (!isInspectorEnabled) setIsInspectorEnabled(true);
+}
+
 export function createBlankScene() {
   // Order matters, all in one task so nothing renders in between:
   // 1. erase the old scene, 2. put the camera where a bare boot puts it,
@@ -42,6 +50,7 @@ export function createBlankScene() {
   // overview at the default fov — with no load fly-in. The New modal saves
   // the new scene on this very event, so by then the camera already IS the
   // default pose rather than the previous scene's (#2037).
+  openEditorForNewScene();
   STREET.utils.newScene();
   // A ?camera= deep link parked by a cloud load that never finished must
   // not ride into the next scene loaded after this one.
@@ -60,6 +69,7 @@ export async function inputStreetmix() {
     'https://streetmix.net/kfarr/3/example-street'
   );
   if (!streetmixURL) return false;
+  openEditorForNewScene();
 
   // Clear the scene and its URL. The URL matters: the scene id is also read
   // from a /scenes/UUID path (getCurrentSceneId), so keeping the previous

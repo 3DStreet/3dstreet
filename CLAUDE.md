@@ -157,9 +157,11 @@ Agent AI renders (#2231) spend tokens only after the user approves the
 exact request in the editor (`src/editor/lib/aiRender/`), one render or a
 batch of shots at once (#2267); never submit one without that approval.
 
-**View-only (#2196):** a scene the user can't save can't be changed in the
-editor either. `ViewOnlyBar` sets `store.viewOnly` from `viewOnlyReason()`;
-commands refuse, and controls are disabled with the reason (`useViewOnlyTip`).
+**View-only (#2196):** someone who can't edit a scene is in the viewer, with the
+File, View and Help menus and _Make a copy_, never in the editor. Only a team
+scene a teammate is editing stays in the editor, grayed out. `ViewOnlyBar`
+decides, and sets `store.viewOnly` from `viewOnlyReason()`; commands refuse, and
+controls are disabled with the reason (`useViewOnlyTip`).
 Read [docs/view-only.md](docs/view-only.md) before adding an editing control,
 AI tool or anything that changes a scene outside a command.
 

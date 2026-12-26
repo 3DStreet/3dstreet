@@ -4163,9 +4163,6 @@
   "viewer.byAuthor": {
     "defaultMessage": "by {username}"
   },
-  "viewer.editCopyTitle": {
-    "defaultMessage": "Open the editor — saving will create your own copy"
-  },
   "viewer.editTitle": {
     "defaultMessage": "Open the editor"
   },
@@ -4219,12 +4216,6 @@
   },
   "viewer.resumeTitle": {
     "defaultMessage": "Resume the simulation"
-  },
-  "viewer.signInToEdit": {
-    "defaultMessage": "Sign in to Edit"
-  },
-  "viewer.signInToEditTitle": {
-    "defaultMessage": "Sign in to open the editor — saving will create your own copy"
   },
   "viewer.simClockCrash": {
     "defaultMessage": "Crash at {time}"

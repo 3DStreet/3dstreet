@@ -141,3 +141,11 @@ export function viewOnlyReason(currentUser) {
       return null;
   }
 }
+
+/**
+ * Does this view-only reason pass by itself: a team scene the user edits, that
+ * a teammate has right now? The editor then stays open, grayed out. For any
+ * other reason the user is in the viewer, never in the editor (ViewOnlyBar).
+ */
+export const isWaitingToEdit = (reason) =>
+  reason === 'locked' || reason === 'acquiring';

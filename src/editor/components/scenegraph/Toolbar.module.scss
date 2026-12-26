@@ -44,6 +44,39 @@
   }
 }
 
+// The title with, under it, why the scene can't be edited (#2196). The two
+// lines fit the height of a header with the title alone.
+.title {
+  min-width: 0;
+}
+
+.titleWithReason {
+  padding: 2px 0;
+
+  > :first-child > * {
+    padding-top: 2px;
+    padding-bottom: 0;
+  }
+}
+
+.reason {
+  overflow: hidden;
+  max-width: min(480px, calc(100vw - 540px));
+  padding: 0 12px;
+  color: #b6b6b6;
+  font-size: 12px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Ends before the centered shuttle, which moves below on narrower screens.
+@media (min-width: 1024px) {
+  .besideShuttle {
+    max-width: calc(50vw - 400px);
+  }
+}
+
 // Simulation clock pill — click to pause/resume.
 .simClock {
   all: unset;

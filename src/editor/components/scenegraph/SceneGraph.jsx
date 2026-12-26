@@ -6,7 +6,6 @@ import React from 'react';
 import { FormattedMessage, defineMessages, injectIntl } from 'react-intl';
 import Events from '../../lib/Events';
 import Entity, { isContainer } from './Entity';
-import { ToolbarWrapper } from './ToolbarWrapper';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
 import { faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { FolderPlusIcon, Plus20Circle } from '@shared/icons';

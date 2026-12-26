@@ -1,6 +1,6 @@
 /**
- * The view-only bar (#2196): why the open scene can't be edited, the next
- * step, and the store's `viewOnly` every other control follows.
+ * Who gets the editor and who the viewer (#2196), the store's `viewOnly` every
+ * other control follows, and the bar on a scene a teammate is editing.
  */
 import {
   act,
@@ -29,12 +29,13 @@ const team = (role, extra) => ({
   orgs: [{ orgId: 'org1', role, status: 'active', ...extra }]
 });
 
-const mount = () =>
-  render(
-    <IntlProvider locale="en">
-      <ViewOnlyBar />
-    </IntlProvider>
-  );
+const ui = () => (
+  <IntlProvider locale="en">
+    <ViewOnlyBar />
+  </IntlProvider>
+);
+const mount = () => render(ui());
+const inEditor = () => useStore.getState().isInspectorEnabled;
 const bar = () => screen.queryByTestId('view-only-bar');
 const button = (name) => screen.queryByRole('button', { name });
 
@@ -47,12 +48,14 @@ beforeEach(() => {
     },
     notify: { successMessage: vi.fn(), warningMessage: vi.fn() }
   });
+  vi.stubGlobal('AFRAME', { INSPECTOR: { open: vi.fn(), close: vi.fn() } });
   auth.currentUser = { uid: 'me', orgs: [] };
   auth.isLoading = false;
   useStore.setState({
     modal: null,
     viewOnly: null,
     isInspectorEnabled: true,
+    isEmbed: false,
     isLoadingScene: false,
     isSavingScene: false,
     sceneOrgId: null,
@@ -75,34 +78,82 @@ describe('ViewOnlyBar', () => {
     expect(useStore.getState().viewOnly).toBeNull();
   });
 
-  it('offers a copy of someone else’s scene', () => {
+  it.each([
+    ['other-scene', () => {}],
+    ['signed-out', () => (auth.currentUser = null)],
+    [
+      'team-viewer',
+      () => {
+        auth.currentUser = team('viewer');
+        useStore.setState({ sceneOrgId: 'org1' });
+      }
+    ],
+    [
+      'team-inactive',
+      () => {
+        auth.currentUser = team('member', { status: 'inactive' });
+        useStore.setState({ sceneOrgId: 'org1' });
+      }
+    ]
+  ])('shows the viewer, without the bar: %s', (reason, setUp) => {
+    setUp();
     mount();
-    expect(bar().textContent).toContain("this is someone else's scene");
-    expect(useStore.getState().viewOnly).toBe('other-scene');
-    fireEvent.click(button('Make a copy'));
     expect(useStore.getState()).toMatchObject({
-      isSavingScene: true,
-      doSaveAs: true,
-      doPromptTitle: true
+      viewOnly: reason,
+      isInspectorEnabled: false
     });
+    expect(bar()).toBeNull();
   });
 
-  it('signs in first when signed out', () => {
+  it('opens the editor once the copy is made', () => {
+    mount();
+    expect(inEditor()).toBe(false);
+    act(() => {
+      scene = { sceneId: 'copy', authorId: 'me' };
+      useStore.setState(scene);
+    });
+    expect(inEditor()).toBe(true);
+    expect(useStore.getState().viewOnly).toBeNull();
+  });
+
+  it('opens the editor when the visitor signs in as the author', () => {
     auth.currentUser = null;
-    mount();
-    fireEvent.click(button('Make a copy'));
-    expect(useStore.getState()).toMatchObject({
-      modal: 'signin',
-      saveAfterSignIn: true
-    });
+    const { rerender } = mount();
+    expect(inEditor()).toBe(false);
+    auth.currentUser = { uid: 'other', orgs: [] };
+    rerender(ui());
+    expect(inEditor()).toBe(true);
   });
 
-  it('offers no copy where remixing is off', () => {
-    useStore.setState({ sceneAllowRemix: false });
+  it('waits for the next scene to finish loading', () => {
     mount();
-    expect(button('Make a copy')).toBeNull();
-    fireEvent.click(button('Open another scene'));
-    expect(useStore.getState().modal).toBe('scenes');
+    act(() => {
+      scene = { sceneId: null, authorId: null };
+      useStore.setState({ ...scene, isLoadingScene: true });
+    });
+    expect(inEditor()).toBe(false);
+    act(() => {
+      scene = { sceneId: 's2', authorId: 'third' };
+      useStore.setState({ ...scene, isLoadingScene: false });
+    });
+    expect(inEditor()).toBe(false);
+  });
+
+  it('leaves an author who chose the viewer there', () => {
+    scene.authorId = 'me';
+    useStore.setState({ isInspectorEnabled: false });
+    mount();
+    expect(inEditor()).toBe(false);
+  });
+
+  it('never opens the editor in an embed', () => {
+    useStore.setState({ isEmbed: true });
+    mount();
+    act(() => {
+      scene = { sceneId: 's1', authorId: 'me' };
+      useStore.setState(scene);
+    });
+    expect(inEditor()).toBe(false);
   });
 
   it('waits for auth before deciding', () => {
@@ -120,6 +171,8 @@ describe('ViewOnlyBar', () => {
     mount();
     expect(lock.startEditLock).toHaveBeenCalledWith('s1', auth.currentUser);
     expect(bar().textContent).toContain('alex is editing this scene');
+    expect(inEditor()).toBe(true);
+    expect(button('Make a copy')).not.toBeNull();
     expect(button('Take over')).toBeNull();
     act(() => useStore.getState().setEditLock({ status: 'mine' }));
     expect(bar()).toBeNull();
@@ -144,16 +197,6 @@ describe('ViewOnlyBar', () => {
       useStore.setState(scene);
     });
     expect(useStore.getState().viewOnly).toBe('other-scene');
-  });
-
-  it('ends once the copy is made', () => {
-    mount();
-    act(() => {
-      scene = { sceneId: 'copy', authorId: 'me' };
-      useStore.setState(scene);
-    });
-    expect(bar()).toBeNull();
-    expect(useStore.getState().viewOnly).toBeNull();
   });
 
   it('closes the location picker the scene offered while loading', () => {

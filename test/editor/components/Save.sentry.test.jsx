@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render, waitFor } from '@testing-library/react';
-import { IntlProvider } from 'react-intl';
 
 const captureException = vi.hoisted(() => vi.fn());
 const state = vi.hoisted(() => ({
@@ -30,16 +29,21 @@ vi.mock('@/editor/lib/SceneUtils', () => ({
   saveSceneWithScreenshot: () => Promise.reject(failure)
 }));
 vi.mock('@/editor/lib/sceneAccess', () => ({
-  canCopyScene: () => true,
   canSaveInPlace: () => false,
   sceneSaveMode: () => 'new'
 }));
 vi.mock('@/editor/lib/Events', () => ({ default: { on() {}, off() {} } }));
-vi.mock('@/editor/components/elements', () => ({
-  Button: ({ children }) => <button>{children}</button>
+vi.mock('@/editor/contexts', () => ({
+  useAuthContext: () => ({
+    currentUser: {
+      uid: 'u1',
+      activeOrgId: 'o1',
+      orgs: [{ orgId: 'o1', role: 'member', status: 'active' }]
+    }
+  })
 }));
 
-import { Save } from '../../../src/editor/components/elements/Save/Save.component.jsx';
+import { SceneSaver } from '../../../src/editor/components/elements/Save/SceneSaver.jsx';
 
 afterEach(cleanup);
 
@@ -47,17 +51,7 @@ it('reports a failed team save to Sentry with the team role', async () => {
   const errorMessage = vi.fn();
   vi.stubGlobal('STREET', { notify: { errorMessage } });
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  render(
-    <IntlProvider locale="en">
-      <Save
-        currentUser={{
-          uid: 'u1',
-          activeOrgId: 'o1',
-          orgs: [{ orgId: 'o1', role: 'member', status: 'active' }]
-        }}
-      />
-    </IntlProvider>
-  );
+  render(<SceneSaver />);
   await waitFor(() => expect(captureException).toHaveBeenCalledTimes(1));
   expect(captureException).toHaveBeenCalledWith(
     failure,

@@ -9,10 +9,11 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
-- **Clear when a scene is view only.** Open a scene you can't edit and one bar
-  says why and what to do next: make a copy, open another scene, or wait for a
-  teammate to finish. Editing tools are grayed out, so you never lose changes
-  that could not be saved. When a teammate finishes, editing turns on by itself
+- **Clear when you can't edit a scene.** A scene you can't edit opens without the
+  editing panels. It says why you can't edit it and has the File, View and Help
+  menus, so you can make your own copy, open another scene or start a new one.
+  When a teammate is editing your team's scene, the editor stays open with its
+  tools grayed out, and editing turns on by itself when they finish
   ([#2196](https://github.com/3DStreet/3dstreet/issues/2196)).
 - **Size buildings in feet, up from the ground.** Switch to Imperial in the
   toolbar and a shape's width, height and depth read in feet; type `45`, `13'6"`
