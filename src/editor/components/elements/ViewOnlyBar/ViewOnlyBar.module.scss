@@ -1,9 +1,10 @@
-.banner {
+.bar {
   position: fixed;
   top: 72px;
   left: 50%;
-  // Above the side panels (rendered in a portal on document.body).
-  z-index: 10000;
+  // Above the side panels (rendered in a portal on document.body), below the
+  // toasts (9999).
+  z-index: 9998;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -27,6 +28,16 @@
 .actions {
   display: flex;
   gap: 8px;
+}
+
+.delayed {
+  animation: appear 0s 1.5s both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
 }
 
 // While a change saves (its controls are disabled meanwhile), the arrow with

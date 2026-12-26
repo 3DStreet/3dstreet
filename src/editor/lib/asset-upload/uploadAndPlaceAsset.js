@@ -67,6 +67,7 @@ import {
   executePlacedCreate,
   placeDefinition
 } from '@/editor/lib/groups/groupPlacement.js';
+import { refuseIfViewOnly } from '../viewOnly.js';
 import {
   TRANSFORM_REFUSED,
   notifyRefusal
@@ -326,6 +327,7 @@ async function createPlaceholderEntity(file, position, kind, ticket, isPlan) {
  */
 export function placeCloudAsset(asset, position, ticket = beginPlacement()) {
   if (!asset?.assetId || !getServedUrl(asset)) return;
+  if (refuseIfViewOnly()) return;
   if (!assetAllowedInScene(asset.ownerUid)) {
     notifyError(teamSceneAssetMessage());
     return;
@@ -419,6 +421,8 @@ export async function uploadAndPlaceAsset(
   ticket = existingEntity ? null : beginPlacement(),
   options = {}
 ) {
+  // Before anything is uploaded: there would be nowhere to place it.
+  if (refuseIfViewOnly()) return { entity: null, assetId: null, kind: null };
   const isPlan = isPdfFile(file);
   if (isPlan) {
     file = await pdfToImageFile(file);

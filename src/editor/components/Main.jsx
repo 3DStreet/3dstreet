@@ -26,11 +26,12 @@ import { NewModal } from './modals/NewModal';
 import { LoadingSceneModal } from './modals/LoadingSceneModal';
 import { ExportingSceneModal } from './modals/ExportingSceneModal';
 import { ConfirmModal } from './modals/ConfirmModal';
-import { EditLockBanner } from './elements/EditLockBanner';
+import { ViewOnlyBar } from './elements/ViewOnlyBar';
+import { SceneSaver } from './elements/Save';
 import { SaveStatusBanner } from './elements/SaveStatusBanner';
 import AssetDeepLinkModal from './AssetDeepLinkModal.jsx';
 import AdminPages from './admin/AdminPages.jsx';
-import { ToolbarWrapper } from './scenegraph/ToolbarWrapper.jsx';
+import Toolbar from './scenegraph/Toolbar.jsx';
 import { ActionBar } from './elements/ActionBar';
 import { PrimaryToolbar } from './elements/PrimaryToolbar';
 import { ShotTourBar } from './elements/ShotTourBar';
@@ -214,10 +215,12 @@ export default function Main() {
   return (
     <div id="inspectorContainer">
       <UnofficialDeploymentBanner />
-      {/* One editor at a time on team scenes (#1267) */}
-      <EditLockBanner />
+      {/* Editor or viewer, by whether the user can edit (#2196), and the
+          team edit lock */}
+      <ViewOnlyBar />
+      <SceneSaver />
       <SaveStatusBanner />
-      <ToolbarWrapper />
+      <Toolbar />
       {!isInspectorEnabled && <PlayModeControls />}
       {!isInspectorEnabled && <FlyModeControls />}
       {!isInspectorEnabled && <RaceFinishBanner />}

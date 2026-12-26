@@ -46,6 +46,7 @@ import { captureNavDiscovery } from './navAnalytics.js';
 import Events from './Events';
 import { isBackdrop, isDataLayer } from './geo/dataLayers.js';
 import { isTransformLocked } from './transformLock.js';
+import { isEditingBlocked } from './viewOnly.js';
 import { isBatched, syncBatchedSubtree } from '../../batch-models';
 import useStore from '@/store';
 import { pickLoadCameraState } from '@/tested/scene-camera-pose.js';
@@ -1528,7 +1529,8 @@ export function Viewport(inspector) {
       !el ||
       !inspector.cursor.isPlaying ||
       el.hasAttribute('data-no-transform') ||
-      isTransformLocked(el)
+      isTransformLocked(el) ||
+      isEditingBlocked()
     ) {
       return;
     }
@@ -1600,6 +1602,18 @@ export function Viewport(inspector) {
   Events.on('componentadd', followLock);
   Events.on('componentremove', followLock);
 
+  // A view-only scene (#2196) keeps its selection but has no handles; they
+  // come back when it becomes editable (the team edit lock was freed).
+  useStore.subscribe(isEditingBlocked, (blocked) => {
+    if (blocked) groupStockGesture.cancel('viewonly');
+    const el = inspector.selectedEntity;
+    if (!el) return;
+    attachControlsForSelection();
+    if (!el.components?.shape) return;
+    if (blocked) shapeVertexControls.detach();
+    else shapeVertexControls.attach(el);
+  });
+
   Events.on('transformmodechange', (mode) => {
     transformMode = mode;
     inspector.transformMode = mode;
@@ -1669,7 +1683,7 @@ export function Viewport(inspector) {
       // so it would otherwise take the generic immediate-sizing path — which is
       // wrong while that slot is still empty.
       if (object.el.components && object.el.components.shape) {
-        shapeVertexControls.attach(object.el);
+        if (!isEditingBlocked()) shapeVertexControls.attach(object.el);
         // A shape installs its (empty) mesh group at init and fills it a frame
         // later, so sizing the box now measures nothing — and an empty Box3
         // leaves OrientedBoxHelper holding its previous geometry, i.e. the last

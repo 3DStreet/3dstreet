@@ -6,7 +6,6 @@ import React from 'react';
 import { FormattedMessage, defineMessages, injectIntl } from 'react-intl';
 import Events from '../../lib/Events';
 import Entity, { isContainer } from './Entity';
-import { ToolbarWrapper } from './ToolbarWrapper';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
 import { faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { FolderPlusIcon, Plus20Circle } from '@shared/icons';
@@ -37,6 +36,7 @@ import {
   selectionAfterMove
 } from './openGroupRows.js';
 import { isEditableTarget } from '@shared/utils/dom.js';
+import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import posthog from 'posthog-js';
 import AssetsPanel from './AssetsPanel';
 import PanelLoadSheen from './PanelLoadSheen';
@@ -103,7 +103,9 @@ class SceneGraph extends React.Component {
   static propTypes = {
     intl: PropTypes.object,
     scene: PropTypes.object,
-    selectedEntity: PropTypes.object
+    selectedEntity: PropTypes.object,
+    // Why the scene can't be edited, or null (useViewOnlyTip).
+    viewOnlyTip: PropTypes.string
   };
 
   static defaultProps = {
@@ -414,6 +416,7 @@ class SceneGraph extends React.Component {
 
   canBeDragged = (entity) => {
     return (
+      !this.props.viewOnlyTip &&
       !isContainer(entity) &&
       !entity.classList.contains('autocreated') &&
       !isReparentInFlight(entity.id)
@@ -938,7 +941,7 @@ class SceneGraph extends React.Component {
   };
 
   render() {
-    const { intl } = this.props;
+    const { intl, viewOnlyTip } = this.props;
     const isCollapsed = !this.state.panelsVisible;
     const className = classNames({
       'scenegraph-panel': true,
@@ -1054,7 +1057,11 @@ class SceneGraph extends React.Component {
                       className="left-panel-add-layer"
                       onClick={() => this.openAddLayer('left_panel_plus')}
                       aria-label={intl.formatMessage(commonMessages.addLayer)}
-                      title={intl.formatMessage(commonMessages.addLayer)}
+                      disabled={!!viewOnlyTip}
+                      title={
+                        viewOnlyTip ||
+                        intl.formatMessage(commonMessages.addLayer)
+                      }
                     >
                       {/* Cyan, like the scene's own entities; the white folder
                           beside it makes a group, an organising feature. */}
@@ -1065,7 +1072,10 @@ class SceneGraph extends React.Component {
                       className="left-panel-add-layer"
                       onClick={this.createGroup}
                       aria-label={intl.formatMessage(messages.newGroup)}
-                      title={intl.formatMessage(messages.newGroup)}
+                      disabled={!!viewOnlyTip}
+                      title={
+                        viewOnlyTip || intl.formatMessage(messages.newGroup)
+                      }
                     >
                       <FolderPlusIcon />
                     </button>
@@ -1085,6 +1095,8 @@ class SceneGraph extends React.Component {
                       <button
                         type="button"
                         className="layers-empty-state-button"
+                        disabled={!!viewOnlyTip}
+                        title={viewOnlyTip || undefined}
                         onClick={() => this.openAddLayer('layers_empty_state')}
                       >
                         <Plus20Circle />
@@ -1117,4 +1129,8 @@ class SceneGraph extends React.Component {
   }
 }
 
-export default injectIntl(SceneGraph);
+const SceneGraphWithViewOnly = (props) => (
+  <SceneGraph {...props} viewOnlyTip={useViewOnlyTip()} />
+);
+
+export default injectIntl(SceneGraphWithViewOnly);

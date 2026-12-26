@@ -87,7 +87,7 @@ const useStore = create(
         recordingCheckIntervalId: null,
 
         sceneId: null, // not used anywhere yet, we still use the metadata component
-        setSceneId: (newSceneId) => set({ sceneId: newSceneId }), // not used anywhere yet
+        setSceneId: (newSceneId) => set({ sceneId: newSceneId }),
         isSavingScene: false,
         isAutoSave: false,
         saveScene: (newDoSaveAs, newDoPromptTitle, { autoSave = false } = {}) =>
@@ -211,11 +211,19 @@ const useStore = create(
         // project" (newSceneTarget).
         // null (a personal scene) is allowed: a destructuring default only
         // covers undefined, so `({ orgId } = {})` would throw on null.
+        // `lockExpectedFor`: the id of a scene this tab just created in the
+        // team or moved there; see viewOnlyReason (sceneAccess.js).
+        lockExpectedFor: null,
         setSceneTeam: (team) => {
-          const { orgId = null, projectId = null } = team || {};
+          const {
+            orgId = null,
+            projectId = null,
+            lockExpectedFor = null
+          } = team || {};
           set({
             sceneOrgId: orgId || null,
             sceneProjectId: projectId || null,
+            lockExpectedFor,
             newSceneTarget: null
           });
         },
@@ -234,7 +242,18 @@ const useStore = create(
         // status 'none' | 'acquiring' | 'mine' | 'other', with the holder
         // when someone else edits.
         editLock: { status: 'none', holderName: null, holderUid: null },
-        setEditLock: (editLock) => set({ editLock }),
+        setEditLock: (editLock) =>
+          set(
+            ['mine', 'other'].includes(editLock.status)
+              ? { editLock, lockExpectedFor: null }
+              : { editLock }
+          ),
+        // Why the open scene can't be edited (viewOnlyReason in
+        // sceneAccess.js), or null when it can (#2196). ViewOnlyBar keeps it
+        // current; Inspector.execute refuses commands while it is set and the
+        // editor is open (lib/viewOnly.js).
+        viewOnly: null,
+        setViewOnly: (viewOnly) => set({ viewOnly }),
         // The invitation the invitation modal shows (#1267): from the
         // #invite= link at startup, or picked in the profile.
         invitationId: getInviteId(window.location.hash) || null,
@@ -281,11 +300,18 @@ const useStore = create(
             sceneOrgId: null,
             sceneProjectId: null,
             authorId: null,
+            lockExpectedFor: null,
+            // Editable until the scene that replaces it says otherwise:
+            // some loaders build it with commands.
+            viewOnly: null,
             locationString: null,
             viewerStartMigrated: false
           }),
-        authorId: null, // not used anywhere yet, we still use the metadata component
-        setAuthorId: (newAuthorId) => set({ authorId: newAuthorId }), // not used anywhere yet
+        // Mirrors of the scene's `metadata` component, which stays the one to read
+        // (STREET.utils.getAuthorId / getCurrentSceneId); subscribe to these to
+        // hear when it changes.
+        authorId: null,
+        setAuthorId: (newAuthorId) => set({ authorId: newAuthorId }),
         unitsPreference: localStorage.getItem('unitsPreference') || 'metric',
         setUnitsPreference: (newUnitsPreference) => {
           localStorage.setItem('unitsPreference', newUnitsPreference);

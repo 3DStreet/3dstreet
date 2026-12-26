@@ -8,7 +8,8 @@ import useStore from '@/store';
 import {
   canCopyScene,
   canSaveInPlace,
-  sceneSaveMode
+  sceneSaveMode,
+  viewOnlyReason
 } from '@/editor/lib/sceneAccess';
 
 const user = (orgs = []) => ({ uid: 'me', orgs });
@@ -113,5 +114,59 @@ describe('canCopyScene (#2196)', () => {
     sharing(true, 'public');
     const inactive = [{ ...team('owner')[0], status: 'inactive' }];
     expect(canCopyScene(user(inactive))).toBe(false);
+  });
+});
+
+describe('viewOnlyReason (#2196)', () => {
+  beforeEach(() => {
+    openScene();
+    useStore.setState({ lockExpectedFor: null });
+  });
+
+  it('is null for a new scene, your own, and a team scene you hold the lock of', () => {
+    openScene({ sceneId: '', authorId: '' });
+    expect(viewOnlyReason(null)).toBeNull();
+    openScene();
+    expect(viewOnlyReason(user())).toBeNull();
+    openScene({ authorId: 'other', orgId: 'org1', lock: 'mine' });
+    expect(viewOnlyReason(user(team('member')))).toBeNull();
+  });
+
+  it('is null while the scene loads, when only its id is known', () => {
+    openScene({ authorId: '' });
+    expect(viewOnlyReason(user())).toBeNull();
+  });
+
+  it('names each way a scene can’t be edited', () => {
+    openScene({ authorId: 'other' });
+    expect(viewOnlyReason(null)).toBe('signed-out');
+    expect(viewOnlyReason(user())).toBe('other-scene');
+    openScene({ authorId: 'other', orgId: 'org1' });
+    expect(viewOnlyReason(user())).toBe('other-scene');
+    expect(viewOnlyReason(user(team('viewer')))).toBe('team-viewer');
+    expect(viewOnlyReason(user(team('member', 'own')))).toBe('own-only');
+    expect(
+      viewOnlyReason(user([{ ...team('owner')[0], status: 'inactive' }]))
+    ).toBe('team-inactive');
+    openScene({ authorId: 'other', orgId: 'org1', lock: 'other' });
+    expect(viewOnlyReason(user(team('member')))).toBe('locked');
+  });
+
+  it('waits for the lock, except on a scene this tab just put in the team', () => {
+    openScene({ orgId: 'org1', lock: 'acquiring' });
+    expect(viewOnlyReason(user(team('member')))).toBe('acquiring');
+    useStore.setState({ lockExpectedFor: 'scene-1' });
+    expect(viewOnlyReason(user(team('member')))).toBeNull();
+    // Someone else has it after all.
+    openScene({ orgId: 'org1', lock: 'other' });
+    expect(viewOnlyReason(user(team('member')))).toBe('locked');
+  });
+
+  it('stops expecting the lock once it is known who has it', () => {
+    useStore.getState().setSceneTeam({ orgId: 'org1', lockExpectedFor: 's' });
+    useStore.getState().setEditLock({ status: 'acquiring' });
+    expect(useStore.getState().lockExpectedFor).toBe('s');
+    useStore.getState().setEditLock({ status: 'mine' });
+    expect(useStore.getState().lockExpectedFor).toBeNull();
   });
 });

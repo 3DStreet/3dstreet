@@ -30,6 +30,8 @@ import {
   openInGenerator,
   focusSnapshotScene
 } from '@/editor/lib/asset-modal-handlers.js';
+import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
+import { isEditingBlocked } from '@/editor/lib/viewOnly';
 import { viewCenterPoint } from '@/editor/lib/groups/groupPlacement.js';
 import { AddLayerCatalog } from '../elements/AddLayerPanel';
 import { signIn } from '../../api';
@@ -44,12 +46,13 @@ const handlePlaceAsset = (asset) => {
 /**
  * Upload into the library on screen (#1267 Phase 4). Placed in the scene
  * when the scene can use that library's assets; in a team scene, a
- * personal (or another team's) upload only lands in its library.
+ * personal (or another team's) upload only lands in its library, as every
+ * upload does while the scene is view-only (#2196).
  */
 const handleUpload = async (file, { orgId = null } = {}) => {
   // Any non-team key stands for a personal asset here.
   const owner = orgId ? teamAssetOwner(orgId) : 'personal';
-  if (assetAllowedInScene(owner)) {
+  if (assetAllowedInScene(owner) && !isEditingBlocked()) {
     return uploadAndPlaceAsset(file, undefined, undefined, undefined, {
       orgId
     });
@@ -86,6 +89,7 @@ const ChevronDown = () => (
 const AssetsPanel = () => {
   const t = useSharedMessages();
   const { currentUser } = useAuthContext();
+  const viewOnlyTip = useViewOnlyTip();
   // A team scene opens its team's library first (#1267 Phase 4).
   const sceneOrgId = useStore((state) => state.sceneOrgId);
   const source = useStore((state) => state.assetsSource);
@@ -175,9 +179,9 @@ const AssetsPanel = () => {
           // By library, not by file type: here a click opens the asset
           // (preview, earlier renders, download, Place in scene) and a drag
           // places it; in the 3DStreet Library a click places.
-          footerHint={t('assetLibraryHint')}
+          footerHint={viewOnlyTip || t('assetLibraryHint')}
           sceneOrgId={sceneOrgId || null}
-          placeable
+          placeable={!viewOnlyTip}
           onPlaceAsset={handlePlaceAsset}
           onUpload={handleUpload}
           uploadAccept={SCENE_FILE_ACCEPT}

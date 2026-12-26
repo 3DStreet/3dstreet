@@ -11,6 +11,7 @@ import { commonMessages } from '@/editor/i18n/commonMessages';
 import ComponentsSidebar from '../elements/Sidebar';
 import { StoryProperties } from '../elements/Story';
 import { Button, Tabs } from '../elements';
+import { ViewOnlyGuard } from '../elements/ViewOnlyGuard';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
 import AIChatPanel from './AIChatPanel';
 import styles from './RightPanel.module.scss';
@@ -231,7 +232,9 @@ export default function RightPanel({ entity }) {
             {!entity && activeShotId && !shapeDrawActive ? (
               <StoryProperties />
             ) : (
-              <ComponentsSidebar entity={entity} />
+              <ViewOnlyGuard>
+                <ComponentsSidebar entity={entity} />
+              </ViewOnlyGuard>
             )}
           </div>
           <div

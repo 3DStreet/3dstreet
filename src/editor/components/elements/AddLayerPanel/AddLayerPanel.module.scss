@@ -167,6 +167,11 @@
     }
   }
 
+  .cardDisabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
   .body {
     display: flex;
     align-items: center;

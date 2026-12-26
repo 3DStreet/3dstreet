@@ -20,7 +20,7 @@ export function SaveStatusBanner() {
   const failure = useStore((state) => state.saveFailure);
   const warning = useStore((state) => state.sceneSizeWarning);
   const isSaving = useStore((state) => state.isSavingScene);
-  const isTeamScene = useStore((state) => !!state.sceneOrgId);
+  const isViewOnly = useStore((state) => !!state.viewOnly);
   // Hidden behind modals: it sits above the side panels, not above dialogs.
   const isModalOpen = useStore((state) => !!state.modal);
 
@@ -37,7 +37,7 @@ export function SaveStatusBanner() {
   const className = [
     styles.banner,
     failure && styles.failed,
-    isTeamScene && styles.teamScene
+    isViewOnly && styles.belowBar
   ]
     .filter(Boolean)
     .join(' ');

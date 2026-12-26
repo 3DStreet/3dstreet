@@ -14,8 +14,8 @@
  * of a team scene increments the doc's `revision`, and this tab knows the
  * revision it has (store.sceneRevision). When it takes the lock (first time,
  * after waiting, or taking over) and the doc's revision differs, it reloads
- * the scene from that doc first. Changes made here while someone else held
- * the lock are discarded: nothing was saved while it was theirs.
+ * the scene from that doc first. The editor is view-only meanwhile (#2196), so
+ * that reload drops no changes.
  *
  * State lives in the store (editLock: { status, holderName, holderUid,
  * reloaded }): status 'none' | 'acquiring' | 'mine' | 'other'; reloaded is
@@ -100,7 +100,7 @@ async function claimLock(sceneId, user, { force = false } = {}) {
 /**
  * Replace the open scene with the doc's content, keeping the lock: the
  * store's scene fields are restored in the same synchronous step, so the
- * lock controller (EditLockBanner) never sees the scene go away.
+ * lock controller (ViewOnlyBar) never sees the scene go away.
  */
 function reloadScene(sceneId, scene) {
   const store = useStore.getState();
@@ -248,9 +248,6 @@ export async function takeOverEditLock() {
     if (next.status === 'mine') cacheCloseCredentials();
   }
 }
-
-/** Try right away instead of waiting for the next 30-second retry. */
-export const retryEditLock = () => tick();
 
 /**
  * The tab is going away: release with a keepalive request (see

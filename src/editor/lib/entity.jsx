@@ -100,6 +100,10 @@ export function updateEntity(entity, component, property, value) {
 export async function removeEntity(entity, force = false) {
   // The fixed top-level layers (geospatial among them) stay.
   if (!entity || isContainer(entity)) return;
+  // Before asking to confirm what would then be refused. Asked through the
+  // inspector: importing viewOnly.js would load the store, which the component
+  // tests that import this file can't.
+  if (AFRAME.INSPECTOR?.refuseIfViewOnly?.()) return;
   if (force !== true) {
     const ok = await dialog.confirm({
       title: formatSharedMessage('removeEntityTitle', {

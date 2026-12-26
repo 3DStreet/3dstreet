@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
 import { getEntityIcon, getEntityDisplayName } from '../../lib/entity';
+import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import useAssetUploadStatus from '../elements/useAssetUploadStatus';
 import AssetUploadDot from '../elements/AssetUploadDot';
 import InlineEditInput from '../elements/InlineEditInput';
@@ -56,6 +57,7 @@ const EntityLabel = ({
 }) => {
   const intl = useIntl();
   const state = useAssetUploadStatus(entity);
+  const viewOnlyTip = useViewOnlyTip();
   const [editing, setEditing] = useState(false);
 
   // Leave edit mode when the selection changes mid-edit; enter it when an
@@ -84,7 +86,7 @@ const EntityLabel = ({
   // the type-prefixed label — committing it unchanged writes nothing.
   const editSeed =
     layerName || (state?.assetId && state.name) || getEntityDisplayName(entity);
-  const canEdit = editable || forceEditing;
+  const canEdit = (editable || forceEditing) && !viewOnlyTip;
 
   const commitRename = (value) => {
     const newName = value.trim();

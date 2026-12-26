@@ -613,6 +613,7 @@ const StreetSegmentSidebar = ({ entity }) => {
           <button
             type="button"
             className={'advanced-btn' + (showAdvanced ? ' is-open' : '')}
+            data-view-only-ok
             onClick={() => setShowAdvanced((v) => !v)}
           >
             {intl.formatMessage({
