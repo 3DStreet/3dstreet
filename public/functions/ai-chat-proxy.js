@@ -39,6 +39,8 @@ const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const { FieldValue } = require('firebase-admin/firestore');
 const { assertAppCheck } = require('./app-check.js');
+const { resolvePlanForUser } = require('./asset-quota.js');
+const { agentStepsPerDay, agentLimitMessage } = require('./ai-chat-limits.js');
 const { GoogleGenAI } = require('@google/genai');
 const {
   sanitizeContents,
@@ -79,8 +81,8 @@ const MAX_TOOLS_CHARS = 200000;
 const RATE_PER_MIN = 20;
 const RATE_PER_DAY = 300;
 
-// An agent run makes one call per step, so it has its own windows: about 40
-// runs of 15 steps a day. The step is what bounds our cost (how many steps
+// An agent run makes one call per step, so it has its own windows. Its daily
+// cap depends on the plan (ai-chat-limits.js). The step is what bounds our cost (how many steps
 // make a run is the client's word), so steps are what is counted.
 const RATE_LIMITS = {
   chat: {
@@ -90,7 +92,6 @@ const RATE_LIMITS = {
   },
   agent: {
     perMin: 40,
-    perDay: 600,
     fields: [
       'agentMinStart',
       'agentMinCount',
@@ -118,8 +119,15 @@ function getClient() {
  * is NOT used here — if the limiter can't run we'd rather block than risk an
  * uncapped account, so a transaction error propagates.
  */
-async function enforceRateLimit(uid, kind = 'chat') {
-  const { perMin, perDay, fields } = RATE_LIMITS[kind];
+async function enforceRateLimit(
+  uid,
+  kind = 'chat',
+  {
+    perDay = RATE_LIMITS[kind].perDay,
+    dayMessage = 'Daily AI assistant limit reached. Try again tomorrow.'
+  } = {}
+) {
+  const { perMin, fields } = RATE_LIMITS[kind];
   const [minStartKey, minCountKey, dayStartKey, dayCountKey] = fields;
   const ref = admin
     .firestore()
@@ -152,7 +160,7 @@ async function enforceRateLimit(uid, kind = 'chat') {
     if (dayCount >= perDay) {
       throw new functions.https.HttpsError(
         'resource-exhausted',
-        'Daily AI assistant limit reached. Try again tomorrow.'
+        dayMessage
       );
     }
 
@@ -248,7 +256,12 @@ function sanitizeScreenshot(screenshot, uid) {
 }
 
 const generateEditorChat = functions
-  .runWith({ timeoutSeconds: 120, memory: '256MB' })
+  .runWith({
+    timeoutSeconds: 120,
+    memory: '256MB',
+    // Read by resolvePlanForUser for team-domain Pro.
+    secrets: ['ALLOWED_PRO_TEAM_DOMAINS']
+  })
   .https.onCall(async (data, context) => {
     // App Check first: a valid client token is required before spending a
     // (paid) model call. No-op until APP_CHECK_ENFORCE (see app-check.js).
@@ -304,7 +317,15 @@ const generateEditorChat = functions
       );
     }
 
-    await enforceRateLimit(uid, kind);
+    if (isAgent) {
+      const { tier } = await resolvePlanForUser(uid);
+      await enforceRateLimit(uid, kind, {
+        perDay: agentStepsPerDay(tier),
+        dayMessage: agentLimitMessage(tier)
+      });
+    } else {
+      await enforceRateLimit(uid, kind);
+    }
 
     // Screenshot (when present) rides on the current user turn only — history
     // stays text-only so payload growth stays bounded across a conversation.
@@ -384,6 +405,8 @@ const generateEditorChat = functions
       finishReason,
       latencyMs: Date.now() - startedAt,
       promptTokens: usage?.promptTokenCount ?? null,
+      // Part of promptTokens, billed at about a tenth of the input price.
+      cachedTokens: usage?.cachedContentTokenCount ?? null,
       outputTokens: usage?.candidatesTokenCount ?? null,
       thoughtsTokens: usage?.thoughtsTokenCount ?? null,
       functionCallCount: functionCalls.length,

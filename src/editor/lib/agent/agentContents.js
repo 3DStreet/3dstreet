@@ -11,6 +11,11 @@
 export const MAX_RESULT_CHARS = 60000;
 export const MAX_TRANSCRIPT_CHARS = 200000;
 export const MAX_TRANSCRIPT_IMAGES = 4;
+// The proxy refuses a transcript over 400 turns, or a turn over 64 parts
+// (public/functions/ai-chat-contents.js). Stay below both: a refused
+// transcript is refused again on every later request.
+export const MAX_TRANSCRIPT_TURNS = 300;
+export const MAX_TURN_PARTS = 64;
 const STUB_OVER_CHARS = 600;
 const KEEP_RECENT_RESULTS = 2;
 
@@ -120,6 +125,17 @@ const stubResults = (content, maxOutput = 200) => ({
   })
 });
 
+/** Remove the oldest request and its answer; false if only one is left. */
+function dropOldestRequest(contents) {
+  const next = contents.findIndex(
+    (content, index) =>
+      index > 0 && content.role === 'user' && !isResultTurn(content)
+  );
+  if (next === -1) return false;
+  contents.splice(0, next);
+  return true;
+}
+
 const INITIAL_SCENE_MARKER = '\n\nUser request: ';
 
 /** Drop the stale initial scene dump on `contents[0]` if we are tight on space. */
@@ -170,15 +186,21 @@ function shrinkResultTurn(content, budget) {
 
 /**
  * A copy of the transcript that fits the budget. In order: older pictures go,
- * then the text of older tool results, then whole earlier requests, and
- * finally (within a single huge run) the stale initial scene snapshot and
- * oversized recent tool results.
+ * then whole earlier requests while there are too many turns, then the text of
+ * older tool results, then more whole earlier requests, and finally (within a
+ * single huge run) the stale initial scene snapshot and oversized recent tool
+ * results.
  */
 export function fitTranscript(
   contents,
-  { maxChars = MAX_TRANSCRIPT_CHARS, maxImages = MAX_TRANSCRIPT_IMAGES } = {}
+  {
+    maxChars = MAX_TRANSCRIPT_CHARS,
+    maxImages = MAX_TRANSCRIPT_IMAGES,
+    maxTurns = MAX_TRANSCRIPT_TURNS
+  } = {}
 ) {
   const out = trimImages(contents, maxImages);
+  while (out.length > maxTurns && dropOldestRequest(out));
   let chars = transcriptChars(out);
   const allResults = out
     .map((content, index) => (isResultTurn(content) ? index : -1))
@@ -191,12 +213,7 @@ export function fitTranscript(
     chars -= before - transcriptChars(out[index]);
   }
   while (chars > maxChars) {
-    const next = out.findIndex(
-      (content, index) =>
-        index > 0 && content.role === 'user' && !isResultTurn(content)
-    );
-    if (next === -1) break;
-    out.splice(0, next);
+    if (!dropOldestRequest(out)) break;
     chars = transcriptChars(out);
   }
   // Single-run overflow: drop the stale initial scene dump once tools have run,

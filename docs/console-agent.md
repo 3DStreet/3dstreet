@@ -47,18 +47,20 @@ stays stateless and rebuilds every part from a whitelist
 
 ## Limits
 
-| What                 | Value                     | Where              |
-| -------------------- | ------------------------- | ------------------ |
-| Steps per run        | 25, plus a closing answer | `agentLoop.js`     |
-| Working time per run | 6 minutes                 | `agentLoop.js`     |
-| Tokens per run       | 2 million                 | `agentLoop.js`     |
-| Same call failing    | 3 times                   | `agentLoop.js`     |
-| Steps per user       | 40 a minute, 600 a day    | `ai-chat-proxy.js` |
-| Transcript           | 200k characters, 4 images | `agentContents.js` |
+| What                 | Value                     | Where               |
+| -------------------- | ------------------------- | ------------------- |
+| Steps per run        | 25, plus a closing answer | `agentLoop.js`      |
+| Working time per run | 6 minutes                 | `agentLoop.js`      |
+| Tokens per run       | 2 million                 | `agentLoop.js`      |
+| Same call failing    | 3 times                   | `agentLoop.js`      |
+| Steps per user       | 40 a minute               | `ai-chat-proxy.js`  |
+| Steps per user a day | Free 50, Pro 125, Max 500 | `ai-chat-limits.js` |
+| Transcript           | 200k characters, 4 images | `agentContents.js`  |
 
 The run limits live in the client and only shape behaviour. What bounds cost is
 the per-user step limit on the server, counted apart from the one-shot
-assistant's. Thinking runs at `MEDIUM` with a 16,384-token output ceiling for
+assistant's. Team seats, team domains and Project Passes count as the plan they
+give (`resolvePlanForUser`). Thinking runs at `MEDIUM` with a 16,384-token output ceiling for
 agent mode (vs `LOW` / 8,192 for one-shot chat) so spatial geometry math and
 visual checks have room to reason without starving replies.
 

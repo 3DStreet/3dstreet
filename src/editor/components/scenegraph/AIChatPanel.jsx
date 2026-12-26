@@ -1231,11 +1231,29 @@ function AIChatPanel() {
     );
   }, [agentDriven, setMessages]);
 
+  // Mostly a tab left open across a deploy, which only a reload helps.
+  const reportAgentLoadFailure = (error) => {
+    console.error('Loading the Console agent failed:', error);
+    STREET.notify.errorMessage(
+      'Could not load the assistant. 3DStreet may have been updated: save your work, then reload the page.'
+    );
+  };
+
   const processMessage = async (messageText) => {
     if (isConsoleAgentEnabled()) {
       if (!messageText.trim() || isLoading) return;
       const gen = agentResetGeneration;
-      const agent = await loadConsoleAgent();
+      let agent;
+      try {
+        agent = await loadConsoleAgent();
+      } catch (error) {
+        reportAgentLoadFailure(error);
+        // Give the request back, unless the user has typed on.
+        if (gen === agentResetGeneration) {
+          setInput((current) => current || messageText);
+        }
+        return;
+      }
       if (gen !== agentResetGeneration) return;
       await agent.runConsoleAgent({
         text: messageText,
@@ -1752,7 +1770,13 @@ function AIChatPanel() {
   };
 
   const downloadAgentLog = async () => {
-    const agent = await loadConsoleAgent();
+    let agent;
+    try {
+      agent = await loadConsoleAgent();
+    } catch (error) {
+      reportAgentLoadFailure(error);
+      return;
+    }
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(agent.buildAgentLog(), null, 2)], {
         type: 'application/json'

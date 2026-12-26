@@ -196,6 +196,7 @@ export async function runConsoleAgent({
         ms,
         finishReason,
         promptTokens: usage.promptTokenCount,
+        cachedTokens: usage.cachedContentTokenCount,
         outputTokens: usage.candidatesTokenCount,
         thoughtsTokens: usage.thoughtsTokenCount,
         calls: calls.map((call) => call.name),

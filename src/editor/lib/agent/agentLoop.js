@@ -8,6 +8,7 @@
 import {
   fitTranscript,
   functionCallsOf,
+  MAX_TURN_PARTS,
   modelTurn,
   resultPart,
   textOf
@@ -29,6 +30,8 @@ export const DEFAULT_LIMITS = {
 const WRAP_UP = {
   limit:
     'You have reached the limit for one run and cannot call tools now. Say briefly what is done, what is not, and what you would do next. Do not claim anything you have not checked. The user can press Continue.',
+  oversized:
+    'You keep asking for too many tool calls in one reply, so none of the last ones ran and tools are off now. Say briefly what is done and what is not. Do not claim anything you have not checked. The user can press Continue.',
   stuck:
     'The same tool call keeps failing, so tools are off now. Say briefly what is done, what failed and with which error, and what the user could change. Do not claim anything you have not checked.'
 };
@@ -92,6 +95,7 @@ export async function runAgentLoop({
   let toolErrors = 0;
   let tokens = 0;
   let emptyTurns = 0;
+  let oversizedTurns = 0;
   let retryNote = '';
 
   const workMs = () => now() - startedAt - waitedMs;
@@ -142,11 +146,11 @@ export async function runAgentLoop({
     };
   };
 
-  const wrapUp = async (stopReason) => {
+  const wrapUp = async (stopReason, note = WRAP_UP[stopReason]) => {
     try {
       const { content, text } = await step({
         allowTools: false,
-        note: WRAP_UP[stopReason]
+        note
       });
       if (text) contents.push(content);
     } catch (error) {
@@ -262,6 +266,16 @@ export async function runAgentLoop({
         continue;
       }
       emptyTurns = 0;
+      // The proxy refuses such a turn, and model turns cannot be trimmed, so it
+      // must not enter the transcript. Nothing ran yet: ask for less.
+      if (content.parts.length > MAX_TURN_PARTS) {
+        if (++oversizedTurns > 1) {
+          return await wrapUp('limit', WRAP_UP.oversized);
+        }
+        retryNote = `Your previous reply had ${calls.length} tool calls and none of them ran: the most in one reply is ${MAX_TURN_PARTS - 14}. Use the batch tools (entityCreateBatch, entityUpdateBatch) or fewer calls at a time.`;
+        continue;
+      }
+      oversizedTurns = 0;
       contents.push(content);
       if (!calls.length) {
         return finish(finishReason === 'MAX_TOKENS' ? 'truncated' : 'done');

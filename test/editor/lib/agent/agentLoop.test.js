@@ -1,13 +1,19 @@
+import { createRequire } from 'node:module';
 import { describe, expect, it, vi } from 'vitest';
 import { runAgentLoop } from '@/editor/lib/agent/agentLoop.js';
 import {
   describeScene,
   fitTranscript,
   MAX_RESULT_CHARS,
+  MAX_TRANSCRIPT_TURNS,
   resultPart,
   transcriptChars,
   userTurn
 } from '@/editor/lib/agent/agentContents.js';
+
+const { sanitizeContents } = createRequire(import.meta.url)(
+  '../../../../public/functions/ai-chat-contents.js'
+);
 
 const call = (name, args = {}) => ({ functionCall: { name, args } });
 const reply = (...parts) => ({ content: { role: 'model', parts }, usage: {} });
@@ -208,6 +214,44 @@ describe('runAgentLoop', () => {
       }
     });
     expect(out.stopReason).toBe('done');
+  });
+
+  it('never sends a reply with more calls than the proxy accepts', async () => {
+    const huge = reply(...Array.from({ length: 65 }, () => call('add')));
+    const callTool = vi.fn(async () => [{ type: 'text', text: 'ok' }]);
+    const recovered = scripted(huge, reply(call('addBatch')), say('done'));
+    expect(await run({ ...recovered, callTool })).toMatchObject({
+      stopReason: 'done',
+      toolCalls: 1
+    });
+    expect(recovered.seen[1].note).toMatch(/none of them ran/);
+
+    const stubborn = scripted(({ allowTools }) =>
+      allowTools ? huge : say('too much at once')
+    );
+    const out = await run(stubborn);
+    expect(out).toMatchObject({ stopReason: 'limit', toolCalls: 0 });
+    for (const { contents } of [...recovered.seen, ...stubborn.seen]) {
+      expect(() => sanitizeContents(contents)).not.toThrow();
+    }
+  });
+
+  it('keeps a long chat within what the proxy accepts', async () => {
+    let contents = [];
+    for (let request = 1; request <= 12; request++) {
+      const { sendStep } = scripted(({ contents: sent, allowTools }) => {
+        sanitizeContents(sent); // throws as the proxy would
+        return allowTools ? reply(call('more')) : say('more to do');
+      });
+      const out = await run({
+        contents: [...contents, userTurn(`request ${request}`)],
+        sendStep
+      });
+      expect(out.error).toBeUndefined();
+      contents = fitTranscript(out.contents);
+    }
+    expect(contents.length).toBeLessThanOrEqual(MAX_TRANSCRIPT_TURNS);
+    expect(JSON.stringify(contents)).toContain('request 12');
   });
 
   it('keeps finished work when a later step fails', async () => {

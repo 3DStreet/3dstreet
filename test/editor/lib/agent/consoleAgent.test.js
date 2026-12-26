@@ -209,7 +209,13 @@ it('writes nothing to a console that was reset during the run', async () => {
 });
 
 it('logs requests, calls and outcomes for /log, without pictures', async () => {
-  script(turn(call('getEntity', { entityId: 'nope' })), turn({ text: 'gone' }));
+  script(
+    {
+      ...turn(call('getEntity', { entityId: 'nope' })),
+      usage: { promptTokenCount: 900, cachedContentTokenCount: 700 }
+    },
+    turn({ text: 'gone' })
+  );
   await ask('find it');
   const { entries } = agent.buildAgentLog();
   expect(entries.map((e) => e.type)).toEqual([
@@ -219,6 +225,7 @@ it('logs requests, calls and outcomes for /log, without pictures', async () => {
     'step',
     'end'
   ]);
+  expect(entries[1]).toMatchObject({ promptTokens: 900, cachedTokens: 700 });
   expect(entries[2]).toMatchObject({ name: 'getEntity', ok: false });
 });
 

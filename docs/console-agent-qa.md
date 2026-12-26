@@ -19,6 +19,8 @@ own work is not evidence.
 
 2. Open <https://dev-3dstreet.web.app/?agent=on>, sign in, start an empty scene
    and open the Console tab.
+   The whole session can take 175 steps, more than a Free (50) or Pro (125)
+   account has in a day: use a Max account.
 3. Paste the prompts below **one at a time**, waiting for each run to end. Each
    has to fit in one run of about 25 steps. If a run stops at the limit, note it
    and press Continue once.
