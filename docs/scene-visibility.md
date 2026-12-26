@@ -58,6 +58,10 @@ restricted, so one whose Pro ended keeps what they have and can lower it.
 - **`getScene`** (`/scenes/UUID.json`): serves a private scene only with an
   `Authorization: Bearer <Firebase ID token>` header of its author, with
   `Cache-Control: private, no-store`; otherwise `403 { reason: 'private' }`.
+- **`scenePage`** (`/scenes/UUID`): adds the title and thumbnail to the page
+  for public scenes only ([scene-link-previews.md](scene-link-previews.md)). A
+  scene made private or unlisted can keep its cached preview for 5 minutes, and
+  longer on platforms that cache previews themselves.
 - **Storage rules** (`public/storage.rules`): `scenes/{id}/files/**` of a
   private scene are readable by the author only. Download-token URLs (the
   stored `imagePath` thumbnail, uploaded assets) bypass rules by design, so a
