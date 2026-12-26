@@ -36,6 +36,14 @@
         "function": "getScene"
       },
       {
+        "source": "transit/*/vehicles.pb",
+        "function": "transitVehicles"
+      },
+      {
+        "source": "transit/*/routes.json",
+        "function": "transitRoutes"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       },

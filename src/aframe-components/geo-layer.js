@@ -93,6 +93,13 @@ export const GEO_LAYER_KINDS = {
       return (...args) => bikeLanesKind.build(model, ...args);
     }
   },
+  [KIND_IDS.TRANSIT]: {
+    load: async (source) => {
+      const { transitKind } = await import('./geo-layer-transit.js');
+      const model = await transitKind.load(source);
+      return (...args) => transitKind.build(model, ...args);
+    }
+  },
   [KIND_IDS.STREET_PHOTOS]: {
     editorOnly: true,
     load: async (...request) => {
@@ -180,7 +187,11 @@ AFRAME.registerComponent('geo-layer', {
       oneOf: Object.keys(POINT_CLOUD_DETAIL)
     },
     colorBy: { type: 'string', default: 'height', oneOf: COLOR_MODES },
-    pointSize: { type: 'number', default: 1, min: 0.25, max: 4 }
+    pointSize: { type: 'number', default: 1, min: 0.25, max: 4 },
+    // For transit sources: draw the routes, and how large the vehicles are
+    // (1 is life size up close; far ones are enlarged to stay visible).
+    routes: { type: 'boolean', default: true },
+    vehicleSize: { type: 'number', default: 1, min: 0.5, max: 5 }
   },
 
   init: function () {
@@ -349,7 +360,9 @@ AFRAME.registerComponent('geo-layer', {
           el.emit(active ? 'stream-active' : 'stream-idle', {
             kind: 'geo-layer'
           }),
-        onDraw: () => el.sceneEl.systems['render-on-demand']?.requestFrame()
+        onDraw: () => el.sceneEl.systems['render-on-demand']?.requestFrame(),
+        // A live source's `info` changes after the build; the panel follows.
+        onInfo: () => el.emit('geo-layer-info', null, false)
       });
       const { object, info, drape } = layer;
       this.replaceObject(object);

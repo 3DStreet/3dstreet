@@ -46,7 +46,9 @@ export const GEO_LAYER_KINDS = {
   BIKE_LANES: 'bike-lanes',
   // A lidar survey as an octree of points (Entwine Point Tiles), streamed as
   // the camera moves.
-  POINT_CLOUD: 'point-cloud'
+  POINT_CLOUD: 'point-cloud',
+  // An agency's routes and its vehicles, moving, from GTFS and GTFS Realtime.
+  TRANSIT: 'transit'
 };
 
 /**
@@ -219,6 +221,68 @@ export const GEO_DATA_SOURCES = [
     dataUrl: 'https://registry.opendata.aws/usgs-lidar/',
     icon: 'point-cloud',
     confidence: GEO_CONFIDENCE.MEASURED
+  },
+  // Transit: the feeds behind these are in public/functions/transit-feeds.js,
+  // under the same id. pollS is how often the relay is asked for positions,
+  // delayS how far behind the clock they are drawn, so that a vehicle usually
+  // has a report on both sides (docs/transit-layers.md).
+  {
+    id: 'sf-muni',
+    // The license does not allow the agency's marks, so no "Muni" here.
+    name: 'San Francisco transit (live)',
+    provider: 'San Francisco Municipal Transportation Agency',
+    description:
+      'Buses, streetcars, light rail and cable cars where they last reported to be, and the routes they run on.',
+    kind: GEO_LAYER_KINDS.TRANSIT,
+    format: 'gtfs-relay@1',
+    live: true,
+    baseUrl: '/transit/sf-muni/',
+    version: 'live',
+    pollS: 20,
+    delayS: 120,
+    defaults: { radius: 10000 },
+    crs: 'EPSG:4326',
+    coverage: { west: -122.54, south: 37.69, east: -122.35, north: 37.84 },
+    license: 'SFMTA Transit Data License',
+    licenseUrl:
+      'https://www.sfmta.com/reports/gtfs-transit-data#license-agreement',
+    credit: 'SFMTA, 511.org',
+    attribution:
+      'Reproduced with permission granted by the City and County of San Francisco. The information has been provided by means of a nonexclusive, limited, and revocable license granted by the City and County of San Francisco. The City and County of San Francisco does not guarantee the accuracy, adequacy, completeness or usefulness of any information. The City and County of San Francisco provides this information "as is," without warranty of any kind, express or implied, including but not limited to warranties of merchantability or fitness for a particular purpose, and assumes no responsibility for anyone\'s use of the information. Vehicle positions provided by 511.org.',
+    homepage: 'https://www.sfmta.com/',
+    dataUrl: 'https://511.org/open-data/transit',
+    icon: 'transit',
+    confidence: GEO_CONFIDENCE.MEASURED,
+    caveat:
+      'Shown about two minutes late. Movement between two reports is interpolated along the route, and vehicles in tunnels are drawn on the surface.'
+  },
+  {
+    id: 'boston-mbta',
+    name: 'Boston transit (live)',
+    provider: 'Massachusetts Bay Transportation Authority',
+    description:
+      'Buses, subway, light rail and commuter trains where they last reported to be, and the routes they run on.',
+    kind: GEO_LAYER_KINDS.TRANSIT,
+    format: 'gtfs-relay@1',
+    live: true,
+    baseUrl: '/transit/boston-mbta/',
+    version: 'live',
+    pollS: 10,
+    delayS: 45,
+    defaults: { radius: 10000 },
+    crs: 'EPSG:4326',
+    coverage: { west: -71.4, south: 42.15, east: -70.8, north: 42.6 },
+    license: 'MassDOT Developers License Agreement',
+    licenseUrl:
+      'https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf',
+    credit: 'MBTA/MassDOT',
+    attribution: 'Transit data provided by MBTA/MassDOT',
+    homepage: 'https://www.mbta.com/',
+    dataUrl: 'https://www.mbta.com/developers/gtfs-realtime',
+    icon: 'transit',
+    confidence: GEO_CONFIDENCE.MEASURED,
+    caveat:
+      'Shown about 45 seconds late. Movement between two reports is interpolated along the route, and trains in tunnels are drawn on the surface.'
   }
 ];
 

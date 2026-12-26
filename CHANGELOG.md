@@ -9,6 +9,12 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **See transit move through your scene.** Turn on _San Francisco transit_ or
+  _Boston transit_ under Geospatial → Data Layers to see the routes on the
+  streets and the buses, streetcars and trains on them, where they last reported
+  to be. From the air they are colored blocks; come closer and they are 3DStreet
+  models. San Francisco shows only its routes until its live feed is connected
+  ([#2090](https://github.com/3DStreet/3dstreet/issues/2090)).
 - **A clearer sign-in window.** The Google, Microsoft and Apple buttons now
   match, are translated and work from the keyboard. The one you used last on
   this device is marked, problems are explained right in the window, and closing

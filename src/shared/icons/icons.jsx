@@ -388,6 +388,17 @@ export const BlockedBikeLanesIcon = () => (
   </svg>
 );
 
+// A bus seen from the front, for live transit vehicles.
+export const TransitIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="4" y="3" width="16" height="16" rx="3" fill="#4C9BE8" />
+    <rect x="6.5" y="6.5" width="11" height="6" rx="1" fill="#16324F" />
+    <circle cx="8" cy="15.8" r="1.4" fill="#FFF3C4" />
+    <circle cx="16" cy="15.8" r="1.4" fill="#FFF3C4" />
+    <path d="M6 19h3v2H6zM15 19h3v2h-3z" fill="#9AA0A6" />
+  </svg>
+);
+
 // A photo's frustum as the street photos layer draws it: apex, then picture.
 export const StreetPhotosIcon = () => (
   <svg

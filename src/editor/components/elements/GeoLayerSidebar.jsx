@@ -31,6 +31,38 @@ const messages = defineMessages({
   pointSize: {
     id: 'geoLayerSidebar.pointSize',
     defaultMessage: 'Point Size'
+  },
+  routes: { id: 'geoLayerSidebar.routes', defaultMessage: 'Routes' },
+  vehicleSize: {
+    id: 'geoLayerSidebar.vehicleSize',
+    defaultMessage: 'Vehicle Size'
+  }
+});
+
+// What a live layer's feed is doing (`info.feed`, geo-layer-transit.js).
+const feedMessages = defineMessages({
+  loading: {
+    id: 'geoLayerSidebar.feedLoading',
+    defaultMessage: 'Waiting for vehicle positions…'
+  },
+  live: {
+    id: 'geoLayerSidebar.feedLive',
+    defaultMessage:
+      '{count, plural, one {# vehicle} other {# vehicles}} shown. Last report: {time}.'
+  },
+  none: {
+    id: 'geoLayerSidebar.feedNone',
+    defaultMessage: 'No vehicles are reporting in this area right now.'
+  },
+  'not-configured': {
+    id: 'geoLayerSidebar.feedNotConfigured',
+    defaultMessage:
+      'Live vehicle positions are not available yet. The routes are shown.'
+  },
+  down: {
+    id: 'geoLayerSidebar.feedDown',
+    defaultMessage:
+      'The agency is not sending vehicle positions right now. Trying again shortly.'
   }
 });
 
@@ -40,7 +72,8 @@ const KIND_SETTINGS = {
   [GEO_LAYER_KINDS.STREET_HEAT]: ['radius', 'period', 'pieceLength', 'height'],
   [GEO_LAYER_KINDS.BIKE_LANES]: ['radius'],
   [GEO_LAYER_KINDS.POINT_CLOUD]: ['detail', 'colorBy', 'pointSize'],
-  [GEO_LAYER_KINDS.STREET_PHOTOS]: ['radius']
+  [GEO_LAYER_KINDS.STREET_PHOTOS]: ['radius'],
+  [GEO_LAYER_KINDS.TRANSIT]: ['radius', 'routes', 'vehicleSize']
 };
 
 // Narrower limits than the geo-layer property's own.
@@ -72,6 +105,32 @@ const noteStyle = {
   padding: '4px 12px'
 };
 
+const FeedStatus = ({ info }) => {
+  const intl = useIntl();
+  const { feed, vehicles, reported } = info;
+  const isLive = feed === 'live';
+  return (
+    <div
+      style={{
+        ...noteStyle,
+        ...(!isLive && feed !== 'loading' && { color: '#e0b060' })
+      }}
+    >
+      {intl.formatMessage(
+        feedMessages[isLive && !vehicles ? 'none' : feed],
+        isLive && vehicles
+          ? {
+              count: vehicles,
+              time: intl.formatTime(reported * 1000, { timeStyle: 'medium' })
+            }
+          : undefined
+      )}
+    </div>
+  );
+};
+
+FeedStatus.propTypes = { info: PropTypes.object.isRequired };
+
 /**
  * Properties of a selected data layer (a `geo-layer` entity under
  * #reference-layers): its display settings, then where its data comes from.
@@ -92,9 +151,11 @@ const GeoLayerSidebar = ({ entity }) => {
     const onBuilt = () => forceUpdate({});
     Events.on('entityupdate', onUpdate);
     entity.addEventListener('geo-layer-built', onBuilt);
+    entity.addEventListener('geo-layer-info', onBuilt);
     return () => {
       Events.off('entityupdate', onUpdate);
       entity.removeEventListener('geo-layer-built', onBuilt);
+      entity.removeEventListener('geo-layer-info', onBuilt);
     };
   }, [entity]);
 
@@ -133,6 +194,9 @@ const GeoLayerSidebar = ({ entity }) => {
                 defaultMessage="This layer has no data near this scene for these settings."
               />
             </div>
+          )}
+          {source?.kind === GEO_LAYER_KINDS.TRANSIT && component.info?.feed && (
+            <FeedStatus info={component.info} />
           )}
           {source?.kind === GEO_LAYER_KINDS.STREET_PHOTOS &&
             component.info?.status !== 'empty' && (

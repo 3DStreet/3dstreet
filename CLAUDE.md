@@ -93,6 +93,11 @@ SF c. 1769): read [docs/geo-data-layers.md](docs/geo-data-layers.md) before
 adding a source or layer kind; the proposed source catalog, base map rows and
 streaming are in
 [docs/geo-data-sources-design.md](docs/geo-data-sources-design.md).
+**Live transit** (`geo-layer` kind `transit`, e.g. Living San Francisco): routes
+and moving vehicles from GTFS Realtime through a relay function. No city in the
+renderer, vehicles are never saved, movement is never extrapolated. Read
+[docs/transit-layers.md](docs/transit-layers.md) before touching it or adding an
+agency.
 **Plan layers and locked images** (#2278): a PDF page or image pinned to the
 map keeps its image entity, plus `plan-layer`, under `#reference-layers`.
 "Can this be moved?" is `isTransformLocked`, never an attribute check. Read
@@ -224,7 +229,7 @@ scene's render loop.
 
 **Auth:** Google, Email/Password, user claims for plan levels
 
-**Functions:** getScene, createStripeSession, stripeWebhook, geoid, generateReplicateImage, generateFalImage, onAssetWritten, getUploadQuota, onSplatAssetCreated
+**Functions:** getScene, createStripeSession, stripeWebhook, geoid, generateReplicateImage, generateFalImage, onAssetWritten, getUploadQuota, onSplatAssetCreated, transitVehicles, transitRoutes
 
 **Scene visibility (#1267):** `scenes.visibility` is `public` | `unlisted` | `private` (missing = public). Unlisted and private are Pro on personal scenes; private is author-only, enforced by the Firestore and Storage rules and by `getScene` (ID token). Clients can never raise a scene's visibility, only the `setSceneVisibility` and `createRestrictedScene` callables can. Scene list queries must filter on `visibility == 'public'` or `author == uid`. Read [docs/scene-visibility.md](docs/scene-visibility.md) before touching scene loading, saving, sharing or the `scenes` rules.
 
