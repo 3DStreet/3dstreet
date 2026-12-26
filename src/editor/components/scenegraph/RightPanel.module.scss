@@ -110,10 +110,25 @@
   overflow: hidden;
 }
 
-// Minimal top-right auth presence when the side panels are hidden.
-.collapsedAuthDock {
-  position: fixed;
+// The hidden panel: its header alone, as a pill mirroring the left panel's.
+.collapsed {
   top: 12px;
   right: 12px;
-  z-index: 10;
+  width: auto;
+  height: auto;
+  border: 1px solid variables.$gray-700;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+
+  .header {
+    padding: 4px 6px;
+    border-bottom: none;
+  }
+
+  .headerSpacer,
+  .planBadge,
+  .tabsRow,
+  .content {
+    display: none;
+  }
 }

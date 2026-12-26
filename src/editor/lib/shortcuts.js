@@ -234,7 +234,25 @@ export const Shortcuts = {
       cloneSelectedEntity();
     }
 
-    // `: toggle panels visibility
+    // [ and ]: toggle the left or the right panel. By position on the
+    // keyboard, since many layouts have no unmodified bracket keys. Not with
+    // a modifier: Cmd+[ and Cmd+] are the browser's back and forward.
+    if (
+      (event.code === 'BracketLeft' || event.code === 'BracketRight') &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.shiftKey &&
+      !event.repeat
+    ) {
+      const state = useStore.getState();
+      if (event.code === 'BracketLeft') state.toggleLeftPanelVisible();
+      else state.toggleRightPanelVisible();
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
+    // `: hide both panels, or show both when both are hidden
     if (event.keyCode === 192) {
       useStore.getState().togglePanelsVisible();
       event.preventDefault();

@@ -9,6 +9,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Show and hide each side panel on its own.** The left and right panels each
+  have their own button, on the edge nearest your scene. Press `[` for the left
+  panel, `]` for the right, or `` ` `` for both. Share stays on screen when the
+  right panel is hidden.
 - **A clearer sign-in window.** The Google, Microsoft and Apple buttons now
   match, are translated and work from the keyboard. The one you used last on
   this device is marked, problems are explained right in the window, and closing

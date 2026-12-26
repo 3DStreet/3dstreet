@@ -88,11 +88,13 @@ const AppMenu = ({ currentUser }) => {
     setModal,
     isGridVisible,
     setIsGridVisible,
-    panelsVisible,
-    setPanelsVisible,
+    leftPanelVisible,
+    setLeftPanelVisible,
+    rightPanelVisible,
+    setRightPanelVisible,
     saveScene,
     setGeojsonImportData,
-    setRightPanelTab,
+    openRightPanelTab,
     locale
   } = useStore();
   const [undoDisabled, setUndoDisabled] = useState(
@@ -139,7 +141,7 @@ const AppMenu = ({ currentUser }) => {
   };
 
   const showAIChatPanel = () => {
-    setRightPanelTab('console');
+    openRightPanelTab('console');
   };
 
   const importAssetFromPicker = () => {
@@ -675,17 +677,31 @@ const AppMenu = ({ currentUser }) => {
             </Menubar.CheckboxItem>
             <Menubar.CheckboxItem
               className="MenubarCheckboxItem"
-              checked={panelsVisible}
-              onCheckedChange={setPanelsVisible}
+              checked={leftPanelVisible}
+              onCheckedChange={setLeftPanelVisible}
             >
               <Menubar.ItemIndicator className="MenubarItemIndicator">
                 <AwesomeIcon icon={faCheck} size={14} />
               </Menubar.ItemIndicator>
               <FormattedMessage
-                id="appMenu.view.showPanels"
-                defaultMessage="Show Panels"
+                id="appMenu.view.showLeftPanel"
+                defaultMessage="Show Left Panel"
               />
-              <div className="RightSlot">`</div>
+              <div className="RightSlot">[</div>
+            </Menubar.CheckboxItem>
+            <Menubar.CheckboxItem
+              className="MenubarCheckboxItem"
+              checked={rightPanelVisible}
+              onCheckedChange={setRightPanelVisible}
+            >
+              <Menubar.ItemIndicator className="MenubarItemIndicator">
+                <AwesomeIcon icon={faCheck} size={14} />
+              </Menubar.ItemIndicator>
+              <FormattedMessage
+                id="appMenu.view.showRightPanel"
+                defaultMessage="Show Right Panel"
+              />
+              <div className="RightSlot">]</div>
             </Menubar.CheckboxItem>
             <Menubar.Separator className="MenubarSeparator" />
             <Menubar.Sub>

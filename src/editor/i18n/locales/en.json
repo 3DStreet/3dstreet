@@ -506,8 +506,11 @@
   "appMenu.view.showGrid": {
     "defaultMessage": "Show Grid"
   },
-  "appMenu.view.showPanels": {
-    "defaultMessage": "Show Panels"
+  "appMenu.view.showLeftPanel": {
+    "defaultMessage": "Show Left Panel"
+  },
+  "appMenu.view.showRightPanel": {
+    "defaultMessage": "Show Right Panel"
   },
   "appMenu.view.snapshotRender": {
     "defaultMessage": "Capture & Render..."
@@ -1895,8 +1898,14 @@
   "help.shortcut.toggleGrid": {
     "defaultMessage": "Toggle grid visibility"
   },
+  "help.shortcut.toggleLeftPanel": {
+    "defaultMessage": "Toggle left panel"
+  },
   "help.shortcut.togglePanels": {
-    "defaultMessage": "Toggle panels"
+    "defaultMessage": "Toggle both panels"
+  },
+  "help.shortcut.toggleRightPanel": {
+    "defaultMessage": "Toggle right panel"
   },
   "help.shortcut.toggleTransform": {
     "defaultMessage": "Toggle local between global transform"
@@ -2477,17 +2486,11 @@
   "primaryToolbar.captureRender": {
     "defaultMessage": "Capture & Render"
   },
-  "primaryToolbar.hidePanels": {
-    "defaultMessage": "Hide panels"
-  },
   "primaryToolbar.play": {
     "defaultMessage": "Start"
   },
   "primaryToolbar.playTitle": {
     "defaultMessage": "Enter View mode and run the simulation"
-  },
-  "primaryToolbar.showPanels": {
-    "defaultMessage": "Show panels"
   },
   "profileModal.loadingUsername": {
     "defaultMessage": "Loading username..."
@@ -3607,6 +3610,18 @@
   },
   "shots.update": {
     "defaultMessage": "Update to current view"
+  },
+  "sidePanelToggle.hideLeft": {
+    "defaultMessage": "Hide left panel"
+  },
+  "sidePanelToggle.hideRight": {
+    "defaultMessage": "Hide right panel"
+  },
+  "sidePanelToggle.showLeft": {
+    "defaultMessage": "Show left panel"
+  },
+  "sidePanelToggle.showRight": {
+    "defaultMessage": "Show right panel"
   },
   "sidebar.cloneEditHint": {
     "defaultMessage": "Editing this object detaches it from the generator. Undo puts it back."
