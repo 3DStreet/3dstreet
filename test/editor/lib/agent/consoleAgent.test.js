@@ -15,8 +15,6 @@ vi.mock('@shared/dialog', () => ({ dialog: { confirm } }));
 vi.mock('@/editor/lib/viewportScreenshot.js', () => ({
   captureViewportScreenshot: () => null
 }));
-const captureMessage = vi.hoisted(() => vi.fn());
-vi.mock('@sentry/react', () => ({ captureMessage }));
 vi.mock('posthog-js', () => ({ default: { capture: vi.fn() } }));
 
 const { mountPlacementScene } = await import('../groups/_placementHarness.js');
@@ -238,6 +236,8 @@ it('shows the limit card, not an error, when the day is used up', async () => {
     limit: 50,
     resetAt: 123
   };
+  const reported = vi.fn();
+  window.addEventListener('assistantdailylimit', reported);
   const refuse = () => {
     throw Object.assign(new Error('used up'), { details });
   };
@@ -256,11 +256,11 @@ it('shows the limit card, not an error, when the day is used up', async () => {
   await ask('again');
   expect(ofType('agentLimit')).toHaveLength(2);
   expect(ofType('agentRun')).toHaveLength(1);
-  // Trying again is the same Sentry issue, so it sends no second email.
-  const issues = captureMessage.mock.calls.map(([, o]) => o.fingerprint);
-  expect(issues).toEqual([
-    ['agent-daily-limit', 'u', '123'],
-    ['agent-daily-limit', 'u', '123']
+  window.removeEventListener('assistantdailylimit', reported);
+  // For Sentry (instrument.js); uid and resetAt make retries one issue.
+  expect(reported.mock.calls.map(([event]) => event.detail)).toEqual([
+    { uid: 'u', ...details },
+    { uid: 'u', ...details }
   ]);
 });
 

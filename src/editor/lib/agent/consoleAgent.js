@@ -5,7 +5,6 @@
  * session. Lives outside React, because the panel unmounts in the viewer while
  * a run goes on. Design and limits: docs/console-agent.md.
  */
-import * as Sentry from '@sentry/react';
 import posthog from 'posthog-js';
 import useStore from '@/store';
 import { dialog } from '@shared/dialog';
@@ -334,20 +333,12 @@ export async function runConsoleAgent({
     patchSession({ agentContents: fitTranscript(kept, { maxImages: 1 }) });
 
     if (dailyLimit) {
-      // Not a fault: we want the email. One issue per user and limit day, as
-      // Sentry mails about new issues, not about repeats of one.
-      Sentry.captureMessage(
-        `Assistant daily limit reached (${dailyLimit.tier})`,
-        {
-          level: 'error',
-          fingerprint: [
-            'agent-daily-limit',
-            String(currentUser?.uid),
-            String(dailyLimit.resetAt)
-          ],
-          user: { id: currentUser?.uid },
-          tags: { plan: dailyLimit.tier, membership: dailyLimit.membership }
-        }
+      // instrument.js reports it to Sentry. Importing Sentry here, in a lazy
+      // chunk, would put more of it in the core bundle.
+      window.dispatchEvent(
+        new CustomEvent('assistantdailylimit', {
+          detail: { uid: currentUser?.uid, ...dailyLimit }
+        })
       );
       posthog.capture('ai_agent_limit_reached', {
         ai_run_id: runId,

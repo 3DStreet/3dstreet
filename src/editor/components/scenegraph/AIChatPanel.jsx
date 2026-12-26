@@ -1,4 +1,11 @@
-import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  Suspense,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef
+} from 'react';
 import { useIntl } from 'react-intl';
 import { Tooltip } from 'radix-ui';
 import { createProxyChat } from '../../services/aiChatProxy.js';
@@ -45,7 +52,16 @@ import {
 } from '../../lib/consoleSession.js';
 import { isConsoleAgentEnabled } from '../../lib/agent/agentFlag.js';
 import { undoRun, undoableEdits } from '../../lib/agent/agentUndo.js';
-import { AgentLimitCard } from './AgentLimitCard.jsx';
+import { lazyOrReload } from '../modals/LoadOnOpen/lazyOrReload.jsx';
+
+// Few sessions reach the daily limit, so its card is a chunk of its own.
+const AgentLimitCard = lazyOrReload(
+  () =>
+    import('./AgentLimitCard.jsx').then((module) => ({
+      default: module.AgentLimitCard
+    })),
+  () => {}
+);
 
 // Lazy-loaded on first agent run so the agent loop and prompt stay out of the
 // core entry bundle (and never download when the agent is off).
@@ -2023,17 +2039,18 @@ function AIChatPanel() {
               );
             } else if (message.type === 'agentLimit') {
               return (
-                <AgentLimitCard
-                  key={message.id}
-                  limit={message.limit}
-                  currentUser={currentUser}
-                  canContinue={
-                    message.responseId === latestResponseId && !isLoading
-                  }
-                  onContinue={() =>
-                    processMessage('Continue from where you stopped.')
-                  }
-                />
+                <Suspense key={message.id} fallback={null}>
+                  <AgentLimitCard
+                    limit={message.limit}
+                    currentUser={currentUser}
+                    canContinue={
+                      message.responseId === latestResponseId && !isLoading
+                    }
+                    onContinue={() =>
+                      processMessage('Continue from where you stopped.')
+                    }
+                  />
+                </Suspense>
               );
             } else if (message.type === 'commandPill') {
               const tooltipContent = (
