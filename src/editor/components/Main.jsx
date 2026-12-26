@@ -116,9 +116,13 @@ export default function Main() {
   const sceneTitle = useStore((state) => state.sceneTitle);
 
   // Browser tab / history title: "Scene Title · 3DStreet" (GitHub-style), or
-  // plain "3DStreet" for an untitled/new scene.
+  // plain "3DStreet" for an untitled/new scene. Until a first title is known,
+  // the one the page was served with stays (scenePage, #1970).
+  const hasSetTitle = useRef(false);
   useEffect(() => {
     const title = sceneTitle?.trim();
+    if (!title && !hasSetTitle.current) return;
+    hasSetTitle.current = true;
     document.title = title ? `${title} · 3DStreet` : '3DStreet';
   }, [sceneTitle]);
   // Sync the UI locale with the signed-in user's stored profile preference.

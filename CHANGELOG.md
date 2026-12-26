@@ -9,6 +9,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Scene links show your scene.** Paste a link to a public scene into Slack,
+  Discord, X or a message and the preview shows the scene's own title and
+  thumbnail. Private and link-only scenes keep a generic preview
+  ([#1970](https://github.com/3DStreet/3dstreet/issues/1970)).
 - **A clearer sign-in window.** The Google, Microsoft and Apple buttons now
   match, are translated and work from the keyboard. The one you used last on
   this device is marked, problems are explained right in the window, and closing

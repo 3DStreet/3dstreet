@@ -37,6 +37,7 @@ const {
   orgChangeRole,
   orgRemoveMember
 } = require('./orgs.js');
+const { scenePage } = require('./scene-page.js');
 const { orgCreateProject, orgRenameProject, orgDeleteProject, orgMoveScene, orgCopySceneAssets, orgCopySceneToPersonal } = require('./team-scenes.js');
 const { orgSetActive, orgSetMemberCap, orgUpdateWallet } = require('./team-wallet.js');
 const { orgUpdateContract, orgListTeams } = require('./org-contracts.js');
@@ -183,6 +184,9 @@ exports.orgAddAsset = orgAddAsset;
 exports.orgReplaceAssetFile = orgReplaceAssetFile;
 exports.orgRemoveAsset = orgRemoveAsset;
 exports.onTeamAssetWritten = onTeamAssetWritten;
+
+// The app page at /scenes/UUID, with the scene's title and link preview tags (#1970).
+exports.scenePage = scenePage;
 
 exports.getScene = functions
   .https

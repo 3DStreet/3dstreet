@@ -224,7 +224,7 @@ scene's render loop.
 
 **Auth:** Google, Email/Password, user claims for plan levels
 
-**Functions:** getScene, createStripeSession, stripeWebhook, geoid, generateReplicateImage, generateFalImage, onAssetWritten, getUploadQuota, onSplatAssetCreated
+**Functions:** getScene, scenePage, createStripeSession, stripeWebhook, geoid, generateReplicateImage, generateFalImage, onAssetWritten, getUploadQuota, onSplatAssetCreated
 
 **Scene visibility (#1267):** `scenes.visibility` is `public` | `unlisted` | `private` (missing = public). Unlisted and private are Pro on personal scenes; private is author-only, enforced by the Firestore and Storage rules and by `getScene` (ID token). Clients can never raise a scene's visibility, only the `setSceneVisibility` and `createRestrictedScene` callables can. Scene list queries must filter on `visibility == 'public'` or `author == uid`. Read [docs/scene-visibility.md](docs/scene-visibility.md) before touching scene loading, saving, sharing or the `scenes` rules.
 
@@ -329,6 +329,7 @@ load. Constants and helpers live in `src/tested/transparent-layering.js`;
 read its header before adding a transparent surface or a `renderOrder`.
 
 **URL Schemes:** Cloud scenes use path URLs (`/scenes/UUID`, server-visible for unfurls/SEO, #1970; legacy `#/scenes/` hash links load forever and self-upgrade via `history.replaceState`; helpers in `src/tested/scene-url-utils.js`). App-state deep links stay hash-based: Streetmix URL, StreetPlan URL, Managed Street JSON, `#asset:`, `#mcp`
+`/scenes/UUID` is served by the `scenePage` function: the live `index.html` with the scene's title and OG tags at two exact anchors in its `<head>`. Read [docs/scene-link-previews.md](docs/scene-link-previews.md) before touching the `<head>` of `index.html`, the `/scenes/` rewrites or what the page says about a scene.
 Because the app now runs at a nested path, every static asset reference must be root-absolute (`/ui_assets/...`, `/assets/...`); a relative path resolves to `/scenes/ui_assets/...` and 404s.
 
 **File Naming:** A-Frame: `kebab-case.js`, React: `PascalCase.js/jsx`, Styles: `.module.scss`
