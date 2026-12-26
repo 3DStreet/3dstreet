@@ -17,8 +17,14 @@ import styles from './LoadOnOpen.module.scss';
  * @param {string} modal the store's modal name
  * @param {() => Promise<React.ComponentType>} load a stable function
  * @param {React.ComponentType<{onClose: () => void}>} [skeleton]
+ * @param {object} [componentProps] passed to the loaded component
  */
-export function LoadOnOpen({ modal, load, skeleton: Skeleton }) {
+export function LoadOnOpen({
+  modal,
+  load,
+  skeleton: Skeleton,
+  componentProps
+}) {
   const intl = useIntl();
   const isOpen = useStore((state) => state.modal === modal);
   const [Component, setComponent] = useState(null);
@@ -53,7 +59,7 @@ export function LoadOnOpen({ modal, load, skeleton: Skeleton }) {
   if (Component) {
     return (
       <div className={replacesSkeleton ? styles.noFadeIn : styles.host}>
-        <Component />
+        <Component {...componentProps} />
       </div>
     );
   }
@@ -64,5 +70,6 @@ export function LoadOnOpen({ modal, load, skeleton: Skeleton }) {
 LoadOnOpen.propTypes = {
   modal: PropTypes.string.isRequired,
   load: PropTypes.func.isRequired,
-  skeleton: PropTypes.elementType
+  skeleton: PropTypes.elementType,
+  componentProps: PropTypes.object
 };

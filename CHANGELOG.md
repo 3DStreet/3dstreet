@@ -9,6 +9,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **3DStreet opens with a smaller download.** The editor's first download is over
+  40% smaller, which helps most on slow connections. Maps, translations, the
+  Assets tab and other windows arrive right after, or when you first use them
+  ([#2314](https://github.com/3DStreet/3dstreet/issues/2314)).
 - **A clearer sign-in window.** The Google, Microsoft and Apple buttons now
   match, are translated and work from the keyboard. The one you used last on
   this device is marked, problems are explained right in the window, and closing

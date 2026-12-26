@@ -4,10 +4,6 @@ import {
   buildCenterlinePoints,
   PathSampler
 } from '../tested/street-path-utils.js';
-import {
-  STREETPLAN_MATERIAL_MAPPING,
-  STREETPLAN_OBJECT_TO_GENERATED_CLONES_MAPPING
-} from './street-mapping-streetplan.js';
 import { getVehicleEntities } from '../street-entity-utils.js';
 import { GEO_SOURCES } from '@shared/constants/geoSources.js';
 import { listGeneratorSlots } from '../tested/generator-slots.js';
@@ -207,11 +203,10 @@ function parseOTags(tags) {
 }
 
 // Streetplan Helper function to create clone configuration or return variant
-function createCloneConfig(name, tags) {
+function createCloneConfig(name, tags, clonesMapping) {
   if (!name || name === '-') return null;
 
-  const generatedClonesConfig =
-    STREETPLAN_OBJECT_TO_GENERATED_CLONES_MAPPING[name.toLowerCase()];
+  const generatedClonesConfig = clonesMapping[name.toLowerCase()];
   if (!generatedClonesConfig) return null;
 
   // if the config is an object, check for variant
@@ -981,6 +976,11 @@ AFRAME.registerComponent('managed-street', {
     );
 
     try {
+      // Only this loader needs the mapping tables (37 KiB).
+      const {
+        STREETPLAN_MATERIAL_MAPPING,
+        STREETPLAN_OBJECT_TO_GENERATED_CLONES_MAPPING
+      } = await import('./street-mapping-streetplan.js');
       const response = await fetch(streetplanURL);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -1070,7 +1070,11 @@ AFRAME.registerComponent('managed-street', {
         ['O1', 'O2', 'O3'].forEach((prefix) => {
           const name = segment[`${prefix}-Name`];
           const tags = parseOTags(segment[`${prefix}-Tags`]);
-          const cloneConfig = createCloneConfig(name, tags);
+          const cloneConfig = createCloneConfig(
+            name,
+            tags,
+            STREETPLAN_OBJECT_TO_GENERATED_CLONES_MAPPING
+          );
           if (cloneConfig) {
             // Check if this is a variant (strict variant-only mode)
             if (cloneConfig._isVariant) {

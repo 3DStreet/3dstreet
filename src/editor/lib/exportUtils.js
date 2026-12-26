@@ -55,12 +55,20 @@ const filterRiggedEntities = (scene, visible) => {
   });
 };
 
+// Its own chunk: only an export needs it.
+export const loadGltfExporter = () =>
+  import('three/examples/jsm/exporters/GLTFExporter').then(
+    ({ GLTFExporter }) => new GLTFExporter()
+  );
+
 // Generate the current scene as a GLB Blob. Shared by the download path
 // (exportSceneToGLTF) and the Export modal's on-demand preview. No store or
 // notification side effects — callers own the UX. Returns
 // { blob, uvTransformSkipped } so callers can surface the AR-Ready
 // post-processing fallback their own way.
 export const generateGlbBlob = async (arReady) => {
+  // Before the scene is changed for the export: nothing to undo if it fails.
+  const exporter = await loadGltfExporter();
   let scene = AFRAME.scenes[0].object3D;
   if (arReady) {
     // only export user layers, not geospatial
@@ -76,7 +84,7 @@ export const generateGlbBlob = async (arReady) => {
   let buffer;
   try {
     buffer = await new Promise((resolve, reject) => {
-      AFRAME.INSPECTOR.exporters.gltf.parse(scene, resolve, reject, {
+      exporter.parse(scene, resolve, reject, {
         binary: true
       });
     });
