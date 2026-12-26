@@ -1263,8 +1263,8 @@ function AIChatPanel() {
       });
       return;
     }
-    // Below: the one-shot assistant, kept for `?agent=off` and production
-    // until the agent replaces it (docs/console-agent.md).
+    // Below: the one-shot assistant, kept for `?agent=off` as a way
+    // back while the agent is new (docs/console-agent.md).
     if (!messageText.trim() || !modelRef.current) return;
     // One turn at a time: tool execution + verification are awaited below, so
     // a second send mid-turn would interleave transcripts and histories.

@@ -6,12 +6,11 @@ planned every call up front, had 21 of the 66 tools and could only comment on
 the outcome. ChatGPT over [WebMCP](webmcp.md) brings its own loop, which is
 why the same editor gave it far better results.
 
-## Turning it on
+## Turning it off
 
-`?agent=on` / `?agent=off` decides for a page load. Without it the agent is on
-wherever the build talks to a project other than production (staging, local),
-and off in production (`agentFlag.js`). Off means the older one-shot assistant,
-still in `AIChatPanel.jsx`; delete that path when the agent replaces it.
+The agent is on everywhere (`agentFlag.js`). `?agent=off` brings the older
+one-shot assistant back for a page load; it is still in `AIChatPanel.jsx`.
+Delete that path once the agent has proved itself in production.
 
 **Deploy the function first.** The loop needs the `generateEditorChat` of the
 same version; an older one answers "Message is required". `deploy:staging`

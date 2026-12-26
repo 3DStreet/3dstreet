@@ -17,7 +17,7 @@ own work is not evidence.
    npm run deploy:staging
    ```
 
-2. Open <https://dev-3dstreet.web.app/?agent=on>, sign in, start an empty scene
+2. Open <https://dev-3dstreet.web.app/>, sign in, start an empty scene
    and open the Console tab.
    The whole session can take 175 steps, more than a Free (50) or Pro (125)
    account has in a day: use a Max account.

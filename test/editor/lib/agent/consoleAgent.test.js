@@ -229,10 +229,8 @@ it('logs requests, calls and outcomes for /log, without pictures', async () => {
   expect(entries[2]).toMatchObject({ name: 'getEntity', ok: false });
 });
 
-it('is on outside production, and the URL decides', () => {
-  expect(isConsoleAgentEnabled('', 'dev-3dstreet')).toBe(true);
-  expect(isConsoleAgentEnabled('', 'dstreet-305604')).toBe(false);
-  expect(isConsoleAgentEnabled('', '')).toBe(false);
-  expect(isConsoleAgentEnabled('?agent=on', 'dstreet-305604')).toBe(true);
-  expect(isConsoleAgentEnabled('?agent=off', 'dev-3dstreet')).toBe(false);
+it('is on unless the URL says otherwise', () => {
+  expect(isConsoleAgentEnabled('')).toBe(true);
+  expect(isConsoleAgentEnabled('?agent=on')).toBe(true);
+  expect(isConsoleAgentEnabled('?agent=off')).toBe(false);
 });
