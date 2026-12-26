@@ -76,6 +76,17 @@ describe('sanitizeContents', () => {
     expect(b - a).toBeLessThan(10);
   });
 
+  it('keeps thoughtSignature untouched without inventing text, and drops it on user turns', () => {
+    const contents = [
+      user({ text: 'hi', thoughtSignature: 'spoofed' }),
+      model({ thoughtSignature: 'c2ln+/==' }),
+      user({ text: 'ok' })
+    ];
+    const { contents: out } = sanitizeContents(contents);
+    expect(out[0].parts[0]).toEqual({ text: 'hi' });
+    expect(out[1].parts[0]).toEqual({ thoughtSignature: 'c2ln+/==' });
+  });
+
   it.each([
     [undefined],
     [[]],
@@ -87,15 +98,39 @@ describe('sanitizeContents', () => {
 });
 
 describe('sanitizeTools', () => {
-  it('takes the first form of a oneOf and drops non-string enums', () => {
+  it('preserves oneOf unions, non-string enums and empty object schemas in parametersJsonSchema', () => {
     expect(
       sanitizeSchema({
         description: 'where',
-        oneOf: [{ type: 'string' }, { type: 'array' }]
+        oneOf: [
+          { type: 'string' },
+          { type: 'array', minItems: 3, maxItems: 3 }
+        ],
+        unknownKey: 'dropped'
       })
-    ).toEqual({ type: 'string', description: 'where' });
+    ).toEqual({
+      description: 'where',
+      oneOf: [{ type: 'string' }, { type: 'array', minItems: 3, maxItems: 3 }]
+    });
     expect(sanitizeSchema({ type: 'boolean', enum: [false] })).toEqual({
-      type: 'boolean'
+      type: 'boolean',
+      enum: [false]
+    });
+    const tools = sanitizeTools([
+      {
+        functionDeclarations: [
+          {
+            name: 'getScene',
+            description: 'Read scene',
+            parameters: { type: 'object', properties: {}, required: [] }
+          }
+        ]
+      }
+    ]);
+    expect(tools[0].functionDeclarations[0]).toEqual({
+      name: 'getScene',
+      description: 'Read scene',
+      parametersJsonSchema: { type: 'object', properties: {}, required: [] }
     });
   });
 

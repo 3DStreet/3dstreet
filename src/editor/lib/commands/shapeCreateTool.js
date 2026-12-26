@@ -671,7 +671,7 @@ const coordinateSchema = {
   }
 };
 
-const styleSchema = {
+export const styleSchema = {
   type: 'object',
   description: `Shape style, the shape component's own property names; omitted ones take the Shape Tool defaults (line #ffe600 0.15 m, fill #ffe600 at 40% opacity, solid). fillMaterial: ${FILL_MATERIAL_IDS.join(', ')}. fillPattern: ${FILL_PATTERNS.join(', ')}. curveType: linear, smooth, arc (filletRadius for arc). Opacities are 0-100.`,
   properties: Object.fromEntries(

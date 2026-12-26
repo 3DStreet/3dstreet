@@ -39,9 +39,10 @@ stays stateless and rebuilds every part from a whitelist
   also when the user stops the run.
 - **`fileData` must never pass the proxy**: our service account would read
   whatever Cloud Storage file the caller names.
-- **One bad tool schema fails every request.** The sanitizer converts what the
-  API does not take (`oneOf`, non-string enums); `consoleAgent.test.js` checks
-  the whole tool set.
+- **Tool schemas use `parametersJsonSchema`** (standard JSON Schema, as
+  `@google/genai`'s MCP adapter does), preserving `oneOf` unions, non-string
+  enums, and parameterless tools (`properties: {}`) without OpenAPI-subset
+  rejections. `consoleAgent.test.js` checks the whole tool set.
 - `loadScene` is left out: loading a scene ends the console session.
 
 ## Limits
@@ -57,8 +58,9 @@ stays stateless and rebuilds every part from a whitelist
 
 The run limits live in the client and only shape behaviour. What bounds cost is
 the per-user step limit on the server, counted apart from the one-shot
-assistant's. Thinking stays at `LOW`, as for the one-shot assistant, so that the
-two can be compared on the loop and tools alone.
+assistant's. Thinking runs at `MEDIUM` with a 16,384-token output ceiling for
+agent mode (vs `LOW` / 8,192 for one-shot chat) so spatial geometry math and
+visual checks have room to reason without starving replies.
 
 ## What the user controls
 

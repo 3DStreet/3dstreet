@@ -39,7 +39,9 @@ function sanitizeImage(image) {
   return { mimeType, data };
 }
 
-// The OpenAPI subset the Vertex/Gen AI API accepts for `parameters`.
+// The JSON Schema subset passed through in `parametersJsonSchema`. Vertex AI
+// accepts standard JSON Schema here (unlike legacy OpenAPI `parameters`, which
+// rejects empty `properties: {}` on OBJECT, `oneOf`, and non-string `enum`).
 const ALLOWED_SCHEMA_KEYS = new Set([
   'type',
   'description',
@@ -48,34 +50,34 @@ const ALLOWED_SCHEMA_KEYS = new Set([
   'items',
   'enum',
   'format',
-  'nullable'
+  'nullable',
+  'oneOf',
+  'anyOf',
+  'minItems',
+  'maxItems',
+  'minimum',
+  'maximum',
+  'additionalProperties'
 ]);
 
 /**
- * One schema the API rejects fails the whole request, every tool included, so
- * anything outside the subset is converted or dropped:
- *   - `optionalProperties` (Firebase AI Logic) becomes `required`;
- *   - `oneOf` / `anyOf` becomes its first form (list the form to prefer first;
- *     the description still names the others);
- *   - a non-string `enum` is dropped (the API only has string enums).
+ * Rebuild a tool parameter schema from our allowed JSON Schema subset:
+ *   - `optionalProperties` (older Firebase AI Logic clients) becomes `required`;
+ *   - `oneOf` / `anyOf` branches, `properties` and `items` are sanitized
+ *     recursively, preserving unions, non-string enums and empty objects.
  */
 function sanitizeSchema(schema) {
   if (!schema || typeof schema !== 'object') return schema;
-
-  const alternatives = schema.oneOf || schema.anyOf;
-  if (!schema.type && Array.isArray(alternatives) && alternatives.length) {
-    return sanitizeSchema({
-      ...alternatives[0],
-      ...(schema.description ? { description: schema.description } : {})
-    });
-  }
 
   const out = {};
   for (const [k, v] of Object.entries(schema)) {
     if (ALLOWED_SCHEMA_KEYS.has(k)) out[k] = v;
   }
-  if (out.enum && !out.enum.every((value) => typeof value === 'string')) {
-    delete out.enum;
+
+  for (const unionKey of ['oneOf', 'anyOf']) {
+    if (Array.isArray(out[unionKey])) {
+      out[unionKey] = out[unionKey].map((branch) => sanitizeSchema(branch));
+    }
   }
 
   if (out.properties && typeof out.properties === 'object') {
@@ -103,23 +105,26 @@ function sanitizeTools(tools) {
   if (!Array.isArray(tools)) return undefined;
   const sanitized = tools
     .map((tool) => ({
-      functionDeclarations: (tool?.functionDeclarations || []).map((fd) => ({
-        name: fd.name,
-        description: fd.description,
-        ...(fd.parameters ? { parameters: sanitizeSchema(fd.parameters) } : {})
-      }))
+      functionDeclarations: (tool?.functionDeclarations || []).map((fd) => {
+        const rawSchema = fd.parametersJsonSchema || fd.parameters;
+        return {
+          name: fd.name,
+          description: fd.description,
+          ...(rawSchema ? { parametersJsonSchema: sanitizeSchema(rawSchema) } : {})
+        };
+      })
     }))
     .filter((tool) => tool.functionDeclarations.length);
   return sanitized.length ? sanitized : undefined;
 }
 
 /** Rebuild one part; null if there is nothing in it we pass on. */
-function sanitizePart(part, takeImage) {
+function sanitizePart(part, takeImage, isModel = false) {
   if (!isObject(part)) return null;
   const out = {};
   if (typeof part.text === 'string') {
     out.text = part.text;
-    if (part.thought === true) out.thought = true;
+    if (isModel && part.thought === true) out.thought = true;
   } else if (isObject(part.functionCall)) {
     const { name, args, id } = part.functionCall;
     if (typeof name !== 'string' || !name) return null;
@@ -144,10 +149,13 @@ function sanitizePart(part, takeImage) {
     out.inlineData = inlineData;
   }
   // Must go back byte for byte: Gemini 3 answers 400 to a function call whose
-  // signature is missing or changed.
-  if (typeof part.thoughtSignature === 'string' && part.thoughtSignature) {
+  // signature is missing or changed. Never mutate the part by inventing text.
+  if (
+    isModel &&
+    typeof part.thoughtSignature === 'string' &&
+    part.thoughtSignature
+  ) {
     out.thoughtSignature = part.thoughtSignature;
-    if (Object.keys(out).length === 1) out.text = '';
   }
   return Object.keys(out).length ? out : null;
 }
@@ -181,8 +189,9 @@ function sanitizeContents(input) {
     if (content.parts.length > MAX_PARTS) {
       throw new Error('Conversation is too long for the AI assistant.');
     }
+    const isModel = content.role === 'model';
     const parts = content.parts
-      .map((part) => sanitizePart(part, takeImage))
+      .map((part) => sanitizePart(part, takeImage, isModel))
       .filter(Boolean);
     if (parts.length) contents.unshift({ role: content.role, parts });
   }

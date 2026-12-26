@@ -157,10 +157,57 @@ describe('runAgentLoop', () => {
     }
   });
 
-  it('retries one empty turn, then gives up', async () => {
-    const recovered = scripted(reply(), say('hello'));
+  it('retries one empty or malformed-call turn with feedback, then gives up', async () => {
+    const recovered = scripted(
+      { ...reply(), finishReason: 'MALFORMED_FUNCTION_CALL' },
+      say('hello')
+    );
     expect((await run(recovered)).stopReason).toBe('done');
+    expect(recovered.seen[1].note).toMatch(/malformed/i);
     expect((await run(scripted(reply()))).stopReason).toBe('empty');
+  });
+
+  it('reports truncated instead of done when a text reply hits MAX_TOKENS', async () => {
+    const { sendStep } = scripted({
+      ...say('Halfway through...'),
+      finishReason: 'MAX_TOKENS'
+    });
+    const out = await run({ sendStep });
+    expect(out.stopReason).toBe('truncated');
+    expect(out.contents.at(-1).parts[0].text).toBe('Halfway through...');
+  });
+
+  it('stops when the same tool keeps hitting the same error with tweaked args', async () => {
+    let n = 0;
+    const { sendStep } = scripted(({ allowTools }) =>
+      allowTools ? reply(call('entityCreate', { x: ++n })) : say('giving up')
+    );
+    const out = await run({
+      sendStep,
+      callTool: async () => {
+        throw new Error('unknown model "bad"');
+      }
+    });
+    expect(out).toMatchObject({ stopReason: 'stuck', toolErrors: 4 });
+  });
+
+  it('does not trip same-error stuck on transient loading messages', async () => {
+    let calls = 0;
+    const { sendStep } = scripted(
+      reply(call('getGeoContext', { attempt: 1 })),
+      reply(call('getGeoContext', { attempt: 2 })),
+      reply(call('getGeoContext', { attempt: 3 })),
+      reply(call('getGeoContext', { attempt: 4 })),
+      say('ready')
+    );
+    const out = await run({
+      sendStep,
+      callTool: async () => {
+        if (++calls <= 4) throw new Error('geo layer is still loading');
+        return [{ type: 'text', text: 'ok' }];
+      }
+    });
+    expect(out.stopReason).toBe('done');
   });
 
   it('keeps finished work when a later step fails', async () => {
@@ -232,6 +279,33 @@ describe('the transcript budget', () => {
     const fitted = fitTranscript(contents, { maxChars: 1000 });
     expect(fitted[0]).toEqual(userTurn('new'));
     expect(fitted).toHaveLength(3);
+  });
+
+  it('trims stale initial scene and huge parallel results within a single run', () => {
+    const contents = [
+      userTurn(`Scene now:\n${'s'.repeat(4000)}\n\nUser request: check it`),
+      {
+        role: 'model',
+        parts: [call('getScene'), call('listMixins')]
+      },
+      {
+        role: 'user',
+        parts: [
+          resultPart(
+            { name: 'getScene' },
+            { blocks: [{ type: 'text', text: 'a'.repeat(5000) }] }
+          ),
+          resultPart(
+            { name: 'listMixins' },
+            { blocks: [{ type: 'text', text: 'b'.repeat(5000) }] }
+          )
+        ]
+      }
+    ];
+    const fitted = fitTranscript(contents, { maxChars: 4000 });
+    expect(transcriptChars(fitted)).toBeLessThanOrEqual(4000);
+    expect(fitted[0].parts[0].text).toContain('User request: check it');
+    expect(fitted[0].parts[0].text).toContain('omitted');
   });
 
   it('cuts one huge result and says how to get the rest', () => {

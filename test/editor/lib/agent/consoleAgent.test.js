@@ -81,10 +81,14 @@ it('offers the full tool set, in a form the API accepts', () => {
   );
   expect(names).not.toContain('loadScene');
   const check = (schema, path) => {
+    if (Array.isArray(schema.oneOf) || Array.isArray(schema.anyOf)) {
+      for (const branch of schema.oneOf || schema.anyOf) check(branch, path);
+      return;
+    }
     expect(typeof schema.type, `${path} has a type`).toBe('string');
     if (schema.type === 'array') expect(schema.items, path).toBeTruthy();
-    for (const value of schema.enum || []) {
-      expect(typeof value, `${path} enum`).toBe('string');
+    if (schema.type === 'object') {
+      expect(schema.properties, `${path} has properties`).toBeTruthy();
     }
     for (const key of schema.required || []) {
       expect(schema.properties, `${path}.${key}`).toHaveProperty(key);
@@ -94,9 +98,9 @@ it('offers the full tool set, in a form the API accepts', () => {
     }
     if (schema.items) check(schema.items, `${path}[]`);
   };
-  for (const { name, parameters } of tools[0].functionDeclarations) {
+  for (const { name, parametersJsonSchema } of tools[0].functionDeclarations) {
     expect(name.length).toBeLessThanOrEqual(64);
-    if (parameters) check(parameters, name);
+    if (parametersJsonSchema) check(parametersJsonSchema, name);
   }
 });
 
@@ -159,6 +163,12 @@ it('waits for models before a picture, and says how many are still loading', asy
   };
   tracker.begin('car', { kind: 'model' });
   expect(await waitForSceneAssets({ timeoutMs: 200 })).toBe(1);
+  // Aborting stops waiting immediately instead of hanging until timeoutMs.
+  const ac = new AbortController();
+  setTimeout(() => ac.abort(), 30);
+  const abortStart = Date.now();
+  await waitForSceneAssets({ timeoutMs: 5000, signal: ac.signal });
+  expect(Date.now() - abortStart).toBeLessThan(500);
   setTimeout(() => tracker.settle('car', LOAD_STATUS.LOADED), 300);
   const startedAt = Date.now();
   expect(await waitForSceneAssets()).toBe(0);

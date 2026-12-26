@@ -21,7 +21,9 @@ export const DEFAULT_LIMITS = {
   // Input and output tokens over all steps.
   maxTokens: 2000000,
   // The same call with the same arguments failing this often ends the run.
-  maxSameFailure: 3
+  maxSameFailure: 3,
+  // The same tool failing with the exact same error (even with tweaked args).
+  maxSameError: 4
 };
 
 const WRAP_UP = {
@@ -30,6 +32,17 @@ const WRAP_UP = {
   stuck:
     'The same tool call keeps failing, so tools are off now. Say briefly what is done, what failed and with which error, and what the user could change. Do not claim anything you have not checked.'
 };
+
+const TRANSIENT_ERROR_RE = /still loading|not ready|timed out/i;
+
+function stableStringify(value) {
+  if (!value || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  const entries = Object.keys(value)
+    .sort()
+    .map((k) => `${JSON.stringify(k)}:${stableStringify(value[k])}`);
+  return `{${entries.join(',')}}`;
+}
 
 class AbortedError extends Error {}
 
@@ -50,13 +63,13 @@ function orAborted(promise, signal) {
  * @param {object} options
  * @param {object[]} options.contents   Transcript ending in the user's request.
  * @param {(step: { contents, allowTools, note }) => Promise<{ content, usage, finishReason }>} options.sendStep
- * @param {(call) => Promise<object[]>} options.callTool  Returns MCP content blocks; throws on failure.
+ * @param {(call, opts: { signal }) => Promise<object[]>} options.callTool  Returns MCP content blocks; throws on failure.
  * @param {(call) => Promise<boolean>} [options.approve]  Ask the user before a call; false declines it.
  * @param {(event) => void} [options.onEvent]
  * @param {AbortSignal} [options.signal]
  * @returns {Promise<{ contents, stopReason, steps, toolCalls, toolErrors, tokens, workMs, error? }>}
- *   `stopReason`: done | limit | stuck | empty | stopped | error. `contents`
- *   always ends in a model turn, so the next request can follow it.
+ *   `stopReason`: done | limit | stuck | empty | truncated | stopped | error.
+ *   `contents` always ends in a model turn, so the next request can follow it.
  */
 export async function runAgentLoop({
   contents: initial,
@@ -71,6 +84,7 @@ export async function runAgentLoop({
   const limits = { ...DEFAULT_LIMITS, ...customLimits };
   const contents = [...initial];
   const failures = new Map();
+  const errorCounts = new Map();
   const startedAt = now();
   let waitedMs = 0;
   let steps = 0;
@@ -78,6 +92,7 @@ export async function runAgentLoop({
   let toolErrors = 0;
   let tokens = 0;
   let emptyTurns = 0;
+  let retryNote = '';
 
   const workMs = () => now() - startedAt - waitedMs;
   const finish = (stopReason, extra = {}) => {
@@ -119,7 +134,12 @@ export async function runAgentLoop({
       finishReason: reply.finishReason,
       ms: now() - stepStartedAt
     });
-    return { content: reply.content, calls, text };
+    return {
+      content: reply.content,
+      calls,
+      text,
+      finishReason: reply.finishReason
+    };
   };
 
   const wrapUp = async (stopReason) => {
@@ -140,7 +160,7 @@ export async function runAgentLoop({
   /** Run one call; returns its result part and whether the run is stuck. */
   const runCall = async (call) => {
     const startedCallAt = now();
-    const key = `${call.name}:${JSON.stringify(call.args || {})}`;
+    const key = `${call.name}:${stableStringify(call.args || {})}`;
     toolCalls++;
     onEvent({ type: 'toolStart', call });
     try {
@@ -157,9 +177,13 @@ export async function runAgentLoop({
         );
       }
       // Not raced against the abort: a tool that has begun changing the scene
-      // is let finish, so the undo history is whole.
-      const blocks = await callTool(call);
+      // is let finish, so the undo history is whole. `signal` lets pre-flight
+      // waits (like waiting for models to load) stop promptly before mutating.
+      const blocks = await callTool(call, { signal });
       failures.delete(key);
+      for (const errKey of errorCounts.keys()) {
+        if (errKey.startsWith(`${call.name}:`)) errorCounts.delete(errKey);
+      }
       onEvent({
         type: 'toolEnd',
         call,
@@ -169,27 +193,46 @@ export async function runAgentLoop({
       });
       return { part: resultPart(call, { blocks }), stuck: false };
     } catch (error) {
-      const aborted = error instanceof AbortedError;
-      const count = (failures.get(key) || 0) + 1;
-      failures.set(key, count);
-      let message = aborted
-        ? 'Not run: the user stopped the run.'
-        : error?.message || String(error);
-      if (!aborted) toolErrors++;
-      onEvent({
-        type: 'toolEnd',
-        call,
-        ok: false,
-        error: message,
-        ms: now() - startedCallAt
-      });
-      if (!aborted && count > 1) {
-        message += `\n(This exact call has now failed ${count} times. Change the arguments or the approach.)`;
+      const aborted =
+        error instanceof AbortedError ||
+        (!!signal?.aborted && error?.name === 'AbortError');
+      const rawMessage = error?.message || String(error);
+      let message = aborted ? 'Not run: the user stopped the run.' : rawMessage;
+      let stuck = false;
+      if (!aborted) {
+        toolErrors++;
+        const count = (failures.get(key) || 0) + 1;
+        failures.set(key, count);
+        const errKey = `${call.name}:${rawMessage.slice(0, 200)}`;
+        const sameErrorCount = TRANSIENT_ERROR_RE.test(rawMessage)
+          ? 0
+          : (errorCounts.get(errKey) || 0) + 1;
+        if (sameErrorCount) errorCounts.set(errKey, sameErrorCount);
+        onEvent({
+          type: 'toolEnd',
+          call,
+          ok: false,
+          error: message,
+          ms: now() - startedCallAt
+        });
+        if (count > 1) {
+          message += `\n(This exact call has now failed ${count} times. Change the arguments or the approach.)`;
+        } else if (sameErrorCount > 1) {
+          message += `\n(${call.name} has failed ${sameErrorCount} times with this same error. Check the schema or change approach.)`;
+        }
+        stuck =
+          count >= limits.maxSameFailure ||
+          sameErrorCount >= limits.maxSameError;
+      } else {
+        onEvent({
+          type: 'toolEnd',
+          call,
+          ok: false,
+          error: message,
+          ms: now() - startedCallAt
+        });
       }
-      return {
-        part: resultPart(call, { error: message }),
-        stuck: !aborted && count >= limits.maxSameFailure
-      };
+      return { part: resultPart(call, { error: message }), stuck };
     }
   };
 
@@ -203,16 +246,26 @@ export async function runAgentLoop({
       ) {
         return await wrapUp('limit');
       }
-      const { content, calls, text } = await step({ allowTools: true });
+      const { content, calls, text, finishReason } = await step({
+        allowTools: true,
+        note: retryNote
+      });
+      retryNote = '';
 
       if (!calls.length && !text) {
         // Gemini sometimes spends its output on thinking, or malforms a call.
         if (++emptyTurns > 1) return finish('empty');
+        retryNote =
+          finishReason === 'MALFORMED_FUNCTION_CALL'
+            ? 'Your previous tool call was malformed and could not be parsed. Retry with valid JSON arguments matching the tool schema, or answer in text.'
+            : 'Your previous reply was empty. Either call a tool to continue or give a short text answer.';
         continue;
       }
       emptyTurns = 0;
       contents.push(content);
-      if (!calls.length) return finish('done');
+      if (!calls.length) {
+        return finish(finishReason === 'MAX_TOKENS' ? 'truncated' : 'done');
+      }
 
       const parts = [];
       let stuck = false;

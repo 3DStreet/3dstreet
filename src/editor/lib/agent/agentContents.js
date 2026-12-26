@@ -100,7 +100,7 @@ function trimImages(contents, maxImages) {
   return out;
 }
 
-const stubResults = (content) => ({
+const stubResults = (content, maxOutput = 200) => ({
   ...content,
   parts: content.parts.map((part) => {
     const { functionResponse } = part;
@@ -113,17 +113,66 @@ const stubResults = (content) => ({
       functionResponse: {
         ...functionResponse,
         response: {
-          output: `${output.slice(0, 200)}… [older result cut to save space; call the tool again if you need it]`
+          output: `${output.slice(0, maxOutput)}… [older result cut to save space; call the tool again if you need it]`
         }
       }
     };
   })
 });
 
+const INITIAL_SCENE_MARKER = '\n\nUser request: ';
+
+/** Drop the stale initial scene dump on `contents[0]` if we are tight on space. */
+function trimInitialScene(content) {
+  let changed = false;
+  const parts = content.parts.map((part) => {
+    if (
+      typeof part.text !== 'string' ||
+      !part.text.startsWith('Scene now:\n')
+    ) {
+      return part;
+    }
+    const idx = part.text.indexOf(INITIAL_SCENE_MARKER);
+    if (idx === -1 || idx < 2000) return part;
+    changed = true;
+    return {
+      text: `[Initial scene snapshot omitted to fit context; use read tools for current state.]${part.text.slice(idx)}`
+    };
+  });
+  return changed ? { ...content, parts } : content;
+}
+
+/** Trim oversized outputs inside a single result turn so it fits `budget`. */
+function shrinkResultTurn(content, budget) {
+  const outputs = content.parts.filter(
+    (part) => typeof part.functionResponse?.response?.output === 'string'
+  );
+  if (!outputs.length) return content;
+  const perPart = Math.max(400, Math.floor(budget / outputs.length));
+  return {
+    ...content,
+    parts: content.parts.map((part) => {
+      const { functionResponse } = part;
+      const output = functionResponse?.response?.output;
+      if (typeof output !== 'string' || output.length <= perPart) return part;
+      return {
+        ...part,
+        functionResponse: {
+          ...functionResponse,
+          response: {
+            output: `${output.slice(0, perPart)}\n[cut to fit context: ${output.length} characters in all. Ask for fewer entities or smaller reads.]`
+          }
+        }
+      };
+    })
+  };
+}
+
 /**
  * A copy of the transcript that fits the budget. In order: older pictures go,
- * then the text of older tool results, then whole earlier requests. The
- * current request and the last results always stay.
+ * then the text of older tool results, then whole earlier requests, and
+ * finally (within a single huge run) the stale initial scene snapshot and
+ * oversized recent tool results.
  */
 export function fitTranscript(
   contents,
@@ -131,11 +180,11 @@ export function fitTranscript(
 ) {
   const out = trimImages(contents, maxImages);
   let chars = transcriptChars(out);
-  const results = out
+  const allResults = out
     .map((content, index) => (isResultTurn(content) ? index : -1))
-    .filter((index) => index >= 0)
-    .slice(0, -KEEP_RECENT_RESULTS);
-  for (const index of results) {
+    .filter((index) => index >= 0);
+  const olderResults = allResults.slice(0, -KEEP_RECENT_RESULTS);
+  for (const index of olderResults) {
     if (chars <= maxChars) return out;
     const before = transcriptChars(out[index]);
     out[index] = stubResults(out[index]);
@@ -149,6 +198,29 @@ export function fitTranscript(
     if (next === -1) break;
     out.splice(0, next);
     chars = transcriptChars(out);
+  }
+  // Single-run overflow: drop the stale initial scene dump once tools have run,
+  // then stub earlier kept results, and finally trim the latest result turn.
+  if (chars > maxChars && out.length > 1) {
+    out[0] = trimInitialScene(out[0]);
+    chars = transcriptChars(out);
+  }
+  if (chars > maxChars) {
+    const recentResults = out
+      .map((content, index) => (isResultTurn(content) ? index : -1))
+      .filter((index) => index >= 0);
+    for (const index of recentResults.slice(0, -1)) {
+      if (chars <= maxChars) return out;
+      const before = transcriptChars(out[index]);
+      out[index] = stubResults(out[index]);
+      chars -= before - transcriptChars(out[index]);
+    }
+    const lastResult = recentResults.at(-1);
+    if (chars > maxChars && lastResult !== undefined) {
+      const otherChars = chars - transcriptChars(out[lastResult]);
+      const budget = Math.max(1000, maxChars - otherChars - 1000);
+      out[lastResult] = shrinkResultTurn(out[lastResult], budget);
+    }
   }
   return out;
 }

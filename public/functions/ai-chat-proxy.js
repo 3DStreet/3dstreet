@@ -61,6 +61,11 @@ const LOCATION = 'global';
 // thinking LOW and leave headroom for the visible answer.
 const MAX_OUTPUT_TOKENS = 8192;
 const THINKING_LEVEL = 'LOW';
+// Agent runs do multi-step 3D geometry, unit conversion, coordinate-frame math
+// and visual verification across screenshots — MEDIUM thinking plus extra
+// output headroom keeps thinking from starving visible replies or tool calls.
+const AGENT_MAX_OUTPUT_TOKENS = 16384;
+const AGENT_THINKING_LEVEL = 'MEDIUM';
 // Guard against a single giant prompt running up input tokens. The legit prompt
 // (scene JSON + mixin catalog + history) is well under this; it only bounds abuse.
 const MAX_INPUT_CHARS = 300000;
@@ -316,8 +321,10 @@ const generateEditorChat = functions
       : [...historyToContents(history), { role: 'user', parts: userParts }];
 
     const config = {
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
-      thinkingConfig: { thinkingLevel: THINKING_LEVEL }
+      maxOutputTokens: isAgent ? AGENT_MAX_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS,
+      thinkingConfig: {
+        thinkingLevel: isAgent ? AGENT_THINKING_LEVEL : THINKING_LEVEL
+      }
     };
     if (systemInstruction) config.systemInstruction = systemInstruction;
     if (tools && tools.length) {

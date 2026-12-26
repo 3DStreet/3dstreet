@@ -24,6 +24,7 @@ import {
   parseSharedOptions,
   parseShapeInput,
   parseStyle,
+  styleSchema,
   worldVertices
 } from './shapeCreateTool.js';
 import { RefusedError, runAsOneUndoStep } from './oneUndoStep.js';
@@ -414,7 +415,7 @@ export const shapeWriteTools = [
         altitudeMode: { type: 'string', enum: ['ground', 'absolute'] },
         verticalOffset: { type: 'number' },
         style: {
-          type: 'object',
+          ...styleSchema,
           description:
             'Style properties to change (listShapePresets lists them); the rest are kept.'
         },

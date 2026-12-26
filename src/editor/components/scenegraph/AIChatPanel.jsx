@@ -44,14 +44,41 @@ import {
   useConsoleSessionStore
 } from '../../lib/consoleSession.js';
 import { isConsoleAgentEnabled } from '../../lib/agent/agentFlag.js';
-import {
-  buildAgentLog,
-  resetConsoleAgent,
-  runConsoleAgent,
-  stopConsoleAgent,
-  undoRun,
-  undoableEdits
-} from '../../lib/agent/consoleAgent.js';
+import { undoRun, undoableEdits } from '../../lib/agent/agentUndo.js';
+
+// Lazy-loaded on first agent run so the agent loop and prompt stay out of the
+// core entry bundle (and never download when the agent is off).
+let agentModulePromise = null;
+let loadedAgentModule = null;
+let agentResetGeneration = 0;
+
+function loadConsoleAgent() {
+  if (!agentModulePromise) {
+    agentModulePromise = import('../../lib/agent/consoleAgent.js')
+      .then((mod) => {
+        loadedAgentModule = mod;
+        return mod;
+      })
+      .catch((err) => {
+        agentModulePromise = null;
+        throw err;
+      });
+  }
+  return agentModulePromise;
+}
+
+function stopConsoleAgent() {
+  loadedAgentModule?.stopConsoleAgent();
+}
+
+function resetConsoleAgent() {
+  agentResetGeneration++;
+  if (loadedAgentModule) {
+    loadedAgentModule.resetConsoleAgent();
+  } else {
+    useConsoleSessionStore.setState({ agentContents: [] });
+  }
+}
 
 const AI_MODEL_ID = 'gemini-3.8-flash';
 let AI_CONVERSATION_ID = uuidv4();
@@ -843,13 +870,20 @@ const STOP_LABELS = {
   stuck: 'kept failing on the same step',
   stopped: 'stopped',
   error: 'ended by an error',
-  empty: 'no answer'
+  empty: 'no answer',
+  truncated: 'reply cut short'
 };
 
 /** The line under an agent run: how much it did, Undo all, Continue. */
 const AgentRunMessage = ({ run, isLatest, isLoading, onContinue }) => {
   const edits = undoableEdits(run);
-  const canContinue = ['limit', 'stopped', 'error'].includes(run.stopReason);
+  const canContinue = [
+    'limit',
+    'stopped',
+    'error',
+    'empty',
+    'truncated'
+  ].includes(run.stopReason);
   const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   return (
     <div className={styles.agentRun}>
@@ -1200,7 +1234,10 @@ function AIChatPanel() {
   const processMessage = async (messageText) => {
     if (isConsoleAgentEnabled()) {
       if (!messageText.trim() || isLoading) return;
-      await runConsoleAgent({
+      const gen = agentResetGeneration;
+      const agent = await loadConsoleAgent();
+      if (gen !== agentResetGeneration) return;
+      await agent.runConsoleAgent({
         text: messageText,
         currentUser,
         conversationId: AI_CONVERSATION_ID,
@@ -1714,9 +1751,10 @@ function AIChatPanel() {
     setMessages((prev) => [...prev, userMessage, helpMessage]);
   };
 
-  const downloadAgentLog = () => {
+  const downloadAgentLog = async () => {
+    const agent = await loadConsoleAgent();
     const url = URL.createObjectURL(
-      new Blob([JSON.stringify(buildAgentLog(), null, 2)], {
+      new Blob([JSON.stringify(agent.buildAgentLog(), null, 2)], {
         type: 'application/json'
       })
     );

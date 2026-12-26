@@ -22,11 +22,20 @@ import { describeScene, fitTranscript, userTurn } from './agentContents.js';
 import { shrinkImageBlocks } from './agentImages.js';
 import { runAgentLoop } from './agentLoop.js';
 import { getAgentSystemPrompt } from './agentPrompt.js';
+import { lastUndoId, undoRun, undoableEdits } from './agentUndo.js';
+
+export { undoRun, undoableEdits };
 
 // Loading a scene ends the console session, this run included.
 const EXCLUDED_TOOLS = new Set(['loadScene']);
-// Their pictures are shown in the chat.
-const SNAPSHOT_TOOLS = new Set(['takeSnapshot', 'captureView', 'captureShot']);
+// Tools that capture the live scene and should wait for models to finish loading.
+const CAPTURE_TOOLS = new Set([
+  'takeSnapshot',
+  'captureView',
+  'captureShot',
+  'requestRender',
+  'requestRenderBatch'
+]);
 const MAX_LOG_ENTRIES = 1000;
 const MAX_LOG_RESULT_CHARS = 2000;
 
@@ -47,9 +56,6 @@ const textOfBlocks = (blocks) =>
     .filter(Boolean)
     .join('\n');
 
-const undoStack = () => AFRAME.INSPECTOR?.history?.undos || [];
-const lastUndoId = () => undoStack().at(-1)?.id ?? 0;
-
 export function agentTools() {
   return [
     {
@@ -58,7 +64,7 @@ export function agentTools() {
         .map(({ name, description, inputSchema }) => ({
           name,
           description,
-          parameters: inputSchema
+          parametersJsonSchema: inputSchema
         }))
     }
   ];
@@ -75,9 +81,15 @@ function logEntry(entry) {
 
 function describeRequest(text) {
   const container = document.getElementById('street-container');
-  const scene = JSON.parse(
-    STREET.utils.filterJSONstreet(STREET.utils.convertDOMElToObject(container))
-  ).data;
+  const sceneDescription = container
+    ? describeScene(
+        JSON.parse(
+          STREET.utils.filterJSONstreet(
+            STREET.utils.convertDOMElToObject(container)
+          )
+        ).data
+      )
+    : '(scene container not mounted yet)';
   const selected = AFRAME.INSPECTOR?.selectedEntity;
   let selection = 'none';
   if (selected) {
@@ -88,7 +100,7 @@ function describeRequest(text) {
         : `id ${selected.id} (large; read it with getEntity)`;
   }
   return `Scene now:
-${describeScene(scene)}
+${sceneDescription}
 
 Scene title: ${useStore.getState().sceneTitle || 'Untitled'}
 Selected entity: ${selection}
@@ -220,15 +232,21 @@ export async function runConsoleAgent({
       const { call, ok, ms } = event;
       const result = ok ? textOfBlocks(event.blocks) : event.error;
       updateMessage(messageId, { status: ok ? 'success' : 'error', result });
-      if (ok && SNAPSHOT_TOOLS.has(call.name)) {
+      if (ok) {
+        let lastLabel = null;
         for (const block of event.blocks) {
+          if (block.type === 'text' && block.text && block.text.length <= 120) {
+            lastLabel = block.text;
+            continue;
+          }
           if (block.type !== 'image') continue;
           addMessage({
             type: 'snapshot',
             id: uid(),
-            caption: call.args?.caption || call.name,
+            caption: lastLabel || call.args?.caption || call.name,
             imageData: `data:${block.mimeType};base64,${block.data}`
           });
+          lastLabel = null;
         }
       }
       logEntry({
@@ -274,13 +292,18 @@ export async function runConsoleAgent({
             ? `${systemPrompt}\n\n## Now\n${note}`
             : systemPrompt
         }),
-      callTool: async (call) => {
+      callTool: async (call, { signal }) => {
         if (!allowed.has(call.name)) {
           throw new Error(`Unknown tool: ${call.name}`);
         }
-        const loading = SNAPSHOT_TOOLS.has(call.name)
-          ? await waitForSceneAssets()
+        const loading = CAPTURE_TOOLS.has(call.name)
+          ? await waitForSceneAssets({ signal })
           : 0;
+        if (signal?.aborted || !isCurrent()) {
+          const aborted = new Error('Not run: the user stopped the run.');
+          aborted.name = 'AbortError';
+          throw aborted;
+        }
         const blocks = await callToolAsMCPContent(call.name, call.args || {}, {
           currentUser,
           readOnly: session().mcpReadOnly,
@@ -374,28 +397,6 @@ export async function runConsoleAgent({
       patchSession({ isLoading: false });
     }
   }
-}
-
-/** How many edits "Undo all" would take back; 0 once the user has gone on. */
-export function undoableEdits(run) {
-  const undos = undoStack();
-  const top = undos.at(-1)?.id ?? 0;
-  if (top <= run.undoIdBefore || top > run.undoIdAfter) return 0;
-  return undos.filter((cmd) => cmd.id > run.undoIdBefore).length;
-}
-
-/** Take back everything since the run started. */
-export function undoRun(run) {
-  if (!undoableEdits(run)) return 0;
-  let steps = 0;
-  while (lastUndoId() > run.undoIdBefore) {
-    const before = undoStack().length;
-    AFRAME.INSPECTOR.undo();
-    // Undo is refused while playing.
-    if (undoStack().length === before) break;
-    steps++;
-  }
-  return steps;
 }
 
 /** What `/log` downloads: requests, steps, tool calls and how runs ended. */
