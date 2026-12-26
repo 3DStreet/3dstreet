@@ -28,6 +28,10 @@ export function LocaleProvider({ children }) {
     window.addEventListener(LOCALE_CHANGED_EVENT, follow);
     return () => window.removeEventListener(LOCALE_CHANGED_EVENT, follow);
   }, []);
+  // For screen readers, and for styles that fit longer languages (:lang()).
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
   const messages = MESSAGES[locale] || MESSAGES[DEFAULT_LOCALE];
 
   return (

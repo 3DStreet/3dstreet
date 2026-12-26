@@ -46,6 +46,7 @@ import { AppSwitcher } from '@shared/navigation/components';
 import { SceneEditTitle } from '../elements/SceneEditTitle';
 import { Save } from '../elements/Save';
 import { StoryTab } from '../elements/Story';
+import { SidePanelToggle } from '../elements/SidePanelToggle';
 import { AIRenderProgress } from '../elements/AIRenderProgress';
 import { Tabs } from '../elements';
 import useStore from '@/store';
@@ -115,7 +116,7 @@ class SceneGraph extends React.Component {
     this.state = {
       entities: [],
       expandedElements: expandedElementsAcrossMounts.set(props.scene, true),
-      panelsVisible: useStore.getState().panelsVisible,
+      isPanelVisible: useStore.getState().leftPanelVisible,
       activeTab: useStore.getState().leftPanelTab,
       selectedIndex: -1,
       // Drag and drop state
@@ -166,8 +167,8 @@ class SceneGraph extends React.Component {
     document.addEventListener('child-attached', this.onChildAttachedDetached);
     document.addEventListener('child-detached', this.onChildAttachedDetached);
     this.unsubscribePanels = useStore.subscribe(
-      (state) => state.panelsVisible,
-      (panelsVisible) => this.setState({ panelsVisible })
+      (state) => state.leftPanelVisible,
+      (isPanelVisible) => this.setState({ isPanelVisible })
     );
     this.unsubscribeTab = useStore.subscribe(
       (state) => state.leftPanelTab,
@@ -939,7 +940,7 @@ class SceneGraph extends React.Component {
 
   render() {
     const { intl } = this.props;
-    const isCollapsed = !this.state.panelsVisible;
+    const isCollapsed = !this.state.isPanelVisible;
     const className = classNames({
       'scenegraph-panel': true,
       hide: isCollapsed
@@ -968,6 +969,10 @@ class SceneGraph extends React.Component {
                   <Save currentUser={currentUser} />
                 </>
               )}
+              {/* The same element open and hidden, so it keeps keyboard focus. */}
+              <div key="toggle" className="left-panel-toggle">
+                <SidePanelToggle side="left" />
+              </div>
             </div>
             {!isCollapsed && (
               <div className="left-panel-title-row">

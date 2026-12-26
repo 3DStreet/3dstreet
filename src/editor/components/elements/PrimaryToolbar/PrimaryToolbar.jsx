@@ -7,7 +7,7 @@ import { useAuthContext } from '@/editor/contexts';
 import { useHasPlayable } from '@/editor/hooks';
 import { Button } from '../Button';
 import { AwesomeIcon } from '../AwesomeIcon';
-import { CameraSparkleIcon, PanelsIcon } from '@shared/icons';
+import { CameraSparkleIcon } from '@shared/icons';
 import { afterNextPaint } from '@/editor/lib/afterNextPaint';
 import styles from './PrimaryToolbar.module.scss';
 
@@ -30,8 +30,6 @@ export const ToolTip = ({ content, children }) => (
 
 export const PrimaryToolbar = () => {
   const intl = useIntl();
-  const panelsVisible = useStore((s) => s.panelsVisible);
-  const togglePanelsVisible = useStore((s) => s.togglePanelsVisible);
   const { currentUser } = useAuthContext() || {};
   const hasPlayable = useHasPlayable();
 
@@ -59,16 +57,6 @@ export const PrimaryToolbar = () => {
     }
   };
 
-  const panelsTooltip = panelsVisible
-    ? intl.formatMessage({
-        id: 'primaryToolbar.hidePanels',
-        defaultMessage: 'Hide panels'
-      })
-    : intl.formatMessage({
-        id: 'primaryToolbar.showPanels',
-        defaultMessage: 'Show panels'
-      });
-
   const playTooltip = intl.formatMessage({
     id: 'primaryToolbar.playTitle',
     defaultMessage: 'Enter View mode and run the simulation'
@@ -77,23 +65,8 @@ export const PrimaryToolbar = () => {
   return (
     <div className={styles.wrapper}>
       <Tooltip.Provider>
-        <ToolTip
-          content={
-            <>
-              {panelsTooltip} <span className={styles.tooltipKbd}>`</span>
-            </>
-          }
-        >
-          <Button
-            variant="toolbtn"
-            onClick={togglePanelsVisible}
-            aria-label={panelsTooltip}
-            leadingIcon={<PanelsIcon filled={panelsVisible} size={16} />}
-          />
-        </ToolTip>
         {hasPlayable && (
           <>
-            <div className={styles.divider} />
             <ToolTip content={playTooltip}>
               <Button
                 variant="toolbtn"
@@ -106,9 +79,9 @@ export const PrimaryToolbar = () => {
                 />
               </Button>
             </ToolTip>
+            <div className={styles.divider} />
           </>
         )}
-        <div className={styles.divider} />
         {/* "Capture & Render" (#1824 Q2): the editor keeps the richer
             modal flow (AI render, thumbnail, download); the Viewer has
             its own capture-only snapshot button. No tooltip — the label

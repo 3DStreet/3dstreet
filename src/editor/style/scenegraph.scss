@@ -119,6 +119,30 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+
+      // Tight, so the panel toggle fits beside the menus. The longest menu
+      // names (Portuguese and French) also take the smaller type.
+      > button:first-child {
+        padding-inline: 6px;
+      }
+      .MenubarRoot {
+        padding-inline: 0;
+        gap: 0;
+      }
+      .MenubarTrigger {
+        padding-inline: 6px;
+      }
+      .MenubarTrigger:lang(pt),
+      .MenubarTrigger:lang(fr) {
+        padding-inline: 5px;
+        font-size: 14px;
+      }
+
+      // On the panel's edge nearest the scene.
+      .left-panel-toggle {
+        flex-shrink: 0;
+        margin-left: auto;
+      }
     }
 
     .left-panel-title-row {
@@ -822,6 +846,11 @@
 
           .scene-title {
             flex: 0 1 auto;
+          }
+
+          .left-panel-toggle {
+            padding-left: 6px;
+            border-left: 1px solid variables.$gray-700;
           }
         }
       }

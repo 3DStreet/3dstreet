@@ -149,8 +149,7 @@ function isShapeToolSettingsControl(el) {
 function openShapeToolPanelIfWanted() {
   const state = useStore.getState();
   if (!state.shapeToolSettings.openPanelOnSelect) return;
-  state.setPanelsVisible(true);
-  state.setRightPanelTab('properties');
+  state.openRightPanelTab('properties');
 }
 
 // The heading of the axes a first side snaps to: the +x axis of the group the
