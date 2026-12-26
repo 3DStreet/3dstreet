@@ -4,6 +4,6 @@ export const PRIMARY_COLORS = [
   '#e53935', // red
   '#43a047', // green
   '#2962ff', // blue
-  '#8e24aa', // purple
+  '#d81bb0', // magenta
   '#00bcd4' // cyan
 ];
