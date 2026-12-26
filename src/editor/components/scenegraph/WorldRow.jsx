@@ -141,6 +141,9 @@ const WorldRow = ({
           active: isSelected && !(baseMapSelected && expanded)
         })}
         onClick={onClick}
+        data-tutorial={
+          entityId === 'reference-layers' ? 'geospatial' : undefined
+        }
       >
         <span>
           <span className="drag-handle non-draggable" />

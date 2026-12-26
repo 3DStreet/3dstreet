@@ -1,9 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { IntlProvider } from 'react-intl';
 import useStore from '@/store';
 import { LOCALE_CHANGED_EVENT } from '@shared/i18n/sharedMessages';
 import { getActiveLocale } from '@shared/utils/format';
-import { MESSAGES } from './messages';
+import { MESSAGES, loadMessages } from './messages';
 import { DEFAULT_LOCALE } from './config';
 
 /**
@@ -28,13 +28,25 @@ export function LocaleProvider({ children }) {
     window.addEventListener(LOCALE_CHANGED_EVENT, follow);
     return () => window.removeEventListener(LOCALE_CHANGED_EVENT, follow);
   }, []);
-  const messages = MESSAGES[locale] || MESSAGES[DEFAULT_LOCALE];
+  // Until a language's catalog arrives, the one showing stays (English at
+  // start). It also stays if the catalog can't be fetched.
+  const [shown, setShown] = useState(DEFAULT_LOCALE);
+  useEffect(() => {
+    let isCurrent = true;
+    loadMessages(locale).then(
+      () => isCurrent && setShown(locale),
+      (error) => console.error('Loading the translations failed:', error)
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [locale]);
 
   return (
     <IntlProvider
-      locale={locale}
+      locale={shown}
       defaultLocale={DEFAULT_LOCALE}
-      messages={messages}
+      messages={MESSAGES[shown]}
       onError={handleIntlError}
     >
       {children}

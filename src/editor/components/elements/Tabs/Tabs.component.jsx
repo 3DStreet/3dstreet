@@ -33,6 +33,7 @@ const Tabs = ({ tabs, selectedTabClassName, className }) => (
           type={'button'}
           onClick={!disabled ? onClick : undefined}
           key={value}
+          data-tutorial={`tab-${value}`}
         >
           {label}
           {hint && <Hint hint={hint} tab={value} />}

@@ -1,7 +1,4 @@
 import en from './locales/en.json';
-import es from './locales/es.json';
-import ptBR from './locales/pt-BR.json';
-import fr from './locales/fr.json';
 
 /**
  * Flat id → string message catalogs, keyed by locale code. Catalogs are
@@ -9,9 +6,16 @@ import fr from './locales/fr.json';
  * the source for FormattedMessage/defineMessages defaultMessages), and the
  * translated catalogs by `npm run i18n:translate`.
  *
- * Catalogs are small (UI strings only) so static import is fine; revisit with
- * dynamic import + code-splitting if they grow large.
+ * English ships in the main bundle. A translated catalog is about 100 KB, so
+ * it is fetched by `loadMessages` the first time its language is used and
+ * appears in MESSAGES from then on. Look MESSAGES up when a string is needed,
+ * never at import, and fall back to English.
  */
+const LOADERS = {
+  es: () => import('./locales/es.json'),
+  'pt-BR': () => import('./locales/pt-BR.json'),
+  fr: () => import('./locales/fr.json')
+};
 
 /**
  * `en.json` is the extraction source of truth and stays in formatjs shape
@@ -31,8 +35,12 @@ function flattenEn(catalog) {
 }
 
 export const MESSAGES = {
-  en: flattenEn(en),
-  es,
-  'pt-BR': ptBR,
-  fr
+  en: flattenEn(en)
 };
+
+/** Fetch a locale's catalog into MESSAGES. Resolves at once if it is there. */
+export async function loadMessages(locale) {
+  if (MESSAGES[locale] || !LOADERS[locale]) return;
+  const catalog = await LOADERS[locale]();
+  MESSAGES[locale] = catalog.default;
+}

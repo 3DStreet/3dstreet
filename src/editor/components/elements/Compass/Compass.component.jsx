@@ -19,6 +19,7 @@ import {
   COMPASS_TOPDOWN_TOLERANCE_DEGREES,
   COMPASS_NORTH_TOLERANCE_DEGREES
 } from '../../../lib/nav-experimental/index.js';
+import { signalAction } from '@/editor/lib/tutorials/signals.js';
 import { captureNavDiscovery } from '../../../lib/navAnalytics.js';
 import { commonMessages } from '../../../i18n/commonMessages';
 import styles from './Compass.module.scss';
@@ -231,9 +232,11 @@ export const Compass = () => {
       c.handleCompassBodyClick();
     } else if (region === 'left') {
       captureNavDiscovery('compass_rotate');
+      signalAction('orbit');
       c.handleCompassRotate(-1);
     } else if (region === 'right') {
       captureNavDiscovery('compass_rotate');
+      signalAction('orbit');
       c.handleCompassRotate(+1);
     }
   };

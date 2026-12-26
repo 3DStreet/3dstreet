@@ -16,6 +16,8 @@ import { Shortcuts } from './lib/shortcuts';
 import { Viewport } from './lib/viewport';
 import './style/index.scss';
 import { initPostHog } from '@shared/analytics/posthog';
+import { assignTutorialGroup } from './lib/tutorials/audience.js';
+import { assignStatusBarGroup } from './lib/statusBar/statusBarStore.js';
 import { TRANSFORM_REFUSED, notifyRefusal } from './lib/transformGuard.js';
 import { resolveCommand } from './lib/resolveCommand.js';
 import { LocaleProvider } from './i18n/LocaleProvider';
@@ -396,7 +398,14 @@ Inspector.prototype = {
 const inspector = (AFRAME.INSPECTOR = new Inspector(
   window.AFRAME_INSPECTOR_CONFIG
 ));
+// Before PostHog starts: its own record is how a returning device is told.
+const tutorialGroup = assignTutorialGroup();
+const statusBarGroup = assignStatusBarGroup(tutorialGroup === 'returning');
 initPostHog();
+posthog.register({
+  tutorial_group: tutorialGroup,
+  status_bar_group: statusBarGroup
+});
 // Tag every event with the active UI locale so the #656 experiment can compare
 // activation/retention/conversion across en / es / pt-BR cohorts in PostHog.
 posthog.register({ locale: useStore.getState().locale });

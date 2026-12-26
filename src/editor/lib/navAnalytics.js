@@ -20,6 +20,7 @@
 // pivot's effect can be measured. Emitted from dragGestureController.
 
 import posthog from 'posthog-js';
+import { signalAction } from './tutorials/signals.js';
 import { getNavScheme } from './nav-experimental/flag.js';
 
 // Stable list of the controls we track. Kept here so the funnel-builder
@@ -101,4 +102,5 @@ export function captureRotateGesture(props) {
     nav_mode: getNavScheme(),
     ...props
   });
+  signalAction('orbit');
 }

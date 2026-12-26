@@ -337,6 +337,18 @@ Because the app now runs at a nested path, every static asset reference must be 
 
 **Shared imports:** `import { ... } from '@shared/auth/components'` (uses barrel exports)
 
+**Tutorials:** three step-by-step tutorials (basics, location, render) run in
+a strip over the editor (`TutorialStrip`, `src/editor/lib/tutorials/`), started
+from Help → Tutorials or, for half of new devices, on their own. Steps tick off
+from real actions, and the controls they mark carry `data-tutorial`. Read
+[docs/tutorials.md](docs/tutorials.md) before changing a step, a marked control
+or who is offered one.
+
+**Status bar:** one line above the action bar saying what is selected and what
+the mouse will do, on for half of new devices and in View → Show Status Bar.
+Read [docs/status-bar.md](docs/status-bar.md) before changing a tool, a gizmo or
+what a click selects, and keep its wording true.
+
 **Settings and the team switcher:** the shared profile menu's team switcher
 sets `userOrgs.activeOrgId` (the defaults for new work, which team pays AI
 with more than one, the plan shown) and opens the shared Settings modal

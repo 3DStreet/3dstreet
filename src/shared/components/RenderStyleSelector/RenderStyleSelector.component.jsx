@@ -30,7 +30,7 @@ const RenderStyleSelector = ({
 
   return (
     <Tooltip.Provider delayDuration={0} skipDelayDuration={300}>
-      <div className={styles.row}>
+      <div className={styles.row} data-tutorial="render-styles">
         {styleList.map((style) => {
           const isActive = style.id === activeStyleId;
           const label = labels[style.id] || {};

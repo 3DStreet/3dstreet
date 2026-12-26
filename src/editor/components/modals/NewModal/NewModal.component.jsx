@@ -22,7 +22,7 @@ export const NewModal = () => {
   const intl = useIntl();
   const setModal = useStore((state) => state.setModal);
   const isOpen = useStore((state) => state.modal === 'new');
-  const saveScene = useStore((state) => state.saveScene);
+  const saveNewScene = useStore((state) => state.saveNewScene);
   const setRightPanelTab = useStore((state) => state.setRightPanelTab);
 
   React.useEffect(() => {
@@ -59,7 +59,7 @@ export const NewModal = () => {
             createManagedStreetFromStreetObject('0 0 0', stroad60ftROW);
             // Save after creating the street
             setTimeout(() => {
-              saveScene(true);
+              saveNewScene();
             }, 100);
             posthog.capture('scene_created_from_template', {
               template_type: 'basic_street',
@@ -80,7 +80,7 @@ export const NewModal = () => {
         AFRAME.scenes[0].addEventListener(
           'newScene',
           () => {
-            saveScene(true);
+            saveNewScene();
             posthog.capture('scene_created_from_template', {
               template_type: 'streetmix_import',
               timestamp: new Date().toISOString()
@@ -94,7 +94,7 @@ export const NewModal = () => {
         AFRAME.scenes[0].addEventListener(
           'newScene',
           () => {
-            saveScene(true);
+            saveNewScene();
             // Open geo modal after scene is created
             setTimeout(() => setModal('geo'), 100);
             posthog.capture('scene_created_from_template', {
@@ -114,7 +114,7 @@ export const NewModal = () => {
             createIntersection('0 0 0');
             // Save after creating the intersection
             setTimeout(() => {
-              saveScene(true);
+              saveNewScene();
             }, 100);
             posthog.capture('scene_created_from_template', {
               template_type: 'intersection',
@@ -131,7 +131,7 @@ export const NewModal = () => {
         AFRAME.scenes[0].addEventListener(
           'newScene',
           () => {
-            saveScene(true);
+            saveNewScene();
             setRightPanelTab('console');
             posthog.capture('scene_created_from_template', {
               template_type: 'ai_assistant',
@@ -292,7 +292,7 @@ export const NewModal = () => {
                 AFRAME.scenes[0].addEventListener(
                   'newScene',
                   () => {
-                    saveScene(true);
+                    saveNewScene();
                     posthog.capture('scene_created_from_header', {
                       template_type: 'blank',
                       timestamp: new Date().toISOString()
