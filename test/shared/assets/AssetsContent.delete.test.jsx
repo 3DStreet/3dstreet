@@ -7,11 +7,10 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 
 const confirm = vi.fn();
 vi.mock('@shared/dialog', () => ({ dialog: { confirm } }));
-vi.mock('../../../src/shared/assets/components/AssetDetailModal.jsx', () => ({
-  default: ({ item, onDelete }) => (
-    <button onClick={() => onDelete(item.id)}>Delete from details</button>
-  )
-}));
+// The modal it opens for an image, without the 3D viewer it would import.
+vi.mock('../../../src/shared/assets/components/AssetDetailModal.jsx', () =>
+  vi.importActual('../../../src/shared/assets/components/AssetsModal.jsx')
+);
 vi.mock('../../../src/shared/assets/components/PendingUploadCard.jsx', () => ({
   default: () => null
 }));
@@ -79,11 +78,12 @@ describe('AssetsContent — delete', () => {
     expect(confirm.mock.calls[0][0].message).toMatch(/^Delete this item\?/);
   });
 
-  it('does not ask twice for a delete from the detail modal', async () => {
-    renderGallery([TREE]);
-    fireEvent.click(screen.getByLabelText('3D model'));
-    fireEvent.click(await screen.findByText('Delete from details'));
-    await waitFor(() => expect(removeItem).toHaveBeenCalledWith('a'));
-    expect(confirm).not.toHaveBeenCalled();
+  it('asks once for a delete from the detail modal', async () => {
+    confirm.mockResolvedValue(true);
+    renderGallery([{ ...UNNAMED, objectURL: 'blob:b', metadata: {} }]);
+    fireEvent.click(screen.getByRole('img'));
+    fireEvent.click(await screen.findByTitle('Delete'));
+    await waitFor(() => expect(removeItem).toHaveBeenCalledWith('b'));
+    expect(confirm).toHaveBeenCalledTimes(1);
   });
 });
