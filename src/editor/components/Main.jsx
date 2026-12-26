@@ -15,9 +15,10 @@ import { ExportModal } from './modals/ExportModal';
 // import ViewportHUD from "./viewport/ViewportHUD";
 import { SignInModal } from './modals/SignInModal';
 import { EditorSettingsModal } from './modals/SettingsModal';
-import { InvitationModal } from './modals/InvitationModal';
-import { GeoModal } from './modals/GeoModal';
-import EditorUpgradeModal from './EditorUpgradeModal.jsx';
+import EditorUpgradeModal, { loadUpgradeModal } from './EditorUpgradeModal.jsx';
+import { lazyPart } from './lazyPart.jsx';
+import AssetsPanel from './scenegraph/LazyAssetsPanel.js';
+import { preloadWhenIdle } from '../lib/preloadWhenIdle.js';
 import EditorBuyTokensModal from './EditorBuyTokensModal.jsx';
 import EditorProjectPassModal from './EditorProjectPassModal.jsx';
 import EditorRedeemPassModal from './EditorRedeemPassModal.jsx';
@@ -28,7 +29,6 @@ import { ExportingSceneModal } from './modals/ExportingSceneModal';
 import { ConfirmModal } from './modals/ConfirmModal';
 import { EditLockBanner } from './elements/EditLockBanner';
 import { SaveStatusBanner } from './elements/SaveStatusBanner';
-import AssetDeepLinkModal from './AssetDeepLinkModal.jsx';
 import AdminPages from './admin/AdminPages.jsx';
 import { ToolbarWrapper } from './scenegraph/ToolbarWrapper.jsx';
 import { ActionBar } from './elements/ActionBar';
@@ -58,6 +58,9 @@ const loadScenesModal = () =>
   import('./modals/ScenesModal').then((m) => m.ScenesModal);
 const loadScreenshotModal = () =>
   import('./modals/ScreenshotModal').then((m) => m.ScreenshotModal);
+const loadGeoModal = () => import('./modals/GeoModal').then((m) => m.GeoModal);
+const loadInvitationModal = () =>
+  import('./modals/InvitationModal').then((m) => m.InvitationModal);
 const loadRenderModals = () =>
   Promise.all([
     import('./modals/AIRenderRequestModal'),
@@ -71,6 +74,10 @@ const loadRenderModals = () =>
     );
     return RenderModals;
   });
+
+const AssetDeepLinkModal = lazyPart('asset details', () =>
+  import('./AssetDeepLinkModal.jsx').then((m) => m.default)
+);
 
 export default function Main() {
   const [state, setState] = useState({
@@ -138,6 +145,15 @@ export default function Main() {
     );
     useStore.getState().setSceneLinkError(false);
   }, [sceneLinkError, intl]);
+  // What an editor user is likely to open next. Not for the viewer or an embed.
+  useEffect(() => {
+    if (!isInspectorEnabled) return;
+    return preloadWhenIdle([
+      AssetsPanel.preload,
+      loadGeoModal,
+      loadUpgradeModal
+    ]);
+  }, [isInspectorEnabled]);
   const { isPedestalMode } = useNavMode();
   const dockClass = (base) =>
     isPedestalMode ? `${base} ${styles.pedestalMode}` : base;
@@ -269,7 +285,7 @@ export default function Main() {
       <ShareModal />
       <ExportModal />
       <SignInModal />
-      <InvitationModal />
+      <LoadOnOpen modal="invitation" load={loadInvitationModal} />
       <EditorUpgradeModal />
       <EditorBuyTokensModal />
       <EditorProjectPassModal />
@@ -286,7 +302,7 @@ export default function Main() {
       <ConfirmModal />
       <AssetDeepLinkModal />
       <AdminPages />
-      <GeoModal />
+      <LoadOnOpen modal="geo" load={loadGeoModal} />
       <ModalTextures
         isOpen={state.isModalTexturesOpen}
         selectedTexture={state.selectedTexture}

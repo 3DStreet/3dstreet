@@ -115,6 +115,11 @@ panel, so what the Console must keep (chat, tool-call feed, read-only toggle)
 lives in `src/editor/lib/consoleSession.js`, not in component state. The command
 pills are matched to the undo and redo stacks on every mount. A scene load clears the pills and chat, even with the panel unmounted.
 
+**Panels loaded after the first render (#2314):** the Properties panel, the
+Console and the Assets panel are `lazyPart`s
+(`src/editor/components/lazyPart.jsx`); see
+[docs/bundle-size.md](../bundle-size.md).
+
 **Modals loaded on first open (#2293):** a click must show something at once.
 Heavy modals (Open, Screenshot & Render) load through `LoadOnOpen`
 (`src/editor/components/modals/LoadOnOpen/`) with a skeleton: the same window

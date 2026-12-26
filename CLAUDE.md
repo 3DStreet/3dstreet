@@ -290,6 +290,12 @@ plain JS, mounts its own host, resolves `null`/`false` on cancel.
 
 **Build:** `npm run dist` (production) or `npm run dist:staging`
 
+**Bundle size (#2314):** the production build fails when the editor's first
+download passes 3 MiB. Side panels, most modals, analytics, translations and
+the base map components load later. Read [docs/bundle-size.md](docs/bundle-size.md)
+before raising the budget, adding a dependency to the editor, or using
+`posthog` methods, message catalogs or map components in a new way.
+
 **Test:** `npm test` (Mocha + Vitest), `npm run lint`, `npm run prettier`
 
 **Debug logging:** one global switch (`src/shared/utils/debug.js`): `?debug=true`

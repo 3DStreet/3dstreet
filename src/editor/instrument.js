@@ -54,7 +54,6 @@ if (process.env.SENTRY_DSN) {
         shouldCreateSpanForRequest: (url) =>
           !url.startsWith('blob:') && !url.startsWith('data:')
       }),
-      Sentry.replayIntegration(),
       Sentry.captureConsoleIntegration({ levels: ['error'] })
     ],
     tracesSampleRate: 1.0,
@@ -69,6 +68,12 @@ if (process.env.SENTRY_DSN) {
       return event;
     }
   });
+  // Session replay is 120 KiB, so it joins once its chunk is here. An error
+  // before that is still reported, without a recording.
+  import('./sentryReplay.js').then(
+    ({ replayIntegration }) => Sentry.addIntegration(replayIntegration()),
+    (error) => console.warn('[Sentry] Session replay did not load:', error)
+  );
   console.debug('[Sentry] Initialized – error reporting enabled.');
 
   // index.html shows a message instead of starting the scene when WebGL is

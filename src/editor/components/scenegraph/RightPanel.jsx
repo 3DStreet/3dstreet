@@ -8,11 +8,9 @@ import useStore from '@/store';
 import { canSaveInPlace } from '@/editor/lib/sceneAccess';
 import { AuthContext } from '@/editor/contexts';
 import { commonMessages } from '@/editor/i18n/commonMessages';
-import ComponentsSidebar from '../elements/Sidebar';
-import { StoryProperties } from '../elements/Story';
 import { Button, Tabs } from '../elements';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
-import AIChatPanel from './AIChatPanel';
+import { lazyPart } from '../lazyPart.jsx';
 import styles from './RightPanel.module.scss';
 import {
   isDomainPro,
@@ -20,6 +18,19 @@ import {
   workspaceOf
 } from '@shared/utils/workspace';
 import { formatDate } from '@shared/utils/format';
+
+// All mount with this panel, so they download right after the first render
+// (bundle budget). The Console can't wait for its tab: mounting it is what
+// registers the WebMCP tools.
+const ComponentsSidebar = lazyPart('Properties panel', () =>
+  import('../elements/Sidebar').then((m) => m.default)
+);
+const StoryProperties = lazyPart('Story properties', () =>
+  import('../elements/Story/StoryProperties.jsx').then((m) => m.StoryProperties)
+);
+const AIChatPanel = lazyPart('Console', () =>
+  import('./AIChatPanel').then((m) => m.default)
+);
 
 const TooltipWrapper = ({ children, content, side = 'bottom' }) => (
   <Tooltip.Root delayDuration={0}>
