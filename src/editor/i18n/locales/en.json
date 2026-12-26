@@ -4052,6 +4052,201 @@
   "trafficReplay.tipsHeading": {
     "defaultMessage": "💡 Replay"
   },
+  "tutorial.add.card": {
+    "defaultMessage": "Click a card to place it in the scene."
+  },
+  "tutorial.add.folder": {
+    "defaultMessage": "Open Vehicles, or any other folder."
+  },
+  "tutorial.add.tab": {
+    "defaultMessage": "Open the Assets tab on the left."
+  },
+  "tutorial.add.title": {
+    "defaultMessage": "Add something"
+  },
+  "tutorial.align.drag": {
+    "defaultMessage": "Drag the yellow handle to move the street onto the real one, and the ring to turn it."
+  },
+  "tutorial.align.hint": {
+    "defaultMessage": "No handles? Press M to show them."
+  },
+  "tutorial.align.select": {
+    "defaultMessage": "Click your street to select it."
+  },
+  "tutorial.align.title": {
+    "defaultMessage": "Line up your street"
+  },
+  "tutorial.angle.body": {
+    "defaultMessage": "Drag with the right mouse button until the view looks right. Street level often works best."
+  },
+  "tutorial.angle.hint": {
+    "defaultMessage": "On a trackpad, hold Shift and drag."
+  },
+  "tutorial.angle.title": {
+    "defaultMessage": "Find a good view"
+  },
+  "tutorial.baseMap.body": {
+    "defaultMessage": "Pick a different Base Map on the right to see your street in another setting."
+  },
+  "tutorial.baseMap.title": {
+    "defaultMessage": "Try another base map"
+  },
+  "tutorial.capture.body": {
+    "defaultMessage": "Press Capture & Render at the top."
+  },
+  "tutorial.capture.title": {
+    "defaultMessage": "Take a snapshot"
+  },
+  "tutorial.close": {
+    "defaultMessage": "Close"
+  },
+  "tutorial.compare.body": {
+    "defaultMessage": "Press Compare A/B, then drag the slider."
+  },
+  "tutorial.compare.title": {
+    "defaultMessage": "Compare before and after"
+  },
+  "tutorial.finish.basics.body": {
+    "defaultMessage": "Download your picture, or share a link to the 3D scene."
+  },
+  "tutorial.finish.basics.title": {
+    "defaultMessage": "You redesigned a street!"
+  },
+  "tutorial.finish.location.body": {
+    "defaultMessage": "Share it, or turn it into a photorealistic picture."
+  },
+  "tutorial.finish.location.title": {
+    "defaultMessage": "Your street is on the map!"
+  },
+  "tutorial.finish.render.body": {
+    "defaultMessage": "Download it, or share a link to the 3D scene behind it."
+  },
+  "tutorial.finish.render.title": {
+    "defaultMessage": "Your render is ready!"
+  },
+  "tutorial.generate.body": {
+    "defaultMessage": "Press Generate Render. It takes about half a minute."
+  },
+  "tutorial.generate.signIn": {
+    "defaultMessage": "AI renders need a free account, which comes with tokens. Or choose Ray Traced under AI Model: it is free and needs no account."
+  },
+  "tutorial.generate.title": {
+    "defaultMessage": "Generate the render"
+  },
+  "tutorial.geospatial.body": {
+    "defaultMessage": "Click Geospatial at the top of the Scene tab."
+  },
+  "tutorial.geospatial.title": {
+    "defaultMessage": "Open Geospatial"
+  },
+  "tutorial.lane.any": {
+    "defaultMessage": "Click a lane in the street."
+  },
+  "tutorial.lane.hint": {
+    "defaultMessage": "The first click may pick the whole street. Click the lane once more."
+  },
+  "tutorial.lane.parking": {
+    "defaultMessage": "Click a parking lane."
+  },
+  "tutorial.lane.title": {
+    "defaultMessage": "Change a lane"
+  },
+  "tutorial.lane.type": {
+    "defaultMessage": "Open Type on the right and choose another, like bike-lane."
+  },
+  "tutorial.menu": {
+    "defaultMessage": "Tutorials"
+  },
+  "tutorial.move.drag": {
+    "defaultMessage": "Drag the yellow handle to move it, or the ring to turn it."
+  },
+  "tutorial.move.hint": {
+    "defaultMessage": "No handles? Press M to show them."
+  },
+  "tutorial.move.select": {
+    "defaultMessage": "Click the object you want to move."
+  },
+  "tutorial.move.title": {
+    "defaultMessage": "Move it"
+  },
+  "tutorial.name.basics": {
+    "defaultMessage": "Getting Started"
+  },
+  "tutorial.name.location": {
+    "defaultMessage": "Add a Location"
+  },
+  "tutorial.name.render": {
+    "defaultMessage": "Capture & AI Render"
+  },
+  "tutorial.nextLocation": {
+    "defaultMessage": "Put it on a real street"
+  },
+  "tutorial.nextRender": {
+    "defaultMessage": "Make it photorealistic"
+  },
+  "tutorial.openCapture.body": {
+    "defaultMessage": "Press Capture & Render at the top."
+  },
+  "tutorial.openCapture.title": {
+    "defaultMessage": "Open Capture & Render"
+  },
+  "tutorial.orbit.body": {
+    "defaultMessage": "Drag in the scene with the right mouse button."
+  },
+  "tutorial.orbit.hint": {
+    "defaultMessage": "On a trackpad, hold Shift and drag."
+  },
+  "tutorial.orbit.streetmix": {
+    "defaultMessage": "Your Streetmix street is now in 3D. Drag in the scene with the right mouse button to see it from every side."
+  },
+  "tutorial.orbit.title": {
+    "defaultMessage": "Look around"
+  },
+  "tutorial.progress": {
+    "defaultMessage": "Step {step} of {total}"
+  },
+  "tutorial.reopenCapture.body": {
+    "defaultMessage": "Open Capture & Render again to go on."
+  },
+  "tutorial.setLocation.body": {
+    "defaultMessage": "Use the button on the right. It takes one of your free location tokens."
+  },
+  "tutorial.setLocation.pick": {
+    "defaultMessage": "Search for your street or click the map, then press Set Location."
+  },
+  "tutorial.setLocation.signIn": {
+    "defaultMessage": "Maps need a free account, which comes with location tokens."
+  },
+  "tutorial.setLocation.title": {
+    "defaultMessage": "Choose a place"
+  },
+  "tutorial.shareLink": {
+    "defaultMessage": "Share a link"
+  },
+  "tutorial.signIn": {
+    "defaultMessage": "Sign in"
+  },
+  "tutorial.skip": {
+    "defaultMessage": "Skip tutorial"
+  },
+  "tutorial.street.card": {
+    "defaultMessage": "Click a street to place it."
+  },
+  "tutorial.street.folder": {
+    "defaultMessage": "Open the Streets folder."
+  },
+  "tutorial.street.tab": {
+    "defaultMessage": "Open the Assets tab on the left."
+  },
+  "tutorial.street.title": {
+    "defaultMessage": "Add a street"
+  },
+  "tutorial.style.body": {
+    "defaultMessage": "Click one of the style chips on the left."
+  },
+  "tutorial.style.title": {
+    "defaultMessage": "Pick a style"
+  },
   "undoRedo.redo": {
     "defaultMessage": "Redo"
   },

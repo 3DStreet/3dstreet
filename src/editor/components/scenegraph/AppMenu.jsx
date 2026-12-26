@@ -40,6 +40,13 @@ import {
   COMPASS_NORTH_TOLERANCE_DEGREES
 } from '@/editor/lib/nav-experimental/index.js';
 import { captureNavDiscovery } from '@/editor/lib/navAnalytics.js';
+import { useTutorialStore } from '@/editor/lib/tutorials/tutorialStore.js';
+import { TUTORIAL_IDS } from '@/editor/lib/tutorials/definitions.js';
+import {
+  stripMessages,
+  tutorialNames
+} from '../elements/TutorialStrip/messages.js';
+import { readContext } from '../elements/TutorialStrip/sceneState.js';
 import { beginPlacement } from '@/editor/lib/groups/groupPlacement.js';
 
 // Menu twin of the compass body: "Plan View" when the camera is not
@@ -70,6 +77,40 @@ const PlanViewMenuItem = () => {
         <FormattedMessage {...commonMessages.planView} />
       )}
     </Menubar.Item>
+  );
+};
+
+/** Every tutorial, to start or start over; a tick marks the finished ones. */
+const TutorialsMenu = () => {
+  const completed = useTutorialStore((state) => state.completed);
+  const start = useTutorialStore((state) => state.start);
+  return (
+    <Menubar.Sub>
+      <Menubar.SubTrigger className="MenubarItem">
+        <FormattedMessage {...stripMessages.menu} />
+        <div className="RightSlot">
+          <AwesomeIcon icon={faChevronRight} size={12} />
+        </div>
+      </Menubar.SubTrigger>
+      <Menubar.Portal>
+        <Menubar.SubContent className="MenubarContent">
+          {TUTORIAL_IDS.map((id) => (
+            <Menubar.Item
+              key={id}
+              className="MenubarItem"
+              onSelect={() => start(id, 'help', readContext())}
+            >
+              <FormattedMessage {...tutorialNames[id]} />
+              {completed.includes(id) && (
+                <div className="RightSlot">
+                  <AwesomeIcon icon={faCheck} size={12} />
+                </div>
+              )}
+            </Menubar.Item>
+          ))}
+        </Menubar.SubContent>
+      </Menubar.Portal>
+    </Menubar.Sub>
   );
 };
 
@@ -841,6 +882,7 @@ const AppMenu = ({ currentUser }) => {
               </Menubar.Portal>
             </Menubar.Sub>
             <Menubar.Separator className="MenubarSeparator" />
+            <TutorialsMenu />
             <Menubar.Item
               className="MenubarItem"
               onClick={() =>

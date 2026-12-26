@@ -38,6 +38,7 @@ import { Compass } from './elements/Compass';
 import { ContextViewButton } from './elements/ContextViewButton';
 import { OsmUpgradeChip } from './elements/OsmUpgradeChip';
 import { StreetPhotosOverlay } from './elements/StreetPhotos';
+import { TutorialStrip } from './elements/TutorialStrip';
 import { PlanAlignPanel } from './elements/PlanAlignPanel';
 import { PlayModeControls, FlyModeControls } from './elements/PlayModeControls';
 import { RaceFinishBanner } from './elements/RaceFinishBanner';
@@ -254,6 +255,7 @@ export default function Main() {
           {isStreetLevelNav() && <RecoveryCue />}
           <OsmUpgradeChip />
           <PlanAlignPanel />
+          <TutorialStrip />
         </div>
       )}
       {/* Where screentock puts every capture: snapshots, scene thumbnails and

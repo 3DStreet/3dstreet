@@ -116,6 +116,7 @@ export const PrimaryToolbar = () => {
         <Button
           variant="toolbtn"
           onClick={handleSnapshot}
+          data-tutorial="capture"
           leadingIcon={<CameraSparkleIcon />}
         >
           <FormattedMessage
