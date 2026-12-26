@@ -9,6 +9,9 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Grow grass on the shapes you draw.** Select a closed shape and choose _Grass_
+  under Add Component. The blades fill the outline and regrow when you edit it
+  ([#2321](https://github.com/3DStreet/3dstreet/issues/2321)).
 - **Size buildings in feet, up from the ground.** Switch to Imperial in the
   toolbar and a shape's width, height and depth read in feet; type `45`, `13'6"`
   or `10m`. They stay true to life when you scale the shape. New boxes and

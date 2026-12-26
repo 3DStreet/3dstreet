@@ -6,6 +6,10 @@ import { createRNG } from '../lib/rng';
 // slabs or high density don't tank mobile / integrated GPUs.
 const MAX_BLADES = 25000;
 
+// How long a host shape's outline must hold still before the field regrows, so
+// an outline that changes every frame does not rebuild it every frame.
+const SHAPE_SETTLE_MS = 150;
+
 // Shared GLSL value-noise helper used by the wind vertex shader.
 const SIMPLE_NOISE = `
   float N (vec2 st) {
@@ -49,6 +53,10 @@ const SIMPLE_NOISE = `
  * cylinder, fur on a sphere). It rebuilds when the host geometry changes, so
  * editing the primitive or its dimensions in the first-class geometry controls
  * keeps the lawn matched.
+ *
+ * A closed `shape` is a host too: blades stand straight up inside its outline,
+ * on the plane of its fill (see shapeSurface). An open or self-crossing shape
+ * has no interior, so nothing grows until it has one.
  *
  * See docs/host-generator-pattern.md for the host + generator pattern.
  */
@@ -97,6 +105,63 @@ AFRAME.registerComponent('street-generated-grass', {
       this.update();
     };
     this.el.addEventListener('segment-changed', this.onSegmentChanged);
+    this.shapeRingVersion = -1;
+    this.shapeSettleTimer = null;
+    this.onShapeChanged = this.onShapeChanged.bind(this);
+    this.el.addEventListener('shape-geometry-changed', this.onShapeChanged);
+    // Removing the shape emits no shape-geometry-changed, so the field would
+    // outlive its outline.
+    this.onComponentRemoved = (e) => {
+      if (e.detail.name !== 'shape') return;
+      clearTimeout(this.shapeSettleTimer);
+      this.shapeRingVersion = -1;
+      this.clearEntities();
+    };
+    this.el.addEventListener('componentremoved', this.onComponentRemoved);
+  },
+
+  // A host shape re-derived. Its ring version says whether the outline moved or
+  // only its look did. The first growth is immediate; a regrow waits for the
+  // outline to settle.
+  onShapeChanged: function () {
+    if (!this.shapeRingStale()) return;
+    if (!this.instancedMesh) {
+      this.update();
+      return;
+    }
+    clearTimeout(this.shapeSettleTimer);
+    this.shapeSettleTimer = setTimeout(() => {
+      if (this.shapeRingStale()) this.update();
+    }, SHAPE_SETTLE_MS);
+  },
+
+  // Never true during a vertex drag: the vertex controls abort the drag when
+  // the shape's child count changes, and growing or clearing the field changes
+  // it. The end of the drag re-derives the shape, which lands here again.
+  shapeRingStale: function () {
+    const shape = this.el.components.shape;
+    return (
+      !!shape &&
+      !shape.inEditGesture() &&
+      shape.flattenRingVersion !== this.shapeRingVersion
+    );
+  },
+
+  // A flat mesh over a closed shape's interior, facing up, for the sampler, or
+  // null without an interior. Built here because the shape's own fill exists
+  // only while it is painted or clickable. The plane is the fill's: the first
+  // ring point's height.
+  shapeSurface: function (shape) {
+    this.shapeRingVersion = shape.flattenRingVersion;
+    const ring = shape.getFlattenRing();
+    if (!ring) return null;
+    const outline = new THREE.Shape(
+      ring.map((p) => new THREE.Vector2(p.x, -p.z))
+    );
+    const geometry = new THREE.ShapeGeometry(outline);
+    geometry.rotateX(-Math.PI / 2);
+    geometry.translate(0, ring[0].y, 0);
+    return new THREE.Mesh(geometry);
   },
 
   update: function (oldData) {
@@ -125,6 +190,7 @@ AFRAME.registerComponent('street-generated-grass', {
       return;
     }
 
+    clearTimeout(this.shapeSettleTimer);
     this.clearEntities();
     this.generateGrass();
   },
@@ -166,7 +232,12 @@ AFRAME.registerComponent('street-generated-grass', {
       // getObject3D('mesh') is the THREE.Mesh the A-Frame geometry component
       // builds; it may not exist yet on an early call, in which case the
       // componentchanged listener rebuilds once the geometry is ready.
-      const hostMesh = this.el.getObject3D('mesh');
+      // A shape's `mesh` is its outline, so its interior is built instead;
+      // shape-geometry-changed plays the listener's part there.
+      const shape = this.el.components.shape;
+      const hostMesh = shape
+        ? this.shapeSurface(shape)
+        : this.el.getObject3D('mesh');
       if (!hostMesh || !hostMesh.geometry) return;
       sampler = new MeshSurfaceSampler(hostMesh)
         .setRandomGenerator(rng)
@@ -175,6 +246,11 @@ AFRAME.registerComponent('street-generated-grass', {
       // surface area, so density (blades per m²) stays meaningful per primitive.
       const distribution = sampler.distribution;
       area = distribution[distribution.length - 1] || 0;
+      if (shape) {
+        hostMesh.geometry.dispose();
+        // A ring folded flat encloses nothing to grow on.
+        if (area === 0) return;
+      }
     }
 
     const count = Math.max(
@@ -327,6 +403,9 @@ AFRAME.registerComponent('street-generated-grass', {
     this.el.removeEventListener('componentchanged', this.onComponentChanged);
     this.el.removeEventListener('base-anchor-changed', this.followHostMesh);
     this.el.removeEventListener('segment-changed', this.onSegmentChanged);
+    this.el.removeEventListener('shape-geometry-changed', this.onShapeChanged);
+    this.el.removeEventListener('componentremoved', this.onComponentRemoved);
+    clearTimeout(this.shapeSettleTimer);
     this.clearEntities();
   }
 });
