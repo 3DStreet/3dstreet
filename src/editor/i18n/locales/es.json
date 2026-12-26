@@ -530,6 +530,7 @@
   "geoDataLayers.opacity": "Opacidad (%)",
   "geoDataLayers.outsideCoverage": "La ubicación de esta escena está fuera de la cobertura de esta capa.",
   "geoDataLayers.sourceLink": "Acerca de esta fuente",
+  "geoDataLayers.surveysFailed": "No se pudo cargar la lista de levantamientos lidar. Revisa tu conexión y vuelve a abrir este panel.",
   "geoDataLayers.title": "Capas de datos",
   "geoLayerSidebar.colorBy": "Colorear por",
   "geoLayerSidebar.creeks": "Arroyos",

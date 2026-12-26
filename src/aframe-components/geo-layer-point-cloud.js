@@ -59,7 +59,8 @@ export function buildPointCloud(source, geo, options, { onStreaming, onDraw }) {
       latitude: geo.latitude,
       ellipsoidalHeight: anchor.frameEllipsoidalHeight
     },
-    geoidHeight: anchor.geoidHeight,
+    // Heights that are ellipsoidal already need no geoid.
+    geoidHeight: source.ellipsoidalHeights ? 0 : anchor.geoidHeight,
     pointScale: settings.pointSize,
     colorize: (node, center) =>
       colorPoints(node, settings.colorBy, center.y + group.position.y),

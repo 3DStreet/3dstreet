@@ -177,8 +177,27 @@ it). It cannot read EPT or LAZ, so we add:
   Davidson's top at its published 283 m. They use the same `geo` / `self`
   anchors as terrain; `self` takes the ground point nearest the origin.
 
-Another survey from the [USGS index](https://usgs.entwine.io/) needs only a
-registry entry, if its CRS is one `geo-reference.js` supports.
+### The other USGS surveys
+
+2,217 of the 2,287 surveys in the [USGS index](https://usgs.entwine.io/) are
+offered the same way, wherever a scene is inside a survey's outline, newest first.
+
+- **Too many for the registry.** `src/usgs-lidar-index.json` (about 350 KB
+  compressed) lists their names, point counts and outlines, and
+  `src/usgs-lidar-sources.js` registers each as a data source. It is a chunk of
+  its own, fetched when the Geospatial panel opens or a scene has such a survey.
+  Until then `getDataSource` does not know their ids: check `isUnloadedSurvey`.
+- **Ids** are `usgs-lidar-` and the survey's name in lowercase. Scenes save them,
+  so don't change `surveyId`.
+- **Heights differ, and nothing in the files says so.** `npm run geo:usgs-lidar`
+  builds the index and measures them: it compares each survey's ground points
+  with public terrain tiles. Most are metres above sea level. 53 match NOAA's geoid
+  offset, so they are ellipsoidal (`ellipsoidalHeights`: no geoid is added).
+  70 are left out, and the script prints why: in feet, misplaced, no
+  classified ground to check, or heights that don't match the terrain.
+- **To update,** run the script again (about 2 minutes, a few GB) and review the
+  diff: one survey per line. Never drop a survey that scenes may already use.
+- **San Francisco 2023** keeps its own registry entry, and the index skips it.
 
 ## Why each layer is an entity
 
@@ -316,7 +335,7 @@ date, author and an overlay slider in the layer's panel.
 ## Follow-ups
 
 - **Point clouds:** eye-dome lighting (`edlStrength`, built into the library's
-  plugin, at the cost of a second pass); sources from the USGS index; offering
+  plugin, at the cost of a second pass); offering
   `EptPlugin` upstream.
 - **Parcels / zoning kind** (#1784): vector polygons, picking, the PMTiles
   container from #2090; custom sources from a URL (GeoJSON, PMTiles, COG,

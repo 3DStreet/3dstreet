@@ -530,6 +530,7 @@
   "geoDataLayers.opacity": "Opacité (%)",
   "geoDataLayers.outsideCoverage": "Le lieu de cette scène est hors de la zone couverte par cette couche.",
   "geoDataLayers.sourceLink": "À propos de cette source",
+  "geoDataLayers.surveysFailed": "Impossible de charger la liste des relevés lidar. Vérifiez votre connexion et rouvrez ce panneau.",
   "geoDataLayers.title": "Couches de données",
   "geoLayerSidebar.colorBy": "Colorer par",
   "geoLayerSidebar.creeks": "Ruisseaux",

@@ -9,6 +9,11 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Laser scans of streets across the US.** The lidar layer is no longer only for
+  San Francisco: over 2,000 USGS surveys are now under Geospatial → Data Layers,
+  covering most large US cities. Set your scene's location to see which ones
+  cover it, newest first
+  ([#2263](https://github.com/3DStreet/3dstreet/issues/2263)).
 - **Size buildings in feet, up from the ground.** Switch to Imperial in the
   toolbar and a shape's width, height and depth read in feet; type `45`, `13'6"`
   or `10m`. They stay true to life when you scale the shape. New boxes and
