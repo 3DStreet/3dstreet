@@ -58,6 +58,9 @@ older than a day are left out.
 Both groups send `tutorial_eligible` at that moment, so compare them from that
 event on. Every event carries `tutorial_group`.
 
+The [status bar](status-bar.md) hides while a tutorial runs: the strip takes its
+place.
+
 ## Events
 
 `tutorial_eligible`, `tutorial_started` (`source`: `auto`, `help`, `next`),

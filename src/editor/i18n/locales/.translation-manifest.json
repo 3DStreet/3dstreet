@@ -1460,7 +1460,21 @@
     "tutorial.street.tab": "Open the Assets tab on the left.",
     "tutorial.street.title": "Add a street",
     "tutorial.style.body": "Click one of the style chips on the left.",
-    "tutorial.style.title": "Pick a style"
+    "tutorial.style.title": "Pick a style",
+    "statusBar.label": "Status bar",
+    "appMenu.view.showStatusBar": "Show Status Bar",
+    "statusBar.nothing": "Nothing selected",
+    "statusBar.idle": "Click something to select it. Right-drag to look around.",
+    "statusBar.clickSelect": "Click to select {name}",
+    "statusBar.clickOpenGroup": "Click to open {name}",
+    "statusBar.dragEasy": "Drag the yellow handle to move it, the ring to turn it",
+    "statusBar.dragTranslate": "Drag an arrow to move it",
+    "statusBar.dragRotate": "Drag a ring to turn it",
+    "statusBar.dragScale": "Drag a handle to resize it",
+    "statusBar.dragLane": "Drag an edge of the lane to change its width",
+    "statusBar.fixed": "This layer can't be moved",
+    "statusBar.hand": "Hand tool: drag to move the view, right-drag to turn it",
+    "statusBar.shape": "Shape tool: click to add points, Enter to finish"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2923,7 +2937,21 @@
     "tutorial.street.tab": "Open the Assets tab on the left.",
     "tutorial.street.title": "Add a street",
     "tutorial.style.body": "Click one of the style chips on the left.",
-    "tutorial.style.title": "Pick a style"
+    "tutorial.style.title": "Pick a style",
+    "statusBar.label": "Status bar",
+    "appMenu.view.showStatusBar": "Show Status Bar",
+    "statusBar.nothing": "Nothing selected",
+    "statusBar.idle": "Click something to select it. Right-drag to look around.",
+    "statusBar.clickSelect": "Click to select {name}",
+    "statusBar.clickOpenGroup": "Click to open {name}",
+    "statusBar.dragEasy": "Drag the yellow handle to move it, the ring to turn it",
+    "statusBar.dragTranslate": "Drag an arrow to move it",
+    "statusBar.dragRotate": "Drag a ring to turn it",
+    "statusBar.dragScale": "Drag a handle to resize it",
+    "statusBar.dragLane": "Drag an edge of the lane to change its width",
+    "statusBar.fixed": "This layer can't be moved",
+    "statusBar.hand": "Hand tool: drag to move the view, right-drag to turn it",
+    "statusBar.shape": "Shape tool: click to add points, Enter to finish"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -4386,6 +4414,20 @@
     "tutorial.street.tab": "Open the Assets tab on the left.",
     "tutorial.street.title": "Add a street",
     "tutorial.style.body": "Click one of the style chips on the left.",
-    "tutorial.style.title": "Pick a style"
+    "tutorial.style.title": "Pick a style",
+    "statusBar.label": "Status bar",
+    "appMenu.view.showStatusBar": "Show Status Bar",
+    "statusBar.nothing": "Nothing selected",
+    "statusBar.idle": "Click something to select it. Right-drag to look around.",
+    "statusBar.clickSelect": "Click to select {name}",
+    "statusBar.clickOpenGroup": "Click to open {name}",
+    "statusBar.dragEasy": "Drag the yellow handle to move it, the ring to turn it",
+    "statusBar.dragTranslate": "Drag an arrow to move it",
+    "statusBar.dragRotate": "Drag a ring to turn it",
+    "statusBar.dragScale": "Drag a handle to resize it",
+    "statusBar.dragLane": "Drag an edge of the lane to change its width",
+    "statusBar.fixed": "This layer can't be moved",
+    "statusBar.hand": "Hand tool: drag to move the view, right-drag to turn it",
+    "statusBar.shape": "Shape tool: click to add points, Enter to finish"
   }
 }

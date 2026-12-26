@@ -40,6 +40,8 @@ import {
   COMPASS_NORTH_TOLERANCE_DEGREES
 } from '@/editor/lib/nav-experimental/index.js';
 import { captureNavDiscovery } from '@/editor/lib/navAnalytics.js';
+import { useStatusBarStore } from '@/editor/lib/statusBar/statusBarStore.js';
+import { statusMessages } from '../elements/StatusBar/messages.js';
 import { useTutorialStore } from '@/editor/lib/tutorials/tutorialStore.js';
 import { TUTORIAL_IDS } from '@/editor/lib/tutorials/definitions.js';
 import {
@@ -125,6 +127,8 @@ const AppMenu = ({ currentUser }) => {
   const showSave = ['new', 'own', 'team', 'team-locked'].includes(saveMode);
   const canCopy = canCopyScene(currentUser);
   const intl = useIntl();
+  const { visible: statusBarVisible, setVisible: setStatusBarVisible } =
+    useStatusBarStore();
   const {
     setModal,
     isGridVisible,
@@ -727,6 +731,16 @@ const AppMenu = ({ currentUser }) => {
                 defaultMessage="Show Panels"
               />
               <div className="RightSlot">`</div>
+            </Menubar.CheckboxItem>
+            <Menubar.CheckboxItem
+              className="MenubarCheckboxItem"
+              checked={statusBarVisible}
+              onCheckedChange={setStatusBarVisible}
+            >
+              <Menubar.ItemIndicator className="MenubarItemIndicator">
+                <AwesomeIcon icon={faCheck} size={14} />
+              </Menubar.ItemIndicator>
+              <FormattedMessage {...statusMessages.showStatusBar} />
             </Menubar.CheckboxItem>
             <Menubar.Separator className="MenubarSeparator" />
             <Menubar.Sub>

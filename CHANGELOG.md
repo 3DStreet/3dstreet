@@ -17,6 +17,9 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   Location_ and _Capture & AI Render_. Each one walks you through a real scene,
   one step at a time, marks what to click and moves on when you do it. Start any
   of them over whenever you like.
+- **A status bar that tells you what's going on.** Turn on _View → Show Status
+  Bar_ for one line above the toolbar: what is selected, and what a click or drag
+  will do.
 - **A clearer sign-in window.** The Google, Microsoft and Apple buttons now
   match, are translated and work from the keyboard. The one you used last on
   this device is marked, problems are explained right in the window, and closing

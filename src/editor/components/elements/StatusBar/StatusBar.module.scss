@@ -1,0 +1,60 @@
+// Just above the action bar, between the side panels.
+.bar {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 780px);
+  height: 24px;
+  padding: 0 10px;
+  transform: translateX(-50%);
+  border-radius: 6px;
+  background: rgba(24, 24, 28, 0.86);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+
+  // It speaks of a mouse, and needs the room.
+  @media (max-width: 1180px), (hover: none) {
+    display: none;
+  }
+}
+
+.selection {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 200px;
+  color: #fff;
+  font-weight: 700;
+}
+
+.icon {
+  display: flex;
+  flex: none;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.name,
+.action {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.action {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+}
