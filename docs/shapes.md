@@ -89,6 +89,16 @@ area use, curve-styled rings included. An open or self-crossing shape
 flattens nothing until it has an interior again. See
 `docs/agent-context/streets-and-geospatial.md`.
 
+## Grass
+
+Add Component offers **Grass** (`street-generated-grass`) once the shape is
+closed. Blades grow inside the same ring terrain flattening uses, upright, at
+the first ring point's height. The field regrows when `flattenRingVersion`
+changes: never during a vertex drag, and only once the outline has held still
+for a moment. The AI `componentAdd` tool refuses grass on an open or
+self-crossing shape. The blade cap is shared with every other host, so a very
+large shape grows sparser than its density setting.
+
 ## Measurements
 
 The side lengths are editor chips (`ShapeReadouts`) that exist only while the

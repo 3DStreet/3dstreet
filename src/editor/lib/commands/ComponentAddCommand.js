@@ -2,6 +2,7 @@ import Events from '../Events.js';
 import { Command } from '../command.js';
 import { createUniqueId } from '../entity.jsx';
 import { checkCloneModelsWrite } from './cloneModelsCheck.js';
+import { checkGrassHost } from './grassHostCheck.js';
 
 export class ComponentAddCommand extends Command {
   static llmTool = {
@@ -54,6 +55,7 @@ export class ComponentAddCommand extends Command {
       );
     }
     checkCloneModelsWrite(name, { value: args.value });
+    checkGrassHost(name, entity);
     return {
       entityId: args.entityId,
       component: name,

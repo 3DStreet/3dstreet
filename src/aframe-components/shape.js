@@ -1012,7 +1012,8 @@ AFRAME.registerComponent('shape', {
     this._updateAreaLabelText();
   },
 
-  // The ring a terrain-flattening volume (geo-flatten) on this shape follows:
+  // The ring a terrain-flattening volume (geo-flatten) on this shape follows,
+  // and street-generated-grass grows inside:
   // the closed outline as drawn (the sampled curve when curve-styled), as
   // positions in the entity's local frame, or null when the shape has no
   // well-defined interior (open, fewer than 3 vertices, self-crossing). The
@@ -1357,8 +1358,8 @@ AFRAME.registerComponent('shape', {
 
   // --- Editor-facing API — not model state -----------------------------
   //
-  // The four methods below exist for the editor's drawing and vertex-editing
-  // tools; nothing in the component or in a published scene calls them, and
+  // The methods below exist for the editor's drawing and vertex-editing tools;
+  // nothing in the component or in a published scene drives them, and
   // none of them touches the schema, so none of their effects can be saved.
   // They live here rather than in the editor because the alternative is the
   // editor reaching into `el.components.shape.material` from outside, and
@@ -1376,6 +1377,12 @@ AFRAME.registerComponent('shape', {
   // vertex move.
   beginEditGesture: function () {
     this._editGesture = true;
+  },
+
+  // True while a pointer drag is moving a vertex. Leaving the gesture always
+  // re-derives, so work put off until then gets a shape-geometry-changed.
+  inEditGesture: function () {
+    return this._editGesture;
   },
 
   // Show or hide the area label. The editor's shape panel turns it on while
