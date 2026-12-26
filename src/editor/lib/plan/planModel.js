@@ -733,7 +733,8 @@ function shapeLocalFootprint(geom) {
   const num = (v) => Number(v) || 0;
   switch (geom.primitive) {
     case 'box':
-    case 'below-box': {
+    case 'below-box':
+    case 'pyramid': {
       const w = num(geom.width);
       const d = num(geom.depth);
       return w > 0 && d > 0 ? segmentLocalCorners(w, d) : null;
@@ -763,6 +764,7 @@ function shapeLocalFootprint(geom) {
       return r > 0 ? shapeCirclePoints(r, 'xy') : null;
     }
     case 'cylinder':
+    case 'capsule':
     case 'sphere':
       return num(geom.radius) > 0
         ? shapeCirclePoints(num(geom.radius), 'xz')

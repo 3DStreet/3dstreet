@@ -1,3 +1,4 @@
+import { PRIMARY_COLORS } from '@/editor/lib/colorPalette.js';
 import { createUniqueId } from '../../../lib/entity.jsx';
 import * as defaultStreetObjects from './defaultStreets.js';
 import { VEHICLE_PRESETS } from '../../../../aframe-components/play/vehicle-presets.js';
@@ -282,25 +283,64 @@ export function createCustomModel(position) {
   openAssetUploadPicker(position, 'glb');
 }
 
-export function createBuildingBox(position) {
-  // A simple massing block roughly the size of a 3-story building (~10m tall),
-  // sitting on the ground in a bright primary blue. Meant as an easy placeholder
-  // for non-technical users to block out buildings.
-  const height = 10; // ~3 stories
-  const definition = {
-    components: {
-      position: groundedPositionString(position, height / 2),
-      geometry: `primitive: box; width: 10; height: ${height}; depth: 10;`,
-      material: 'color: #2962ff; roughness: 0.8;',
-      'data-layer-name': 'Building Box • 3 Stories',
-      shadow: 'receive: true; cast: true;'
-    }
-  };
-  executePlacedCreate(definition);
+// The plain shapes take these colors in turn, so neighbors are easy to tell
+// apart.
+let lastBasicColor = null;
+
+function nextBasicShapeColor() {
+  // The first one after opening a scene continues from the shapes in it.
+  lastBasicColor ??= [...document.querySelectorAll('[base-anchor]')]
+    .map((el) => el.getAttribute('material')?.color)
+    .findLast((color) => PRIMARY_COLORS.includes(color));
+  const next = PRIMARY_COLORS.indexOf(lastBasicColor) + 1;
+  lastBasicColor = PRIMARY_COLORS[next % PRIMARY_COLORS.length];
+  return lastBasicColor;
 }
 
+// The plain shapes of the Shapes folder, standing on their base.
+const createBasicShape = (name, geometry) => (position) =>
+  executePlacedCreate({
+    components: {
+      position: groundedPositionString(position, 0),
+      'base-anchor': '',
+      geometry,
+      material: `color: ${nextBasicShapeColor()}; roughness: 0.7;`,
+      'data-layer-name': name,
+      shadow: 'receive: true; cast: true;'
+    }
+  });
+
+export const createBasicBox = createBasicShape(
+  'Box',
+  'primitive: box; width: 2; height: 2; depth: 2'
+);
+export const createBasicSphere = createBasicShape(
+  'Sphere',
+  'primitive: sphere; radius: 1'
+);
+export const createBasicPill = createBasicShape(
+  'Pill',
+  'primitive: capsule; radius: 0.25; height: 1.75'
+);
+export const createBasicCone = createBasicShape(
+  'Cone',
+  'primitive: cone; radiusBottom: 1; radiusTop: 0; height: 2'
+);
+export const createBasicCylinder = createBasicShape(
+  'Cylinder',
+  'primitive: cylinder; radius: 1; height: 2'
+);
+export const createBasicPyramid = createBasicShape(
+  'Pyramid',
+  'primitive: pyramid; width: 2; height: 2; depth: 2'
+);
+export const createBasicDome = createBasicShape(
+  'Dome',
+  'primitive: sphere; radius: 1; thetaLength: 90'
+);
+
 export function createGrassBox(position) {
-  // A large, thin green slab (4x the building box footprint, 0.5m thick) to act
+  // A large, thin green slab (0.5m thick) to act
   // as a ground/lawn for non-street scenes that don't already have terrain.
   // Offset down by half its thickness so its top surface sits exactly at y=0 and
   // objects placed on the ground rest flush on top of it.
@@ -332,7 +372,8 @@ export function createConcreteCylinder(position) {
   const height = 8;
   const definition = {
     components: {
-      position: groundedPositionString(position, height / 2),
+      position: groundedPositionString(position, 0),
+      'base-anchor': '',
       geometry: `primitive: cylinder; radius: 0.6; height: ${height};`,
       material: 'color: #9e9e9e; roughness: 0.9;',
       'data-layer-name': 'Concrete Cylinder • Highway Pillar',
@@ -366,7 +407,7 @@ export function createHighlightRing(position) {
   const definition = {
     components: {
       position: groundedPositionString(position, 0.1),
-      rotation: '0 0 0',
+      rotation: '-90 0 0',
       geometry: 'primitive: torus; radius: 3; radiusTubular: 0.15;',
       material: 'shader: flat; color: #ff0000; side: double;',
       'data-layer-name': 'Highlight Ring • Red'
@@ -377,7 +418,7 @@ export function createHighlightRing(position) {
 
 export function createFocusHotspot(position) {
   // A clickable ghost block for the viewer: a semitransparent massing box
-  // (building-box footprint) carrying the focus-hotspot component. In view
+  // carrying the focus-hotspot component. In view
   // mode it pulses to invite a click; clicking flies the camera in and opens
   // the author's info panel. Semitransparency is plain geometry+material, so
   // the block can be re-styled (or swapped for any mesh) in the properties

@@ -140,14 +140,53 @@ export const layerCardMessages = defineMessages({
   },
 
   // --- Shapes ---
-  buildingBoxName: {
-    id: 'addLayer.card.buildingBox.name',
-    defaultMessage: 'Building Box'
-  },
-  buildingBoxDesc: {
-    id: 'addLayer.card.buildingBox.desc',
+  basicBoxName: { id: 'addLayer.card.basicBox.name', defaultMessage: 'Box' },
+  basicBoxDesc: {
+    id: 'addLayer.card.basicBox.desc',
     defaultMessage:
-      'Add a simple box roughly the size of a 3-story building, sitting on the ground in a bright blue. A quick placeholder for blocking out buildings.'
+      'Add a plain 2 m (6.5 ft) box standing on the ground. Type its width, height and depth to make it a building, a crate or a wall.'
+  },
+  basicSphereName: {
+    id: 'addLayer.card.basicSphere.name',
+    defaultMessage: 'Sphere'
+  },
+  basicSphereDesc: {
+    id: 'addLayer.card.basicSphere.desc',
+    defaultMessage: 'Add a sphere 2 m (6.5 ft) across, resting on the ground.'
+  },
+  basicPillName: { id: 'addLayer.card.basicPill.name', defaultMessage: 'Pill' },
+  basicPillDesc: {
+    id: 'addLayer.card.basicPill.desc',
+    defaultMessage:
+      'Add a pill the size of a person, 1.75 m (5 ft 9 in) tall. A quick stand-in for people and scale.'
+  },
+  basicConeName: { id: 'addLayer.card.basicCone.name', defaultMessage: 'Cone' },
+  basicConeDesc: {
+    id: 'addLayer.card.basicCone.desc',
+    defaultMessage: 'Add a cone 2 m (6.5 ft) tall, standing on the ground.'
+  },
+  basicCylinderName: {
+    id: 'addLayer.card.basicCylinder.name',
+    defaultMessage: 'Cylinder'
+  },
+  basicCylinderDesc: {
+    id: 'addLayer.card.basicCylinder.desc',
+    defaultMessage: 'Add a cylinder 2 m (6.5 ft) tall, standing on the ground.'
+  },
+  basicPyramidName: {
+    id: 'addLayer.card.basicPyramid.name',
+    defaultMessage: 'Pyramid'
+  },
+  basicPyramidDesc: {
+    id: 'addLayer.card.basicPyramid.desc',
+    defaultMessage:
+      'Add a four-sided pyramid 2 m (6.5 ft) tall. Useful as a simple pitched roof.'
+  },
+  basicDomeName: { id: 'addLayer.card.basicDome.name', defaultMessage: 'Dome' },
+  basicDomeDesc: {
+    id: 'addLayer.card.basicDome.desc',
+    defaultMessage:
+      'Add a half sphere 2 m (6.5 ft) across, flat side on the ground.'
   },
   asphaltCircleName: {
     id: 'addLayer.card.asphaltCircle.name',

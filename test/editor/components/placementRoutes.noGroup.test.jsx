@@ -1,4 +1,6 @@
 /* global AFRAME */
+import { existsSync } from 'node:fs';
+import { shapeLayersData } from '@/editor/components/elements/AddLayerPanel/layersData.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
@@ -258,7 +260,7 @@ describe('adding an item with no group in the scene', () => {
     openFolder('🔵 Shapes');
     fireEvent.mouseEnter(card('Asphalt Circle'));
     fireEvent.click(card('Asphalt Circle'));
-    fireEvent.click(card('Building Box'));
+    fireEvent.click(card('Box'));
     const [[, circle], [, building]] = creates();
     expect(Object.keys(circle).sort()).toEqual([
       'components',
@@ -267,12 +269,32 @@ describe('adding an item with no group in the scene', () => {
     expect(circle['data-layer-name']).toBe('Geometry • Circle Asphalt');
     expect(circle.components.rotation).toBe('-90 -90 0');
     expectAt(circle.components.position, viewCenter());
-    // Raised by half its 10 m height.
-    expectAt(
-      building.components.position,
-      viewCenter().add({ x: 0, y: 5, z: 0 })
-    );
+    // On the point itself: its origin is at its base (#2205).
+    expectAt(building.components.position, viewCenter());
+    expect(building.components).toHaveProperty('base-anchor');
     expect(building.parentEl).toBeUndefined();
+  });
+
+  it('plain shapes take each color in turn', () => {
+    panel();
+    openFolder('🔵 Shapes');
+    for (let i = 0; i < 7; i++) {
+      fireEvent.click(card(i % 2 ? 'Sphere' : 'Box'));
+    }
+    const colors = creates().map(
+      ([, { components }]) => components.material.match(/#\w{6}/)[0]
+    );
+    expect(new Set(colors.slice(0, 6)).size).toBe(6);
+    expect(colors[6]).toBe(colors[0]);
+  });
+
+  it('every shape card has its own thumbnail and creates its shape', () => {
+    const images = shapeLayersData.map(({ img }) => img);
+    expect(new Set(images).size).toBe(images.length);
+    for (const { img, handlerFunction } of shapeLayersData) {
+      expect(existsSync(`.${img}`), img).toBe(true);
+      expect(handlerFunction).toBeTypeOf('function');
+    }
   });
 
   it('dragging a card places at the dropped point', () => {

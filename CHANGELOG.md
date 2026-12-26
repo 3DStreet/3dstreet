@@ -9,6 +9,22 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Size buildings in feet, up from the ground.** Switch to Imperial in the
+  toolbar and a shape's width, height and depth read in feet; type `45`, `13'6"`
+  or `10m`. They stay true to life when you scale the shape. New boxes and
+  cylinders stand on their base, so changing the height never sinks
+  them into the ground. For shapes you already have, turn on _Fixed base_
+  ([#2205](https://github.com/3DStreet/3dstreet/issues/2205)).
+- **Make a model 45 feet tall.** Select a generated or imported 3D model and type
+  its real width, height or depth under _Size_. The rest scales to match, and its
+  base stays where it is
+  ([#2205](https://github.com/3DStreet/3dstreet/issues/2205)).
+- **More basic shapes.** The Shapes folder now has a plain Box, Sphere, Cone,
+  Cylinder, Pyramid and Dome, plus a person-sized Pill for showing scale. They
+  stand on the ground, take real sizes in feet or metres, and each new one comes
+  in the next color. Every shape now has
+  a preview picture. Box replaces Building Box: type the size of your building.
+  The Highlight Ring lies flat around what it marks.
 - **A clearer sign-in window.** The Google, Microsoft and Apple buttons now
   match, are translated and work from the keyboard. The one you used last on
   this device is marked, problems are explained right in the window, and closing

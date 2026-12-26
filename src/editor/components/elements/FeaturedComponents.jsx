@@ -5,6 +5,10 @@ import MaterialControls from './MaterialControls';
 import { FocusHotspotSectionControls } from './FocusHotspotSidebar';
 import { BuildAreaSectionControls } from './BuildAreaSidebar';
 import { ShapeStyleSectionControls } from './ShapeStyleSectionControls';
+import {
+  GeometrySectionControls,
+  geometryPropertyRenderers
+} from './GeometrySizeRows';
 import { AwesomeIcon } from './AwesomeIcon';
 import { faBullseye, faCubes } from '@fortawesome/free-solid-svg-icons';
 import { getFeaturedComponentNames } from '../../lib/featuredComponents';
@@ -54,6 +58,9 @@ function getHiddenProps(name, component) {
 }
 
 function getSectionChildren(name, entity) {
+  if (name === 'geometry') {
+    return <GeometrySectionControls entity={entity} />;
+  }
   if (name === 'focus-hotspot') {
     return <FocusHotspotSectionControls entity={entity} />;
   }
@@ -133,6 +140,11 @@ const FeaturedComponents = ({ entity, only, exclude }) => {
                   : undefined
               }
               hideProperties={getHiddenProps(name, components[name])}
+              propertyRenderers={
+                name === 'geometry'
+                  ? geometryPropertyRenderers(entity)
+                  : undefined
+              }
               icon={
                 ROLE_SECTIONS[name]?.icon ? (
                   <AwesomeIcon icon={ROLE_SECTIONS[name].icon} size={12} />

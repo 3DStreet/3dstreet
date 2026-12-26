@@ -140,4 +140,17 @@ scenes (pref also in panelPrefs). Scene graph rows: expand arrow left of the
 name, and a right-justified overlay bar carries passive role badges plus the
 hover-revealed visibility eye (slashed eye stays visible when hidden).
 
+**Real-world sizing (#2205):** lengths are metres in data and commands; the
+panel converts to the `unitsPreference` (per device) through `LengthPropertyRow`
+and `src/editor/lib/lengthUnits.js` (`parseLength` reads `13'6"`, `10m`). A new
+length field goes through these, never a bare `NumberWidget`. The geometry
+section shows lengths with the entity's scale applied (`lengthScale` in
+`src/editor/lib/realSize.js`; add a new primitive to its table), while Advanced
+shows raw values. `base-anchor` (`src/aframe-components/base-anchor.js`) puts a
+primitive's origin at its base by offsetting the mesh inside the entity, so code
+that places things on a primitive must read the mesh's position, not assume the
+geometry is centered on the entity; toggle it with `setBaseAnchor`, which keeps
+the object where it is drawn. Models are sized by `ModelSizeSection` (scale and
+position as one undo step).
+
 **Layer Reordering:** Drag-and-drop reordering of layers in the SceneGraph, within a parent and between the top level and user groups; where groups end, the pointer's x picks the level (`docs/groups.md`). Uses `EntityReparentCommand` which serializes via `STREET.utils.getElementData()` and recreates via `STREET.utils.createEntityFromObj()` — the same proven save/load code path.
