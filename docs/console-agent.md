@@ -88,8 +88,11 @@ the plan afresh on every step, so a new plan counts at once.
 ## Telemetry
 
 PostHog: `ai_agent_run` per run (`ai_stop_reason`, steps, tool calls, errors,
-tokens, time), `ai_agent_run_undone`, and `$ai_generation` per step with
+tokens, time), `ai_agent_limit_reached`, `ai_agent_run_undone`, and `$ai_generation` per step with
 `ai_step: 'agent'`. Cloud Logging: `ai_chat_outcome` has `kind: chat | agent`.
+
+Sentry: "Assistant daily limit reached", one issue per user and limit day, so that
+each sends an email (production only: other builds have no DSN).
 
 ## Trying it out
 

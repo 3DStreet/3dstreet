@@ -15,6 +15,8 @@ vi.mock('@shared/dialog', () => ({ dialog: { confirm } }));
 vi.mock('@/editor/lib/viewportScreenshot.js', () => ({
   captureViewportScreenshot: () => null
 }));
+const captureMessage = vi.hoisted(() => vi.fn());
+vi.mock('@sentry/react', () => ({ captureMessage }));
 vi.mock('posthog-js', () => ({ default: { capture: vi.fn() } }));
 
 const { mountPlacementScene } = await import('../groups/_placementHarness.js');
@@ -230,7 +232,12 @@ it('logs requests, calls and outcomes for /log, without pictures', async () => {
 });
 
 it('shows the limit card, not an error, when the day is used up', async () => {
-  const details = { reason: 'agent-daily-limit', tier: 'FREE', limit: 50 };
+  const details = {
+    reason: 'agent-daily-limit',
+    tier: 'FREE',
+    limit: 50,
+    resetAt: 123
+  };
   const refuse = () => {
     throw Object.assign(new Error('used up'), { details });
   };
@@ -249,6 +256,12 @@ it('shows the limit card, not an error, when the day is used up', async () => {
   await ask('again');
   expect(ofType('agentLimit')).toHaveLength(2);
   expect(ofType('agentRun')).toHaveLength(1);
+  // Trying again is the same Sentry issue, so it sends no second email.
+  const issues = captureMessage.mock.calls.map(([, o]) => o.fingerprint);
+  expect(issues).toEqual([
+    ['agent-daily-limit', 'u', '123'],
+    ['agent-daily-limit', 'u', '123']
+  ]);
 });
 
 it('is on unless the URL says otherwise', () => {
