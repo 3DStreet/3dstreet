@@ -7,7 +7,7 @@
 # matches at runtime. build-lod is CPU-only (no GPU needed).
 
 # Declared before the first FROM so both stages can read it.
-ARG SPARK_VERSION=v2.4.0
+ARG SPARK_VERSION=v2.5.0
 
 # ---- Stage 1: build the Spark build-lod binary ----------------------------
 # Pin Spark to the same version the in-app reader ships (package.json) so
