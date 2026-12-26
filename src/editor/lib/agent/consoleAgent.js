@@ -16,6 +16,7 @@ import {
   listMCPTools
 } from '../mcp/dispatch.js';
 import { RENDER_TOOL_NAMES } from '../mcp/renderTools.js';
+import { sceneSaveMode } from '../sceneAccess.js';
 import { captureViewportScreenshot } from '../viewportScreenshot.js';
 import { waitForSceneAssets } from './agentAssets.js';
 import { describeScene, fitTranscript, userTurn } from './agentContents.js';
@@ -79,7 +80,17 @@ function logEntry(entry) {
   }));
 }
 
-function describeRequest(text) {
+/** What the model is told about the open scene's saving, per sceneSaveMode. */
+function describeSaving(saveMode) {
+  if (saveMode === 'new') return 'not saved yet';
+  if (saveMode === 'own' || saveMode === 'team') return 'saved, autosave is on';
+  if (saveMode === 'copy') {
+    return "someone else's scene: edits are not saved, saving makes a copy";
+  }
+  return 'a team scene that cannot be saved from here right now';
+}
+
+function describeRequest(text, currentUser) {
   const container = document.getElementById('street-container');
   const sceneDescription = container
     ? describeScene(
@@ -103,6 +114,7 @@ function describeRequest(text) {
 ${sceneDescription}
 
 Scene title: ${useStore.getState().sceneTitle || 'Untitled'}
+Saving: ${describeSaving(sceneSaveMode(currentUser))}
 Selected entity: ${selection}
 
 User request: ${text}`;
@@ -111,10 +123,15 @@ User request: ${text}`;
 /**
  * Tools whose effect undo cannot take back need the user's yes. Render
  * requests have their own approval, with the cost, in the editor (#2231).
+ * Saving asks only where it would make a copy of someone else's scene: a new
+ * scene is saved without asking so that work is not lost, and the user's own
+ * is autosaved anyway.
  */
-async function approve(call) {
+async function approve(call, currentUser) {
   if (
     RENDER_TOOL_NAMES.includes(call.name) ||
+    (call.name === 'saveScene' &&
+      ['new', 'own', 'team'].includes(sceneSaveMode(currentUser))) ||
     !getWebMCPAnnotations(call.name).consequentialHint
   ) {
     return true;
@@ -123,7 +140,7 @@ async function approve(call) {
     title: 'Allow the assistant to save?',
     message:
       call.name === 'saveScene'
-        ? 'The assistant wants to save this scene to your account.'
+        ? 'The assistant wants to save a copy of this scene to your account.'
         : `The assistant wants to run ${call.name}, which writes to your account and cannot be undone.`,
     confirmLabel: 'Allow',
     cancelLabel: 'Not now'
@@ -183,6 +200,8 @@ export async function runConsoleAgent({
   const undoIdBefore = lastUndoId();
   const history = session().agentContents;
   let messageId = null;
+  // One try per run: a declined or failed save must not be nagged about.
+  let triedSaving = false;
 
   const onEvent = (event) => {
     if (!isCurrent()) return;
@@ -279,10 +298,13 @@ export async function runConsoleAgent({
     const outcome = await runAgentLoop({
       contents: [
         ...history,
-        userTurn(describeRequest(text), captureViewportScreenshot())
+        userTurn(
+          describeRequest(text, currentUser),
+          captureViewportScreenshot()
+        )
       ],
       signal: run.controller.signal,
-      approve,
+      approve: (call) => approve(call, currentUser),
       onEvent,
       sendStep: ({ contents, allowTools, note }) =>
         sendAgentStep({
@@ -305,10 +327,12 @@ export async function runConsoleAgent({
           aborted.name = 'AbortError';
           throw aborted;
         }
+        if (call.name === 'saveScene') triedSaving = true;
         const blocks = await callToolAsMCPContent(call.name, call.args || {}, {
           currentUser,
           readOnly: session().mcpReadOnly,
-          omitPersistence: true
+          // Remind the model to save only while a new scene has no save.
+          omitPersistence: triedSaving || sceneSaveMode(currentUser) !== 'new'
         });
         if (loading) {
           blocks.push({

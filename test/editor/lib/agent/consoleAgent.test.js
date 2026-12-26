@@ -15,6 +15,11 @@ vi.mock('@shared/dialog', () => ({ dialog: { confirm } }));
 vi.mock('@/editor/lib/viewportScreenshot.js', () => ({
   captureViewportScreenshot: () => null
 }));
+const save = vi.hoisted(() => vi.fn());
+vi.mock('@/editor/lib/SceneUtils.js', async (original) => ({
+  ...(await original()),
+  saveSceneWithScreenshot: save
+}));
 vi.mock('posthog-js', () => ({ default: { capture: vi.fn() } }));
 
 const { mountPlacementScene } = await import('../groups/_placementHarness.js');
@@ -40,6 +45,7 @@ const ask = (text = 'go') =>
   });
 
 let requests;
+let scene;
 /** Reply n of the model; a function gets the request. */
 const script = (...replies) => {
   requests = [];
@@ -58,7 +64,15 @@ beforeEach(() => {
     convertDOMElToObject: () => ({}),
     filterJSONstreet: () =>
       JSON.stringify({ data: [{ id: 'street-container' }] }),
-    getElementData: () => ({})
+    getElementData: () => ({}),
+    getCurrentSceneId: () => scene.id,
+    getAuthorId: () => scene.author
+  });
+  scene = { id: null, author: null };
+  save.mockReset();
+  save.mockImplementation(async () => {
+    scene = { id: 'new-scene', author: 'u' };
+    return scene.id;
   });
   useConsoleSessionStore.setState(
     useConsoleSessionStore.getInitialState(),
@@ -105,6 +119,7 @@ it('offers the full tool set, in a form the API accepts', () => {
 });
 
 it('uses the id a tool returned in its next step, then undoes the whole run', async () => {
+  scene = { id: 'mine', author: 'u' };
   let id;
   script(
     turn(call('entityCreate', { mixin: 'tree3', position: '1 0 2' })),
@@ -129,7 +144,7 @@ it('uses the id a tool returned in its next step, then undoes the whole run', as
     'success'
   ]);
   expect(state().isLoading).toBe(false);
-  // No save nudge: the Console's user saves when they want to.
+  // No save nudge: autosave has the user's own scene.
   expect(JSON.stringify(requests.map((r) => r.contents))).not.toContain(
     'persistence:'
   );
@@ -142,12 +157,41 @@ it('uses the id a tool returned in its next step, then undoes the whole run', as
   expect(agent.undoableEdits(run)).toBe(0);
 });
 
-it('asks before saving, and tells the model when the user says no', async () => {
+const create = () => call('entityCreate', { mixin: 'tree3' });
+const lastResult = (request) => JSON.stringify(request.contents.at(-1));
+
+it('saves a new scene without asking, and reminds the model until then', async () => {
+  script(
+    turn(create()),
+    turn(call('saveScene', { title: 'Trees' })),
+    turn(create()),
+    turn({ text: 'Done.' })
+  );
+  await ask();
+  expect(JSON.stringify(requests[0].contents)).toMatch(/not saved yet/);
+  expect(lastResult(requests[1])).toMatch(/Call saveScene now/);
+  expect(confirm).not.toHaveBeenCalled();
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(lastResult(requests[3])).not.toMatch(/saveScene/);
+});
+
+it('does not nag about a save that failed', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  save.mockRejectedValue(new Error('offline'));
+  script(turn(call('saveScene')), turn(create()), turn({ text: 'Not saved.' }));
+  await ask();
+  expect(lastResult(requests[1])).toMatch(/offline/);
+  expect(lastResult(requests[2])).not.toMatch(/saveScene/);
+});
+
+it('asks before copying, and tells the model when the user says no', async () => {
+  scene = { id: 'theirs', author: 'someone' };
   confirm.mockResolvedValue(false);
   script(turn(call('saveScene')), turn({ text: 'Not saved.' }));
   await ask();
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(ofType('functionCall')[0]).toMatchObject({ status: 'error' });
+  expect(save).not.toHaveBeenCalled();
   expect(JSON.stringify(requests[1].contents.at(-1))).toMatch(/declined/);
 });
 

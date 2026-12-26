@@ -95,8 +95,11 @@ Please try these by hand and note what happens:
 
 - [ ] **Stop** during a run: it ends promptly, and Continue picks up sensibly.
 - [ ] **Undo all** after Task 2-like work puts the scene back.
-- [ ] Ask "save this scene": a dialog asks first. Decline, then ask again and
-      allow.
+- [ ] In a new, unsaved scene, ask for a street: the scene is saved once with a
+      title, without a dialog, to the active team if there is one.
+- [ ] In a new, unsaved scene, ask only a question: nothing is saved.
+- [ ] In someone else's scene, ask "save this scene": a dialog asks first.
+      Decline, then ask again and allow.
 - [ ] Press **View** or **Play** during a run and come back: the chat is whole.
 - [ ] Start a new scene during a run: nothing lands in the new scene.
 - [ ] Ask a plain question ("how wide is the bike lane?"): it changes nothing.

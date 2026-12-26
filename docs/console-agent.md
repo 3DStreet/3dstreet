@@ -79,7 +79,13 @@ the plan afresh on every step, so a new plan counts at once.
   Like the undo button, it does not cover what is outside the undo history
   (`setLatLon`, story edits, cloud writes).
 - **Continue** after a limit, a stop or an error.
-- **Approval**: `saveScene` and other tools marked `consequential` ask first.
+- **Saving**: the agent saves a new scene once, without asking, when it starts
+  to change it; autosave then keeps the rest. It goes where the Save button
+  would put it (`saveScene` in `SceneUtils.js`: the project or active team, else
+  personal, which is public). Until then, each edit's result reminds the model
+  to save. A question saves nothing.
+- **Approval**: saving a copy of someone else's scene, and other tools marked
+  `consequential`, ask first.
   Render requests keep their own approval, with the cost (#2231).
 - **Read-only** in the MCP bar applies to the agent as well.
 - **`/log`** downloads the session's requests, tool calls, results and how runs
