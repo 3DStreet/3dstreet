@@ -1,6 +1,7 @@
 /* global AFRAME */
 import useStore from '../store.js';
 import { getTravelledWaySegments } from './street-layout-utils';
+import { isStreetCurvePending } from './street-path.js';
 import { mapStraightPoint } from '../tested/street-path-utils.js';
 
 AFRAME.registerComponent('street-label', {
@@ -73,6 +74,7 @@ AFRAME.registerComponent('street-label', {
     // Guard against a torn-down or not-yet-initialized instance: the units
     // store listener can fire updateLabels() on an instance whose data is gone.
     if (!this.data) return;
+    if (isStreetCurvePending(this.el)) return;
     // travelled way only — boundaries are not part of the labeled cross
     // section and never affect street layout (street-layout-utils)
     const segments = getTravelledWaySegments(this.el);

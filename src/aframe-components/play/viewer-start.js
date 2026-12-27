@@ -230,6 +230,15 @@ AFRAME.registerSystem('viewer-start', {
   },
 
   _streetsReady() {
+    const streets = [...this.sceneEl.querySelectorAll('[managed-street]')];
+    // A street still to be bent along its path re-creates its clones then.
+    if (
+      streets.some(
+        (el) => el.components?.['managed-street']?.isCurveSettled?.() === false
+      )
+    ) {
+      return false;
+    }
     return [
       ...this.sceneEl.querySelectorAll(
         '[managed-street], [managed-street] [street-segment]'

@@ -73,7 +73,7 @@ beforeEach(() => {
   localStorage.clear();
   useStore.setState({
     shapeToolSettings: { ...SHAPE_TOOL_DEFAULTS },
-    panelsVisible: true,
+    rightPanelVisible: true,
     rightPanelTab: 'properties'
   });
   editor = mountEditor({ gizmo: true });
@@ -516,22 +516,22 @@ describe('Shape Tool settings while drawing', () => {
     expectNear(drawnPoints()[2], shown);
   });
 
-  it('opens the panels on the properties tab at every activation, unless turned off', () => {
-    useStore.setState({ panelsVisible: false, rightPanelTab: 'console' });
+  it('opens the right panel on the properties tab at every activation, unless turned off', () => {
+    useStore.setState({ rightPanelVisible: false, rightPanelTab: 'console' });
     drawingTool();
-    expect(useStore.getState().panelsVisible).toBe(true);
+    expect(useStore.getState().rightPanelVisible).toBe(true);
     expect(useStore.getState().rightPanelTab).toBe('properties');
     pressKey('Enter');
-    useStore.setState({ panelsVisible: false, rightPanelTab: 'console' });
+    useStore.setState({ rightPanelVisible: false, rightPanelTab: 'console' });
     pickShapeTool();
-    expect(useStore.getState().panelsVisible).toBe(true);
+    expect(useStore.getState().rightPanelVisible).toBe(true);
     expect(useStore.getState().rightPanelTab).toBe('properties');
     pressKey('Enter');
 
     setPref('openPanelOnSelect', false);
-    useStore.setState({ panelsVisible: false, rightPanelTab: 'console' });
+    useStore.setState({ rightPanelVisible: false, rightPanelTab: 'console' });
     pickShapeTool();
-    expect(useStore.getState().panelsVisible).toBe(false);
+    expect(useStore.getState().rightPanelVisible).toBe(false);
     expect(useStore.getState().rightPanelTab).toBe('console');
   });
 

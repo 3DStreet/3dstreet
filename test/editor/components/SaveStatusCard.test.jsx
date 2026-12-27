@@ -104,7 +104,11 @@ it('says who holds the lock of a team scene', () => {
     currentUser: editor
   });
   expect(screen.getByText(/Dana is editing this team scene/)).toBeTruthy();
+  expect(screen.getByText('View only')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
+  // Nor can it be moved from under them.
+  expect(screen.getByText('Acme')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Move' })).toBeNull();
 });
 
 it("says where a new scene will go: the user's active team", () => {

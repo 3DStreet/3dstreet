@@ -141,6 +141,7 @@ const REASON_TO_HTTPS = {
   'would-be-public': ['failed-precondition', 'Without Pro, the copy would be public.'],
   'scene-not-found': ['not-found', 'Scene not found.'],
   'project-not-found': ['not-found', 'Project not found.'],
+  'scene-locked': ['failed-precondition', 'Someone else is editing this scene.'],
   'invalid-move': ['failed-precondition', 'A team scene can only move between projects of its team.'],
   // Team asset library (team-assets.js)
   'asset-not-found': ['not-found', 'Asset not found.'],

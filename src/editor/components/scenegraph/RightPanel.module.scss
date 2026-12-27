@@ -18,7 +18,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 12px 12px 12px;
+  padding: 14px 14px 12px;
   border-bottom: 1px solid variables.$gray-700;
   flex-shrink: 0;
 }
@@ -28,6 +28,21 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+
+  // The panel toggle is flat, as in the left panel; Share is the one filled
+  // button, and as tall as the toggle.
+  > button:first-child {
+    background-color: transparent;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+  }
+}
+
+.shareButton {
+  height: 36px;
+  padding-block: 0 !important;
 }
 
 .headerSpacer {
@@ -110,10 +125,26 @@
   overflow: hidden;
 }
 
-// Minimal top-right auth presence when the side panels are hidden.
-.collapsedAuthDock {
-  position: fixed;
-  top: 12px;
-  right: 12px;
-  z-index: 10;
+// The hidden panel: its header alone, as a pill mirroring the left panel's.
+// Inset by what its padding gives up, so the account button doesn't move.
+.collapsed {
+  top: 6px;
+  right: 6px;
+  width: auto;
+  height: auto;
+  border: 1px solid variables.$gray-700;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+
+  .header {
+    padding: 7px;
+    border-bottom: none;
+  }
+
+  .headerSpacer,
+  .planBadge,
+  .tabsRow,
+  .content {
+    display: none;
+  }
 }

@@ -328,7 +328,11 @@ export function showStreetPhotos() {
   // The side panels lie over the canvas: fit the photo between them.
   const visibleAspect = () => {
     const { width, height } = canvas.getBoundingClientRect();
-    const covered = useStore.getState().panelsVisible ? 2 * PANEL_WIDTH_PX : 0;
+    // The view stays centred on the canvas, so one open panel narrows the
+    // photo as much as two.
+    const { leftPanelVisible, rightPanelVisible } = useStore.getState();
+    const covered =
+      leftPanelVisible || rightPanelVisible ? 2 * PANEL_WIDTH_PX : 0;
     return Math.max(width - covered, width / 3) / height;
   };
 

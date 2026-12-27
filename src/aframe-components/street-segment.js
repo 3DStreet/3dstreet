@@ -5,7 +5,7 @@ import {
   calculateSlopedHeights
 } from '../tested/street-segment-utils';
 import { assignGeneratorSlots } from '../tested/generator-slots.js';
-import { getRibbonGeometryAttr } from './street-path.js';
+import { getRibbonGeometryAttr, isStreetCurvePending } from './street-path.js';
 
 /*
 <a-entity street-way="source: xyz">
@@ -724,6 +724,7 @@ AFRAME.registerComponent('street-segment', {
     this.generatedComponents.length = 0;
   },
   generateMesh: function (data) {
+    if (isStreetCurvePending(this.el)) return;
     // Curved street: extrude the surface along the parent street's path
     // curve at this segment's lateral offset instead of the straight
     // below-box. Slope segments tilt the ribbon's top face across its width

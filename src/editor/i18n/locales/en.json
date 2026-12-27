@@ -569,8 +569,11 @@
   "appMenu.view.showGrid": {
     "defaultMessage": "Show Grid"
   },
-  "appMenu.view.showPanels": {
-    "defaultMessage": "Show Panels"
+  "appMenu.view.showLeftPanel": {
+    "defaultMessage": "Show Left Panel"
+  },
+  "appMenu.view.showRightPanel": {
+    "defaultMessage": "Show Right Panel"
   },
   "appMenu.view.snapshotRender": {
     "defaultMessage": "Capture & Render..."
@@ -1341,28 +1344,13 @@
     "defaultMessage": "You can edit this scene now. It was reloaded with the latest changes."
   },
   "editLock.lost": {
-    "defaultMessage": "{name} took over editing this scene. Your changes are no longer saved."
-  },
-  "editLock.otherEditing": {
-    "defaultMessage": "{name} is editing this scene. Changes you make here are not saved. You can edit as soon as they are done."
-  },
-  "editLock.ownOnly": {
-    "defaultMessage": "In this team, members edit only the scenes they created. Saving makes your own copy of this scene in the team."
-  },
-  "editLock.retry": {
-    "defaultMessage": "Try again"
-  },
-  "editLock.someone": {
-    "defaultMessage": "Someone"
+    "defaultMessage": "{name} took over editing this scene. It is view-only for you now."
   },
   "editLock.takeOver": {
     "defaultMessage": "Take over"
   },
-  "editLock.teamInactive": {
-    "defaultMessage": "This team is inactive: you can view its scenes, but changes are not saved."
-  },
-  "editLock.viewerOnly": {
-    "defaultMessage": "You can view this team scene, but not edit it. Changes you make here are not saved."
+  "editLock.takeOverFailed": {
+    "defaultMessage": "Could not take over. Please try again."
   },
   "editorUpgradeModal.alreadyPro": {
     "defaultMessage": "You're already a Pro member — try that action again to continue."
@@ -1964,8 +1952,14 @@
   "help.shortcut.toggleGrid": {
     "defaultMessage": "Toggle grid visibility"
   },
+  "help.shortcut.toggleLeftPanel": {
+    "defaultMessage": "Toggle left panel"
+  },
   "help.shortcut.togglePanels": {
-    "defaultMessage": "Toggle panels"
+    "defaultMessage": "Toggle both panels"
+  },
+  "help.shortcut.toggleRightPanel": {
+    "defaultMessage": "Toggle right panel"
   },
   "help.shortcut.toggleTransform": {
     "defaultMessage": "Toggle local between global transform"
@@ -2402,6 +2396,9 @@
   "orgs.error.projectNotFound": {
     "defaultMessage": "This project does not exist."
   },
+  "orgs.error.sceneLocked": {
+    "defaultMessage": "Someone else is editing this scene. You can move it when they are done."
+  },
   "orgs.error.teamStorageFull": {
     "defaultMessage": "The team library doesn't have room for this scene's assets. Free up space in it, then move the scene again."
   },
@@ -2561,17 +2558,11 @@
   "primaryToolbar.captureRender": {
     "defaultMessage": "Capture & Render"
   },
-  "primaryToolbar.hidePanels": {
-    "defaultMessage": "Hide panels"
-  },
   "primaryToolbar.play": {
     "defaultMessage": "Start"
   },
   "primaryToolbar.playTitle": {
     "defaultMessage": "Enter View mode and run the simulation"
-  },
-  "primaryToolbar.showPanels": {
-    "defaultMessage": "Show panels"
   },
   "profileModal.loadingUsername": {
     "defaultMessage": "Loading username..."
@@ -2706,7 +2697,7 @@
     "defaultMessage": "Who can open it"
   },
   "saveCard.blockedTitle": {
-    "defaultMessage": "Not saved"
+    "defaultMessage": "View only"
   },
   "saveCard.change": {
     "defaultMessage": "Change"
@@ -2724,7 +2715,7 @@
     "defaultMessage": "Not saved"
   },
   "saveCard.inactiveBody": {
-    "defaultMessage": "This team is inactive, so its scenes are read-only and changes here aren’t saved."
+    "defaultMessage": "This team’s plan is inactive, so its scenes are view-only."
   },
   "saveCard.justNow": {
     "defaultMessage": "just now"
@@ -2736,10 +2727,10 @@
     "defaultMessage": "Saved in"
   },
   "saveCard.lockedBody": {
-    "defaultMessage": "{name} is editing this team scene, so changes here aren’t saved."
+    "defaultMessage": "{name} is editing this team scene. You can edit it as soon as they are done."
   },
   "saveCard.lockedBodyNoName": {
-    "defaultMessage": "Someone else is editing this team scene, so changes here aren’t saved."
+    "defaultMessage": "Someone else is editing this team scene. You can edit it as soon as they are done."
   },
   "saveCard.move": {
     "defaultMessage": "Move"
@@ -2787,7 +2778,7 @@
     "defaultMessage": "Try again"
   },
   "saveCard.viewerBody": {
-    "defaultMessage": "You can view this team scene but not edit it, so changes here aren’t saved."
+    "defaultMessage": "You can view this team scene, but not edit it."
   },
   "saveCard.willSaveIn": {
     "defaultMessage": "Will be saved in"
@@ -3692,6 +3683,18 @@
   "shots.update": {
     "defaultMessage": "Update to current view"
   },
+  "sidePanelToggle.hideLeft": {
+    "defaultMessage": "Hide left panel"
+  },
+  "sidePanelToggle.hideRight": {
+    "defaultMessage": "Hide right panel"
+  },
+  "sidePanelToggle.showLeft": {
+    "defaultMessage": "Show left panel"
+  },
+  "sidePanelToggle.showRight": {
+    "defaultMessage": "Show right panel"
+  },
   "sidebar.cloneEditHint": {
     "defaultMessage": "Editing this object detaches it from the generator. Undo puts it back."
   },
@@ -4169,17 +4172,11 @@
   "userLayers.tipsHeading": {
     "defaultMessage": "Tips"
   },
+  "viewOnlyBar.makeCopy": {
+    "defaultMessage": "Make a copy"
+  },
   "viewer.byAuthor": {
     "defaultMessage": "by {username}"
-  },
-  "viewer.editCopyTitle": {
-    "defaultMessage": "Open the editor — saving will create your own copy"
-  },
-  "viewer.editTitle": {
-    "defaultMessage": "Open the editor"
-  },
-  "viewer.editingCopyWarning": {
-    "defaultMessage": "This is an unsaved copy. Click Save to make your own copy."
   },
   "viewer.handoffPrompt.body": {
     "defaultMessage": "Your browser blocked the new tab. Open it here, or copy the link to keep your design."
@@ -4232,12 +4229,6 @@
   "viewer.resumeTitle": {
     "defaultMessage": "Resume the simulation"
   },
-  "viewer.signInToEdit": {
-    "defaultMessage": "Sign in to Edit"
-  },
-  "viewer.signInToEditTitle": {
-    "defaultMessage": "Sign in to open the editor — saving will create your own copy"
-  },
   "viewer.simClockCrash": {
     "defaultMessage": "Crash at {time}"
   },
@@ -4270,5 +4261,8 @@
   },
   "viewer.stop": {
     "defaultMessage": "Stop"
+  },
+  "viewer.teammateEditing": {
+    "defaultMessage": "{name} is editing this scene"
   }
 }

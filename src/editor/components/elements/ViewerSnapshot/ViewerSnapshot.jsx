@@ -1,5 +1,6 @@
 /* global STREET */
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { faCamera } from '@fortawesome/free-solid-svg-icons';
 import posthog from 'posthog-js';
@@ -124,37 +125,41 @@ export const ViewerSnapshot = () => {
           leadingIcon={<AwesomeIcon icon={faCamera} size={16} />}
         />
       </ToolTip>
-      {toast && (
-        <div className={styles.toast}>
-          <img
-            className={styles.thumb}
-            src={toast.dataUrl}
-            alt={intl.formatMessage({
-              id: 'viewer.snapshotThumbAlt',
-              defaultMessage: 'Captured image — click to download'
-            })}
-            onClick={handleDownload}
-          />
-          <span className={styles.caption}>
-            {toast.toTeam ? (
-              <FormattedMessage
-                id="viewer.snapshotSavedTeam"
-                defaultMessage="Saved to the team library — click to download"
-              />
-            ) : toast.savedToGallery ? (
-              <FormattedMessage
-                id="viewer.snapshotSaved"
-                defaultMessage="Saved to your gallery — click to download"
-              />
-            ) : (
-              <FormattedMessage
-                id="viewer.snapshotDownloadHint"
-                defaultMessage="Click to download — sign in to save to your gallery"
-              />
-            )}
-          </span>
-        </div>
-      )}
+      {/* On the body: the centered dock's transform would be what the toast is
+          fixed to. */}
+      {toast &&
+        createPortal(
+          <div className={styles.toast}>
+            <img
+              className={styles.thumb}
+              src={toast.dataUrl}
+              alt={intl.formatMessage({
+                id: 'viewer.snapshotThumbAlt',
+                defaultMessage: 'Captured image — click to download'
+              })}
+              onClick={handleDownload}
+            />
+            <span className={styles.caption}>
+              {toast.toTeam ? (
+                <FormattedMessage
+                  id="viewer.snapshotSavedTeam"
+                  defaultMessage="Saved to the team library — click to download"
+                />
+              ) : toast.savedToGallery ? (
+                <FormattedMessage
+                  id="viewer.snapshotSaved"
+                  defaultMessage="Saved to your gallery — click to download"
+                />
+              ) : (
+                <FormattedMessage
+                  id="viewer.snapshotDownloadHint"
+                  defaultMessage="Click to download — sign in to save to your gallery"
+                />
+              )}
+            </span>
+          </div>,
+          document.body
+        )}
     </>
   );
 };

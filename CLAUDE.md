@@ -157,6 +157,13 @@ Agent AI renders (#2231) spend tokens only after the user approves the
 exact request in the editor (`src/editor/lib/aiRender/`), one render or a
 batch of shots at once (#2267); never submit one without that approval.
 
+**Who gets the editor (#2196):** if the editor is open, the user can edit the
+scene; if they can't, they are in the viewer, also while a teammate has a team
+scene's edit lock. Never gray out editing controls for this. `EditAccess`
+decides, from `viewOnlyReason()`, and sets `store.viewOnly`. Editor and viewer
+share one header (`SceneHeader`). Read [docs/view-only.md](docs/view-only.md)
+before touching the viewer's top bar, the edit lock, or adding an AI tool.
+
 **Console agent:** the Console's Gemini assistant runs as a loop in the browser
 (`src/editor/lib/agent/`) over the same tools and executor as WebMCP, one
 `generateEditorChat` call per step; on by default,

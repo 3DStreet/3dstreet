@@ -1,14 +1,15 @@
 import { useContext } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Tooltip } from 'radix-ui';
-import posthog from 'posthog-js';
+import classNames from 'classnames';
 import { faLock, faLockOpen } from '@fortawesome/free-solid-svg-icons';
-import { ProfileButton } from '@shared/auth/components';
 import useStore from '@/store';
 import { canSaveInPlace } from '@/editor/lib/sceneAccess';
 import { AuthContext } from '@/editor/contexts';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { Button, Tabs } from '../elements';
+import { AccountButton } from '../elements/AccountButton';
+import { SidePanelToggle } from '../elements/SidePanelToggle';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
 import { lazyPart } from '../lazyPart.jsx';
 import styles from './RightPanel.module.scss';
@@ -58,12 +59,12 @@ const TooltipWrapper = ({ children, content, side = 'bottom' }) => (
 
 export default function RightPanel({ entity }) {
   const intl = useIntl();
-  const { currentUser: authUser, isLoading } = useContext(AuthContext) || {};
+  const { currentUser: authUser } = useContext(AuthContext) || {};
   const setModal = useStore((s) => s.setModal);
   const openSettings = useStore((s) => s.openSettings);
   const activeTab = useStore((s) => s.rightPanelTab);
   const setActiveTab = useStore((s) => s.setRightPanelTab);
-  const panelsVisible = useStore((s) => s.panelsVisible);
+  const isPanelVisible = useStore((s) => s.rightPanelVisible);
   const activeShotId = useStore((s) => s.activeShotId);
   // The shape tool shows its settings in the empty panel.
   const shapeDrawActive = useStore((s) => s.shapeDrawActive);
@@ -127,35 +128,20 @@ export default function RightPanel({ entity }) {
 
   return (
     <Tooltip.Provider>
-      {/* Auth status stays visible even with panels hidden — a user's
-          identity governs what they can do, so it shouldn't vanish with
-          the editing chrome. (The full panel below stays mounted but
-          display:none so tab/chat state survives the toggle.) */}
-      {!panelsVisible && (
-        <div className={`clickable ${styles.collapsedAuthDock}`}>
-          <ProfileButton
-            currentUser={authUser}
-            isLoading={isLoading}
-            onClick={() => {
-              if (isLoading) return;
-              posthog.capture('profile_button_clicked', {
-                is_logged_in: !!authUser
-              });
-            }}
-            tooltipSide="bottom"
-            showHoverCard
-            onSignIn={() => setModal('signin')}
-            onOpenSettings={openSettings}
-          />
-        </div>
-      )}
+      {/* Hidden, the panel shrinks to a pill with its toggle, Share and the
+          account: a user's identity governs what they can do, so it shouldn't
+          vanish with the editing chrome. The header is the same element either
+          way, so the toggle keeps keyboard focus, and the tabs stay mounted
+          but display:none so tab and chat state survive. */}
       <div
         id="rightPanel"
-        className={styles.rightPanel}
-        style={{ display: panelsVisible ? 'flex' : 'none' }}
+        className={classNames(styles.rightPanel, {
+          [styles.collapsed]: !isPanelVisible
+        })}
       >
         <div className={styles.header}>
           <div className={styles.headerRow}>
+            <SidePanelToggle side="right" />
             <TooltipWrapper
               content={
                 <FormattedMessage
@@ -173,6 +159,7 @@ export default function RightPanel({ entity }) {
                 }
                 onClick={handleShare}
                 variant="toolbtn"
+                className={styles.shareButton}
               >
                 <div>
                   <FormattedMessage {...commonMessages.share} />
@@ -194,20 +181,7 @@ export default function RightPanel({ entity }) {
                 {planLabel}
               </div>
             </TooltipWrapper>
-            <ProfileButton
-              currentUser={authUser}
-              isLoading={isLoading}
-              onClick={() => {
-                if (isLoading) return;
-                posthog.capture('profile_button_clicked', {
-                  is_logged_in: !!authUser
-                });
-              }}
-              tooltipSide="bottom"
-              showHoverCard
-              onSignIn={() => setModal('signin')}
-              onOpenSettings={openSettings}
-            />
+            <AccountButton />
           </div>
         </div>
         <div className={styles.tabsRow}>
