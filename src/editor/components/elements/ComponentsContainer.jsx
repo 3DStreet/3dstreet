@@ -7,6 +7,7 @@ import Events from '../../lib/Events';
 import { isTransformLocked } from '../../lib/transformLock.js';
 import MixinMetadata from './MixinMetadata';
 import PanelFooter from './PanelFooter';
+import ModelSizeSection, { hasModelSize } from './ModelSizeSection';
 
 export default class ComponentsContainer extends React.Component {
   static propTypes = {
@@ -133,7 +134,12 @@ export default class ComponentsContainer extends React.Component {
             </p>
           </div>
         ) : (
-          <CommonComponents entity={entity} />
+          <>
+            <CommonComponents entity={entity} />
+            {hasModelSize(entity) && (
+              <ModelSizeSection key={entity.object3D.uuid} entity={entity} />
+            )}
+          </>
         )}
         {!!entity.mixinEls.length && (
           <div className="details">

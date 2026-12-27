@@ -3,7 +3,7 @@
 //
 // This generalizes a mechanism that previously lived only in
 // StreetSegmentSidebar (FEATURED_COMPONENT_PREFIXES = ['street-generated-']) so
-// that ANY primitive — Building Box, Asphalt Circle, Grass Box, image planes,
+// that ANY primitive — Box, Asphalt Circle, Grass Box, image planes,
 // etc. — gets its key geometry and material properties surfaced without digging
 // into Advanced Components, plus any street-generated-* generator attached to it.
 //

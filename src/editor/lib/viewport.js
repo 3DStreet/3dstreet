@@ -1336,7 +1336,7 @@ export function Viewport(inspector) {
     }
   );
 
-  Events.on('entityupdate', (detail) => {
+  const remeasureSelection = (detail) => {
     const object = detail.entity?.object3D;
     if (!object) return;
     // Map and data layers get no box: measuring every loaded tile is slow.
@@ -1344,7 +1344,11 @@ export function Viewport(inspector) {
       selectionBox.setFromObject(inspector.selected);
       hoverBox.visible = false;
     }
-  });
+  };
+  Events.on('entityupdate', remeasureSelection);
+  // A component can move the mesh inside its entity (base-anchor).
+  Events.on('componentadd', remeasureSelection);
+  Events.on('componentremove', remeasureSelection);
 
   // Controls need to be added *after* main logic.
   // ExperimentalControls is the only viewport control class since the legacy

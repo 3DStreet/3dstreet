@@ -622,6 +622,12 @@ const SHARED_MESSAGES = {
     'pt-BR': 'Cenas privadas que só você pode abrir',
     fr: 'Scènes privées que vous seul pouvez ouvrir'
   },
+  featAssistantSteps: {
+    en: '125 AI assistant steps a day (500 with Max)',
+    es: '125 pasos del asistente de IA al día (500 con Max)',
+    'pt-BR': '125 passos do assistente de IA por dia (500 com o Max)',
+    fr: "125 étapes de l'assistant IA par jour (500 avec Max)"
+  },
   featGeoUnlimited: {
     en: 'Unlimited geospatial maps & location changes',
     es: 'Mapas geoespaciales y cambios de ubicación ilimitados',
@@ -1014,6 +1020,31 @@ const SHARED_MESSAGES = {
     'pt-BR':
       'Posicione sua cena em um mapa do mundo real com contexto 3D do entorno. O Pro desbloqueia mudanças de localização ilimitadas.',
     fr: "Placez votre scène sur une carte du monde réel avec le contexte 3D de l'environnement. Pro débloque les changements de lieu illimités."
+  },
+  surfaceAssistantTitle: {
+    en: 'AI Assistant',
+    es: 'Asistente de IA',
+    'pt-BR': 'Assistente de IA',
+    fr: 'Assistant IA'
+  },
+  surfaceAssistantSubtitle: {
+    en: 'Build and edit scenes by asking',
+    es: 'Crea y edita escenas con solo pedirlo',
+    'pt-BR': 'Crie e edite cenas apenas pedindo',
+    fr: 'Créez et modifiez des scènes sur simple demande'
+  },
+  surfaceAssistantHeadline: {
+    en: 'Keep building with the assistant',
+    es: 'Sigue creando con el asistente',
+    'pt-BR': 'Continue criando com o assistente',
+    fr: "Continuez à créer avec l'assistant"
+  },
+  surfaceAssistantDesc: {
+    en: 'Free includes 50 assistant steps a day. Pro includes 125 and Max 500, so you can carry on right away.',
+    es: 'El plan gratuito incluye 50 pasos del asistente al día. Pro incluye 125 y Max 500, para que puedas continuar de inmediato.',
+    'pt-BR':
+      'O plano gratuito inclui 50 passos do assistente por dia. O Pro inclui 125 e o Max 500, para você continuar agora mesmo.',
+    fr: "L'offre gratuite comprend 50 étapes de l'assistant par jour. Pro en comprend 125 et Max 500, pour continuer tout de suite."
   },
   surfaceStorageTitle: {
     en: 'Cloud Storage',

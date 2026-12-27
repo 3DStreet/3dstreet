@@ -67,3 +67,35 @@ export function createProxyChat({ tools } = {}) {
     }
   };
 }
+
+// The function itself may take up to 120 s; the SDK would give up after 70.
+const AGENT_STEP_TIMEOUT_MS = 125000;
+
+/**
+ * One step of the Console agent (`src/editor/lib/agent/`): the whole
+ * transcript in, the model's next turn out. `content` is Gemini's own content
+ * object and must be put back in the transcript unchanged, or the next step is
+ * refused (thought signatures).
+ */
+export async function sendAgentStep({
+  contents,
+  systemPrompt,
+  tools,
+  allowTools = true
+}) {
+  const generateEditorChat = httpsCallable(functions, 'generateEditorChat', {
+    timeout: AGENT_STEP_TIMEOUT_MS
+  });
+  const { data } = await generateEditorChat({
+    mode: 'agent',
+    contents,
+    systemInstruction: systemPrompt,
+    tools,
+    allowTools
+  });
+  return {
+    content: data?.content || null,
+    usage: data?.usageMetadata || {},
+    finishReason: data?.finishReason || null
+  };
+}

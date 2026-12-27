@@ -834,6 +834,61 @@
   }
 }
 
+.agentRun {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 0 15px;
+  color: variables.$gray-400;
+  font-size: 12px;
+
+  .inlineResetButton {
+    margin-top: 0;
+  }
+}
+
+// The day's assistant steps are used up (AgentLimitCard.jsx).
+.agentLimit {
+  margin: 4px 0;
+  padding: 12px 15px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+
+  p {
+    margin: 4px 0 0;
+    color: variables.$gray-300;
+  }
+}
+
+.agentLimitActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+
+  &:empty {
+    display: none;
+  }
+
+  .inlineResetButton {
+    margin-top: 0;
+  }
+}
+
+.agentLimitCta {
+  padding: 6px 14px;
+  background: variables.$purple;
+  border: 0;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .inlineResetButton {
   display: inline-flex;
   align-items: center;

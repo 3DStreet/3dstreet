@@ -69,46 +69,83 @@ export const streetLayersData = [
 ].map((layer, index) => ({ ...layer, id: index + 1 }));
 
 // A-Frame geometry primitives — host shapes that surface first-class geometry +
-// material controls in the properties sidebar (the host-primitive pattern).
+// material controls in the properties sidebar (the host-primitive pattern). Every card has
+// a thumbnail of itself, rendered by scripts/assets/render-shape-thumbnails.mjs.
 export const shapeLayersData = [
-  card(m.buildingBoxName, m.buildingBoxDesc, {
-    img: '',
+  card(m.basicBoxName, m.basicBoxDesc, {
+    img: '/ui_assets/cards/shapes/box.jpg',
     icon: '',
     requiresPro: false,
-    handlerFunction: createFunctions.createBuildingBox
+    handlerFunction: createFunctions.createBasicBox
+  }),
+  card(m.basicSphereName, m.basicSphereDesc, {
+    img: '/ui_assets/cards/shapes/sphere.jpg',
+    icon: '',
+    requiresPro: false,
+    handlerFunction: createFunctions.createBasicSphere
+  }),
+  card(m.basicPillName, m.basicPillDesc, {
+    img: '/ui_assets/cards/shapes/pill.jpg',
+    icon: '',
+    requiresPro: false,
+    handlerFunction: createFunctions.createBasicPill
+  }),
+  card(m.basicConeName, m.basicConeDesc, {
+    img: '/ui_assets/cards/shapes/cone.jpg',
+    icon: '',
+    requiresPro: false,
+    handlerFunction: createFunctions.createBasicCone
+  }),
+  card(m.basicCylinderName, m.basicCylinderDesc, {
+    img: '/ui_assets/cards/shapes/cylinder.jpg',
+    icon: '',
+    requiresPro: false,
+    handlerFunction: createFunctions.createBasicCylinder
+  }),
+  card(m.basicPyramidName, m.basicPyramidDesc, {
+    img: '/ui_assets/cards/shapes/pyramid.jpg',
+    icon: '',
+    requiresPro: false,
+    handlerFunction: createFunctions.createBasicPyramid
+  }),
+  card(m.basicDomeName, m.basicDomeDesc, {
+    img: '/ui_assets/cards/shapes/dome.jpg',
+    icon: '',
+    requiresPro: false,
+    handlerFunction: createFunctions.createBasicDome
   }),
   card(m.asphaltCircleName, m.asphaltCircleDesc, {
-    img: '',
+    img: '/ui_assets/cards/shapes/asphalt-circle.jpg',
     icon: '',
     requiresPro: false,
     handlerFunction: createFunctions.createPrimitiveGeometry
   }),
   card(m.grassBoxName, m.grassBoxDesc, {
-    img: '',
+    img: '/ui_assets/cards/shapes/grass-box.jpg',
     icon: '',
     requiresPro: false,
     handlerFunction: createFunctions.createGrassBox
   }),
   card(m.concreteCylinderName, m.concreteCylinderDesc, {
-    img: '',
+    img: '/ui_assets/cards/shapes/concrete-cylinder.jpg',
     icon: '',
     requiresPro: false,
     handlerFunction: createFunctions.createConcreteCylinder
   }),
   card(m.torusKnotName, m.torusKnotDesc, {
-    img: '',
+    img: '/ui_assets/cards/shapes/torus-knot.jpg',
     icon: '',
     requiresPro: false,
     handlerFunction: createFunctions.createTorusKnot
   }),
   card(m.highlightRingName, m.highlightRingDesc, {
-    img: '',
+    img: '/ui_assets/cards/shapes/highlight-ring.jpg',
     icon: '',
     requiresPro: false,
     handlerFunction: createFunctions.createHighlightRing
   }),
   card(m.shapePolylineName, m.shapePolylineDesc, {
-    img: '',
+    img: '/ui_assets/cards/shapes/shape.jpg',
     icon: '',
     requiresPro: false,
     handlerFunction: createFunctions.createShapeEntity

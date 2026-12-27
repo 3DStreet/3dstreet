@@ -965,6 +965,12 @@ a.help-linkhover {
   width: 20px;
   margin-left: 0;
 }
+.details .group-origin-hint {
+  margin: 4px 12px 8px;
+  color: variables.$lightgray-200;
+  font-size: 12px;
+  line-height: 1.4;
+}
 .sidepanelContent .group-origin-hint {
   margin: 0 0 8px;
   color: variables.$lightgray-200;
