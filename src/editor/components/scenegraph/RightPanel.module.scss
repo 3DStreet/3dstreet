@@ -18,7 +18,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 12px 12px 12px;
+  padding: 14px 14px 12px;
   border-bottom: 1px solid variables.$gray-700;
   flex-shrink: 0;
 }
@@ -28,6 +28,33 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+
+  // The panel toggle is flat, as in the left panel; Share is the one filled
+  // button, and as tall as the toggle.
+  > button:first-child {
+    background-color: transparent;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+  }
+}
+
+.shareButton {
+  height: 36px;
+  padding-block: 0 !important;
+}
+
+// The account button, as tall as the row's other buttons.
+.account {
+  width: 36px !important;
+  height: 36px !important;
+
+  img,
+  svg {
+    width: 100% !important;
+    height: 100% !important;
+  }
 }
 
 .headerSpacer {
@@ -122,7 +149,7 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 
   .header {
-    padding: 1px 5px 5px;
+    padding: 7px;
     border-bottom: none;
   }
 

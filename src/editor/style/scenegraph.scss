@@ -103,8 +103,20 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 8px 12px 12px 12px;
+    padding: 14px 14px 12px;
     flex-shrink: 0;
+
+    // Flat, whatever the header's own color: a fill shows on hover only.
+    .left-panel-toggle button,
+    .left-panel-title-row > button {
+      width: 36px;
+      height: 36px;
+      background-color: transparent;
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+      }
+    }
 
     .left-panel-header-row {
       display: flex;
@@ -120,16 +132,34 @@
         white-space: nowrap;
       }
 
-      // Tight, so the panel toggle fits beside the menus. The longest menu
-      // names (Portuguese and French) also take the smaller type.
+      // The logo is as tall as the row's buttons and the account button.
       > button:first-child {
-        padding-inline: 6px;
+        padding: 0 6px;
+
+        img {
+          height: 36px;
+        }
       }
       .MenubarRoot {
-        padding-inline: 0;
+        box-sizing: border-box;
+        height: 36px;
+        align-items: center;
+        padding: 0;
         gap: 0;
+        background: none;
+        backdrop-filter: none;
       }
+      // Longer menu names get tighter spacing, so the panel toggle still fits;
+      // the longest (Portuguese and French) also take the smaller type.
       .MenubarTrigger {
+        padding-inline: 10px;
+
+        &[data-highlighted],
+        &[data-state='open'] {
+          background-color: rgba(255, 255, 255, 0.1);
+        }
+      }
+      .MenubarTrigger:lang(es) {
         padding-inline: 6px;
       }
       .MenubarTrigger:lang(pt),
@@ -679,7 +709,6 @@
     flex-direction: column;
     padding: 0;
     background: variables.$darkgray-200;
-    transition: width 0.3s ease-in-out;
     z-index: 1;
 
     #layers-title {
@@ -811,10 +840,9 @@
       border-radius: 8px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
       overflow: visible;
-      transition: none;
 
       #left-panel-header {
-        padding: 1px 5px 5px;
+        padding: 7px;
       }
 
       // The viewer's header: one row, no Save icon; optional author byline

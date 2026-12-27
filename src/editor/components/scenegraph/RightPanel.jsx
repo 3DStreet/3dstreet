@@ -160,6 +160,7 @@ export default function RightPanel({ entity }) {
                 }
                 onClick={handleShare}
                 variant="toolbtn"
+                className={styles.shareButton}
               >
                 <div>
                   <FormattedMessage {...commonMessages.share} />
@@ -182,6 +183,7 @@ export default function RightPanel({ entity }) {
               </div>
             </TooltipWrapper>
             <ProfileButton
+              className={styles.account}
               currentUser={authUser}
               isLoading={isLoading}
               onClick={() => {
