@@ -43,6 +43,10 @@ export function LocaleProvider({ children }) {
   }, [locale]);
   // An already loaded catalog shows in this very render.
   const activeLocale = MESSAGES[locale] ? locale : shownLocale;
+  // For screen readers, and for styles that fit longer languages (:lang()).
+  useEffect(() => {
+    document.documentElement.lang = activeLocale;
+  }, [activeLocale]);
 
   return (
     <IntlProvider

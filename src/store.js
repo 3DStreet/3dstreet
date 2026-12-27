@@ -481,7 +481,7 @@ const useStore = create(
           set({
             modal: null,
             previousModal: null,
-            panelsVisible: true,
+            rightPanelVisible: true,
             rightPanelTab: 'properties',
             geoLocationSetAt: Date.now()
           }),
@@ -526,16 +526,29 @@ const useStore = create(
           Events.emit('gridvisibilitychanged', newIsGridVisible);
           set({ isGridVisible: newIsGridVisible });
         },
-        panelsVisible: true,
-        setPanelsVisible: (newPanelsVisible) =>
-          set({ panelsVisible: newPanelsVisible }),
+        // Each side panel shows and hides on its own (SidePanelToggle).
+        leftPanelVisible: true,
+        setLeftPanelVisible: (leftPanelVisible) => set({ leftPanelVisible }),
+        toggleLeftPanelVisible: () =>
+          set((state) => ({ leftPanelVisible: !state.leftPanelVisible })),
+        rightPanelVisible: true,
+        setRightPanelVisible: (rightPanelVisible) => set({ rightPanelVisible }),
+        toggleRightPanelVisible: () =>
+          set((state) => ({ rightPanelVisible: !state.rightPanelVisible })),
+        // Both at once: hides whatever is showing, else shows both.
         togglePanelsVisible: () =>
-          set((state) => ({ panelsVisible: !state.panelsVisible })),
+          set((state) => {
+            const visible = !state.leftPanelVisible && !state.rightPanelVisible;
+            return { leftPanelVisible: visible, rightPanelVisible: visible };
+          }),
         // 'scene' | 'story' | 'assets'
         leftPanelTab: 'scene',
         setLeftPanelTab: (leftPanelTab) => set({ leftPanelTab }),
         rightPanelTab: 'properties',
         setRightPanelTab: (newTab) => set({ rightPanelTab: newTab }),
+        // For an action whose point is to show the tab: opens the panel too.
+        openRightPanelTab: (rightPanelTab) =>
+          set({ rightPanelTab, rightPanelVisible: true }),
         // Play lifecycle state, mirrored from the play-mode A-Frame
         // system so React can render off it. Never set these directly —
         // call sceneEl.systems['play-mode'].start()/stop()/togglePause().

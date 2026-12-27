@@ -47,16 +47,9 @@ function revealAgentActivity() {
   if (revealedAgentActivity) return;
   revealedAgentActivity = true;
   try {
-    const {
-      modal,
-      setModal,
-      setRightPanelTab,
-      panelsVisible,
-      setPanelsVisible
-    } = useStore.getState();
+    const { modal, setModal, openRightPanelTab } = useStore.getState();
     if (GREETING_MODALS.includes(modal)) setModal(null);
-    if (!panelsVisible) setPanelsVisible(true);
-    setRightPanelTab('console');
+    openRightPanelTab('console');
   } catch (err) {
     console.warn('[mcp] could not reveal agent activity:', err);
   }
