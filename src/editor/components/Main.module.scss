@@ -5,6 +5,11 @@
   transform: translateX(-50%);
   z-index: 10;
   transition: background-color 200ms ease-out;
+
+  // No room beside the hidden left panel's pill: below it.
+  @media (max-width: 1199px) {
+    top: 90px;
+  }
 }
 
 .actionBarDock {

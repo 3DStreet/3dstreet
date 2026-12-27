@@ -960,7 +960,8 @@ class SceneGraph extends React.Component {
             <div className="left-panel-header-row">
               {isCollapsed && <PanelLoadSheen />}
               <AppSwitcher />
-              {!isCollapsed && <AppMenu currentUser={currentUser} />}
+              {/* Hiding the panel is only layout: the menus stay. */}
+              <AppMenu currentUser={currentUser} />
               {isCollapsed && (
                 <>
                   <div className="scene-title clickable truncate">

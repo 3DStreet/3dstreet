@@ -9,7 +9,8 @@ repository root; bare filenames name modules within this subsystem.
 
 **Side panels:** each shows and hides on its own (`leftPanelVisible`,
 `rightPanelVisible`; `SidePanelToggle` in each header; `[`, `]`, and `` ` `` for
-both). Hidden, a panel keeps its header as a pill. An action whose point is to
+both). Hidden, a panel keeps its header as a pill, the menus included: hiding
+is only layout. An action whose point is to
 show something in the right panel calls `openRightPanelTab(tab)`, which opens
 the panel; `setRightPanelTab` only picks the tab and may act on a hidden panel.
 
