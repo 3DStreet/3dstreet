@@ -13,7 +13,7 @@
 const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const { appBaseForProject } = require('./pass-code-utils.js');
-const { sceneVisibility, sceneAllowsRemix } = require('./scene-visibility.js');
+const { canReadScene, sceneVisibility, sceneAllowsRemix } = require('./scene-visibility.js');
 
 // Both must appear exactly once in index.html (test/core/scene-page.test.js).
 const TITLE_ANCHOR = '<title>3DStreet</title>';
@@ -58,11 +58,11 @@ const thumbnailUrl = (imagePath) => {
 const isOnce = (html, anchor) => html.split(anchor).length === 2;
 
 /**
- * index.html with the scene's tags, or untouched for a scene that isn't public
- * (or doesn't exist) and when an anchor is missing.
+ * index.html with the scene's tags, or untouched for a scene that not everyone
+ * with the link can open (private), a missing one, and when an anchor is missing.
  */
 function renderScenePage({ html, sceneId, scene, appBase }) {
-  if (!scene || sceneVisibility(scene) !== 'public') return html;
+  if (!scene || !canReadScene(scene, null)) return html;
   if (!isOnce(html, TITLE_ANCHOR) || !isOnce(html, META_ANCHOR)) return html;
 
   const title =
@@ -70,17 +70,20 @@ function renderScenePage({ html, sceneId, scene, appBase }) {
       ? Array.from(scene.title.trim()).slice(0, MAX_TITLE_LENGTH).join('')
       : '';
   const image = thumbnailUrl(scene.imagePath);
+  const visibility = sceneVisibility(scene);
   const meta = (attribute, key, value) =>
     `<meta ${attribute}="${key}" content="${escapeHtml(value)}">`;
   // For boot decisions only, never the authority on what a visitor may do.
   // Without this tag nothing is known about the scene.
   const flags = JSON.stringify({
     sceneId,
-    visibility: 'public',
+    visibility,
     allowRemix: sceneAllowsRemix(scene)
   });
   const tags = [
     meta('name', 'description', DESCRIPTION),
+    // Link previews ignore this; search engines must not list the scene.
+    ...(visibility === 'unlisted' ? [meta('name', 'robots', 'noindex')] : []),
     meta('property', 'og:type', 'website'),
     meta('property', 'og:site_name', '3DStreet'),
     meta('property', 'og:title', title || '3DStreet scene'),

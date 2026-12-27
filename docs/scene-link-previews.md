@@ -14,9 +14,11 @@ with the scene's own title and thumbnail. People and bots get the same page.
   `test/core/scene-page.test.js` checks that both are there.
 - **`index.html` is read from Hosting** (kept in memory for one minute), never
   bundled with the function: Hosting and functions are deployed separately.
-- **Public scenes only.** Unlisted, private and missing scenes, and failed
-  reads, get the plain page. The author's name is left out: signed-out visitors
-  can't read profiles.
+- **Scenes anyone with the link can open**, public and unlisted, by the same
+  check as `getScene` (`canReadScene` without a user). Unlisted ones also get
+  `noindex`, so search engines don't list them. Private and missing scenes, and
+  failed reads, get the plain page, which has no preview tags. The author's name
+  is left out: signed-out visitors can't read profiles.
 - **The app always opens.** If `index.html` can't be read, the visitor is
   redirected to `/#/scenes/UUID`, which the static page loads.
 - **Cached 5 minutes on the CDN** (`s-maxage=300`). A Hosting deploy doesn't
@@ -25,7 +27,7 @@ with the scene's own title and thumbnail. People and bots get the same page.
 
 ## The `scene-meta` JSON
 
-For a public scene the page also carries
+For a public or unlisted scene the page also carries
 `<script type="application/json" id="scene-meta">` with `sceneId`, `visibility`
 and `allowRemix`, for deciding at boot whether to show or load the editor.
 Nothing reads it yet. It is a hint: the client still enforces what `getScene`

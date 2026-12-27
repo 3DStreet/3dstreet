@@ -60,7 +60,9 @@ describe('scene page', () => {
       const page = render(SCENE);
       assert.ok(page.includes('<title>Main Street · 3DStreet</title>'));
       assert.ok(page.includes('property="og:title" content="Main Street"'));
-      assert.ok(page.includes(`property="og:url" content="${APP}/scenes/${ID}"`));
+      assert.ok(
+        page.includes(`property="og:url" content="${APP}/scenes/${ID}"`)
+      );
       assert.ok(page.includes(`content="${IMAGE.replace('&', '&amp;')}"`));
       assert.ok(page.includes('content="summary_large_image"'));
       const [before, rest] = INDEX.split(TITLE_ANCHOR);
@@ -74,11 +76,24 @@ describe('scene page', () => {
       assert.ok(render({ title: 'Old' }).includes('<title>Old · 3DStreet'));
     });
 
-    it('serves the plain page for unlisted, private and missing scenes', () => {
-      for (const visibility of ['unlisted', 'private']) {
-        assert.strictEqual(render({ ...SCENE, visibility }), INDEX);
+    it('serves the plain page for private and missing scenes', () => {
+      for (const scene of [{}, { author: 'a' }, { orgId: 'o' }]) {
+        assert.strictEqual(
+          render({ ...SCENE, ...scene, visibility: 'private' }),
+          INDEX
+        );
       }
       assert.strictEqual(render(null), INDEX);
+    });
+
+    it('previews an unlisted scene, but keeps it out of search engines', () => {
+      const page = render({ ...SCENE, visibility: 'unlisted' });
+      assert.ok(page.includes('<title>Main Street · 3DStreet</title>'));
+      assert.ok(page.includes('property="og:title" content="Main Street"'));
+      assert.ok(page.includes('property="og:image"'));
+      assert.ok(page.includes('"visibility":"unlisted"'));
+      assert.ok(page.includes('name="robots" content="noindex"'));
+      assert.ok(!render(SCENE).includes('noindex'));
     });
 
     it('serves the page untouched when an anchor is missing or repeated', () => {
@@ -95,7 +110,9 @@ describe('scene page', () => {
         title: `</title><script>x()</script>"'$& $\` ${META_ANCHOR}`
       });
       assert.ok(!page.includes('<script>x()'));
-      assert.ok(page.includes('&quot;&#39;$&amp; $` &lt;!-- scene-meta --&gt;'));
+      assert.ok(
+        page.includes('&quot;&#39;$&amp; $` &lt;!-- scene-meta --&gt;')
+      );
     });
 
     it('omits an image that is not a Firebase Storage URL', () => {
@@ -142,7 +159,11 @@ describe('scene page', () => {
       const read = createIndexReader({
         url: APP,
         now: () => time,
-        fetchPage: async () => ({ ok, status: 500, text: async () => `v${++calls}` })
+        fetchPage: async () => ({
+          ok,
+          status: 500,
+          text: async () => `v${++calls}`
+        })
       });
       assert.strictEqual(await read(), 'v1');
       assert.strictEqual(await read(), 'v1');
@@ -166,11 +187,15 @@ describe('scene page', () => {
     const request = async (options, url = `/scenes/${ID}`) => {
       const result = { headers: {} };
       const res = {
-        set: (name, value) => ((result.headers[name] = value), res),
-        status: (status) => ((result.status = status), res),
+        set: (name, value) => {
+          result.headers[name] = value;
+          return res;
+        },
+        status: (status) => Object.assign(result, { status }) && res,
         type: () => res,
-        send: (body) => ((result.body = body), res),
-        redirect: (status, location) => Object.assign(result, { status, location })
+        send: (body) => Object.assign(result, { body }) && res,
+        redirect: (status, location) =>
+          Object.assign(result, { status, location })
       };
       await createScenePageHandler({
         readIndex: async () => INDEX,
