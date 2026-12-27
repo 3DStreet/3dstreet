@@ -1,3 +1,9 @@
+import { pickSurfaceOrNull } from './pickSurface.js';
+import {
+  clientXFromNormalized,
+  clientYFromNormalized
+} from './normalizedToClient.js';
+
 const pickingPlane = new THREE.Mesh(
   new THREE.PlaneGeometry(1000000, 1000000),
   new THREE.MeshBasicMaterial()
@@ -58,6 +64,22 @@ export function pickGroundPointOrNull(args) {
         .sub(camera.position)
         .normalize()
     );
+  }
+
+  // Place on the surface under the point when there is one. A managed
+  // street's road sits its base depth (0.15 m) plus its elevation above the
+  // y=0 plane, so a point on the plane leaves whatever is dropped or added
+  // there buried in the road (#2331). pickSurfaceOrNull answers with the
+  // drawable surface under the point, and with the y=0 plane itself when
+  // nothing drawable is there, so this keeps the old answer on empty ground.
+  const surfaceCanvas = canvas || globalThis.AFRAME?.scenes?.[0]?.canvas;
+  if (surfaceCanvas) {
+    const rect = surfaceCanvas.getBoundingClientRect();
+    const surface = pickSurfaceOrNull(
+      clientXFromNormalized(rect, nX),
+      clientYFromNormalized(rect, nY)
+    );
+    if (surface) return surface;
   }
 
   // shoot ray
