@@ -9,6 +9,12 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Clear when you can't edit a scene.** If the editor is open, you can edit. If
+  you can't, the scene opens in the viewer, which now has the same menus and title
+  as the editor and says why: it's someone else's scene, or a teammate is editing
+  it. From there you can make your own copy, open another scene or start a new
+  one, and _Edit_ turns on when your teammate is done
+  ([#2196](https://github.com/3DStreet/3dstreet/issues/2196)).
 - **Show and hide each side panel on its own.** The left and right panels each
   have their own button, on the edge nearest your scene. Press `[` for the left
   panel, `]` for the right, or `` ` `` for both. The menus, title and Share

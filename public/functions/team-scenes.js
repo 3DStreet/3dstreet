@@ -126,6 +126,11 @@ async function checkMove(tx, { actorUid, sceneRef, orgId, projectId }) {
     if (!canEditTeamItem({ role, org, creatorUid: scene.author, uid: actorUid })) {
       throw new OrgError('own-only');
     }
+    // The move drops the lock: not under a teammate who is editing.
+    const lock = scene.editLock;
+    if (lock && lock.uid !== actorUid && lock.expiresAt?.toMillis() > Date.now()) {
+      throw new OrgError('scene-locked');
+    }
   } else if (scene.author !== actorUid) {
     throw new OrgError('not-author');
   }
@@ -159,7 +164,8 @@ const carriedAssetsOf = ({ replacements, copied, reused, skipped }, ownerUid) =>
  *     author's own assets in it are copied into the team's library and the
  *     scene points at the copies (docs/team-assets.md): a team scene uses
  *     only its team's assets.
- *   team → team: by an editor of its org, within that org.
+ *   team → team: by an editor of its org, within that org, unless someone
+ *     else is editing the scene (holds a live edit lock).
  * Leaving a team (team → personal or another team) isn't supported.
  */
 async function moveScene({ actorUid, sceneId, orgId, projectId = null }) {

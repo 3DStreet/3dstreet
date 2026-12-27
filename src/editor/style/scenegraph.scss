@@ -175,8 +175,56 @@
       }
     }
 
+    // Whose scene it is, and why it can't be edited (the viewer).
+    .left-panel-note {
+      margin-top: -6px;
+      padding: 0 12px 4px;
+      color: variables.$lightgray-300;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    // A teammate is editing: the first thing to know about the scene.
+    .scene-locked-note {
+      overflow: hidden;
+      color: #fcd34d;
+      font-size: 13px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    // The save status in the viewer: the cloud, with "View only".
+    .left-panel-title-row > button.view-only-status {
+      flex: none;
+      gap: 4px;
+      width: auto;
+      padding: 0 10px 0 4px;
+      background-color: rgba(252, 211, 77, 0.15);
+      color: #fcd34d;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+
+      &:hover {
+        background-color: rgba(252, 211, 77, 0.25);
+      }
+
+      // One-row header: the icon; tapping it says the rest.
+      @media (max-width: 767px) {
+        width: 36px;
+        padding: 0;
+
+        > span:last-child {
+          display: none;
+        }
+      }
+    }
+
     .left-panel-title-row {
       display: flex;
+      // As tall with the save button as without it (the viewer).
+      min-height: 36px;
       align-items: center;
       gap: 8px;
       min-width: 0;
@@ -845,42 +893,21 @@
         padding: 7px;
       }
 
-      // The viewer's header: one row, no Save icon; optional author byline
-      // after the title.
+      // The viewer's: one row on a phone, without menus and note.
       &.viewer-header {
-        top: 12px;
-        left: 12px;
-        width: auto;
-        max-width: 560px;
+        @media (max-width: 767px) {
+          width: auto;
+          // Beside the right dock's three icon buttons.
+          max-width: calc(100vw - 176px);
 
-        .viewer-byline {
-          color: variables.$lightgray-300;
-          font-size: 13px;
-          white-space: nowrap;
-          padding-right: 4px;
-        }
+          #left-panel-header {
+            flex-direction: row;
+            align-items: center;
+          }
 
-        #left-panel-header {
-          padding: 4px 12px 4px 4px;
-          gap: 0;
-
-          .left-panel-header-row {
-            gap: 10px;
-
-            // Compact AppSwitcher inside the pill
-            > button:first-child {
-              padding: 4px 8px 4px 6px;
-              border-right: 1px solid variables.$gray-700;
-              border-radius: 0;
-
-              img {
-                height: 32px;
-              }
-            }
-
-            .scene-title {
-              flex: 0 1 auto;
-            }
+          .MenubarRoot,
+          .left-panel-note {
+            display: none;
           }
         }
       }

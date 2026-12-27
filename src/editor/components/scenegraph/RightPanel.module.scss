@@ -45,18 +45,6 @@
   padding-block: 0 !important;
 }
 
-// The account button, as tall as the row's other buttons.
-.account {
-  width: 36px !important;
-  height: 36px !important;
-
-  img,
-  svg {
-    width: 100% !important;
-    height: 100% !important;
-  }
-}
-
 .headerSpacer {
   flex: 1 1 auto;
 }

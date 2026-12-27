@@ -18,6 +18,12 @@ the panel; `setRightPanelTab` only picks the tab and may act on a hidden panel.
 
 **Commands:** `src/editor/lib/commands/` - undo/redo pattern (AddEntity, SetComponent, EntityReparent, etc.)
 
+**Who gets the editor (#2196).** An open editor means the user can edit the scene;
+anyone who can't is in the viewer. So editing controls don't check for it. The
+one exception is the moment the editor waits for a team scene's edit lock:
+`Inspector.execute`, undo and redo refuse then. Read
+[view-only.md](../view-only.md).
+
 **`Inspector.execute` can now refuse.** It returns the `TRANSFORM_REFUSED`
 symbol (`src/editor/lib/transformGuard.js`) instead of running a command that
 would violate a transform-capability marker on the target entity or the

@@ -6,7 +6,6 @@ import React from 'react';
 import { FormattedMessage, defineMessages, injectIntl } from 'react-intl';
 import Events from '../../lib/Events';
 import Entity, { isContainer } from './Entity';
-import { ToolbarWrapper } from './ToolbarWrapper';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
 import { faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { FolderPlusIcon, Plus20Circle } from '@shared/icons';
@@ -39,14 +38,9 @@ import {
 import { isEditableTarget } from '@shared/utils/dom.js';
 import posthog from 'posthog-js';
 import AssetsPanel from './LazyAssetsPanel.js';
-import PanelLoadSheen from './PanelLoadSheen';
+import SceneHeader from './SceneHeader';
 import WorldRow from './WorldRow';
-import AppMenu from './AppMenu';
-import { AppSwitcher } from '@shared/navigation/components';
-import { SceneEditTitle } from '../elements/SceneEditTitle';
-import { Save } from '../elements/Save';
 import { StoryTab } from '../elements/Story';
-import { SidePanelToggle } from '../elements/SidePanelToggle';
 import { AIRenderProgress } from '../elements/AIRenderProgress';
 import { Tabs } from '../elements';
 import useStore from '@/store';
@@ -957,23 +951,7 @@ class SceneGraph extends React.Component {
           onKeyUp={this.onKeyUp}
         >
           {/* Hiding the panel is only layout: its header stays as it is. */}
-          <div id="left-panel-header">
-            <div className="left-panel-header-row">
-              <AppSwitcher />
-              <AppMenu currentUser={currentUser} />
-              <div className="left-panel-toggle">
-                <SidePanelToggle side="left" />
-              </div>
-            </div>
-            <div className="left-panel-title-row">
-              {/* Ambient scene load sheen behind title + save (#2009). */}
-              <PanelLoadSheen />
-              <div className="scene-title clickable truncate">
-                <SceneEditTitle />
-              </div>
-              <Save currentUser={currentUser} />
-            </div>
-          </div>
+          <SceneHeader currentUser={currentUser} />
           {!isCollapsed && (
             <>
               <div className="left-panel-tabs-row">
