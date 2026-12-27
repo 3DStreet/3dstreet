@@ -184,6 +184,43 @@
       line-height: 1.4;
     }
 
+    // A teammate is editing: the first thing to know about the scene.
+    .scene-locked-note {
+      overflow: hidden;
+      color: #fcd34d;
+      font-size: 13px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    // The save status in the viewer: the cloud, with "View only".
+    .left-panel-title-row > button.view-only-status {
+      flex: none;
+      gap: 4px;
+      width: auto;
+      padding: 0 10px 0 4px;
+      background-color: rgba(252, 211, 77, 0.15);
+      color: #fcd34d;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+
+      &:hover {
+        background-color: rgba(252, 211, 77, 0.25);
+      }
+
+      // One-row header: the icon; tapping it says the rest.
+      @media (max-width: 767px) {
+        width: 36px;
+        padding: 0;
+
+        > span:last-child {
+          display: none;
+        }
+      }
+    }
+
     .left-panel-title-row {
       display: flex;
       // As tall with the save button as without it (the viewer).

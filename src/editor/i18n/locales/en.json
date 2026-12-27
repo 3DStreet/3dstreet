@@ -2396,6 +2396,9 @@
   "orgs.error.projectNotFound": {
     "defaultMessage": "This project does not exist."
   },
+  "orgs.error.sceneLocked": {
+    "defaultMessage": "Someone else is editing this scene. You can move it when they are done."
+  },
   "orgs.error.teamStorageFull": {
     "defaultMessage": "The team library doesn't have room for this scene's assets. Free up space in it, then move the scene again."
   },
@@ -2694,7 +2697,7 @@
     "defaultMessage": "Who can open it"
   },
   "saveCard.blockedTitle": {
-    "defaultMessage": "Not saved"
+    "defaultMessage": "View only"
   },
   "saveCard.change": {
     "defaultMessage": "Change"
@@ -2712,7 +2715,7 @@
     "defaultMessage": "Not saved"
   },
   "saveCard.inactiveBody": {
-    "defaultMessage": "This team is inactive, so its scenes are read-only and changes here aren’t saved."
+    "defaultMessage": "This team’s plan is inactive, so its scenes are view-only."
   },
   "saveCard.justNow": {
     "defaultMessage": "just now"
@@ -2724,10 +2727,10 @@
     "defaultMessage": "Saved in"
   },
   "saveCard.lockedBody": {
-    "defaultMessage": "{name} is editing this team scene, so changes here aren’t saved."
+    "defaultMessage": "{name} is editing this team scene. You can edit it as soon as they are done."
   },
   "saveCard.lockedBodyNoName": {
-    "defaultMessage": "Someone else is editing this team scene, so changes here aren’t saved."
+    "defaultMessage": "Someone else is editing this team scene. You can edit it as soon as they are done."
   },
   "saveCard.move": {
     "defaultMessage": "Move"
@@ -2775,7 +2778,7 @@
     "defaultMessage": "Try again"
   },
   "saveCard.viewerBody": {
-    "defaultMessage": "You can view this team scene but not edit it, so changes here aren’t saved."
+    "defaultMessage": "You can view this team scene, but not edit it."
   },
   "saveCard.willSaveIn": {
     "defaultMessage": "Will be saved in"
@@ -4258,5 +4261,8 @@
   },
   "viewer.stop": {
     "defaultMessage": "Stop"
+  },
+  "viewer.teammateEditing": {
+    "defaultMessage": "{name} is editing this scene"
   }
 }

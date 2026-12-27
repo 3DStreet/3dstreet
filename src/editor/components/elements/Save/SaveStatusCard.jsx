@@ -63,27 +63,25 @@ export const saveCardMessages = defineMessages({
   },
   blockedTitle: {
     id: 'saveCard.blockedTitle',
-    defaultMessage: 'Not saved'
+    defaultMessage: 'View only'
   },
   lockedBody: {
     id: 'saveCard.lockedBody',
     defaultMessage:
-      '{name} is editing this team scene, so changes here aren’t saved.'
+      '{name} is editing this team scene. You can edit it as soon as they are done.'
   },
   lockedBodyNoName: {
     id: 'saveCard.lockedBodyNoName',
     defaultMessage:
-      'Someone else is editing this team scene, so changes here aren’t saved.'
+      'Someone else is editing this team scene. You can edit it as soon as they are done.'
   },
   viewerBody: {
     id: 'saveCard.viewerBody',
-    defaultMessage:
-      'You can view this team scene but not edit it, so changes here aren’t saved.'
+    defaultMessage: 'You can view this team scene, but not edit it.'
   },
   inactiveBody: {
     id: 'saveCard.inactiveBody',
-    defaultMessage:
-      'This team is inactive, so its scenes are read-only and changes here aren’t saved.'
+    defaultMessage: 'This team’s plan is inactive, so its scenes are view-only.'
   },
   lastSaved: {
     id: 'saveCard.lastSaved',
@@ -255,13 +253,14 @@ export function SaveStatusCard({ state, saveMode, currentUser, onAction }) {
   }
 
   // Moving: into a team from one's own scene, or between a team's projects
-  // (ShareTeamSection, in Share's settings, has the controls).
+  // (ShareTeamSection, in Share's settings, has the controls). Not while a
+  // teammate is editing the scene.
   const canMove =
     saveMode === 'own'
       ? orgs.some(
           (org) => org.status === 'active' && isTeamEditorRole(org.role)
         )
-      : ['team', 'team-locked'].includes(saveMode) &&
+      : saveMode === 'team' &&
         team?.status === 'active' &&
         canEditTeamScene(currentUser, sceneOrgId, STREET.utils.getAuthorId());
 

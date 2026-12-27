@@ -12,8 +12,9 @@ import { HoverCard } from 'radix-ui';
 import { SaveStatusCard, describeSaveState } from './SaveStatusCard';
 import cardStyles from './SaveStatusCard.module.scss';
 
-// The save status button; the saving itself is SceneSaver's.
-export const Save = ({ currentUser }) => {
+// The save status button; the saving itself is SceneSaver's. The viewer shows it
+// while a teammate is editing (SceneHeader), labeled "View only".
+export const Save = ({ currentUser, isViewer = false }) => {
   const intl = useIntl();
   const { isSavingScene, openSignInToSave, saveScene } = useStore();
 
@@ -55,12 +56,14 @@ export const Save = ({ currentUser }) => {
     else if (action === 'share') useStore.getState().setModal('share');
   };
   // What clicking the icon does: the state's action, or save again. A team
-  // scene that can't be saved here, or a save in flight: nothing.
+  // scene that can't be saved here: the card, as a touch screen has no hover.
+  // A save in flight: nothing.
   const onClick = {
     signedOut: () => runAction('signIn'),
     copy: () => runAction('saveAs'),
     failed: () => runAction('save'),
-    saved: () => runAction('save')
+    saved: () => runAction('save'),
+    blocked: () => setCardOpen(true)
   }[state];
 
   const Icon =
@@ -83,8 +86,10 @@ export const Save = ({ currentUser }) => {
           aria-label={title}
           data-save-state={state}
           onClick={onClick}
+          className={isViewer ? 'view-only-status' : undefined}
         >
           <Icon />
+          {isViewer && <span>{title}</span>}
         </Button>
       </HoverCard.Trigger>
       <HoverCard.Portal>

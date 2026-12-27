@@ -26,7 +26,10 @@ import {
 } from '@/editor/lib/sceneAccess';
 import { makeSceneCopy } from '@/editor/lib/copyScene';
 import { viewOnlyText } from '@/editor/lib/viewOnly';
-import { useSharedLocale } from '@shared/i18n/sharedMessages';
+import {
+  formatSharedMessage,
+  useSharedLocale
+} from '@shared/i18n/sharedMessages';
 import { useAuthContext } from '@/editor/contexts';
 import { useHasPlayable, useHasBuildArea, useHasTraffic } from '@/editor/hooks';
 import { openSceneInNewEditor } from '@/editor/lib/sceneHandoff';
@@ -412,23 +415,41 @@ function Toolbar() {
               currentUser={currentUser}
               isViewer
               note={
-                (authorUsername || reasonText) && (
-                  <>
-                    {authorUsername && (
-                      <div>
-                        <FormattedMessage
-                          id="viewer.byAuthor"
-                          defaultMessage="by {username}"
-                          values={{ username: authorUsername }}
-                        />
-                      </div>
-                    )}
-                    {reasonText && (
-                      <div data-testid="viewer-view-only-reason">
-                        {reasonText}
-                      </div>
-                    )}
-                  </>
+                isLocked ? (
+                  <div
+                    className="scene-locked-note"
+                    data-testid="viewer-view-only-reason"
+                    title={reasonText}
+                  >
+                    <FormattedMessage
+                      id="viewer.teammateEditing"
+                      defaultMessage="{name} is editing this scene"
+                      values={{
+                        name:
+                          editLock.holderName ||
+                          formatSharedMessage('someoneName')
+                      }}
+                    />
+                  </div>
+                ) : (
+                  (authorUsername || reasonText) && (
+                    <>
+                      {authorUsername && (
+                        <div>
+                          <FormattedMessage
+                            id="viewer.byAuthor"
+                            defaultMessage="by {username}"
+                            values={{ username: authorUsername }}
+                          />
+                        </div>
+                      )}
+                      {reasonText && (
+                        <div data-testid="viewer-view-only-reason">
+                          {reasonText}
+                        </div>
+                      )}
+                    </>
+                  )
                 )
               }
             />

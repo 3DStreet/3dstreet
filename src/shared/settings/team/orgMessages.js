@@ -134,6 +134,11 @@ export const orgErrorMessages = defineMessages({
     id: 'orgs.error.invalidMove',
     defaultMessage: 'A team scene can only move between projects of its team.'
   },
+  'scene-locked': {
+    id: 'orgs.error.sceneLocked',
+    defaultMessage:
+      'Someone else is editing this scene. You can move it when they are done.'
+  },
   generic: {
     id: 'orgs.error.generic',
     defaultMessage: 'Something went wrong. Please try again.'

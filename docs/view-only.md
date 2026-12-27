@@ -21,6 +21,11 @@ Share, one next step, and the account menu:
 | `locked`          | a teammate is editing                          | Edit, disabled until they are done; Take over for team managers |
 | `acquiring`       | the editor is getting the team edit lock       | none: the editor stays open for that moment                     |
 
+While a teammate is editing, the viewer also has the editor's cloud status, labeled
+_View only_, and names them under the title. Its card says the scene can be edited
+when they are done and where it is saved. The scene can't be moved meanwhile: not
+from the card or Share, and `orgMoveScene` refuses (`scene-locked`).
+
 _Make a copy_ shows only when `canCopyScene()` allows it. When the author turned
 copies off, the note says so.
 
