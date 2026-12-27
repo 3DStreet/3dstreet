@@ -1,5 +1,5 @@
 /* global AFRAME */
-import { getRibbonGeometryAttr } from './street-path.js';
+import { getRibbonGeometryAttr, isStreetCurvePending } from './street-path.js';
 
 AFRAME.registerComponent('street-generated-rail', {
   multiple: true,
@@ -41,6 +41,7 @@ AFRAME.registerComponent('street-generated-rail', {
     if (!segment?.length) {
       return;
     }
+    if (isStreetCurvePending(this.el)) return;
     this.length = segment.length;
     // Clean up old entities
     this.clearEntities();
