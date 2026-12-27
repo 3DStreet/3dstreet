@@ -108,8 +108,20 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 8px 12px 12px 12px;
+    padding: 14px 14px 12px;
     flex-shrink: 0;
+
+    // Flat, whatever the header's own color: a fill shows on hover only.
+    .left-panel-toggle button,
+    .left-panel-title-row > button {
+      width: 36px;
+      height: 36px;
+      background-color: transparent;
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+      }
+    }
 
     .left-panel-header-row {
       display: flex;
@@ -123,6 +135,48 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+
+      // The logo is as tall as the row's buttons and the account button.
+      > button:first-child {
+        padding: 0 6px;
+
+        img {
+          height: 36px;
+        }
+      }
+      .MenubarRoot {
+        box-sizing: border-box;
+        height: 36px;
+        align-items: center;
+        padding: 0;
+        gap: 0;
+        background: none;
+        backdrop-filter: none;
+      }
+      // Longer menu names get tighter spacing, so the panel toggle still fits;
+      // the longest (Portuguese and French) also take the smaller type.
+      .MenubarTrigger {
+        padding-inline: 10px;
+
+        &[data-highlighted],
+        &[data-state='open'] {
+          background-color: rgba(255, 255, 255, 0.1);
+        }
+      }
+      .MenubarTrigger:lang(es) {
+        padding-inline: 6px;
+      }
+      .MenubarTrigger:lang(pt),
+      .MenubarTrigger:lang(fr) {
+        padding-inline: 5px;
+        font-size: 14px;
+      }
+
+      // On the panel's edge nearest the scene.
+      .left-panel-toggle {
+        flex-shrink: 0;
+        margin-left: auto;
       }
     }
 
@@ -664,7 +718,6 @@
     flex-direction: column;
     padding: 0;
     background: variables.$darkgray-200;
-    transition: width 0.3s ease-in-out;
     z-index: 1;
 
     #layers-title {
@@ -790,22 +843,28 @@
       font-size: 13px;
     }
 
-    // Collapsed state — app switcher + project name + save on one row as a pill
+    // Hidden: the same header, alone, floating. It is inset by exactly what its
+    // padding gives up, so nothing in it moves, the toggle included.
     &.hide {
-      top: 12px;
-      left: 12px;
-      width: auto;
-      max-width: 420px;
+      top: 6px;
+      left: 6px;
+      width: 358px;
       height: auto;
-      background: variables.$darkgray-200;
       border: 1px solid variables.$gray-700;
       border-radius: 8px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
       overflow: visible;
 
-      // Viewer variant of the same pill: no Save icon, so the title can
-      // stretch a bit wider; optional author byline after the title.
+      #left-panel-header {
+        padding: 7px;
+      }
+
+      // The viewer's header: one row, no Save icon; optional author byline
+      // after the title.
       &.viewer-header {
+        top: 12px;
+        left: 12px;
+        width: auto;
         max-width: 560px;
 
         .viewer-byline {
@@ -814,28 +873,28 @@
           white-space: nowrap;
           padding-right: 4px;
         }
-      }
 
-      #left-panel-header {
-        padding: 4px 12px 4px 4px;
-        gap: 0;
+        #left-panel-header {
+          padding: 4px 12px 4px 4px;
+          gap: 0;
 
-        .left-panel-header-row {
-          gap: 10px;
+          .left-panel-header-row {
+            gap: 10px;
 
-          // Compact AppSwitcher inside the collapsed pill
-          > button:first-child {
-            padding: 4px 8px 4px 6px;
-            border-right: 1px solid variables.$gray-700;
-            border-radius: 0;
+            // Compact AppSwitcher inside the pill
+            > button:first-child {
+              padding: 4px 8px 4px 6px;
+              border-right: 1px solid variables.$gray-700;
+              border-radius: 0;
 
-            img {
-              height: 32px;
+              img {
+                height: 32px;
+              }
             }
-          }
 
-          .scene-title {
-            flex: 0 1 auto;
+            .scene-title {
+              flex: 0 1 auto;
+            }
           }
         }
       }
