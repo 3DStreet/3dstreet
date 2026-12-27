@@ -19,7 +19,7 @@ const { canReadScene, sceneVisibility, sceneAllowsRemix } = require('./scene-vis
 const TITLE_ANCHOR = '<title>3DStreet</title>';
 const META_ANCHOR = '<!-- scene-meta -->';
 
-const DESCRIPTION = 'Explore this 3D street scene in your browser. Made with 3DStreet.';
+const DESCRIPTION = 'Explore this 3D scene in your browser.';
 const MAX_TITLE_LENGTH = 200;
 
 // Hosting's CDN absorbs repeat views; browsers always revalidate, as they do
