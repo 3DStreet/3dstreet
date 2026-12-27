@@ -107,9 +107,23 @@ interior rings use miter tangents with a bounded miter scale so edges stay
 parallel through corners, and strips share ring vertices for smooth normals
 along the curve with hard edges between faces.
 
-Saved scenes serialize segments' `street-ribbon` geometry attribute
-harmlessly: on load it builds empty (no curve yet), then the street resolves
-its path and the `street-curve-changed` cascade re-meshes everything.
+### Scene load (#2330)
+
+A loading street with a `path` is `curvePending` until its curve is known.
+While it is, segments, `street-generated-*`, the ground and the label build
+nothing (`isStreetCurvePending`), so the street never appears straight first
+and its clones are created once. A new generator needs the same guard at the
+top of its `update`. The first `street-curve-changed` ends the wait and builds
+everything, curved, or straight when the path is missing or unusable (a
+timeout covers a path that never loads).
+
+- An entity's position applies only when it loads, and a path can load before
+  its vertices, so `rebuildPathCurve` waits for every vertex.
+- A rebuild whose street-local path points and curve options are unchanged is
+  skipped: it would re-create every clone, under traffic that is already
+  playing.
+- Autoplay waits for `managed-street.isCurveSettled()`, because
+  `street-traffic` copies the clones' poses once, at Start.
 
 ## Curve-aware editor & play behaviors
 

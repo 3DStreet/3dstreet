@@ -150,6 +150,16 @@ export function getStreetCurveFor(el) {
 }
 
 /**
+ * True while the street that owns an element is loading and its path's curve
+ * is not known yet. Anything that would build straight content must build
+ * nothing: `street-curve-changed` follows and rebuilds it all (#2330).
+ */
+export function isStreetCurvePending(el) {
+  const streetEl = el?.closest?.('[managed-street]');
+  return !!streetEl?.components?.['managed-street']?.curvePending;
+}
+
+/**
  * Bend a point computed in SEGMENT-local straight space onto the street
  * curve. Returns the new segment-local {x, y, z} (y is the curve's own
  * elevation, additive to the content's y) plus the yaw (degrees) to add so
