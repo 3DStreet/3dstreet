@@ -32,8 +32,12 @@
     ],
     "rewrites": [
       {
-        "source": "scenes/*.json",
+        "source": "/scenes/*.json",
         "function": "getScene"
+      },
+      {
+        "source": "/scenes/**",
+        "function": "scenePage"
       },
       {
         "source": "**",

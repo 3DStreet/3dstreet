@@ -269,7 +269,7 @@ function ShareModal() {
     const sceneId = STREET.utils.getCurrentSceneId();
     if (sceneId) {
       // Path form so pasted links unfurl per-scene (server-visible, #1970)
-      return `https://3dstreet.app${scenePath(sceneId)}`;
+      return `${window.location.origin}${scenePath(sceneId)}`;
     }
     return window.location.href;
   };

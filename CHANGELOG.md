@@ -9,6 +9,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Scene links show your scene.** Paste a link to a public or unlisted scene into
+  Slack, Discord, X or a message and the preview shows the scene's own title and
+  thumbnail. Links to private scenes show no preview
+  ([#1970](https://github.com/3DStreet/3dstreet/issues/1970)).
 - **Grow grass on the shapes you draw.** Select a closed shape and choose _Grass_
   under Add Component. The blades fill the outline and regrow when you edit it
   ([#2321](https://github.com/3DStreet/3dstreet/issues/2321)).
