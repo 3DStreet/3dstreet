@@ -2446,8 +2446,8 @@ const SHARED_MESSAGES = {
   },
 
   // Team scenes (#1267 Phase 2), shown by saveScene (editor/lib/SceneUtils.js).
-  // Why the editor is view-only (#2196): the bar, the tooltips of what is
-  // grayed out, and refused commands all say the same.
+  // Why the scene can't be edited (#2196): the viewer's header, and refused
+  // commands and AI tools.
   viewOnlyOtherScene: {
     en: "View only: this is someone else's scene.",
     es: 'Solo lectura: esta escena es de otra persona.',
@@ -2460,6 +2460,19 @@ const SHARED_MESSAGES = {
     'pt-BR':
       'Somente leitura: entre para editar esta cena, se for sua, ou para fazer uma cópia.',
     fr: 'Lecture seule : connectez-vous pour modifier cette scène si elle est à vous, ou pour en faire une copie.'
+  },
+  viewOnlySignedOutNoCopy: {
+    en: 'View only: sign in to edit this scene if it is yours. The author has turned off copies.',
+    es: 'Solo lectura: inicia sesión para editar esta escena si es tuya. El autor ha desactivado las copias.',
+    'pt-BR':
+      'Somente leitura: entre para editar esta cena, se for sua. O autor desativou as cópias.',
+    fr: "Lecture seule : connectez-vous pour modifier cette scène si elle est à vous. L'auteur a désactivé les copies."
+  },
+  viewOnlyCopiesOff: {
+    en: 'The author has turned off copies.',
+    es: 'El autor ha desactivado las copias.',
+    'pt-BR': 'O autor desativou as cópias.',
+    fr: "L'auteur a désactivé les copies."
   },
   viewOnlyTeamViewer: {
     en: "View only: you're a viewer on this team.",

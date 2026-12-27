@@ -9,7 +9,6 @@ import {
   setFocusCameraPose
 } from '../../lib/entity';
 import { editShortcuts } from '../../lib/editShortcuts';
-import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { ArrowsPointingInwardIcon, Copy32Icon, TrashIcon } from '@shared/icons';
 import { Button } from './Button';
@@ -84,7 +83,6 @@ const EntityActionButtons = ({
   deleteOnly = false
 }) => {
   const intl = useIntl();
-  const viewOnlyTip = useViewOnlyTip();
   return (
     <Tooltip.Provider>
       <div className="segment-actions entity-action-buttons">
@@ -96,22 +94,16 @@ const EntityActionButtons = ({
             >
               <IconButton
                 onClick={() => Events.emit('objectfocus', entity.object3D)}
-                onLongPress={
-                  viewOnlyTip ? undefined : () => setFocusCameraPose(entity)
-                }
-                data-view-only-ok
+                onLongPress={() => setFocusCameraPose(entity)}
               >
                 <ArrowsPointingInwardIcon />
               </IconButton>
             </ActionTooltip>
             <ActionTooltip
-              label={
-                viewOnlyTip || intl.formatMessage(commonMessages.duplicate)
-              }
-              kbd={viewOnlyTip ? undefined : editShortcuts.duplicate}
+              label={intl.formatMessage(commonMessages.duplicate)}
+              kbd={editShortcuts.duplicate}
             >
               <IconButton
-                disabled={!!viewOnlyTip}
                 onClick={() =>
                   onDuplicate ? onDuplicate() : cloneEntity(entity)
                 }
@@ -122,11 +114,10 @@ const EntityActionButtons = ({
           </>
         )}
         <ActionTooltip
-          label={viewOnlyTip || intl.formatMessage(commonMessages.delete)}
-          kbd={viewOnlyTip ? undefined : editShortcuts.delete}
+          label={intl.formatMessage(commonMessages.delete)}
+          kbd={editShortcuts.delete}
         >
           <IconButton
-            disabled={!!viewOnlyTip}
             onClick={() => (onDelete ? onDelete() : removeSelectedEntity())}
           >
             <TrashIcon />

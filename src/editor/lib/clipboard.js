@@ -36,7 +36,6 @@ import {
 } from './groups/groupPlacement.js';
 import { groupMessage } from './groups/groupMessages.js';
 import { notifyRefusal } from './transformGuard.js';
-import { refuseIfViewOnly } from './viewOnly.js';
 import { migrateMeasureLinesToShapes } from '@/tested/migrate-measure-lines.js';
 
 const CLIPBOARD_FORMAT = '3dstreet/entity';
@@ -207,8 +206,6 @@ export async function copySelectedEntity() {
 export async function cutSelectedEntity() {
   const entity = AFRAME.INSPECTOR.selectedEntity;
   if (!entity) return false;
-  // Before the copy replaces what is on the clipboard.
-  if (refuseIfViewOnly()) return false;
 
   const copied = await copySelectedEntity();
   if (!copied) return false;
@@ -384,7 +381,6 @@ function pasteAtWorldPose(envelope, ticket) {
  * @returns {Promise<boolean>} true if something was pasted
  */
 export async function pasteFromClipboard() {
-  if (refuseIfViewOnly()) return false;
   // The group open when the paste began is its destination, whatever happens
   // while the clipboard is read.
   const ticket = beginPlacement();

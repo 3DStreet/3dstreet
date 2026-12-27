@@ -267,14 +267,9 @@
   font-size: 13px;
   cursor: pointer;
 
-  &:hover:not(:disabled) {
+  &:hover {
     border-color: variables.$purple-300;
     color: variables.$white;
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
   }
 
   &.large {
@@ -471,11 +466,6 @@
   &[data-highlighted] {
     background: variables.$purple-900;
     color: variables.$white;
-  }
-
-  &[data-disabled] {
-    opacity: 0.4;
-    pointer-events: none;
   }
 }
 

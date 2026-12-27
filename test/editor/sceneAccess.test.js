@@ -120,7 +120,7 @@ describe('canCopyScene (#2196)', () => {
 describe('viewOnlyReason (#2196)', () => {
   beforeEach(() => {
     openScene();
-    useStore.setState({ lockExpectedFor: null });
+    useStore.setState({ lockExpectedFor: null, isInspectorEnabled: true });
   });
 
   it('is null for a new scene, your own, and a team scene you hold the lock of', () => {
@@ -158,6 +158,14 @@ describe('viewOnlyReason (#2196)', () => {
     useStore.setState({ lockExpectedFor: 'scene-1' });
     expect(viewOnlyReason(user(team('member')))).toBeNull();
     // Someone else has it after all.
+    openScene({ orgId: 'org1', lock: 'other' });
+    expect(viewOnlyReason(user(team('member')))).toBe('locked');
+  });
+
+  it('needs no lock in the viewer, unless a teammate has it', () => {
+    useStore.setState({ isInspectorEnabled: false });
+    openScene({ orgId: 'org1', lock: 'none' });
+    expect(viewOnlyReason(user(team('member')))).toBeNull();
     openScene({ orgId: 'org1', lock: 'other' });
     expect(viewOnlyReason(user(team('member')))).toBe('locked');
   });

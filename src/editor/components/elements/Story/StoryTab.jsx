@@ -27,7 +27,6 @@ import {
   updateShotToCurrentView
 } from '@/editor/lib/shots/shotActions.js';
 import { showShotLocations } from '@/editor/lib/shots/shotLocations.js';
-import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import { AwesomeIcon } from '../AwesomeIcon';
 import InlineEditInput from '../InlineEditInput.jsx';
 import { act, storyMessages, useShotThumbnails } from './storyUi.js';
@@ -40,13 +39,8 @@ const DRAG_TYPE = 'application/x-3dstreet-shot';
  * and from a right-click on its row (ContextMenu).
  */
 const ShotMenuContent = ({ Menu, shot, onRename, ...props }) => {
-  const viewOnlyTip = useViewOnlyTip();
-  const item = (action, run, message, isEdit = true) => (
-    <Menu.Item
-      className={styles.menuItem}
-      disabled={isEdit && !!viewOnlyTip}
-      onSelect={() => act(action, run)}
-    >
+  const item = (action, run, message) => (
+    <Menu.Item className={styles.menuItem} onSelect={() => act(action, run)}>
       {message}
     </Menu.Item>
   );
@@ -54,7 +48,6 @@ const ShotMenuContent = ({ Menu, shot, onRename, ...props }) => {
     <Menu.Portal>
       <Menu.Content
         className={styles.menu}
-        title={viewOnlyTip || undefined}
         // Closing would focus the trigger and end a rename at once.
         onCloseAutoFocus={(event) => event.preventDefault()}
         {...props}
@@ -70,8 +63,7 @@ const ShotMenuContent = ({ Menu, shot, onRename, ...props }) => {
           <FormattedMessage
             id="story.playFrom"
             defaultMessage="Play from here"
-          />,
-          false
+          />
         )}
         <Menu.Separator className={styles.menuSeparator} />
         {item(
@@ -147,7 +139,6 @@ const ShotRow = ({
   selectDisabled
 }) => {
   const intl = useIntl();
-  const isViewOnly = !!useViewOnlyTip();
   const [isRenaming, setIsRenaming] = useState(false);
   const [dropSide, setDropSide] = useState(null);
   const rowRef = useRef(null);
@@ -190,7 +181,7 @@ const ShotRow = ({
         [styles.dropBefore]: dropSide === 'before',
         [styles.dropAfter]: dropSide === 'after'
       })}
-      draggable={!isRenaming && !isViewOnly}
+      draggable={!isRenaming}
       onDragStart={(event) => {
         event.dataTransfer.setData(DRAG_TYPE, shot.id);
         event.dataTransfer.effectAllowed = 'move';
@@ -213,7 +204,6 @@ const ShotRow = ({
         }}
         onDoubleClick={(event) => {
           if (event.shiftKey || event.ctrlKey || event.metaKey) return;
-          if (isViewOnly) return;
           setIsRenaming(true);
         }}
         aria-label={shot.name}
@@ -304,7 +294,6 @@ const BulkActions = ({
     id: 'story.clearSelection',
     defaultMessage: 'Clear selection'
   });
-  const viewOnlyTip = useViewOnlyTip();
   const tooMany = count > MAX_BATCH_RENDERS;
   return (
     <div
@@ -362,12 +351,7 @@ const BulkActions = ({
             <FormattedMessage id="story.render" defaultMessage="Render…" />
           )}
         </button>
-        <button
-          type="button"
-          onClick={onDelete}
-          disabled={isCapturing || !!viewOnlyTip}
-          title={viewOnlyTip || undefined}
-        >
+        <button type="button" onClick={onDelete} disabled={isCapturing}>
           <FormattedMessage id="shots.delete" defaultMessage="Delete" />
         </button>
       </div>
@@ -460,7 +444,6 @@ export const StoryTab = () => {
     [locationsVisible]
   );
 
-  const viewOnlyTip = useViewOnlyTip();
   const isEmpty = shots.length === 0;
   return (
     <div className={styles.tab}>
@@ -494,8 +477,6 @@ export const StoryTab = () => {
         <button
           type="button"
           className={classNames(styles.addButton, { [styles.large]: isEmpty })}
-          disabled={!!viewOnlyTip}
-          title={viewOnlyTip || undefined}
           onClick={() => act('add', () => createShot())}
         >
           <AwesomeIcon icon={faPlus} size={12} />

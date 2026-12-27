@@ -100,9 +100,9 @@ export const canSaveInPlace = (currentUser) =>
   ['own', 'team'].includes(sceneSaveMode(currentUser));
 
 /**
- * Why the editor is view-only for the open scene (#2196), or null when the
- * user can edit it. Nothing in a view-only scene can be changed, so there are
- * never local changes that can't be saved. Follows sceneSaveMode: 'new',
+ * Why the user can't edit the open scene (#2196), or null when they can.
+ * Except for 'acquiring', which passes in a moment, they are then in the
+ * viewer, never in the editor (mustView). Follows sceneSaveMode: 'new',
  * 'own' and 'team' are editable, anything else is not.
  *
  * 'signed-out'    a saved scene, and nobody is signed in
@@ -114,12 +114,13 @@ export const canSaveInPlace = (currentUser) =>
  * 'acquiring'     this tab is still asking for the edit lock; getting it can
  *                 reload the scene, which would drop an edit made meanwhile
  *
- * Read it from the store (`viewOnly`, set by ViewOnlyBar), not from here.
+ * Read it from the store (`viewOnly`, set by EditAccess), not from here.
  */
 export function viewOnlyReason(currentUser) {
   // No author yet: the scene is still loading (its id is in the URL first).
   if (!STREET.utils.getAuthorId()) return null;
-  const { sceneOrgId, editLock, lockExpectedFor } = useStore.getState();
+  const { sceneOrgId, editLock, lockExpectedFor, isInspectorEnabled } =
+    useStore.getState();
   switch (sceneSaveMode(currentUser)) {
     case 'copy':
       if (!currentUser) return 'signed-out';
@@ -132,6 +133,8 @@ export function viewOnlyReason(currentUser) {
       return 'team-inactive';
     case 'team-locked':
       if (editLock.status === 'other') return 'locked';
+      // In the viewer nobody asks for the lock: opening the editor does.
+      if (!isInspectorEnabled) return null;
       // This tab just created the scene, or moved its own into the team:
       // nobody else can be editing it, so the author keeps working.
       return lockExpectedFor === STREET.utils.getCurrentSceneId()
@@ -143,9 +146,7 @@ export function viewOnlyReason(currentUser) {
 }
 
 /**
- * Does this view-only reason pass by itself: a team scene the user edits, that
- * a teammate has right now? The editor then stays open, grayed out. For any
- * other reason the user is in the viewer, never in the editor (ViewOnlyBar).
+ * Does this reason keep the user out of the editor? Getting the edit lock
+ * takes a moment, with the editor already open.
  */
-export const isWaitingToEdit = (reason) =>
-  reason === 'locked' || reason === 'acquiring';
+export const mustView = (reason) => !!reason && reason !== 'acquiring';

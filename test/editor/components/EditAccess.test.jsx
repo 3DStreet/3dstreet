@@ -1,25 +1,19 @@
 /**
- * Who gets the editor and who the viewer (#2196), the store's `viewOnly` every
- * other control follows, and the bar on a scene a teammate is editing.
+ * Who gets the editor and who the viewer (#2196), the store's `viewOnly`, and
+ * waiting for a teammate who is editing.
  */
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen
-} from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import useStore from '@/store';
-import { ViewOnlyBar } from '@/editor/components/elements/ViewOnlyBar';
+import { EditAccess } from '@/editor/components/elements/EditAccess';
 
 const auth = vi.hoisted(() => ({ currentUser: null, isLoading: false }));
 vi.mock('@/editor/contexts', () => ({ useAuthContext: () => auth }));
 const lock = vi.hoisted(() => ({
   startEditLock: vi.fn(),
   stopEditLock: vi.fn(),
-  takeOverEditLock: vi.fn(async () => {})
+  watchEditLock: vi.fn()
 }));
 vi.mock('@/editor/lib/editLock', () => lock);
 
@@ -31,13 +25,11 @@ const team = (role, extra) => ({
 
 const ui = () => (
   <IntlProvider locale="en">
-    <ViewOnlyBar />
+    <EditAccess />
   </IntlProvider>
 );
 const mount = () => render(ui());
 const inEditor = () => useStore.getState().isInspectorEnabled;
-const bar = () => screen.queryByTestId('view-only-bar');
-const button = (name) => screen.queryByRole('button', { name });
 
 beforeEach(() => {
   scene = { sceneId: 's1', authorId: 'other' };
@@ -64,17 +56,18 @@ beforeEach(() => {
     lockExpectedFor: null,
     editLock: { status: 'none', holderName: null }
   });
+  vi.clearAllMocks();
 });
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-describe('ViewOnlyBar', () => {
-  it('says nothing about your own scene', () => {
+describe('EditAccess', () => {
+  it('leaves your own scene in the editor', () => {
     scene.authorId = 'me';
     mount();
-    expect(bar()).toBeNull();
+    expect(inEditor()).toBe(true);
     expect(useStore.getState().viewOnly).toBeNull();
   });
 
@@ -95,14 +88,13 @@ describe('ViewOnlyBar', () => {
         useStore.setState({ sceneOrgId: 'org1' });
       }
     ]
-  ])('shows the viewer, without the bar: %s', (reason, setUp) => {
+  ])('shows the viewer: %s', (reason, setUp) => {
     setUp();
     mount();
     expect(useStore.getState()).toMatchObject({
       viewOnly: reason,
       isInspectorEnabled: false
     });
-    expect(bar()).toBeNull();
   });
 
   it('opens the editor once the copy is made', () => {
@@ -162,31 +154,71 @@ describe('ViewOnlyBar', () => {
     expect(useStore.getState().viewOnly).toBeNull();
   });
 
-  it('names who is editing, and edits by itself when they are done', () => {
-    auth.currentUser = team('member');
+  const lockedTeamScene = (role = 'member') => {
+    auth.currentUser = team(role);
     useStore.setState({
       sceneOrgId: 'org1',
       editLock: { status: 'other', holderName: 'alex' }
     });
+  };
+
+  it('holds the lock while a team scene is open in the editor', () => {
+    lockedTeamScene();
+    useStore.setState({ editLock: { status: 'none' } });
     mount();
     expect(lock.startEditLock).toHaveBeenCalledWith('s1', auth.currentUser);
-    expect(bar().textContent).toContain('alex is editing this scene');
+    expect(useStore.getState().viewOnly).toBe('acquiring');
+    // Getting it takes a moment: the editor stays open.
     expect(inEditor()).toBe(true);
-    expect(button('Make a copy')).not.toBeNull();
-    expect(button('Take over')).toBeNull();
     act(() => useStore.getState().setEditLock({ status: 'mine' }));
-    expect(bar()).toBeNull();
     expect(useStore.getState().viewOnly).toBeNull();
-    expect(globalThis.STREET.notify.successMessage).toHaveBeenCalled();
+    expect(inEditor()).toBe(true);
   });
 
-  it('lets a manager take over', async () => {
-    auth.currentUser = team('admin');
-    useStore.setState({ sceneOrgId: 'org1', editLock: { status: 'other' } });
+  it('waits in the viewer while a teammate edits, and leaves opening the editor to the user', () => {
+    lockedTeamScene();
     mount();
-    expect(bar().textContent).toContain('Someone is editing');
-    await act(async () => fireEvent.click(button('Take over')));
-    expect(lock.takeOverEditLock).toHaveBeenCalled();
+    expect(inEditor()).toBe(false);
+    expect(useStore.getState().viewOnly).toBe('locked');
+    expect(lock.watchEditLock).toHaveBeenCalledWith('s1');
+    act(() => useStore.getState().setEditLock({ status: 'none', freed: true }));
+    expect(useStore.getState().viewOnly).toBeNull();
+    expect(inEditor()).toBe(false);
+    expect(globalThis.STREET.notify.successMessage).toHaveBeenCalledWith(
+      'You can edit this scene now.'
+    );
+    lock.startEditLock.mockClear();
+    act(() => useStore.getState().setIsInspectorEnabled(true));
+    expect(lock.startEditLock).toHaveBeenCalledWith('s1', auth.currentUser);
+    expect(inEditor()).toBe(true);
+  });
+
+  it('sends the user to the viewer when someone takes the scene over', () => {
+    lockedTeamScene();
+    useStore.setState({ editLock: { status: 'mine' } });
+    mount();
+    expect(inEditor()).toBe(true);
+    act(() =>
+      useStore.getState().setEditLock({ status: 'other', holderName: 'alex' })
+    );
+    expect(inEditor()).toBe(false);
+    expect(globalThis.STREET.notify.warningMessage).toHaveBeenCalledWith(
+      expect.stringContaining('alex took over')
+    );
+  });
+
+  it('opens the editor on a scene of their own opened while waiting', () => {
+    lockedTeamScene();
+    mount();
+    act(() => {
+      scene = { sceneId: 'mine', authorId: 'me' };
+      useStore.setState({
+        ...scene,
+        sceneOrgId: null,
+        editLock: { status: 'none' }
+      });
+    });
+    expect(inEditor()).toBe(true);
   });
 
   it('is set again when one view-only scene replaces another', () => {

@@ -11,7 +11,6 @@
  *   is open.
  */
 import { useEffect, useMemo } from 'react';
-import classNames from 'classnames';
 import { useIntl } from 'react-intl';
 import { createPortal } from 'react-dom';
 import { useAuthContext } from '../../../contexts/index.js';
@@ -37,8 +36,6 @@ import {
   localizeTabLabel,
   splitTabLabel
 } from './addLayerMessages.js';
-import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
-import { isEditingBlocked, refuseIfViewOnly } from '@/editor/lib/viewOnly';
 import Events from '../../../lib/Events.js';
 import useStore from '@/store.js';
 import { getGroupedMixinOptions } from '../../../lib/mixinUtils';
@@ -355,8 +352,6 @@ const SceneDropTarget = () => {
       if (!isFile && !isAssetCard) return;
 
       e.preventDefault();
-      // Not placed in a view-only scene (#2196); the drop says why.
-      if (isEditingBlocked()) return;
       e.dataTransfer.dropEffect = 'copy';
       fadeInDropPlane();
 
@@ -373,15 +368,6 @@ const SceneDropTarget = () => {
     };
 
     const handleGlobalDrop = (e) => {
-      const isOurs = [ASSET_CARD_MIME, 'Files'].some((type) =>
-        e.dataTransfer?.types?.includes?.(type)
-      );
-      if (isOurs && refuseIfViewOnly()) {
-        // Still handled: the browser would open the file.
-        e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
       // Asset-card drop from the gallery panel: place the existing cloud
       // asset at the picked point (no upload). This MUST be checked before the
       // file-drop branch below: when a mesh/splat card carries a thumbnail it
@@ -519,7 +505,6 @@ const SceneDropTarget = () => {
     e.stopPropagation();
 
     fadeOutDropPlane();
-    if (refuseIfViewOnly()) return false;
 
     // get picking point
     const position = pickPointOnGroundPlane({
@@ -613,10 +598,7 @@ const AddLayerCatalog = ({ footerAction = null }) => {
     setSelectedOption(value);
   };
 
-  const viewOnlyTip = useViewOnlyTip();
-
   const cardClick = (card) => {
-    if (refuseIfViewOnly()) return;
     posthog.capture('add_layer', {
       layer: card.name,
       requiresPro: card.requiresPro,
@@ -726,15 +708,10 @@ const AddLayerCatalog = ({ footerAction = null }) => {
                   role="button"
                   tabIndex={0}
                   key={card.id}
-                  className={classNames(styles.card, {
-                    [styles.cardDisabled]: !!viewOnlyTip
-                  })}
-                  aria-disabled={!!viewOnlyTip || undefined}
-                  onMouseEnter={() => {
-                    if (!viewOnlyTip) cardMouseEnter(card.mixinId);
-                  }}
+                  className={styles.card}
+                  onMouseEnter={() => cardMouseEnter(card.mixinId)}
                   onMouseLeave={() => cardMouseLeave(card.mixinId)}
-                  draggable={!viewOnlyTip}
+                  draggable={true}
                   onDragStart={(e) => {
                     const transferData = {
                       mixinName: card.name,
@@ -774,7 +751,7 @@ const AddLayerCatalog = ({ footerAction = null }) => {
                     e.preventDefault();
                     if (!e.repeat) cardClick(card);
                   }}
-                  title={viewOnlyTip || localized.description}
+                  title={localized.description}
                 >
                   <div
                     className={styles.img}
@@ -795,7 +772,7 @@ const AddLayerCatalog = ({ footerAction = null }) => {
         </div>
       )}
       <div className={styles.footer}>
-        <span>{viewOnlyTip || t('assetSourceCatalogHint')}</span>
+        <span>{t('assetSourceCatalogHint')}</span>
         {footerAction}
       </div>
     </div>

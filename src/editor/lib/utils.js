@@ -93,8 +93,6 @@ export async function setSceneLocation(latitude, longitude, options = {}) {
     };
   }
 
-  // Before the lookup, which can cost a geo token.
-  if (AFRAME.INSPECTOR?.refuseIfViewOnly?.()) return { success: false };
   try {
     // Import the httpsCallable and functions from firebase
     const { httpsCallable } = await import('firebase/functions');

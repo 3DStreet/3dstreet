@@ -249,7 +249,7 @@ const useStore = create(
               : { editLock }
           ),
         // Why the open scene can't be edited (viewOnlyReason in
-        // sceneAccess.js), or null when it can (#2196). ViewOnlyBar keeps it
+        // sceneAccess.js), or null when it can (#2196). EditAccess keeps it
         // current; Inspector.execute refuses commands while it is set and the
         // editor is open (lib/viewOnly.js).
         viewOnly: null,

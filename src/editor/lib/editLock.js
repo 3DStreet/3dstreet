@@ -6,22 +6,30 @@
  * seconds (it lasts 2 minutes, so a closed tab frees it within 2 minutes
  * at most), and releases it when leaving the scene or the editor, or when
  * the tab closes (sendReleaseOnClose). Firestore rules
- * refuse saves without it. While someone else holds it, this tab retries
- * every 30 seconds and takes it as soon as it's free. Owners and admins can
- * take it over.
+ * refuse saves without it. When someone else holds it, this tab goes to the
+ * viewer and only watches (watchEditLock): a tab left waiting never takes the
+ * lock, the user does by opening the editor. Owners and admins can take it
+ * over.
  *
  * Getting the lock never overwrites someone else's work: each in-place save
  * of a team scene increments the doc's `revision`, and this tab knows the
  * revision it has (store.sceneRevision). When it takes the lock (first time,
  * after waiting, or taking over) and the doc's revision differs, it reloads
- * the scene from that doc first. The editor is view-only meanwhile (#2196), so
- * that reload drops no changes.
+ * the scene from that doc first. Commands are refused until it has the lock
+ * (#2196), so that reload drops no changes.
  *
  * State lives in the store (editLock: { status, holderName, holderUid,
- * reloaded }): status 'none' | 'acquiring' | 'mine' | 'other'; reloaded is
- * true when getting the lock reloaded the scene.
+ * reloaded, freed }): status 'none' | 'acquiring' | 'mine' | 'other'; reloaded
+ * is true when getting the lock reloaded the scene, freed when the lock this
+ * tab was waiting for became free.
  */
-import { doc, runTransaction, Timestamp, updateDoc } from 'firebase/firestore';
+import {
+  doc,
+  onSnapshot,
+  runTransaction,
+  Timestamp,
+  updateDoc
+} from 'firebase/firestore';
 import {
   auth,
   currentAppCheckToken,
@@ -36,6 +44,7 @@ import { publicNameOf } from '@shared/utils/username';
 
 const LOCK_TTL_MS = 2 * 60 * 1000;
 const RENEW_MS = 30 * 1000;
+const EXPIRY_CHECK_MS = 10 * 1000;
 const NONE = {
   status: 'none',
   holderName: null,
@@ -44,6 +53,7 @@ const NONE = {
 };
 
 let current = null; // { sceneId, user, timer }
+let watching = null; // { sceneId, stop }
 
 const setState = (state) => useStore.getState().setEditLock(state);
 
@@ -100,7 +110,7 @@ async function claimLock(sceneId, user, { force = false } = {}) {
 /**
  * Replace the open scene with the doc's content, keeping the lock: the
  * store's scene fields are restored in the same synchronous step, so the
- * lock controller (ViewOnlyBar) never sees the scene go away.
+ * lock controller (EditAccess) never sees the scene go away.
  */
 function reloadScene(sceneId, scene) {
   const store = useStore.getState();
@@ -223,6 +233,10 @@ export function startEditLock(sceneId, user) {
 /** Stop editing: release the lock if this tab holds it. */
 export function stopEditLock() {
   pausedOnPageHide = null;
+  if (watching) {
+    stopWatching();
+    setState(NONE);
+  }
   if (!current) return;
   const { sceneId, timer } = current;
   clearInterval(timer);
@@ -238,15 +252,75 @@ export function stopEditLock() {
   }
 }
 
-/** Take the lock over from its holder (owners and admins). */
-export async function takeOverEditLock() {
-  if (!current) return;
-  const { sceneId, user } = current;
+function stopWatching() {
+  watching?.stop();
+  watching = null;
+}
+
+/**
+ * Wait in the viewer for the lock someone else has on `sceneId`, without
+ * taking it: follows who holds it, and once it is released or has expired (a
+ * closed tab changes nothing in the doc) the status is 'none', freed.
+ */
+export function watchEditLock(sceneId) {
+  if (watching?.sceneId === sceneId) return;
+  stopWatching();
+  // Not ours, so there is nothing to release.
+  clearInterval(current?.timer);
+  current = null;
+  let lock;
+  const check = () => {
+    if (lock === undefined || watching?.stop !== stop) return;
+    if (!isLive(lock)) {
+      stopWatching();
+      setState({ ...NONE, freed: true });
+      return;
+    }
+    const { holderUid, holderName } = useStore.getState().editLock;
+    if (lock.uid === holderUid && (!lock.name || lock.name === holderName)) {
+      return;
+    }
+    setState({
+      ...NONE,
+      status: 'other',
+      holderName: lock.name || null,
+      holderUid: lock.uid
+    });
+  };
+  const timer = setInterval(check, EXPIRY_CHECK_MS);
+  let unsubscribe = null;
+  const stop = () => {
+    clearInterval(timer);
+    unsubscribe?.();
+  };
+  watching = { sceneId, stop };
+  unsubscribe = onSnapshot(
+    doc(db, 'scenes', sceneId),
+    (snapshot) => {
+      lock = snapshot.data()?.editLock ?? null;
+      check();
+    },
+    (error) => console.warn('editLock: could not watch the lock', error)
+  );
+  // The first snapshot can come from the cache, before onSnapshot returns.
+  if (watching?.stop !== stop) unsubscribe();
+}
+
+/**
+ * Take the lock over from its holder (owners and admins; the rules check).
+ * Opens the editor in the same step: a render in between would find this tab
+ * holding a lock in the viewer, and release it (EditAccess).
+ */
+export async function takeOverEditLock(sceneId, user) {
   const next = await claim(sceneId, user, { force: true });
-  if (current?.sceneId === sceneId) {
-    apply(sceneId, next);
-    if (next.status === 'mine') cacheCloseCredentials();
-  }
+  // Left the scene meanwhile: the lock expires by itself.
+  if (watching?.sceneId !== sceneId || next.status !== 'mine') return;
+  stopWatching();
+  current = { sceneId, user, timer: setInterval(tick, RENEW_MS) };
+  // First, as it ends playing: apply() may reload the scene.
+  useStore.getState().setIsInspectorEnabled(true);
+  apply(sceneId, next);
+  cacheCloseCredentials();
 }
 
 /**

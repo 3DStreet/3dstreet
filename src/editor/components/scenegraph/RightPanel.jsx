@@ -2,15 +2,13 @@ import { useContext } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Tooltip } from 'radix-ui';
 import classNames from 'classnames';
-import posthog from 'posthog-js';
 import { faLock, faLockOpen } from '@fortawesome/free-solid-svg-icons';
-import { ProfileButton } from '@shared/auth/components';
 import useStore from '@/store';
 import { canSaveInPlace } from '@/editor/lib/sceneAccess';
 import { AuthContext } from '@/editor/contexts';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { Button, Tabs } from '../elements';
-import { ViewOnlyGuard } from '../elements/ViewOnlyGuard';
+import { AccountButton } from '../elements/AccountButton';
 import { SidePanelToggle } from '../elements/SidePanelToggle';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
 import { lazyPart } from '../lazyPart.jsx';
@@ -61,7 +59,7 @@ const TooltipWrapper = ({ children, content, side = 'bottom' }) => (
 
 export default function RightPanel({ entity }) {
   const intl = useIntl();
-  const { currentUser: authUser, isLoading } = useContext(AuthContext) || {};
+  const { currentUser: authUser } = useContext(AuthContext) || {};
   const setModal = useStore((s) => s.setModal);
   const openSettings = useStore((s) => s.openSettings);
   const activeTab = useStore((s) => s.rightPanelTab);
@@ -183,21 +181,7 @@ export default function RightPanel({ entity }) {
                 {planLabel}
               </div>
             </TooltipWrapper>
-            <ProfileButton
-              className={styles.account}
-              currentUser={authUser}
-              isLoading={isLoading}
-              onClick={() => {
-                if (isLoading) return;
-                posthog.capture('profile_button_clicked', {
-                  is_logged_in: !!authUser
-                });
-              }}
-              tooltipSide="bottom"
-              showHoverCard
-              onSignIn={() => setModal('signin')}
-              onOpenSettings={openSettings}
-            />
+            <AccountButton />
           </div>
         </div>
         <div className={styles.tabsRow}>
@@ -232,9 +216,7 @@ export default function RightPanel({ entity }) {
             {!entity && activeShotId && !shapeDrawActive ? (
               <StoryProperties />
             ) : (
-              <ViewOnlyGuard>
-                <ComponentsSidebar entity={entity} />
-              </ViewOnlyGuard>
+              <ComponentsSidebar entity={entity} />
             )}
           </div>
           <div

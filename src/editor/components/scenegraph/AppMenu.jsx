@@ -4,7 +4,6 @@ import '../../style/AppMenu.scss';
 import useStore from '@/store';
 import { canCopyScene, sceneSaveMode } from '@/editor/lib/sceneAccess';
 import { endPlay } from '@/editor/lib/copyScene';
-import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import posthog from 'posthog-js';
 import Events from '../../lib/Events.js';
 import { uploadAndPlaceAsset } from '@/editor/lib/asset-upload/uploadAndPlaceAsset.js';
@@ -76,7 +75,7 @@ const PlanViewMenuItem = ({ disabled = false }) => {
 };
 
 /**
- * `isViewer`: in the viewer, for someone who can't edit the scene (#2196).
+ * `isViewer`: in the viewer's header (#2196).
  * Everything that edits, or acts on the editor's panels or selection, is gone.
  */
 const AppMenu = ({ currentUser, isViewer = false }) => {
@@ -92,8 +91,6 @@ const AppMenu = ({ currentUser, isViewer = false }) => {
   const canCopy = canCopyScene(currentUser);
   // Playing owns the camera (shots, driving).
   const isPlaying = useStore((state) => state.isPlaying);
-  const viewOnlyTip = useViewOnlyTip();
-  const isViewOnly = !!viewOnlyTip;
   const intl = useIntl();
   const {
     setModal,
@@ -529,21 +526,16 @@ const AppMenu = ({ currentUser, isViewer = false }) => {
               />
             </Menubar.Item>
             <Menubar.Separator className="MenubarSeparator" />
-            {/* The title is on a wrapper: a disabled item takes no pointer
-                events. */}
             {!isViewer && (
-              <div title={viewOnlyTip || undefined}>
-                <Menubar.Item
-                  className="MenubarItem"
-                  disabled={isViewOnly}
-                  onClick={() => importAssetFromPicker()}
-                >
-                  <FormattedMessage
-                    id="appMenu.file.import"
-                    defaultMessage="Import..."
-                  />
-                </Menubar.Item>
-              </div>
+              <Menubar.Item
+                className="MenubarItem"
+                onClick={() => importAssetFromPicker()}
+              >
+                <FormattedMessage
+                  id="appMenu.file.import"
+                  defaultMessage="Import..."
+                />
+              </Menubar.Item>
             )}
             {canCopy && (
               <Menubar.Item
@@ -571,14 +563,13 @@ const AppMenu = ({ currentUser, isViewer = false }) => {
           <Menubar.Portal>
             <Menubar.Content
               className="MenubarContent"
-              title={viewOnlyTip || undefined}
               align="start"
               sideOffset={5}
               alignOffset={-3}
             >
               <Menubar.Item
                 className="MenubarItem"
-                disabled={undoDisabled || isViewOnly}
+                disabled={undoDisabled}
                 onClick={() => {
                   AFRAME.INSPECTOR.undo();
                   posthog.capture('undo_clicked');
@@ -589,7 +580,7 @@ const AppMenu = ({ currentUser, isViewer = false }) => {
               </Menubar.Item>
               <Menubar.Item
                 className="MenubarItem"
-                disabled={redoDisabled || isViewOnly}
+                disabled={redoDisabled}
                 onClick={() => {
                   AFRAME.INSPECTOR.redo();
                   posthog.capture('redo_clicked');
@@ -601,7 +592,7 @@ const AppMenu = ({ currentUser, isViewer = false }) => {
               <Menubar.Separator className="MenubarSeparator" />
               <Menubar.Item
                 className="MenubarItem"
-                disabled={!canEditSelection || isViewOnly}
+                disabled={!canEditSelection}
                 onClick={() => {
                   cutSelectedEntity();
                   posthog.capture('cut_clicked');
@@ -623,7 +614,6 @@ const AppMenu = ({ currentUser, isViewer = false }) => {
               </Menubar.Item>
               <Menubar.Item
                 className="MenubarItem"
-                disabled={isViewOnly}
                 onClick={() => {
                   pasteFromClipboard();
                   posthog.capture('paste_clicked');
@@ -635,7 +625,7 @@ const AppMenu = ({ currentUser, isViewer = false }) => {
               <Menubar.Separator className="MenubarSeparator" />
               <Menubar.Item
                 className="MenubarItem"
-                disabled={!canEditSelection || isViewOnly}
+                disabled={!canEditSelection}
                 onClick={() => {
                   cloneSelectedEntity();
                   posthog.capture('duplicate_clicked');
@@ -646,7 +636,7 @@ const AppMenu = ({ currentUser, isViewer = false }) => {
               </Menubar.Item>
               <Menubar.Item
                 className="MenubarItem"
-                disabled={!canEditSelection || isViewOnly}
+                disabled={!canEditSelection}
                 onClick={() => {
                   // No confirm prompt: like Cut, the removal is undoable.
                   removeSelectedEntity(true);

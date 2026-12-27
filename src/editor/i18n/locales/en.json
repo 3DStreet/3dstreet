@@ -1349,6 +1349,9 @@
   "editLock.takeOver": {
     "defaultMessage": "Take over"
   },
+  "editLock.takeOverFailed": {
+    "defaultMessage": "Could not take over. Please try again."
+  },
   "editorUpgradeModal.alreadyPro": {
     "defaultMessage": "You're already a Pro member — try that action again to continue."
   },
@@ -2691,16 +2694,16 @@
     "defaultMessage": "Who can open it"
   },
   "saveCard.blockedTitle": {
-    "defaultMessage": "View only"
+    "defaultMessage": "Not saved"
   },
   "saveCard.change": {
     "defaultMessage": "Change"
   },
   "saveCard.copyBody": {
-    "defaultMessage": "You can look around, but not change this scene. Save a copy to edit it."
+    "defaultMessage": "Your changes aren't saved to this scene. Save a copy to keep them."
   },
   "saveCard.copyTitle": {
-    "defaultMessage": "View only: someone else’s scene"
+    "defaultMessage": "Not saved: someone else’s scene"
   },
   "saveCard.failedBody": {
     "defaultMessage": "The last save didn't go through. Your recent changes are only in this tab: don't close it."
@@ -2709,7 +2712,7 @@
     "defaultMessage": "Not saved"
   },
   "saveCard.inactiveBody": {
-    "defaultMessage": "This team’s plan is inactive, so its scenes are view-only."
+    "defaultMessage": "This team is inactive, so its scenes are read-only and changes here aren’t saved."
   },
   "saveCard.justNow": {
     "defaultMessage": "just now"
@@ -2721,10 +2724,10 @@
     "defaultMessage": "Saved in"
   },
   "saveCard.lockedBody": {
-    "defaultMessage": "{name} is editing this team scene. You can edit it as soon as they are done."
+    "defaultMessage": "{name} is editing this team scene, so changes here aren’t saved."
   },
   "saveCard.lockedBodyNoName": {
-    "defaultMessage": "Someone else is editing this team scene. You can edit it as soon as they are done."
+    "defaultMessage": "Someone else is editing this team scene, so changes here aren’t saved."
   },
   "saveCard.move": {
     "defaultMessage": "Move"
@@ -2772,7 +2775,7 @@
     "defaultMessage": "Try again"
   },
   "saveCard.viewerBody": {
-    "defaultMessage": "You can view this team scene, but not edit it."
+    "defaultMessage": "You can view this team scene but not edit it, so changes here aren’t saved."
   },
   "saveCard.willSaveIn": {
     "defaultMessage": "Will be saved in"
@@ -4169,17 +4172,8 @@
   "viewOnlyBar.makeCopy": {
     "defaultMessage": "Make a copy"
   },
-  "viewOnlyBar.open": {
-    "defaultMessage": "Open another scene"
-  },
-  "viewOnlyBar.waiting": {
-    "defaultMessage": "You can edit as soon as they are done."
-  },
   "viewer.byAuthor": {
     "defaultMessage": "by {username}"
-  },
-  "viewer.editTitle": {
-    "defaultMessage": "Open the editor"
   },
   "viewer.handoffPrompt.body": {
     "defaultMessage": "Your browser blocked the new tab. Open it here, or copy the link to keep your design."

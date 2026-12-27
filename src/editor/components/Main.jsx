@@ -27,7 +27,7 @@ import { NewModal } from './modals/NewModal';
 import { LoadingSceneModal } from './modals/LoadingSceneModal';
 import { ExportingSceneModal } from './modals/ExportingSceneModal';
 import { ConfirmModal } from './modals/ConfirmModal';
-import { ViewOnlyBar } from './elements/ViewOnlyBar';
+import { EditAccess } from './elements/EditAccess';
 import { SceneSaver } from './elements/Save';
 import { SaveStatusBanner } from './elements/SaveStatusBanner';
 import AdminPages from './admin/AdminPages.jsx';
@@ -233,7 +233,7 @@ export default function Main() {
       <UnofficialDeploymentBanner />
       {/* Editor or viewer, by whether the user can edit (#2196), and the
           team edit lock */}
-      <ViewOnlyBar />
+      <EditAccess />
       <SceneSaver />
       <SaveStatusBanner />
       <Toolbar />

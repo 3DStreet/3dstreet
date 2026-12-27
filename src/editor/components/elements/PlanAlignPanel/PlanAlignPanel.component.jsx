@@ -7,7 +7,6 @@ import {
   alignmentProblem,
   alignPlan
 } from '../../../../tested/plan-georeference.js';
-import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import Events from '../../../lib/Events';
 import { PlanAlignViewport } from '../../../lib/planAlignViewport.js';
 import { pinPlan, planImageUrl } from '../../../lib/planLayer.js';
@@ -228,13 +227,7 @@ export const PlanAlignPanel = () => {
     };
   }, [entityId, stop]);
 
-  // The scene becoming view-only ends it.
-  const isViewOnly = !!useViewOnlyTip();
-  useEffect(() => {
-    if (isViewOnly && entityId) stop();
-  }, [isViewOnly, entityId, stop]);
-
-  // Leaving the editor (play, another scene) ends it too.
+  // Leaving the editor (play, another scene) ends it.
   useEffect(() => stop, [stop]);
 
   if (!loaded || loaded.entity.id !== entityId) return null;

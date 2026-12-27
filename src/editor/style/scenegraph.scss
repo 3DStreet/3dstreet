@@ -96,11 +96,6 @@
       color: variables.$white;
       border-color: variables.$purple-900;
     }
-
-    &:disabled {
-      opacity: 0.4;
-      pointer-events: none;
-    }
   }
 
   // Left panel header (app switcher + app menu + scene title + save)
@@ -180,8 +175,19 @@
       }
     }
 
+    // Whose scene it is, and why it can't be edited (the viewer).
+    .left-panel-note {
+      margin-top: -6px;
+      padding: 0 12px 4px;
+      color: variables.$lightgray-300;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
     .left-panel-title-row {
       display: flex;
+      // As tall with the save button as without it (the viewer).
+      min-height: 36px;
       align-items: center;
       gap: 8px;
       min-width: 0;
@@ -608,10 +614,6 @@
   // The eye always occupies its slot so the badge never shifts; it is only
   // shown on hover, except a hidden entity's slashed eye, which stays
   // visible as the row's state indicator.
-  .entityVisibilityToggle[aria-disabled] {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
   .entityVisibilityToggle:not(.is-entity-hidden) {
     visibility: hidden;
   }
@@ -826,14 +828,9 @@
         height: 18px;
       }
 
-      &:hover:not(:disabled) {
+      &:hover {
         background-color: variables.$purple-900;
         color: variables.$white;
-      }
-
-      &:disabled {
-        opacity: 0.35;
-        cursor: not-allowed;
       }
     }
 
@@ -859,42 +856,21 @@
         padding: 7px;
       }
 
-      // The viewer's header: one row, no Save icon; optional author byline
-      // after the title.
+      // The viewer's: one row on a phone, without menus and note.
       &.viewer-header {
-        top: 12px;
-        left: 12px;
-        width: auto;
-        max-width: 560px;
+        @media (max-width: 767px) {
+          width: auto;
+          // Beside the right dock's three icon buttons.
+          max-width: calc(100vw - 176px);
 
-        .viewer-byline {
-          color: variables.$lightgray-300;
-          font-size: 13px;
-          white-space: nowrap;
-          padding-right: 4px;
-        }
+          #left-panel-header {
+            flex-direction: row;
+            align-items: center;
+          }
 
-        #left-panel-header {
-          padding: 4px 12px 4px 4px;
-          gap: 0;
-
-          .left-panel-header-row {
-            gap: 10px;
-
-            // Compact AppSwitcher inside the pill
-            > button:first-child {
-              padding: 4px 8px 4px 6px;
-              border-right: 1px solid variables.$gray-700;
-              border-radius: 0;
-
-              img {
-                height: 32px;
-              }
-            }
-
-            .scene-title {
-              flex: 0 1 auto;
-            }
+          .MenubarRoot,
+          .left-panel-note {
+            display: none;
           }
         }
       }

@@ -33,7 +33,6 @@ const CloneSidebarHeader = ({ entity }) => {
           <button
             type="button"
             className="cross-section-edit-street"
-            data-view-only-ok
             onClick={() => AFRAME.INSPECTOR.selectEntity(segmentEl)}
           >
             <FormattedMessage

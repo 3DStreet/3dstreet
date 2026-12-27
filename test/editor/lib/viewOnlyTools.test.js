@@ -18,6 +18,11 @@ it('refuses a tool that edits, with the reason', () => {
   );
 });
 
+it('refuses it in the viewer too, where the Console agent can still be running', () => {
+  useStore.setState({ isInspectorEnabled: false });
+  expect(() => assertToolAllowed('entityUpdate')).toThrow(/refused/);
+});
+
 it('allows the ones that save a copy, open a scene or take a picture', () => {
   for (const name of [
     'saveScene',

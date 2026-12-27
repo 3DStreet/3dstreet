@@ -1,7 +1,6 @@
 import PropTypes from 'prop-types';
 import { useIntl } from 'react-intl';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
-import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
 
 /**
@@ -11,13 +10,11 @@ import { AwesomeIcon } from '../elements/AwesomeIcon';
  */
 const VisibilityToggle = ({ entity, visible: visibleProp, onToggle }) => {
   const intl = useIntl();
-  const viewOnlyTip = useViewOnlyTip();
   const visible = visibleProp ?? entity.object3D.visible;
 
   const toggle = (event) => {
     // The eye is inside the clickable row: don't also select or focus it.
     event.stopPropagation();
-    if (viewOnlyTip) return;
     if (onToggle) {
       onToggle(!visible);
       return;
@@ -32,15 +29,10 @@ const VisibilityToggle = ({ entity, visible: visibleProp, onToggle }) => {
   return (
     <button
       type="button"
-      // Not `disabled`: a click there would select the row instead.
-      aria-disabled={!!viewOnlyTip || undefined}
-      title={
-        viewOnlyTip ||
-        intl.formatMessage({
-          id: 'entity.toggleVisibility',
-          defaultMessage: 'Toggle entity visibility'
-        })
-      }
+      title={intl.formatMessage({
+        id: 'entity.toggleVisibility',
+        defaultMessage: 'Toggle entity visibility'
+      })}
       className={
         'entityVisibilityToggle' + (visible ? '' : ' is-entity-hidden')
       }

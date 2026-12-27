@@ -196,7 +196,6 @@ export default class Sidebar extends React.Component {
                     <div id="sidebar-buttons">
                       <Button
                         variant={'toolbtn'}
-                        data-view-only-ok
                         onClick={() => this.selectParentEntity(entity)}
                       >
                         <ArrowLeftHookIcon />{' '}

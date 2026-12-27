@@ -1,6 +1,6 @@
 /**
  * Take a copy of a scene the user can't edit (#2196): signs in first when
- * signed out. Once the copy is theirs, ViewOnlyBar opens the editor on it.
+ * signed out. Once the copy is theirs, EditAccess opens the editor on it.
  */
 import posthog from 'posthog-js';
 import useStore from '@/store';

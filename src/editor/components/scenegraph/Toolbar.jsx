@@ -11,13 +11,17 @@ import {
   faTriangleExclamation,
   faArrowUpRightFromSquare,
   faCopy,
+  faLock,
+  faLockOpen,
   faPenToSquare
 } from '@fortawesome/free-solid-svg-icons';
 import posthog from 'posthog-js';
 import useStore from '@/store';
 import {
   canCopyScene,
-  isWaitingToEdit,
+  isTeamManagerRole,
+  mustView,
+  teamRoleOf,
   viewOnlyReason
 } from '@/editor/lib/sceneAccess';
 import { makeSceneCopy } from '@/editor/lib/copyScene';
@@ -28,10 +32,10 @@ import { useHasPlayable, useHasBuildArea, useHasTraffic } from '@/editor/hooks';
 import { openSceneInNewEditor } from '@/editor/lib/sceneHandoff';
 import { getCurrentCameraState } from '@/editor/lib/cameraUtils.js';
 import { getUserProfile } from '@shared/utils/username';
-import { ProfileButton } from '@shared/auth/components';
-import { AppSwitcher } from '@shared/navigation/components';
-import AppMenu from './AppMenu';
-import { SceneEditTitle } from '../elements/SceneEditTitle';
+import { takeOverEditLock } from '@/editor/lib/editLock';
+import { commonMessages } from '@/editor/i18n/commonMessages';
+import SceneHeader from './SceneHeader';
+import { AccountButton } from '../elements/AccountButton';
 import { Button } from '../elements/Button';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
 import { ViewerSnapshot } from '../elements/ViewerSnapshot/ViewerSnapshot';
@@ -43,6 +47,21 @@ import { formatSimTime } from '@/aframe-components/play/format-sim-time';
 
 function getPlayModeSystem() {
   return document.querySelector('a-scene')?.systems?.['play-mode'];
+}
+
+/** A manager takes a team scene over from the teammate editing it. */
+async function takeOverAndEdit(currentUser, intl) {
+  try {
+    await takeOverEditLock(STREET.utils.getCurrentSceneId(), currentUser);
+  } catch (error) {
+    console.error('Taking over the scene failed:', error);
+    STREET.notify?.errorMessage(
+      intl.formatMessage({
+        id: 'editLock.takeOverFailed',
+        defaultMessage: 'Could not take over. Please try again.'
+      })
+    );
+  }
 }
 
 /**
@@ -153,15 +172,15 @@ function SimClock() {
 }
 
 /**
- * Viewer top bar — the marquee shown whenever the scene is presented
- * without the editor (inspector closed). One component for every
- * audience (#2196, docs/view-only.md):
+ * Viewer top bar, shown whenever the scene is presented without the editor
+ * (inspector closed). One component for every audience (#2196,
+ * docs/view-only.md), with the editor's own header (SceneHeader):
  *   - can edit the scene (author, team editor, unsaved local scene): "Edit"
  *     opens the editor
- *   - can't: the File, View and Help menus, why they can't edit, and "Make a
- *     copy" where that is allowed. The editor never opens on the scene.
+ *   - can't: the header says why, and "Make a copy" where that is allowed
+ *   - a teammate is editing it: "Edit" waits for them; managers can take over
  * Play/pause controls appear only when the scene has a registered
- * playable capability — static scenes never see them.
+ * playable capability: static scenes never see them.
  */
 function Toolbar() {
   const intl = useIntl();
@@ -170,7 +189,6 @@ function Toolbar() {
   const isPlaying = useStore((s) => s.isPlaying);
   const isPlayPaused = useStore((s) => s.isPlayPaused);
   const { currentUser, isLoading: isAuthLoading } = useAuthContext() || {};
-  const setModal = useStore((s) => s.setModal);
   const hasPlayable = useHasPlayable();
   const hasBuildArea = useHasBuildArea();
   const hasTraffic = useHasTraffic();
@@ -182,7 +200,10 @@ function Toolbar() {
   const isEmbed = useStore((s) => s.isEmbed);
   // Open in 3DStreet's link when its new tab was blocked (HandoffPrompt).
   const [handoffUrl, setHandoffUrl] = useState(null);
-  const closeHandoffPrompt = useCallback(() => setHandoffUrl(null), []);
+  const closeHandoffPrompt = useCallback(
+    () => setHandoffUrl(null),
+    [setHandoffUrl]
+  );
   const controlMode = useControlMode();
   // First-entry call-to-action: until Play has run once for this scene
   // load, the idle Start is a large centered button instead of the small
@@ -259,16 +280,31 @@ function Toolbar() {
   useStore((state) => state.authorId);
   useStore((state) => state.sceneOrgId);
   useStore((state) => state.sceneAllowRemix);
-  useStore((state) => state.sceneVisibility);
-  useStore((state) => state.editLock.status);
+  const sceneVisibility = useStore((state) => state.sceneVisibility);
+  const editLock = useStore((state) => state.editLock);
   const isSavingScene = useStore((state) => state.isSavingScene);
   useSharedLocale();
   // While Firebase is still restoring the session on a cloud scene we can't
   // tell a visitor from the scene's own author: Edit, disabled, for ~1s.
   const authPending = isAuthLoading && !!authorId && !currentUser;
   const reason = isAuthLoading ? null : viewOnlyReason(currentUser);
-  const mustView = !!reason && !isWaitingToEdit(reason);
+  const cannotEdit = mustView(reason);
+  const isLocked = reason === 'locked';
   const canCopy = canCopyScene(currentUser);
+  const reasonText = cannotEdit
+    ? viewOnlyText(reason, {
+        holderName: editLock.holderName,
+        copiesOff: useStore.getState().sceneAllowRemix === false
+      })
+    : null;
+  const canTakeOver =
+    isLocked &&
+    isTeamManagerRole(teamRoleOf(currentUser, useStore.getState().sceneOrgId));
+  const [isTakingOver, setIsTakingOver] = useState(false);
+  const takeOver = () => {
+    setIsTakingOver(true);
+    takeOverAndEdit(currentUser, intl).then(() => setIsTakingOver(false));
+  };
   const editLabel = intl.formatMessage({
     id: 'toolbar.edit',
     defaultMessage: 'Edit'
@@ -281,9 +317,9 @@ function Toolbar() {
   // Shared by the Edit button and the viewer's Escape key so the gate can't
   // diverge.
   const handleEnterEditor = useCallback(() => {
-    if (authPending || mustView) return;
+    if (authPending || cannotEdit) return;
     setIsInspectorEnabled(true);
-  }, [authPending, mustView, setIsInspectorEnabled]);
+  }, [authPending, cannotEdit, setIsInspectorEnabled]);
 
   // Escape backs out one level. Stopping is entry-aware (#1824 Q1):
   // Play entered from the editor pops straight back to the editor (the
@@ -339,50 +375,63 @@ function Toolbar() {
   const showPause =
     hasTraffic || isPlayPaused || ['drive', 'fly'].includes(controlMode);
 
+  // The one next step, top right: a copy, taking over, or editing.
+  const copies = cannotEdit && !isLocked;
+  const primary = copies
+    ? canCopy && {
+        label: copyLabel,
+        icon: faCopy,
+        disabled: isSavingScene,
+        onClick: () => makeSceneCopy(currentUser, reason)
+      }
+    : canTakeOver
+      ? {
+          label: intl.formatMessage({
+            id: 'editLock.takeOver',
+            defaultMessage: 'Take over'
+          }),
+          icon: faPenToSquare,
+          disabled: isTakingOver,
+          onClick: takeOver
+        }
+      : {
+          label: editLabel,
+          icon: faPenToSquare,
+          disabled: authPending || isLocked,
+          onClick: handleEnterEditor
+        };
+  const shareLabel = intl.formatMessage(commonMessages.share);
+
   return (
     <>
-      {/* Exactly the editor's hidden-panels header pill (same DOM +
-          global classes), minus the Save cloud icon and with a wider
-          title allowance. The title is always read-only in the viewer —
-          renaming is an editor-only action, even for the owner. */}
+      {/* The editor's own header, where it is in the editor. */}
       {!isEmbed && (
         <div id="scenegraph" className="scenegraph">
           <div className="scenegraph-panel hide viewer-header">
-            <div id="left-panel-header">
-              <div className="left-panel-header-row">
-                <AppSwitcher />
-                {mustView && (
-                  <div className={`clickable ${styles.wideOnly}`}>
-                    <AppMenu currentUser={currentUser} isViewer />
-                  </div>
-                )}
-                <div
-                  className={`scene-title clickable ${styles.title} ${mustView ? styles.titleWithReason : ''}`}
-                >
-                  <div className="truncate">
-                    <SceneEditTitle readOnly />
-                  </div>
-                  {mustView && (
-                    <div
-                      className={`${styles.reason} ${styles.wideOnly} ${hasPlayable ? styles.besideShuttle : ''}`}
-                      title={viewOnlyText(reason)}
-                      data-testid="viewer-view-only-reason"
-                    >
-                      {viewOnlyText(reason)}
-                    </div>
-                  )}
-                </div>
-                {authorUsername && (
-                  <span className="viewer-byline">
-                    <FormattedMessage
-                      id="viewer.byAuthor"
-                      defaultMessage="by {username}"
-                      values={{ username: authorUsername }}
-                    />
-                  </span>
-                )}
-              </div>
-            </div>
+            <SceneHeader
+              currentUser={currentUser}
+              isViewer
+              note={
+                (authorUsername || reasonText) && (
+                  <>
+                    {authorUsername && (
+                      <div>
+                        <FormattedMessage
+                          id="viewer.byAuthor"
+                          defaultMessage="by {username}"
+                          values={{ username: authorUsername }}
+                        />
+                      </div>
+                    )}
+                    {reasonText && (
+                      <div data-testid="viewer-view-only-reason">
+                        {reasonText}
+                      </div>
+                    )}
+                  </>
+                )
+              }
+            />
           </div>
         </div>
       )}
@@ -394,12 +443,14 @@ function Toolbar() {
           the `P` shortcut, which already gates on hasPlayable() alone.
           Drive still requires an explicit action, so a visitor is never
           dropped into a vehicle they didn't ask for. Static scenes
-          (hasPlayable === false) show nothing. */}
-      {hasPlayable && (isPlaying || hasPlayedThisScene) && (
-        <div id="viewer-shuttle" className={`clickable ${styles.shuttleDock}`}>
-          <div className={primaryStyles.wrapper}>
-            <Tooltip.Provider>
-              {isPlaying ? (
+          (hasPlayable === false) only get the snapshot, which sits here as
+          Capture & Render does in the editor. */}
+      <div id="viewer-shuttle" className={`clickable ${styles.shuttleDock}`}>
+        <div className={primaryStyles.wrapper}>
+          <Tooltip.Provider>
+            {hasPlayable &&
+              (isPlaying || hasPlayedThisScene) &&
+              (isPlaying ? (
                 <>
                   {showPause && (
                     <>
@@ -483,11 +534,17 @@ function Toolbar() {
                 >
                   <FormattedMessage id="viewer.play" defaultMessage="Start" />
                 </Button>
-              )}
-            </Tooltip.Provider>
-          </div>
+              ))}
+            {hasPlayable && (isPlaying || hasPlayedThisScene) && (
+              <div className={primaryStyles.divider} />
+            )}
+            {/* Capture-only snapshot (#1824 Q2): instant capture +
+                non-blocking toast; no modal, no pause. The richer
+                Capture & Render flow stays an editor action. */}
+            <ViewerSnapshot />
+          </Tooltip.Provider>
         </div>
-      )}
+      </div>
 
       {/* First-entry Start: large and centered until Play has run once
           for this scene load (see hasPlayedThisScene). */}
@@ -505,18 +562,11 @@ function Toolbar() {
         </div>
       )}
 
-      {/* Identity + access, top-right — mirrors the editor's collapsed
-          auth dock. The primary action is always Edit; a signed-out
-          visitor on a cloud scene is asked to sign in first. Same
-          ProfileButton component as the editor, including its
-          signed-out state. */}
-      <div id="viewer-right-dock" className={`clickable ${styles.rightDock}`}>
-        <div className={primaryStyles.wrapper}>
+      {/* Identity + access, top-right: the editor's hidden right panel, with
+          the next step for this user in place of the panel toggle. */}
+      {(!isEmbed || (hasBuildArea && canCopy)) && (
+        <div id="viewer-right-dock" className={`clickable ${styles.rightDock}`}>
           <Tooltip.Provider>
-            {/* Capture-only snapshot (#1824 Q2): instant capture +
-            non-blocking toast; no modal, no pause. The richer
-            Capture & Render flow stays an editor action. */}
-            <ViewerSnapshot />
             {/* Visitor Build (docs/visitor-build.md): take the scene, the
             visitor's objects included, into a fresh editor tab as an
             unsaved draft via the JSON-in-hash loader. Save there signs
@@ -568,65 +618,41 @@ function Toolbar() {
                 </Button>
               </ToolTip>
             )}
-            {!isEmbed && (!mustView || canCopy) && (
+            {!isEmbed && (
               <>
-                <div className={primaryStyles.divider} />
-                <ToolTip
-                  content={
-                    mustView
-                      ? viewOnlyText(reason)
-                      : intl.formatMessage({
-                          id: 'viewer.editTitle',
-                          defaultMessage: 'Open the editor'
-                        })
+                <Button
+                  variant="toolbtn"
+                  onClick={() => useStore.getState().setModal('share')}
+                  aria-label={shareLabel}
+                  leadingIcon={
+                    <AwesomeIcon
+                      icon={sceneVisibility === 'private' ? faLock : faLockOpen}
+                      size={18}
+                    />
                   }
                 >
-                  {/* Only the icon on a phone, where the label would cover
-                      the scene's pill. */}
+                  <span className={styles.wideOnly}>{shareLabel}</span>
+                </Button>
+                {primary && (
                   <Button
-                    onClick={
-                      mustView
-                        ? () => makeSceneCopy(currentUser, reason)
-                        : handleEnterEditor
-                    }
-                    variant="toolbtn"
-                    disabled={mustView ? isSavingScene : authPending}
-                    aria-label={mustView ? copyLabel : editLabel}
+                    onClick={primary.onClick}
+                    disabled={primary.disabled}
+                    title={(primary.disabled && reasonText) || undefined}
+                    aria-label={primary.label}
                   >
+                    {/* Only the icon on a phone. */}
                     <span className={styles.narrowOnly}>
-                      <AwesomeIcon
-                        icon={mustView ? faCopy : faPenToSquare}
-                        size={14}
-                      />
+                      <AwesomeIcon icon={primary.icon} size={14} />
                     </span>
-                    <span className={styles.wideOnly}>
-                      {mustView ? copyLabel : editLabel}
-                    </span>
+                    <span className={styles.wideOnly}>{primary.label}</span>
                   </Button>
-                </ToolTip>
+                )}
+                <AccountButton />
               </>
             )}
           </Tooltip.Provider>
         </div>
-        {!isEmbed && (
-          <ProfileButton
-            currentUser={currentUser}
-            isLoading={isAuthLoading}
-            onClick={() => {
-              if (isAuthLoading) return;
-              posthog.capture('profile_button_clicked', {
-                is_logged_in: !!currentUser
-              });
-            }}
-            tooltipSide="bottom"
-            showHoverCard
-            onSignIn={() => setModal('signin')}
-            onOpenSettings={(section) =>
-              useStore.getState().openSettings(section)
-            }
-          />
-        )}
-      </div>
+      )}
       {handoffUrl && (
         <HandoffPrompt url={handoffUrl} onClose={closeHandoffPrompt} />
       )}

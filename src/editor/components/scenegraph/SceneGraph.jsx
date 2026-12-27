@@ -36,17 +36,11 @@ import {
   selectionAfterMove
 } from './openGroupRows.js';
 import { isEditableTarget } from '@shared/utils/dom.js';
-import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import posthog from 'posthog-js';
 import AssetsPanel from './LazyAssetsPanel.js';
-import PanelLoadSheen from './PanelLoadSheen';
+import SceneHeader from './SceneHeader';
 import WorldRow from './WorldRow';
-import AppMenu from './AppMenu';
-import { AppSwitcher } from '@shared/navigation/components';
-import { SceneEditTitle } from '../elements/SceneEditTitle';
-import { Save } from '../elements/Save';
 import { StoryTab } from '../elements/Story';
-import { SidePanelToggle } from '../elements/SidePanelToggle';
 import { AIRenderProgress } from '../elements/AIRenderProgress';
 import { Tabs } from '../elements';
 import useStore from '@/store';
@@ -104,9 +98,7 @@ class SceneGraph extends React.Component {
   static propTypes = {
     intl: PropTypes.object,
     scene: PropTypes.object,
-    selectedEntity: PropTypes.object,
-    // Why the scene can't be edited, or null (useViewOnlyTip).
-    viewOnlyTip: PropTypes.string
+    selectedEntity: PropTypes.object
   };
 
   static defaultProps = {
@@ -417,7 +409,6 @@ class SceneGraph extends React.Component {
 
   canBeDragged = (entity) => {
     return (
-      !this.props.viewOnlyTip &&
       !isContainer(entity) &&
       !entity.classList.contains('autocreated') &&
       !isReparentInFlight(entity.id)
@@ -942,7 +933,7 @@ class SceneGraph extends React.Component {
   };
 
   render() {
-    const { intl, viewOnlyTip } = this.props;
+    const { intl } = this.props;
     const isCollapsed = !this.state.isPanelVisible;
     const className = classNames({
       'scenegraph-panel': true,
@@ -960,23 +951,7 @@ class SceneGraph extends React.Component {
           onKeyUp={this.onKeyUp}
         >
           {/* Hiding the panel is only layout: its header stays as it is. */}
-          <div id="left-panel-header">
-            <div className="left-panel-header-row">
-              <AppSwitcher />
-              <AppMenu currentUser={currentUser} />
-              <div className="left-panel-toggle">
-                <SidePanelToggle side="left" />
-              </div>
-            </div>
-            <div className="left-panel-title-row">
-              {/* Ambient scene load sheen behind title + save (#2009). */}
-              <PanelLoadSheen />
-              <div className="scene-title clickable truncate">
-                <SceneEditTitle />
-              </div>
-              <Save currentUser={currentUser} />
-            </div>
-          </div>
+          <SceneHeader currentUser={currentUser} />
           {!isCollapsed && (
             <>
               <div className="left-panel-tabs-row">
@@ -1051,11 +1026,7 @@ class SceneGraph extends React.Component {
                       className="left-panel-add-layer"
                       onClick={() => this.openAddLayer('left_panel_plus')}
                       aria-label={intl.formatMessage(commonMessages.addLayer)}
-                      disabled={!!viewOnlyTip}
-                      title={
-                        viewOnlyTip ||
-                        intl.formatMessage(commonMessages.addLayer)
-                      }
+                      title={intl.formatMessage(commonMessages.addLayer)}
                     >
                       {/* Cyan, like the scene's own entities; the white folder
                           beside it makes a group, an organising feature. */}
@@ -1066,10 +1037,7 @@ class SceneGraph extends React.Component {
                       className="left-panel-add-layer"
                       onClick={this.createGroup}
                       aria-label={intl.formatMessage(messages.newGroup)}
-                      disabled={!!viewOnlyTip}
-                      title={
-                        viewOnlyTip || intl.formatMessage(messages.newGroup)
-                      }
+                      title={intl.formatMessage(messages.newGroup)}
                     >
                       <FolderPlusIcon />
                     </button>
@@ -1089,8 +1057,6 @@ class SceneGraph extends React.Component {
                       <button
                         type="button"
                         className="layers-empty-state-button"
-                        disabled={!!viewOnlyTip}
-                        title={viewOnlyTip || undefined}
                         onClick={() => this.openAddLayer('layers_empty_state')}
                       >
                         <Plus20Circle />
@@ -1123,8 +1089,4 @@ class SceneGraph extends React.Component {
   }
 }
 
-const SceneGraphWithViewOnly = (props) => (
-  <SceneGraph {...props} viewOnlyTip={useViewOnlyTip()} />
-);
-
-export default injectIntl(SceneGraphWithViewOnly);
+export default injectIntl(SceneGraph);

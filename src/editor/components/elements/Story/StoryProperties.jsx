@@ -44,7 +44,6 @@ import { ActionTooltip, IconButton } from '../EntityActionButtons';
 import InlineEditInput from '../InlineEditInput';
 import OpacitySliderRow from '../../widgets/OpacitySliderRow';
 import Collapsible from '../../Collapsible';
-import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import { act, storyMessages } from './storyUi.js';
 import styles from './Story.module.scss';
 
@@ -309,7 +308,6 @@ ShotNumberIcon.propTypes = { number: PropTypes.number.isRequired };
 // rename it; Focus, Duplicate and Delete as icon buttons.
 const ShotHeader = ({ shot, number, isOnShot }) => {
   const intl = useIntl();
-  const viewOnlyTip = useViewOnlyTip();
   const [isRenaming, setIsRenaming] = useState(false);
   const rename = (value) => {
     const name = value.trim();
@@ -320,14 +318,11 @@ const ShotHeader = ({ shot, number, isOnShot }) => {
   return (
     <div id="layers-title">
       <div className="layersBlock">
-        <span
-          className={`entityPrint${viewOnlyTip ? '' : ' editable'}`}
-          title={viewOnlyTip || undefined}
-        >
+        <span className="entityPrint editable">
           <span className="entityIcons">
             <ShotNumberIcon number={number} />
           </span>
-          {isRenaming && !viewOnlyTip ? (
+          {isRenaming ? (
             <InlineEditInput
               className="entityNameInput"
               defaultValue={shot.name}
@@ -336,23 +331,18 @@ const ShotHeader = ({ shot, number, isOnShot }) => {
             />
           ) : (
             <>
-              <span
-                className="entityName"
-                onClick={viewOnlyTip ? undefined : () => setIsRenaming(true)}
-              >
+              <span className="entityName" onClick={() => setIsRenaming(true)}>
                 &nbsp;{shot.name}
               </span>
-              {!viewOnlyTip && (
-                <button
-                  type="button"
-                  className="entityRenameButton"
-                  title={intl.formatMessage(commonMessages.rename)}
-                  aria-label={intl.formatMessage(commonMessages.rename)}
-                  onClick={() => setIsRenaming(true)}
-                >
-                  <Edit24Icon />
-                </button>
-              )}
+              <button
+                type="button"
+                className="entityRenameButton"
+                title={intl.formatMessage(commonMessages.rename)}
+                aria-label={intl.formatMessage(commonMessages.rename)}
+                onClick={() => setIsRenaming(true)}
+              >
+                <Edit24Icon />
+              </button>
             </>
           )}
         </span>
@@ -367,22 +357,18 @@ const ShotHeader = ({ shot, number, isOnShot }) => {
               <ArrowsPointingInwardIcon />
             </IconButton>
           </ActionTooltip>
-          <ActionTooltip
-            label={viewOnlyTip || intl.formatMessage(commonMessages.duplicate)}
-          >
+          <ActionTooltip label={intl.formatMessage(commonMessages.duplicate)}>
             <IconButton
-              disabled={!!viewOnlyTip}
               onClick={() => act('duplicate', () => copyShot(shot.id))}
             >
               <Copy32Icon />
             </IconButton>
           </ActionTooltip>
           <ActionTooltip
-            label={viewOnlyTip || intl.formatMessage(commonMessages.delete)}
-            kbd={viewOnlyTip ? undefined : editShortcuts.delete}
+            label={intl.formatMessage(commonMessages.delete)}
+            kbd={editShortcuts.delete}
           >
             <IconButton
-              disabled={!!viewOnlyTip}
               onClick={() => act('delete', () => deleteShot(shot.id))}
             >
               <TrashIcon />
@@ -402,7 +388,6 @@ ShotHeader.propTypes = {
 const ShotProperties = ({ shot, index }) => {
   const image = useStore((s) => s.shotImages[shot.id]);
   const isOnShot = useIsViewOnShot(shot);
-  const viewOnlyTip = useViewOnlyTip();
   return (
     <div className="properties-panel">
       <ShotHeader shot={shot} number={index + 1} isOnShot={isOnShot} />
@@ -418,8 +403,7 @@ const ShotProperties = ({ shot, index }) => {
         <div className={styles.buttons}>
           <Button
             variant="toolbtn"
-            disabled={isOnShot || !!viewOnlyTip}
-            title={viewOnlyTip || undefined}
+            disabled={isOnShot}
             onClick={() =>
               act('update', () => updateShotToCurrentView(shot.id))
             }

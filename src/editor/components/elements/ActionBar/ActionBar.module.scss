@@ -31,7 +31,7 @@
     transition: background-color 0.2s ease;
     color: variables.$lightgray-300;
 
-    &:hover:not(:disabled) {
+    &:hover {
       background-color: variables.$purple-900;
       color: variables.$white;
     }
@@ -40,11 +40,6 @@
       background-color: variables.$purple-300;
       color: variables.$white;
       border: none;
-    }
-
-    &:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
     }
 
     // The current selection can't be transformed (data-no-transform): the
