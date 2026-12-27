@@ -69,7 +69,7 @@ const filterRiggedEntities = (scene, visible) => {
 // { blob, uvTransformSkipped } so callers can surface the AR-Ready
 // post-processing fallback their own way.
 export const generateGlbBlob = async (arReady) => {
-  // Before anything is hidden for the export, so waiting never shows.
+  // Before the scene is changed for the export: nothing to undo if it fails.
   const exporter = await loadGltfExporter();
   let scene = AFRAME.scenes[0].object3D;
   if (arReady) {

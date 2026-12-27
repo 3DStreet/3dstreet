@@ -38,7 +38,7 @@ import {
 import { isEditableTarget } from '@shared/utils/dom.js';
 import { useViewOnlyTip } from '@/editor/lib/useViewOnly';
 import posthog from 'posthog-js';
-import AssetsPanel from './AssetsPanel';
+import AssetsPanel from './LazyAssetsPanel.js';
 import PanelLoadSheen from './PanelLoadSheen';
 import WorldRow from './WorldRow';
 import AppMenu from './AppMenu';
