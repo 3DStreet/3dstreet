@@ -111,9 +111,10 @@
 }
 
 // The hidden panel: its header alone, as a pill mirroring the left panel's.
+// Inset by what its padding gives up, so the account button doesn't move.
 .collapsed {
-  top: 12px;
-  right: 12px;
+  top: 6px;
+  right: 6px;
   width: auto;
   height: auto;
   border: 1px solid variables.$gray-700;
@@ -121,7 +122,7 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 
   .header {
-    padding: 4px 6px;
+    padding: 1px 5px 5px;
     border-bottom: none;
   }
 

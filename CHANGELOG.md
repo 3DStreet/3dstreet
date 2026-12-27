@@ -11,7 +11,7 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 - **Show and hide each side panel on its own.** The left and right panels each
   have their own button, on the edge nearest your scene. Press `[` for the left
-  panel, `]` for the right, or `` ` `` for both. The menus and Share
+  panel, `]` for the right, or `` ` `` for both. The menus, title and Share
   stay on screen when the panels are hidden.
 - **Size buildings in feet, up from the ground.** Switch to Imperial in the
   toolbar and a shape's width, height and depth read in feet; type `45`, `13'6"`

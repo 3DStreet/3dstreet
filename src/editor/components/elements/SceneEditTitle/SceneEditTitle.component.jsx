@@ -14,15 +14,10 @@ import { Edit24Icon } from '@shared/icons';
 const SceneEditTitle = ({ readOnly = false }) => {
   const title = useStore((state) => state.sceneTitle);
   const saveScene = useStore((state) => state.saveScene);
-  // The hidden left panel's pill shows the title for context only — no inline
-  // editing.
-  const editable = useStore((state) => state.leftPanelVisible);
   const { currentUser } = useAuthContext();
   const [editing, setEditing] = useState(false);
 
-  // Inline rename is offered only when the left panel is visible (editing
-  // session) AND the Viewer hasn't asked for a read-only title.
-  const canEdit = editable && !readOnly;
+  const canEdit = !readOnly;
 
   const displayTitle = title || 'Untitled';
 

@@ -956,35 +956,23 @@ class SceneGraph extends React.Component {
           onKeyDown={this.onKeyDown}
           onKeyUp={this.onKeyUp}
         >
+          {/* Hiding the panel is only layout: its header stays as it is. */}
           <div id="left-panel-header">
             <div className="left-panel-header-row">
-              {isCollapsed && <PanelLoadSheen />}
               <AppSwitcher />
-              {/* Hiding the panel is only layout: the menus stay. */}
               <AppMenu currentUser={currentUser} />
-              {isCollapsed && (
-                <>
-                  <div className="scene-title clickable truncate">
-                    <SceneEditTitle />
-                  </div>
-                  <Save currentUser={currentUser} />
-                </>
-              )}
-              {/* The same element open and hidden, so it keeps keyboard focus. */}
-              <div key="toggle" className="left-panel-toggle">
+              <div className="left-panel-toggle">
                 <SidePanelToggle side="left" />
               </div>
             </div>
-            {!isCollapsed && (
-              <div className="left-panel-title-row">
-                {/* Ambient scene load sheen behind title + save (#2009). */}
-                <PanelLoadSheen />
-                <div className="scene-title clickable truncate">
-                  <SceneEditTitle />
-                </div>
-                <Save currentUser={currentUser} />
+            <div className="left-panel-title-row">
+              {/* Ambient scene load sheen behind title + save (#2009). */}
+              <PanelLoadSheen />
+              <div className="scene-title clickable truncate">
+                <SceneEditTitle />
               </div>
-            )}
+              <Save currentUser={currentUser} />
+            </div>
           </div>
           {!isCollapsed && (
             <>

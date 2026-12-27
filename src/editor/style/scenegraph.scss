@@ -800,23 +800,29 @@
       font-size: 13px;
     }
 
-    // Collapsed state: app switcher, menus, project name and save on one row
-    // as a pill, ending before the centered toolbar.
+    // Hidden: the same header, alone, floating. It is inset by exactly what its
+    // padding gives up, so nothing in it moves, the toggle included.
     &.hide {
-      top: 12px;
-      left: 12px;
-      width: auto;
-      max-width: clamp(420px, calc(50vw - 170px), 680px);
+      top: 6px;
+      left: 6px;
+      width: 358px;
       height: auto;
-      background: variables.$darkgray-200;
       border: 1px solid variables.$gray-700;
       border-radius: 8px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
       overflow: visible;
+      transition: none;
 
-      // Viewer variant of the same pill: no Save icon, so the title can
-      // stretch a bit wider; optional author byline after the title.
+      #left-panel-header {
+        padding: 1px 5px 5px;
+      }
+
+      // The viewer's header: one row, no Save icon; optional author byline
+      // after the title.
       &.viewer-header {
+        top: 12px;
+        left: 12px;
+        width: auto;
         max-width: 560px;
 
         .viewer-byline {
@@ -825,38 +831,28 @@
           white-space: nowrap;
           padding-right: 4px;
         }
-      }
 
-      #left-panel-header {
-        padding: 4px 12px 4px 4px;
-        gap: 0;
+        #left-panel-header {
+          padding: 4px 12px 4px 4px;
+          gap: 0;
 
-        .left-panel-header-row {
-          gap: 10px;
+          .left-panel-header-row {
+            gap: 10px;
 
-          // Compact AppSwitcher inside the collapsed pill
-          > button:first-child {
-            padding: 4px 8px 4px 6px;
-            border-right: 1px solid variables.$gray-700;
-            border-radius: 0;
+            // Compact AppSwitcher inside the pill
+            > button:first-child {
+              padding: 4px 8px 4px 6px;
+              border-right: 1px solid variables.$gray-700;
+              border-radius: 0;
 
-            img {
-              height: 32px;
+              img {
+                height: 32px;
+              }
             }
-          }
 
-          .scene-title {
-            flex: 0 1 auto;
-
-            // No room beside the menus for more than a letter or two.
-            @media (max-width: 1365px) {
-              display: none;
+            .scene-title {
+              flex: 0 1 auto;
             }
-          }
-
-          .left-panel-toggle {
-            padding-left: 6px;
-            border-left: 1px solid variables.$gray-700;
           }
         }
       }
