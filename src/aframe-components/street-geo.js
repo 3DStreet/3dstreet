@@ -20,6 +20,14 @@ const BASEMAP_KEYS = {
   mapbox: process.env.MAPBOX_ACCESS_TOKEN
 };
 
+// google-maps-aerial and tiled-basemap, registered on first use. They have to
+// be registered before an entity gets their attributes.
+let mapTileLayersReady = false;
+const loadMapTileLayers = () =>
+  import('./map-tile-layers.js').then(() => {
+    mapTileLayersReady = true;
+  });
+
 /** The base map's credit shows while the map does. */
 function showBaseMapCredit(visible) {
   document.getElementById('map-copyright').hidden = !visible;
@@ -108,6 +116,7 @@ AFRAME.registerComponent('street-geo', {
     return baseMapType(this.data);
   },
   remove: function () {
+    this.removed = true;
     showBaseMapCredit(false);
   },
   // Single percent→fraction boundary for every map layer's opacity. A hidden
@@ -150,7 +159,27 @@ AFRAME.registerComponent('street-geo', {
 
     const data = this.data;
     this.el.sceneEl.emit('newGeo', data);
-
+    this.applyMapType(oldData);
+  },
+  // Load the map layer components, then create the layer for whatever the
+  // data asks for by then.
+  loadThenApplyMapType: function () {
+    if (this.loadingMapLayers) return;
+    this.loadingMapLayers = true;
+    loadMapTileLayers().then(
+      () => {
+        this.loadingMapLayers = false;
+        if (!this.removed) this.applyMapType(this.data);
+      },
+      (error) => {
+        // The next change to the map settings tries again.
+        this.loadingMapLayers = false;
+        console.error('Loading the map layers failed:', error);
+      }
+    );
+  },
+  applyMapType: function (oldData) {
+    const data = this.data;
     const updatedData = AFRAME.utils.diff(oldData, data);
     const activeMap = this.activeMapType();
 
@@ -176,6 +205,10 @@ AFRAME.registerComponent('street-geo', {
         }
         // create Map element and save a link to it in this[mapType]
         if (!this.isAR) {
+          if (mapType !== 'none' && !mapTileLayersReady) {
+            this.loadThenApplyMapType();
+            continue;
+          }
           this[mapType + 'Create']();
           showBaseMapCredit(activeMap !== 'none' && this.opacityFraction() > 0);
         }

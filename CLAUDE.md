@@ -157,6 +157,21 @@ Agent AI renders (#2231) spend tokens only after the user approves the
 exact request in the editor (`src/editor/lib/aiRender/`), one render or a
 batch of shots at once (#2267); never submit one without that approval.
 
+**Who gets the editor (#2196):** if the editor is open, the user can edit the
+scene; if they can't, they are in the viewer, also while a teammate has a team
+scene's edit lock. Never gray out editing controls for this. `EditAccess`
+decides, from `viewOnlyReason()`, and sets `store.viewOnly`. Editor and viewer
+share one header (`SceneHeader`). Read [docs/view-only.md](docs/view-only.md)
+before touching the viewer's top bar, the edit lock, or adding an AI tool.
+
+**Console agent:** the Console's Gemini assistant runs as a loop in the browser
+(`src/editor/lib/agent/`) over the same tools and executor as WebMCP, one
+`generateEditorChat` call per step; on by default,
+`?agent=off` for the older one-shot assistant. Model turns go back unchanged (thought signatures). Read
+[docs/console-agent.md](docs/console-agent.md) before touching the loop, its
+limits, prompt, approvals or the proxy, and try changes with
+[docs/console-agent-qa.md](docs/console-agent-qa.md).
+
 **Ray traced render:** the picker's _Ray Traced_ option path traces the view on
 the user's GPU, in its own WebGL context (`src/editor/lib/rayTrace/`, lazy
 chunk; `three-gpu-pathtracer` is pinned to match three). Read
@@ -281,6 +296,12 @@ plain JS, mounts its own host, resolves `null`/`false` on cancel.
 **Dev server:** `npm start` → http://localhost:3333 (editor) + /generator/
 
 **Build:** `npm run dist` (production) or `npm run dist:staging`
+
+**Bundle size (#2314):** the production build fails when the editor's first
+download passes 3 MiB. Side panels, most modals, analytics, translations and
+the base map components load later. Read [docs/bundle-size.md](docs/bundle-size.md)
+before raising the budget, adding a dependency to the editor, or using
+`posthog` methods, message catalogs or map components in a new way.
 
 **Test:** `npm test` (Mocha + Vitest), `npm run lint`, `npm run prettier`
 

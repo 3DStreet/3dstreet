@@ -11,6 +11,7 @@ import {
   WorkspaceBadge
 } from '@shared/auth/components';
 import { useSharedMessages } from '@shared/i18n/sharedMessages';
+import { getActiveLocale } from '@shared/utils/format';
 import { onTeamsJoined } from '@shared/utils/teamsJoined';
 import { workspaceOf } from '@shared/utils/workspace';
 import { useAuthContext } from '../../editor/contexts';
@@ -19,9 +20,12 @@ import useImageGenStore from '../store';
 import { SettingsModal } from '@shared/settings/SettingsModal';
 import { parseSettingsHash } from '../../tested/settings-hash.js';
 
-// The editor's catalogs, only when Settings opens (they're ~90 KB each).
+// The editor's catalog for the page's language, only when Settings opens. The
+// generator reloads on a language change, so one is enough.
 const loadMessages = () =>
-  import('../../editor/i18n/messages.js').then((module) => module.MESSAGES);
+  import('../../editor/i18n/messages.js').then((module) =>
+    module.loadMessages(getActiveLocale())
+  );
 
 // A #/modal/settings/... link (e.g. back from the Stripe portal) opens it.
 const initialSettings = parseSettingsHash(window.location.hash);

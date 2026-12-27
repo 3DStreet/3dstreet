@@ -7,7 +7,7 @@ import {
   MARKING_ALPHA_TEST,
   MARKING_SURFACE_OFFSET
 } from '../tested/street-segment-utils';
-import { getRibbonGeometryAttr } from './street-path.js';
+import { getRibbonGeometryAttr, isStreetCurvePending } from './street-path.js';
 
 // lane-marking yellow shared by every *-yellow striping variant
 const STRIPE_YELLOW = '#f7d117';
@@ -77,6 +77,7 @@ AFRAME.registerComponent('street-generated-striping', {
     if (!segment?.length || !segment?.width) {
       return;
     }
+    if (isStreetCurvePending(this.el)) return;
     this.length = segment.length;
     this.width = segment.width;
     const data = this.data;

@@ -7,9 +7,13 @@
  */
 import { useEffect, useState } from 'react';
 import posthog from 'posthog-js';
-import { RedeemPassModal } from '@shared/components/ProjectPassModal';
 import { getRedeemCode } from '../../tested/project-pass-link.js';
 import useStore from '@/store';
+import { LoadOnOpen } from './modals/LoadOnOpen';
+
+// Loads the first time it opens (bundle budget), with the checkout and Stripe.
+const loadRedeemPassModal = () =>
+  import('@shared/components/ProjectPassModal').then((m) => m.RedeemPassModal);
 
 const EditorRedeemPassModal = () => {
   const modal = useStore((state) => state.modal);
@@ -30,11 +34,15 @@ const EditorRedeemPassModal = () => {
   }, [isOpen]);
 
   return (
-    <RedeemPassModal
-      isOpen={isOpen}
-      onClose={returnToPreviousModal}
-      initialCode={initialCode}
-      onSignIn={() => setModal('signin', true)}
+    <LoadOnOpen
+      modal="redeem-pass"
+      load={loadRedeemPassModal}
+      componentProps={{
+        isOpen: isOpen,
+        onClose: returnToPreviousModal,
+        initialCode: initialCode,
+        onSignIn: () => setModal('signin', true)
+      }}
     />
   );
 };
