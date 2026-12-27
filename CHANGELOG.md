@@ -9,6 +9,9 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Grow grass on the shapes you draw.** Select a closed shape and choose _Grass_
+  under Add Component. The blades fill the outline and regrow when you edit it
+  ([#2321](https://github.com/3DStreet/3dstreet/issues/2321)).
 - **Clear when you can't edit a scene.** If the editor is open, you can edit. If
   you can't, the scene opens in the viewer, which now has the same menus and title
   as the editor and says why: it's someone else's scene, or a teammate is editing
