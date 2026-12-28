@@ -1,15 +1,15 @@
 /* global AFRAME */
 /**
  * Choose a shot's Auto motion (#2328) by looking at the scene: how far things
- * are, and whether anything stands where the move would start. No AI.
+ * are, and whether anything stands in the way. No AI.
  */
 import * as THREE from 'three';
-import { motionStart, rankMoves } from '@/tested/shot-motion.js';
+import { motionEnd, rankMoves } from '@/tested/shot-motion.js';
 import { snapshotLookDistance } from '../nav-experimental/navMath.js';
 
 const MIN_DISTANCE = 2;
 const MAX_DISTANCE = 2000;
-// Room to keep between the start of a move and whatever is behind it.
+// Room to keep between the end of a move and whatever is beyond it.
 const CLEARANCE = 0.5;
 
 function isScenery({ object }) {
@@ -31,8 +31,8 @@ function depthAlong(raycaster, far) {
   );
 }
 
-function isClear(position, start) {
-  const path = start.clone().sub(position);
+function isClear(position, end) {
+  const path = end.clone().sub(position);
   const length = path.length();
   const raycaster = new THREE.Raycaster(position, path.normalize());
   return depthAlong(raycaster, length + CLEARANCE) === Infinity;
@@ -78,7 +78,7 @@ export function planMotion(cameraState, camera, { after, move } = {}) {
         move: candidate,
         distance: Math.round(subject * share * 100) / 100
       };
-      const { position } = motionStart(cameraState, motion);
+      const { position } = motionEnd(cameraState, motion);
       if (isClear(camera.position, position)) return motion;
     }
   }

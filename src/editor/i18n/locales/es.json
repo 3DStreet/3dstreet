@@ -1265,7 +1265,7 @@
   "story.fovWide": "Gran angular",
   "story.motion": "Movimiento",
   "story.motionAuto": "Automático",
-  "story.motionHint": "{move}, terminando en esta vista",
+  "story.motionHint": "{move}, empezando en esta vista",
   "story.motionNext": "Probar otro",
   "story.motionOff": "Desactivado",
   "story.motionPreview": "Vista previa",

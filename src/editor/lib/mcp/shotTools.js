@@ -247,7 +247,7 @@ export const mcpShotTools = [
           type: 'string',
           enum: ['off', 'auto', ...MOVES],
           description:
-            "A slow, small camera move while the shot is on screen, ending exactly on the shot's view. `auto` picks one that suits the view and has room; the user sees it play. Prefer `auto`."
+            "A slow, small camera move while the shot is on screen, starting from the shot's view. `auto` picks one that suits the view and has room; the user sees it play. Prefer `auto`."
         }
       },
       ['shotId']

@@ -182,8 +182,8 @@ const moveMessages = defineMessages({
   'arc-right': { id: 'story.moveArcRight', defaultMessage: 'Arc right' }
 });
 
-// Auto motion (#2328): the author frames the end of the move, the app chooses
-// where it starts. Every choice plays at once, since that is how to judge it.
+// Auto motion (#2328): the author frames the start of the move, the app chooses
+// where it goes. Every choice plays at once, since that is how to judge it.
 const MotionControl = ({ shot }) => {
   const motion = motionOf(shot);
   const choose = (action, options) =>
@@ -220,7 +220,7 @@ const MotionControl = ({ shot }) => {
           <p className={styles.hint}>
             <FormattedMessage
               id="story.motionHint"
-              defaultMessage="{move}, ending on this view"
+              defaultMessage="{move}, starting from this view"
               values={{
                 move: <FormattedMessage {...moveMessages[motion.move]} />
               }}

@@ -624,12 +624,17 @@ export class ExperimentalControls extends THREE.EventDispatcher {
     this._glideTo(endPos, endQuat, endLookAt, cameraState.zoom || camera.fov);
   }
 
-  // Glide to a shot and through its Auto motion (#2328), ending exactly on
-  // `cameraState`. In the editor any press or scroll takes the camera back at
-  // once: seconds of ignored input would feel broken.
-  playShotMotion(cameraState, motion) {
+  // Glide to a shot and on through its Auto motion (#2328). `fromView` cuts to
+  // the shot's view first, for a preview. In the editor any press or scroll
+  // takes the camera back at once: seconds of ignored input would feel broken.
+  playShotMotion(cameraState, motion, { fromView = false } = {}) {
     if (this._disabledByOrtho) return;
     const camera = this._camera;
+    if (fromView) {
+      const { position: p, rotation: r } = cameraState;
+      camera.position.set(p.x, p.y, p.z);
+      camera.quaternion.setFromEuler(new THREE.Euler(r.x, r.y, r.z, 'XYZ'));
+    }
     const poseAt = createShotMotion(camera, cameraState, motion);
     const { look } = this._snapshotLookAt(
       new THREE.Vector3().copy(cameraState.position),
@@ -668,6 +673,11 @@ export class ExperimentalControls extends THREE.EventDispatcher {
         passive: true
       });
     }
+  }
+
+  /** Is a glide, the scene-load fly-in or a shot's motion under way? */
+  get isGliding() {
+    return this._runner.ownsCamera();
   }
 
   // The one-second glide of focusCameraState and flyToDefaultView.

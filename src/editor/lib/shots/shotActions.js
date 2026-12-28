@@ -193,7 +193,7 @@ export function setShotMotion(id, options) {
   return editShot(id, { motion });
 }
 
-/** Show the shot's motion in the viewport, as visitors see it. */
+/** Show the shot's motion in the viewport, starting from the shot's view. */
 export function previewMotion(id) {
   const shot = getShot(id);
   const motion = motionOf(shot);
@@ -201,7 +201,9 @@ export function previewMotion(id) {
   if (!AFRAME.INSPECTOR.camera?.isPerspectiveCamera) {
     Events.emit('cameraperspectivetoggle');
   }
-  AFRAME.INSPECTOR.controls.playShotMotion(shotCameraState(shot), motion);
+  AFRAME.INSPECTOR.controls.playShotMotion(shotCameraState(shot), motion, {
+    fromView: true
+  });
 }
 
 /** The copy is selected, so the next Update changes the copy. */

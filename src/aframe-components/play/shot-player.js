@@ -48,8 +48,10 @@ AFRAME.registerSystem('shot-player', {
     if (!shots[index]) return;
     this.shots = shots;
     this.show(index);
-    // The flight in ends on the framed view; a shot with motion takes over.
+    // The flight in ends on the framed view; a shot with motion goes on from
+    // there once it has landed.
     if (keepCamera && !this.motionAt(index)) return;
+    this.awaitsFlyIn = keepCamera;
     // The controls ignore poses while an orthographic view is up.
     if (!window.AFRAME.INSPECTOR?.camera?.isPerspectiveCamera) {
       Events.emit('cameraperspectivetoggle');
@@ -113,6 +115,8 @@ AFRAME.registerSystem('shot-player', {
 
   // Also while paused: the camera is not part of what Pause stops.
   tick() {
-    if (this.glideOnTick) this.goTo(this.index);
+    if (!this.glideOnTick) return;
+    if (this.awaitsFlyIn && window.AFRAME.INSPECTOR.controls.isGliding) return;
+    this.goTo(this.index);
   }
 });

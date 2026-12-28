@@ -43,8 +43,8 @@ describe('planMotion', () => {
 
   it('halves a blocked move, then takes another one', () => {
     const { move } = plan();
-    const x = move === 'slide-left' ? 1 : -1;
-    const wall = box([0.1, 10, 0.4], [x * 1.8, 0, 0]);
+    const x = move === 'slide-left' ? -1 : 1;
+    const wall = box([0.1, 10, 0.4], [x * 2.3, 0, 0]);
     expect(plan()).toEqual({ move, distance: 10.07 });
     wall.position.x = x * 0.3;
     wall.updateMatrixWorld();

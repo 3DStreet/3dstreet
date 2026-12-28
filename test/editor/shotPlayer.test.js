@@ -97,7 +97,11 @@ describe('shot-player', () => {
     const shots = story.shots.with(0, { ...story.shots[0], motion });
     useStore.setState({ story: { ...story, shots } });
     playMode.keepCamera = true;
+    globalThis.AFRAME.INSPECTOR.controls.isGliding = true;
     emit('play-mode-start');
+    player.tick();
+    expect(playShotMotion).not.toHaveBeenCalled();
+    globalThis.AFRAME.INSPECTOR.controls.isGliding = false;
     player.tick();
     expect(playShotMotion).toHaveBeenCalledWith(
       shots[0].poses[0].cameraState,

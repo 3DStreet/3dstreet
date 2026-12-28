@@ -3798,7 +3798,7 @@
     "defaultMessage": "Auto"
   },
   "story.motionHint": {
-    "defaultMessage": "{move}, ending on this view"
+    "defaultMessage": "{move}, starting from this view"
   },
   "story.motionNext": {
     "defaultMessage": "Try another"

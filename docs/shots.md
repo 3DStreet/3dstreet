@@ -368,16 +368,20 @@ again.
 The Ken Burns effect in 3D. The author frames a view and turns on **Motion:
 Auto**; the app chooses the rest. No keyframes, path or timeline.
 
-- **The framed view is the end of the move.** The camera arrives a little off
-  it, settles on it over 8 s, then holds until Next. `poses[0]` stays the
-  framed view, so thumbnails, captures, renders and Focus are unaffected.
-- **The start is chosen by rules, not AI** (`planMotion.js`): rays measure how
+- **The framed view is the first frame.** The camera moves on from it for 8 s,
+  slowly, then holds until Next. `poses[0]` stays the framed view, so
+  thumbnails, captures, renders and Focus are unaffected.
+- **Why not the last frame?** Start is usually pressed with shot 1 already on
+  screen. A move that ends there has to swing away first and creep back, which
+  made people feel sick. For the same reason the opening shot waits for the
+  fly-in to land, and Preview cuts to the framed view.
+- **The move is chosen by rules, not AI** (`planMotion.js`): rays measure how
   far the center and sides of the view are. Straight down or along a street:
-  push in. Facing something: slide. From above: arc. A move whose start is
+  push in. Facing something: slide. From above: arc. A move that is
   blocked is tried at half size, then skipped. **Try another** takes the next one that has room.
 - **Chosen while editing and saved,** so visitors all see the same move however
   much has loaded. Update to current view chooses again.
-- **The glide from the shot before blends into the move,** so the camera does
+- **The glide from the shot before flows on into the move,** so the camera does
   not stop between them, and is longer from further away.
 - A visitor who asks for reduced motion gets the still view. A hotspot's Back
   returns to the framed view.
