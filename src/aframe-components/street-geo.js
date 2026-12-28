@@ -117,7 +117,24 @@ AFRAME.registerComponent('street-geo', {
   },
   remove: function () {
     this.removed = true;
+    // Undoing the first Set Location only removes this component. A layer left
+    // behind would keep drawing (and downloading) the old place, next to the
+    // one the next location creates.
+    for (const mapType of this.mapTypes) this.removeMapType(mapType);
     showBaseMapCredit(false);
+  },
+  // Remove a map type's element(s) from the DOM and from this object. osm3d is
+  // three elements (tiled ground + extruded buildings + street ribbons) that
+  // can exist independently: the ground is skipped without a provider key.
+  removeMapType: function (mapType) {
+    const keys =
+      mapType === 'osm3d'
+        ? ['osm3d', 'osm3dBuilding', 'osm3dStreets']
+        : [mapType];
+    for (const key of keys) {
+      this[key]?.remove();
+      this[key] = null;
+    }
   },
   // Single percent→fraction boundary for every map layer's opacity. A hidden
   // map is at 0, where the layers also stop downloading.
@@ -225,27 +242,8 @@ AFRAME.registerComponent('street-geo', {
         // call update map function with name: <mapType>Update
         this[mapType + 'Update']();
         showBaseMapCredit(activeMap !== 'none' && this.opacityFraction() > 0);
-      } else if (
-        activeMap !== mapType &&
-        (this[mapType] ||
-          (mapType === 'osm3d' && (this.osm3dBuilding || this.osm3dStreets)))
-      ) {
-        // remove element(s) from DOM and from this object. osm3d is three
-        // elements (tiled ground + extruded buildings + street ribbons)
-        // that can exist independently: the ground is skipped without a
-        // provider key.
-        if (this[mapType]) {
-          this.el.removeChild(this[mapType]);
-          this[mapType] = null;
-        }
-        if (mapType === 'osm3d') {
-          for (const key of ['osm3dBuilding', 'osm3dStreets']) {
-            if (this[key]) {
-              this.el.removeChild(this[key]);
-              this[key] = null;
-            }
-          }
-        }
+      } else if (activeMap !== mapType) {
+        this.removeMapType(mapType);
       }
     }
   },
