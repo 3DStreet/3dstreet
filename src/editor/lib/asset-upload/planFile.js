@@ -26,22 +26,32 @@ export function isAcceptedSceneFile(file) {
 
 /**
  * One page of a PDF as an image File, asking which when there are several.
+ * PdfPageModal is open from start to finish and shows what is happening.
  * Resolves to null when the user cancels or the file can't be read (they
  * have been told).
  */
 export async function pdfToImageFile(file) {
+  const { open, choosePage, close } = usePdfPageStore.getState();
+  const signal = open(file.name);
+  // pdf.js draws in short slices, one per animation frame, so a heavy scene
+  // redrawing behind the dialog slows it down many times over.
+  const viewport = AFRAME.scenes[0]?.systems['render-on-demand'];
+  viewport?.suspend();
   let pdf = null;
   try {
-    STREET.notify.infoMessage(planMessage('readingPdf'));
     const { openPdf } = await import('./pdfPages.js');
+    signal.throwIfAborted();
     pdf = await openPdf(file);
-    const pageNumber =
-      pdf.pageCount > 1
-        ? await usePdfPageStore.getState().ask(pdf, file.name)
-        : 1;
+    signal.throwIfAborted();
+    // Closing the file stops a page being drawn.
+    signal.addEventListener('abort', () => pdf.close());
+    const pageNumber = await choosePage(signal, pdf);
     if (!pageNumber) return null;
-    return await pdf.renderToFile(pageNumber);
+    const image = await pdf.renderToFile(pageNumber);
+    signal.throwIfAborted();
+    return image;
   } catch (error) {
+    if (signal.aborted) return null;
     const isLocked = error?.name === 'PasswordException';
     if (isLocked) console.warn('PDF needs a password:', error);
     else console.error('Reading a PDF failed:', error);
@@ -50,6 +60,8 @@ export async function pdfToImageFile(file) {
     );
     return null;
   } finally {
+    close(signal);
+    viewport?.resume();
     pdf?.close();
   }
 }

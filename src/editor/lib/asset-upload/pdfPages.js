@@ -75,8 +75,7 @@ export async function openPdf(file) {
     throw error;
   }
 
-  /** Draws a page (from 1) with its longest side at `maxPx` pixels. */
-  const renderToCanvas = async (pageNumber, maxPx) => {
+  const drawPage = async (pageNumber, maxPx, onStart) => {
     const page = await doc.getPage(pageNumber);
     const natural = page.getViewport({ scale: 1 });
     const viewport = page.getViewport({
@@ -85,13 +84,42 @@ export async function openPdf(file) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(viewport.width));
     canvas.height = Math.max(1, Math.round(viewport.height));
-    await page.render({ canvas, viewport }).promise;
+    const render = page.render({ canvas, viewport });
+    onStart?.(render);
+    await render.promise;
     page.cleanup();
     return canvas;
   };
 
+  // Thumbnails being drawn; null once a page is picked and they are moot.
+  let thumbnails = new Set();
+
+  /**
+   * A page (from 1) as a canvas with its longest side at `maxPx` pixels, or
+   * null when a page was picked before it was done.
+   */
+  const renderThumbnail = async (pageNumber, maxPx) => {
+    let own = null;
+    try {
+      return await drawPage(pageNumber, maxPx, (render) => {
+        own = render;
+        if (thumbnails) thumbnails.add(render);
+        else render.cancel();
+      });
+    } catch (error) {
+      if (!thumbnails) return null;
+      throw error;
+    } finally {
+      thumbnails?.delete(own);
+    }
+  };
+
   const renderToFile = async (pageNumber) => {
-    const blob = await encode(await renderToCanvas(pageNumber, PAGE_MAX_PX));
+    // They share the main thread with the page the user is waiting for.
+    const unfinished = [...(thumbnails ?? [])];
+    thumbnails = null;
+    for (const render of unfinished) render.cancel();
+    const blob = await encode(await drawPage(pageNumber, PAGE_MAX_PX));
     const base = file.name.replace(/\.pdf$/i, '');
     const suffix = doc.numPages > 1 ? ` page ${pageNumber}` : '';
     return new File([blob], `${base}${suffix}.${EXTENSIONS[blob.type]}`, {
@@ -99,5 +127,5 @@ export async function openPdf(file) {
     });
   };
 
-  return { pageCount: doc.numPages, renderToCanvas, renderToFile, close };
+  return { pageCount: doc.numPages, renderThumbnail, renderToFile, close };
 }

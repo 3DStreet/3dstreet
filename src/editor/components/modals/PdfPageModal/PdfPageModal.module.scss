@@ -34,18 +34,42 @@
   font-size: 13px;
   cursor: pointer;
 
-  &:hover,
-  &:focus-visible {
+  &:hover:enabled,
+  &:focus-visible,
+  &.picked {
     border-color: #8b5cf6;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:disabled:not(.picked) {
+    opacity: 0.4;
   }
 }
 
+.placeholder {
+  height: 200px;
+}
+
 .thumbnail {
+  position: relative;
+  width: 100%;
+  height: 140px;
+
+  .sheen {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.picture {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 140px;
+  height: 100%;
 
   canvas {
     max-width: 100%;
