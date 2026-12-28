@@ -2,10 +2,15 @@
 import useStore from '../../store.js';
 import Events from '../../editor/lib/Events.js';
 import { shotCameraState } from '../../tested/shot-model.js';
+import { motionOf } from '../../tested/shot-motion.js';
+
+const prefersReducedMotion = () =>
+  !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Shows a scene's shots during a play session whose action is `shots` (#2230,
- * docs/shots.md): glide to a shot, then wait there for Next. The scene is live
+ * docs/shots.md): glide to a shot, make its slow move if it has one (#2328),
+ * then wait there for Next. The scene is live
  * meanwhile, and stays as it is (running or paused) when the shot changes.
  *
  * The camera is the author's: visitors cannot move it (the viewer-start system
@@ -43,7 +48,8 @@ AFRAME.registerSystem('shot-player', {
     if (!shots[index]) return;
     this.shots = shots;
     this.show(index);
-    if (keepCamera) return;
+    // The flight in ends on the framed view; a shot with motion takes over.
+    if (keepCamera && !this.motionAt(index)) return;
     // The controls ignore poses while an orthographic view is up.
     if (!window.AFRAME.INSPECTOR?.camera?.isPerspectiveCamera) {
       Events.emit('cameraperspectivetoggle');
@@ -71,15 +77,27 @@ AFRAME.registerSystem('shot-player', {
     });
   },
 
+  /** The shot's motion, or null for a still. */
+  motionAt(index) {
+    return prefersReducedMotion() ? null : motionOf(this.shots[index]);
+  },
+
   /** Glide to a shot: the bar's buttons and keys. */
   goTo(index) {
     if (!this.shots?.[index]) return;
     this.glideOnTick = false;
     this.sceneEl.systems['focus-hotspot']?.clearFocus();
     this.show(index);
-    window.AFRAME.INSPECTOR.controls.focusCameraState(
-      shotCameraState(this.shots[index])
-    );
+    const { controls } = window.AFRAME.INSPECTOR;
+    const cameraState = shotCameraState(this.shots[index]);
+    const motion = this.motionAt(index);
+    if (motion) controls.playShotMotion(cameraState, motion);
+    else controls.focusCameraState(cameraState);
+  },
+
+  /** The framed view of the shot being shown, or null. */
+  currentView() {
+    return this.shots ? shotCameraState(this.shots[this.index]) : null;
   },
 
   /** The next shot, or after the last one the scene's vehicle. */

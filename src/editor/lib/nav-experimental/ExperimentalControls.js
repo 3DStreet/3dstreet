@@ -71,6 +71,7 @@ import {
   DEFAULT_FOV_DEGREES
 } from './constants.js';
 import { snapshotLookDistance } from './navMath.js';
+import { MOTION_MS, createShotMotion } from '@/tested/shot-motion.js';
 import { captureNavDiscovery } from '../navAnalytics.js';
 import { isDebugEnabled } from '../../../shared/utils/debug.js';
 // Frozen import path: the Compass widget imports `needleScreenAngle` from this
@@ -621,6 +622,52 @@ export class ExperimentalControls extends THREE.EventDispatcher {
       rot
     );
     this._glideTo(endPos, endQuat, endLookAt, cameraState.zoom || camera.fov);
+  }
+
+  // Glide to a shot and through its Auto motion (#2328), ending exactly on
+  // `cameraState`. In the editor any press or scroll takes the camera back at
+  // once: seconds of ignored input would feel broken.
+  playShotMotion(cameraState, motion) {
+    if (this._disabledByOrtho) return;
+    const camera = this._camera;
+    const poseAt = createShotMotion(camera, cameraState, motion);
+    const { look } = this._snapshotLookAt(
+      new THREE.Vector3().copy(cameraState.position),
+      cameraState.rotation
+    );
+    const apply = (t) => {
+      const pose = poseAt(t);
+      camera.position.copy(pose.position);
+      camera.quaternion.copy(pose.quaternion);
+      camera.fov = pose.fov;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+    };
+    const tween = this._runner.run({
+      ownership: 'teleport',
+      durationMs: MOTION_MS,
+      ease: (t) => t,
+      onTick: apply,
+      commitPose: () => {
+        apply(1);
+        this.center.copy(look);
+      },
+      settle: { grounded: 'derive', reseedLegit: true }
+    });
+    const events = ['pointerdown', 'wheel'];
+    const stop = () => {
+      if (tween.isActive() && this._inputLocked) return;
+      for (const name of events) {
+        this._domElement.removeEventListener(name, stop, true);
+      }
+      if (tween.isActive()) this._cancelCameraTween();
+    };
+    for (const name of events) {
+      this._domElement.addEventListener(name, stop, {
+        capture: true,
+        passive: true
+      });
+    }
   }
 
   // The one-second glide of focusCameraState and flyToDefaultView.

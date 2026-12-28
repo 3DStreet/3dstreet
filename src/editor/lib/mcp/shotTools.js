@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import useStore from '@/store';
 import { normalizeCameraState, shotCameraState } from '@/tested/shot-model.js';
+import { MOVES, motionOf } from '@/tested/shot-motion.js';
 import { resolvePose } from '../geo/cameraPose.js';
 import {
   activateShot,
@@ -19,8 +20,10 @@ import {
   editShot,
   getShot,
   isViewOnShot,
+  previewMotion,
   reorderShot,
-  setPlaySettings
+  setPlaySettings,
+  setShotMotion
 } from '../shots/shotActions.js';
 import { captureShot } from '../shots/captureShot.js';
 import { findShotCaptures } from '../shots/shotCaptures.js';
@@ -59,6 +62,7 @@ function describeShot(shot) {
     index,
     pose,
     cameraPosition: cameraState.position,
+    motion: motionOf(shot)?.move ?? 'off',
     sceneOpensHere: index === 0,
     isActive: activeShotId === shot.id,
     ...(warnings.length ? { warnings } : {})
@@ -229,7 +233,7 @@ export const mcpShotTools = [
   {
     name: 'updateShot',
     description:
-      'Change a shot: its `name`, its view, or both. Pass `pose` for an explicit view (the viewport moves there), or `useCurrentView: true` to save what the user sees now, for example after they adjusted the framing.',
+      'Change a shot: its `name`, its view, or its `motion`. Pass `pose` for an explicit view (the viewport moves there), or `useCurrentView: true` to save what the user sees now, for example after they adjusted the framing.',
     inputSchema: schema(
       {
         shotId: shotIdProperty,
@@ -238,18 +242,25 @@ export const mcpShotTools = [
         useCurrentView: {
           type: 'boolean',
           description: 'Save the current viewport view into the shot.'
+        },
+        motion: {
+          type: 'string',
+          enum: ['off', 'auto', ...MOVES],
+          description:
+            "A slow, small camera move while the shot is on screen, ending exactly on the shot's view. `auto` picks one that suits the view and has room; the user sees it play. Prefer `auto`."
         }
       },
       ['shotId']
     ),
     mutating: true,
-    handler: async ({ shotId, name, pose, useCurrentView }) => {
+    handler: async ({ shotId, name, pose, useCurrentView, motion }) => {
       if (pose && useCurrentView) {
         throw new Error('Pass either pose or useCurrentView, not both.');
       }
-      if (!pose && !useCurrentView && name === undefined) {
+      const changesView = !!pose || !!useCurrentView;
+      if (!changesView && name === undefined && motion === undefined) {
         throw new Error(
-          'Nothing to change: pass name, pose or useCurrentView.'
+          'Nothing to change: pass name, pose, useCurrentView or motion.'
         );
       }
       getShot(shotId);
@@ -258,12 +269,21 @@ export const mcpShotTools = [
         cameraState = currentView();
         if (!cameraState) throw new Error('The viewport is orthographic.');
       }
-      const shot = editShot(shotId, {
-        ...(name !== undefined && { name }),
-        ...(cameraState && { cameraState })
-      });
+      if (changesView || name !== undefined || motion === 'off') {
+        editShot(shotId, {
+          ...(name !== undefined && { name }),
+          ...(cameraState && { cameraState }),
+          ...(motion === 'off' && { motion: null })
+        });
+      }
+      const moves = motion !== undefined && motion !== 'off';
+      if (moves) {
+        setShotMotion(shotId, motion === 'auto' ? {} : { move: motion });
+      }
       reveal();
-      return pose ? show(shot) : describeShot(shot);
+      if (pose) return show(getShot(shotId));
+      if (moves) previewMotion(shotId);
+      return describeShot(getShot(shotId));
     }
   },
   {

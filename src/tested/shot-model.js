@@ -3,7 +3,7 @@
  * shared by the editor UI and the WebMCP tools; each returns a new list.
  * Design and storage: docs/shots.md.
  *
- * shot = { id, name, poses: [{ t, cameraState }] }
+ * shot = { id, name, poses: [{ t, cameraState }], motion? }
  * `cameraState` is the shape snapshots and gallery assets already store:
  * { position, rotation (radians, XYZ), zoom (vertical fov, degrees) }.
  * A still has one pose at t = 0; timed poses can follow later.
@@ -96,8 +96,11 @@ export function addShot(shots, { id, name, cameraState }, index) {
   return shots.toSpliced(index ?? shots.length, 0, shot);
 }
 
-/** Change a shot's name and / or pose. A blank name keeps the old one. */
-export function updateShot(shots, id, { name, cameraState }) {
+/**
+ * Change a shot's name, pose and / or motion (shot-motion.js; null turns it
+ * off). A blank name keeps the old one.
+ */
+export function updateShot(shots, id, { name, cameraState, motion }) {
   const index = indexOfShot(shots, id);
   const shot = { ...shots[index] };
   if (name !== undefined) shot.name = String(name).trim() || shot.name;
@@ -109,6 +112,8 @@ export function updateShot(shots, id, { name, cameraState }) {
       ...rest
     ];
   }
+  if (motion) shot.motion = motion;
+  else if (motion === null) delete shot.motion;
   return shots.with(index, shot);
 }
 

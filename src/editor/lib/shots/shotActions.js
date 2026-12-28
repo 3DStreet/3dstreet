@@ -20,6 +20,8 @@ import Events from '../Events.js';
 import { getCurrentCameraState } from '../cameraUtils.js';
 import { createUniqueId } from '../entity.jsx';
 import { POSE_LIMITS } from '../geo/cameraPose.js';
+import { motionOf } from '@/tested/shot-motion.js';
+import { planMotion } from './planMotion.js';
 
 const ARRIVAL_TIMEOUT_MS = 4000;
 
@@ -153,12 +155,24 @@ export function createShot({ name, cameraState = requireView(), index } = {}) {
   return getShot(id);
 }
 
-/** Change a shot's name and / or view. */
+const motionFor = (cameraState, options) =>
+  planMotion(cameraState, cameraFor(cameraState, 16 / 9), options);
+
+// A shot with motion keeps having one when its view changes, chosen anew: the
+// old move may suit the new view badly, or start inside something.
+const withMotion = (shot, changes) =>
+  changes.cameraState && changes.motion === undefined && shot.motion
+    ? { ...changes, motion: motionFor(changes.cameraState) }
+    : changes;
+
+/** Change a shot's name, view and / or motion (null for none). */
 export function editShot(id, changes) {
   const moved = changes.cameraState !== undefined;
+  const all = withMotion(getShot(id), changes);
+  const renamed = changes.motion === undefined;
   run(
-    moved ? 'Update Shot' : 'Rename Shot',
-    { shots: updateShot(currentShots(), id, changes) },
+    moved ? 'Update Shot' : renamed ? 'Rename Shot' : 'Change Shot Motion',
+    { shots: updateShot(currentShots(), id, all) },
     moved ? id : undefined
   );
   return getShot(id);
@@ -166,6 +180,29 @@ export function editShot(id, changes) {
 
 export const updateShotToCurrentView = (id) =>
   editShot(id, { cameraState: requireView() });
+
+/**
+ * Auto motion (#2328): choose a move for the shot's view, and save it.
+ * `after` takes the next choice instead; `move` a particular one.
+ */
+export function setShotMotion(id, options) {
+  const motion = motionFor(shotCameraState(getShot(id)), options);
+  if (!motion) {
+    throw new Error('There is no room for the camera to move here.');
+  }
+  return editShot(id, { motion });
+}
+
+/** Show the shot's motion in the viewport, as visitors see it. */
+export function previewMotion(id) {
+  const shot = getShot(id);
+  const motion = motionOf(shot);
+  if (!motion) return;
+  if (!AFRAME.INSPECTOR.camera?.isPerspectiveCamera) {
+    Events.emit('cameraperspectivetoggle');
+  }
+  AFRAME.INSPECTOR.controls.playShotMotion(shotCameraState(shot), motion);
+}
 
 /** The copy is selected, so the next Update changes the copy. */
 export function copyShot(id) {
@@ -204,7 +241,7 @@ export function setOpeningView() {
   const [first] = currentShots();
   if (!cameraState || (first && isViewOnShot(first))) return false;
   const shots = first
-    ? updateShot(currentShots(), first.id, { cameraState })
+    ? updateShot(currentShots(), first.id, withMotion(first, { cameraState }))
     : addShot([], { id: createUniqueId(), cameraState });
   run('Set Opening View', { shots });
   return true;

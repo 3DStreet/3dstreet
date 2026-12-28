@@ -363,7 +363,10 @@ AFRAME.registerSystem('focus-hotspot', {
     if (this.focusedEl === el) return;
 
     if (!this.overviewCameraState) {
-      this.overviewCameraState = this._captureCameraState();
+      // During the shots, the framed view: the camera may be mid-move.
+      this.overviewCameraState =
+        this.sceneEl.systems['shot-player']?.currentView() ||
+        this._captureCameraState();
     }
     // Switching hotspot-to-hotspot: unhide the previous one first.
     this._restoreFocusedVisibility();

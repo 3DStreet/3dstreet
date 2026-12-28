@@ -18,10 +18,13 @@ import {
   editShot,
   isViewOnShot,
   previewFov,
+  previewMotion,
+  setShotMotion,
   updateShotToCurrentView,
   viewportFov
 } from '@/editor/lib/shots/shotActions.js';
 import { shotCameraState } from '@/tested/shot-model.js';
+import { motionOf } from '@/tested/shot-motion.js';
 import {
   DEFAULT_POSE_FOV_DEGREES,
   POSE_LIMITS
@@ -169,6 +172,86 @@ const LensControl = ({ shot }) => {
   );
 };
 LensControl.propTypes = { shot: PropTypes.object.isRequired };
+
+const moveMessages = defineMessages({
+  push: { id: 'story.movePush', defaultMessage: 'Slow push in' },
+  pull: { id: 'story.movePull', defaultMessage: 'Slow pull out' },
+  'slide-left': { id: 'story.moveSlideLeft', defaultMessage: 'Slide left' },
+  'slide-right': { id: 'story.moveSlideRight', defaultMessage: 'Slide right' },
+  'arc-left': { id: 'story.moveArcLeft', defaultMessage: 'Arc left' },
+  'arc-right': { id: 'story.moveArcRight', defaultMessage: 'Arc right' }
+});
+
+// Auto motion (#2328): the author frames the end of the move, the app chooses
+// where it starts. Every choice plays at once, since that is how to judge it.
+const MotionControl = ({ shot }) => {
+  const motion = motionOf(shot);
+  const choose = (action, options) =>
+    act(action, () => {
+      setShotMotion(shot.id, options);
+      previewMotion(shot.id);
+    });
+  return (
+    <>
+      <h3 className={styles.sectionTitle}>
+        <FormattedMessage id="story.motion" defaultMessage="Motion" />
+      </h3>
+      <div className={styles.lensPresets}>
+        <Button
+          variant="toolbtn"
+          aria-pressed={!motion}
+          onClick={() =>
+            motion &&
+            act('motionOff', () => editShot(shot.id, { motion: null }))
+          }
+        >
+          <FormattedMessage id="story.motionOff" defaultMessage="Off" />
+        </Button>
+        <Button
+          variant="toolbtn"
+          aria-pressed={!!motion}
+          onClick={() => !motion && choose('motionAuto')}
+        >
+          <FormattedMessage id="story.motionAuto" defaultMessage="Auto" />
+        </Button>
+      </div>
+      {motion && (
+        <>
+          <p className={styles.hint}>
+            <FormattedMessage
+              id="story.motionHint"
+              defaultMessage="{move}, ending on this view"
+              values={{
+                move: <FormattedMessage {...moveMessages[motion.move]} />
+              }}
+            />
+          </p>
+          <div className={styles.buttons}>
+            <Button
+              variant="toolbtn"
+              onClick={() => act('motionPreview', () => previewMotion(shot.id))}
+            >
+              <FormattedMessage
+                id="story.motionPreview"
+                defaultMessage="Preview"
+              />
+            </Button>
+            <Button
+              variant="toolbtn"
+              onClick={() => choose('motionNext', { after: motion.move })}
+            >
+              <FormattedMessage
+                id="story.motionNext"
+                defaultMessage="Try another"
+              />
+            </Button>
+          </div>
+        </>
+      )}
+    </>
+  );
+};
+MotionControl.propTypes = { shot: PropTypes.object.isRequired };
 
 // Looked up, never read from the scene (docs/shots.md).
 function useCaptures(shotId) {
@@ -411,6 +494,7 @@ const ShotProperties = ({ shot, index }) => {
             <FormattedMessage {...storyMessages.update} />
           </Button>
         </div>
+        <MotionControl shot={shot} />
         <Captures shotId={shot.id} />
       </div>
       <LensControl shot={shot} />

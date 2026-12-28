@@ -89,6 +89,28 @@ describe('shot-player', () => {
     expect(target).toBe(null);
   });
 
+  it('plays the motion of a shot that has one, also from the fly-in', () => {
+    const playShotMotion = vi.fn();
+    globalThis.AFRAME.INSPECTOR.controls.playShotMotion = playShotMotion;
+    const motion = { move: 'push', distance: 20 };
+    const { story } = useStore.getState();
+    const shots = story.shots.with(0, { ...story.shots[0], motion });
+    useStore.setState({ story: { ...story, shots } });
+    playMode.keepCamera = true;
+    emit('play-mode-start');
+    player.tick();
+    expect(playShotMotion).toHaveBeenCalledWith(
+      shots[0].poses[0].cameraState,
+      motion
+    );
+    expect(target).toBe(null);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    player.goTo(0);
+    expect(playShotMotion).toHaveBeenCalledTimes(1);
+    expect(at()).toBe(0);
+    vi.unstubAllGlobals();
+  });
+
   it('asks for the ending after the last shot, and is done once it begins', () => {
     ending = 'drive';
     playMode.shotIndex = 2;
