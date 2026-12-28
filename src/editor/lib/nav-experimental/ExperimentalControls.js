@@ -640,6 +640,30 @@ export class ExperimentalControls extends THREE.EventDispatcher {
       new THREE.Vector3().copy(cameraState.position),
       cameraState.rotation
     );
+    const tween = this.glideAlong(poseAt, MOTION_MS, look);
+    const events = ['pointerdown', 'wheel'];
+    const stop = () => {
+      if (tween.isActive() && this._inputLocked) return;
+      for (const name of events) {
+        this._domElement.removeEventListener(name, stop, true);
+      }
+      tween.cancel();
+    };
+    for (const name of events) {
+      this._domElement.addEventListener(name, stop, {
+        capture: true,
+        passive: true
+      });
+    }
+  }
+
+  /**
+   * Fly the camera along `poseAt(t)`, t from 0 to 1, over `ms`; `lookAt`
+   * becomes the center. `onArrive` runs at the end, not when something else
+   * takes the camera. Returns { cancel }, which stops only this flight.
+   */
+  glideAlong(poseAt, ms, lookAt, onArrive) {
+    const camera = this._camera;
     const apply = (t) => {
       const pose = poseAt(t);
       camera.position.copy(pose.position);
@@ -650,29 +674,22 @@ export class ExperimentalControls extends THREE.EventDispatcher {
     };
     const tween = this._runner.run({
       ownership: 'teleport',
-      durationMs: MOTION_MS,
+      durationMs: ms,
       ease: (t) => t,
       onTick: apply,
       commitPose: () => {
         apply(1);
-        this.center.copy(look);
+        this.center.copy(lookAt);
+        onArrive?.();
       },
       settle: { grounded: 'derive', reseedLegit: true }
     });
-    const events = ['pointerdown', 'wheel'];
-    const stop = () => {
-      if (tween.isActive() && this._inputLocked) return;
-      for (const name of events) {
-        this._domElement.removeEventListener(name, stop, true);
+    return {
+      isActive: () => tween.isActive(),
+      cancel: () => {
+        if (tween.isActive()) this._cancelCameraTween();
       }
-      if (tween.isActive()) this._cancelCameraTween();
     };
-    for (const name of events) {
-      this._domElement.addEventListener(name, stop, {
-        capture: true,
-        passive: true
-      });
-    }
   }
 
   /** Is a glide, the scene-load fly-in or a shot's motion under way? */

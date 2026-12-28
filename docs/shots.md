@@ -288,15 +288,12 @@ except from tabs opened before that release.
 ## Open gaps
 
 Found by checking the design against the stories and the code. **Every answer
-here is a proposal.** Missing numbers (G1 to G5, G9 to G14, G18 to G20, G22 to G25) are settled and
+here is a proposal.** Missing numbers (G1 to G5, G7, G9 to G14, G18 to G20, G22 to G25) are settled and
 folded into the design above.
 
 ### Behaviour
 
 **G6. Deleting shot 1 moves the opening** to shot 2. _Proposal:_ accept it.
-
-**G7. Cutting to the vehicle.** Drive and Fly cut to the vehicle's camera, as
-Start always has. _Proposal:_ glide there from the last shot.
 
 ### Engineering
 
@@ -392,6 +389,21 @@ chooses the rest. No keyframes, path or timeline.
 
 Math: `src/tested/shot-motion.js`. Playing: `playShotMotion` in
 `ExperimentalControls.js`.
+
+## Handing over to a vehicle
+
+Drive and Fly do not cut. The viewer's camera flies to the parked vehicle at once,
+behind a helicopter or above a car, where the drive starts looking down, while physics loads, and waits there. The vehicle's own camera takes
+over at that spot, so the switch cannot be seen. Start does the same in a scene
+that goes straight to its vehicle.
+
+- It turns to the vehicle first and circles it while closing in, 1.5 to 4.5 s.
+- The visitor cannot move the camera on the way. Controls and race time start
+  when the vehicle does.
+- With reduced motion it cuts, as before. Stop goes back to the shot.
+- It does not avoid buildings.
+
+Path: `src/tested/vehicle-approach.js`, which also has both views. Glue: `src/aframe-components/play/vehicle-approach.js`.
 
 ## Selecting shots and bulk actions (#2267)
 
