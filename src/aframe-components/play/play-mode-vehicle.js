@@ -11,6 +11,11 @@ const {
   seedObstacleColliders
 } = require('./scene-colliders.js');
 const { attachTilesColliders } = require('./tiles-colliders.js');
+const { approachVehicle } = require('./vehicle-approach.js');
+const {
+  CAR_CAMERA_HEIGHT,
+  topDownView
+} = require('../../tested/vehicle-approach.js');
 
 /**
  * play-mode-vehicle
@@ -579,7 +584,7 @@ AFRAME.registerComponent('play-mode-vehicle', {
     // wrapper in createPlayerCar.
     meshYOffset: { type: 'number', default: 0 },
     cameraSelector: { type: 'string', default: '#camera' },
-    cameraHeight: { type: 'number', default: 18 },
+    cameraHeight: { type: 'number', default: CAR_CAMERA_HEIGHT },
     cameraMode: {
       type: 'string',
       default: 'top-down',
@@ -1376,9 +1381,6 @@ AFRAME.registerComponent('drive-mode', {
     const sceneEl = this.el;
     const driveEntity = sceneEl.querySelector('[drive-controls]');
     if (!driveEntity) return; // No driveable vehicle → nothing to do.
-    // Borrow the render camera from the viewer's editor-controls camera:
-    // the chase/fpv cameras drive the rig's #camera. Returned on exit.
-    sceneEl.systems['mode-manager'].activateSceneCamera();
     // Broadcast for drive-mode-scoped features (e.g. race-target) so
     // they don't have to listen to the broader play-mode-start event.
     sceneEl.emit('drive-mode-start', {}, false);
@@ -1395,10 +1397,12 @@ AFRAME.registerComponent('drive-mode', {
 
     const dcAttrs = driveEntity.getAttribute('drive-controls');
 
-    // Hide the source entity while driving — play-mode-vehicle renders
-    // its own debug chassis. Restore on cleanup.
+    // The camera goes to above the parked car, where the default `top-down`
+    // camera mode starts, while physics loads. It then borrows
+    // the render camera from the viewer: the chase/fpv cameras drive the
+    // rig's #camera. Returned on exit.
+    const approach = approachVehicle(sceneEl, topDownView(spawnPos));
     const prevVisible = driveEntity.object3D.visible;
-    driveEntity.object3D.visible = false;
 
     const parts = [
       `spawnPosition: ${spawnPos.x} ${spawnPos.y} ${spawnPos.z}`,
@@ -1438,7 +1442,11 @@ AFRAME.registerComponent('drive-mode', {
     car.setAttribute('id', 'play-mode-player-car');
     car.setAttribute('data-no-transform', '');
     car.setAttribute('play-mode-vehicle', parts.join('; '));
-    sceneEl.appendChild(car);
+    // The driven car replaces the parked one; restored on cleanup.
+    car.addEventListener('vehicle-built', () => {
+      driveEntity.object3D.visible = false;
+      sceneEl.systems['play-mode'].beginRun();
+    });
 
     if (hasCustomMesh) {
       const wrapper = document.createElement('a-entity');
@@ -1474,8 +1482,10 @@ AFRAME.registerComponent('drive-mode', {
     // user stops play before the WASM resolves, this.cleanup will have
     // been called and reset to null, so we skip the late seeding work.
     const myToken = (this._activationToken = {});
-    physics.activate().then(() => {
+    Promise.all([physics.activate(), approach.arrived]).then(() => {
       if (this._activationToken !== myToken) return;
+      approach.handOver();
+      sceneEl.appendChild(car);
       // Google 3D Tiles get real trimesh colliders (terrain +
       // photogrammetry buildings) so the car can't drive through
       // them. With a tileset present, the flat ground pad would sit
@@ -1500,6 +1510,7 @@ AFRAME.registerComponent('drive-mode', {
 
     this.cleanup = () => {
       this._activationToken = null;
+      approach.cancel();
       if (car && car.parentNode) car.parentNode.removeChild(car);
       driveEntity.object3D.visible = prevVisible;
       if (this._vehicleColliderListeners) {
