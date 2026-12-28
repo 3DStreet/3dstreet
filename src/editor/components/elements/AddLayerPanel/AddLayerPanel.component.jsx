@@ -108,12 +108,6 @@ const getAncestorEl = (element) => {
   }
 };
 
-const getSegmentElevationPosY = (ancestorEl) => {
-  if (ancestorEl.hasAttribute('data-elevation-posY')) {
-    return ancestorEl.getAttribute('data-elevation-posY');
-  } else return 0; // default value
-};
-
 const createEntityOnPosition = (mixinId, position, mixinName) => {
   const previewEntity = document.getElementById('previewEntity');
   if (previewEntity) {
@@ -164,23 +158,8 @@ const createEntity = (mixinId, mixinName) => {
     newEntityObject.parentEl = customGroupEl;
 
     if (inSegment) {
-      // get elevation position Y from attribute of segment element
-      const segmentElevationPosY = getSegmentElevationPosY(ancestorEl);
-      // set position y by elevation level of segment
-      if (customGroupCreated) {
-        customGroupEl.setAttribute('position', {
-          x: 0,
-          y: segmentElevationPosY,
-          z: 0
-        });
-        newEntityObject.components.position = { x: 0, y: 0, z: 0 };
-      } else {
-        newEntityObject.components.position = {
-          x: 0,
-          y: segmentElevationPosY,
-          z: 0
-        };
-      }
+      // A segment's origin is on its surface.
+      newEntityObject.components.position = { x: 0, y: 0, z: 0 };
     } else {
       // if we are creating element not inside segment-parent
       const pos = new THREE.Vector3();
@@ -259,11 +238,7 @@ const cardMouseEnter = (mixinId, kind) => {
     // avoid adding new element inside the direct ancestor of a-scene: #environment, #reference, ...
     if (ancestorEl && !ancestorEl.parentEl.isScene) {
       if (inSegment) {
-        // get elevation position Y from attribute of segment element
-        const segmentElevationPosY = getSegmentElevationPosY(ancestorEl);
-        // set position y by elevation level of segment
         ancestorEl.object3D.getWorldPosition(previewEntity.object3D.position);
-        previewEntity.object3D.position.y += segmentElevationPosY;
       } else {
         // if we are creating element not inside segment-parent
         selectedElement.object3D.getWorldPosition(
