@@ -167,6 +167,9 @@ JSON in the `shots` component on `#street-container`:
 }
 ```
 
+A shot with Auto motion also has `motion: { move, distance }` ([Motion within a
+shot](#motion-within-a-shot-2328)).
+
 Reserved for the next phase, saved only when the author sets them: `hold`
 (seconds, after which the shot moves on by itself), `arrive` (`'cut'`; default
 glide), `recordingTime` (a pinned recording moment) and `caption`, and for the
@@ -355,10 +358,40 @@ Agreed in outline so that this PR does not block it.
 - Order is changed in the list; length is dragged in the drawer.
 
 Also deferred: shots in a headset (VR moves a different camera, so Next would do
-nothing there; #2186), movement within a shot, per-shot layer visibility, and glides
+nothing there; #2186), per-shot layer visibility, and glides
 that avoid buildings. Known bug: an AI render whose Capture & Render dialog is
 closed early is missing from its shot's captures until they are looked up
 again.
+
+## Motion within a shot (#2328)
+
+The Ken Burns effect in 3D. The author frames a view and **Motion: Auto**
+chooses the rest. No keyframes, path or timeline.
+
+- **On for every new shot,** from the UI, an agent or Set as thumbnail. It shows
+  only while the shots play, never in the editor, except for a preview. Shots
+  saved without it, and an old scene's opening view, stay still.
+- **The framed view is the first frame.** The camera moves on from it for 8 s,
+  slowly, then holds until Next. `poses[0]` stays the framed view, so
+  thumbnails, captures, renders and Focus are unaffected.
+- **Why not the last frame?** Start is usually pressed with shot 1 already on
+  screen. A move that ends there has to swing away first and creep back, which
+  made people feel sick. For the same reason the opening shot waits for the
+  fly-in to land, and Preview cuts to the framed view.
+- **The move is chosen by rules, not AI** (`planMotion.js`): rays measure how
+  far the center and sides of the view are. Straight down or along a street:
+  push in. Facing something: slide. From above: arc. A move that is
+  blocked is tried at half size, then skipped. **Try another** takes the next one that has room.
+- **Chosen while editing and saved,** so visitors all see the same move however
+  much has loaded. Update to current view chooses again.
+- **The glide from the shot before flows on into the move,** so the camera does
+  not stop between them, and is longer from further away.
+- A visitor who asks for reduced motion gets the still view. A hotspot's Back
+  returns to the framed view.
+- In the editor a press or scroll ends a preview at once.
+
+Math: `src/tested/shot-motion.js`. Playing: `playShotMotion` in
+`ExperimentalControls.js`.
 
 ## Selecting shots and bulk actions (#2267)
 

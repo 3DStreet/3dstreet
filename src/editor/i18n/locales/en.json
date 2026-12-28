@@ -3791,6 +3791,42 @@
   "story.fovWide": {
     "defaultMessage": "Wide"
   },
+  "story.motion": {
+    "defaultMessage": "Motion"
+  },
+  "story.motionAuto": {
+    "defaultMessage": "Auto"
+  },
+  "story.motionHint": {
+    "defaultMessage": "{move}, starting from this view"
+  },
+  "story.motionNext": {
+    "defaultMessage": "Try another"
+  },
+  "story.motionOff": {
+    "defaultMessage": "Off"
+  },
+  "story.motionPreview": {
+    "defaultMessage": "Preview"
+  },
+  "story.moveArcLeft": {
+    "defaultMessage": "Arc left"
+  },
+  "story.moveArcRight": {
+    "defaultMessage": "Arc right"
+  },
+  "story.movePull": {
+    "defaultMessage": "Slow pull out"
+  },
+  "story.movePush": {
+    "defaultMessage": "Slow push in"
+  },
+  "story.moveSlideLeft": {
+    "defaultMessage": "Slide left"
+  },
+  "story.moveSlideRight": {
+    "defaultMessage": "Slide right"
+  },
   "story.opensHere": {
     "defaultMessage": "Scene opens here"
   },
