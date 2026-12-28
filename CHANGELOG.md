@@ -9,6 +9,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **The editor fits small screens.** On a phone or in a narrow window the
+  toolbars no longer cover the menus and _Share_, and the side panels open one at a
+  time instead of hiding your scene
+  ([#2338](https://github.com/3DStreet/3dstreet/issues/2338)).
 - **Scene links show your scene.** Paste a link to a public or unlisted scene into
   Slack, Discord, X or a message and the preview shows the scene's own title and
   thumbnail. Links to private scenes show no preview

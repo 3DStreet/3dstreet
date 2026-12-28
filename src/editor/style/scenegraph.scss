@@ -759,6 +759,15 @@
     background: variables.$darkgray-200;
     z-index: 1;
 
+    // On a phone an open panel is the whole window, over the docks.
+    @media (max-width: 767px) {
+      &:not(.hide) {
+        width: 100%;
+        height: 100dvh;
+        z-index: 20;
+      }
+    }
+
     #layers-title {
       justify-content: flex-start;
       display: flex;
@@ -893,22 +902,28 @@
         padding: 7px;
       }
 
-      // The viewer's: one row on a phone, without menus and note.
-      &.viewer-header {
-        @media (max-width: 767px) {
-          width: auto;
-          // Beside the right dock's three icon buttons.
-          max-width: calc(100vw - 176px);
+      // One row on a phone, without menus and note. The editor's menus are in
+      // the open panel.
+      @media (max-width: 767px) {
+        width: auto;
+        // Beside the right dock's three icon buttons.
+        max-width: calc(100vw - 176px);
 
-          #left-panel-header {
-            flex-direction: row;
-            align-items: center;
-          }
+        #left-panel-header {
+          flex-direction: row;
+          align-items: center;
+        }
 
-          .MenubarRoot,
-          .left-panel-note {
-            display: none;
-          }
+        .MenubarRoot,
+        .left-panel-note {
+          display: none;
+        }
+      }
+
+      // With the editor's two extra buttons there is no room for a title.
+      @media (max-width: 479px) {
+        &:not(.viewer-header) .scene-title {
+          display: none;
         }
       }
     }
