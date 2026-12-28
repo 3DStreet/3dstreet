@@ -143,7 +143,7 @@ export const mcpShotTools = [
   {
     name: 'createShot',
     description:
-      'Save a camera view as a named shot at the end of the list (or at `index`). Without `pose` it saves what the user sees now. With `pose` it saves that view and moves the shared viewport there, so the user can inspect and adjust it; if they do, call updateShot without a pose to keep their framing. Do not capture final images before the user has seen the view.',
+      'Save a camera view as a named shot at the end of the list (or at `index`). Without `pose` it saves what the user sees now. With `pose` it saves that view and moves the shared viewport there, so the user can inspect and adjust it; if they do, call updateShot without a pose to keep their framing. Do not capture final images before the user has seen the view. A new shot gets a slow automatic camera `motion`, seen only while the shots play; updateShot changes it or turns it off.',
     inputSchema: schema({
       name: {
         type: 'string',

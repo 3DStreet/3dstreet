@@ -365,9 +365,12 @@ again.
 
 ## Motion within a shot (#2328)
 
-The Ken Burns effect in 3D. The author frames a view and turns on **Motion:
-Auto**; the app chooses the rest. No keyframes, path or timeline.
+The Ken Burns effect in 3D. The author frames a view and **Motion: Auto**
+chooses the rest. No keyframes, path or timeline.
 
+- **On for every new shot,** from the UI, an agent or Set as thumbnail. It shows
+  only while the shots play, never in the editor, except for a preview. Shots
+  saved without it, and an old scene's opening view, stay still.
 - **The framed view is the first frame.** The camera moves on from it for 8 s,
   slowly, then holds until Next. `poses[0]` stays the framed view, so
   thumbnails, captures, renders and Focus are unaffected.

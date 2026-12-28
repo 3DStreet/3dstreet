@@ -83,7 +83,7 @@ export function nextShotName(shots) {
   return `Shot ${n}`;
 }
 
-export function addShot(shots, { id, name, cameraState }, index) {
+export function addShot(shots, { id, name, cameraState, motion }, index) {
   if (!id) throw new Error('A shot needs an id');
   if (shots.some((s) => s.id === id)) {
     throw new Error(`Shot ${id} already exists`);
@@ -91,7 +91,8 @@ export function addShot(shots, { id, name, cameraState }, index) {
   const shot = {
     id,
     name: String(name ?? '').trim() || nextShotName(shots),
-    poses: [{ t: 0, cameraState: normalizeCameraState(cameraState) }]
+    poses: [{ t: 0, cameraState: normalizeCameraState(cameraState) }],
+    ...(motion && { motion })
   };
   return shots.toSpliced(index ?? shots.length, 0, shot);
 }

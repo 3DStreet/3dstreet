@@ -144,12 +144,21 @@ function run(name, story, activeShotId) {
   AFRAME.INSPECTOR.execute('shots', { story, activeShotId }, name);
 }
 
-/** Save a view as a new shot (default: the current one) after the last. */
+/**
+ * Save a view as a new shot (default: the current one) after the last. It gets
+ * Auto motion (#2328), which only shows while the shots play.
+ */
 export function createShot({ name, cameraState = requireView(), index } = {}) {
   const id = createUniqueId();
   run(
     'Add Shot',
-    { shots: addShot(currentShots(), { id, name, cameraState }, index) },
+    {
+      shots: addShot(
+        currentShots(),
+        { id, name, cameraState, motion: motionFor(cameraState) },
+        index
+      )
+    },
     id
   );
   return getShot(id);
@@ -244,7 +253,11 @@ export function setOpeningView() {
   if (!cameraState || (first && isViewOnShot(first))) return false;
   const shots = first
     ? updateShot(currentShots(), first.id, withMotion(first, { cameraState }))
-    : addShot([], { id: createUniqueId(), cameraState });
+    : addShot([], {
+        id: createUniqueId(),
+        cameraState,
+        motion: motionFor(cameraState)
+      });
   run('Set Opening View', { shots });
   return true;
 }
