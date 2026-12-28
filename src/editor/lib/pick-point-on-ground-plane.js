@@ -1,8 +1,4 @@
-import { pickSurfaceOrNull } from './pickSurface.js';
-import {
-  clientXFromNormalized,
-  clientYFromNormalized
-} from './normalizedToClient.js';
+import { pickPlacementSurface } from './placementSurface.js';
 
 const pickingPlane = new THREE.Mesh(
   new THREE.PlaneGeometry(1000000, 1000000),
@@ -13,6 +9,10 @@ pickingPlane.updateMatrixWorld();
 const pickingVector = new THREE.Vector3();
 const pickingRaycaster = new THREE.Raycaster();
 
+/**
+ * Where a new item goes: the surface under a screen point, else the y = 0
+ * plane. `kind` is what is being placed (see placementSurface.js).
+ */
 export default function pickPointOnGroundPlane(args) {
   const point = pickGroundPointOrNull(args);
   if (!point) {
@@ -66,21 +66,10 @@ export function pickGroundPointOrNull(args) {
     );
   }
 
-  // Place on the surface under the point when there is one. A managed
-  // street's road sits its base depth (0.15 m) plus its elevation above the
-  // y=0 plane, so a point on the plane leaves whatever is dropped or added
-  // there buried in the road (#2331). pickSurfaceOrNull answers with the
-  // drawable surface under the point, and with the y=0 plane itself when
-  // nothing drawable is there, so this keeps the old answer on empty ground.
-  const surfaceCanvas = canvas || globalThis.AFRAME?.scenes?.[0]?.canvas;
-  if (surfaceCanvas) {
-    const rect = surfaceCanvas.getBoundingClientRect();
-    const surface = pickSurfaceOrNull(
-      clientXFromNormalized(rect, nX),
-      clientYFromNormalized(rect, nY)
-    );
-    if (surface) return surface;
-  }
+  // The surface under the point when there is one: a managed street's road is
+  // at least 0.15 m above y = 0, so the plane buries what is added (#2331).
+  const surface = pickPlacementSurface(pickingRaycaster, args.kind);
+  if (surface) return surface;
 
   // shoot ray
   const intersects = pickingRaycaster.intersectObject(pickingPlane);

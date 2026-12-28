@@ -61,6 +61,13 @@ and an object under such an overlay rests on the surface below it. The check
 reads hits the column ray already returned (no extra raycast), so its cost is a
 few attribute reads and an ancestor walk per hit.
 
+A new item (catalog card, library asset, dropped file) is placed by the same
+rules (#2331): `pickPlacementSurface` in `src/editor/lib/placementSurface.js`
+takes the first ground surface the view ray meets, looking past walls, then the
+gizmo's support in that column. With none, the item goes on the y = 0 plane.
+Streets always go on that plane, never on top of what is under the pointer. The
+item's origin goes on the surface; its bounding box is not corrected for.
+
 Landing targets appear when the object is more than 2 cm from a surface and
 disappear under 1 cm (centimetre accuracy; the band between stops flicker).
 When the nearest solid surface above cuts through the object (above its base, below

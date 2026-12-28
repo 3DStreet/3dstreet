@@ -49,6 +49,8 @@ export class EasyGizmoProbe {
     /** Set while attached; hits inside this
      * entity's subtree are not surfaces it can rest on. */
     this.excludeEl = null;
+    /** Kind of an item that is not in the scene yet; null: `excludeEl`'s. */
+    this.selectedKind = null;
     this._suspendedFlatteners = new Set();
     this._pendingFlatteningLayers = [];
   }
@@ -136,7 +138,7 @@ export class EasyGizmoProbe {
     const roofs = this._buildingRoofs;
     roofs.clear();
     const exclude = this.excludeEl;
-    const selectedKind = placementKindOf(exclude);
+    const selectedKind = this.selectedKind ?? placementKindOf(exclude);
     const tilesReady = this._tilesReady();
     for (let i = 0; i < hits.length; i++) {
       const hit = hits[i];

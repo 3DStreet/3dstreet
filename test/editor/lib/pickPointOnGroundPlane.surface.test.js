@@ -1,78 +1,171 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import pickPointOnGroundPlane, {
+  pickGroundPointOrNull
+} from '@/editor/lib/pick-point-on-ground-plane.js';
+import { placementKindOfMixin } from '@/editor/lib/placementSurface.js';
 
-const surface = vi.hoisted(() => ({ pickSurfaceOrNull: vi.fn() }));
+// Real geometry and real rays: a camera looking down at an angle, and slabs
+// owned by stand-in entities.
 
-vi.mock('@/editor/lib/pickSurface.js', () => ({
-  pickSurfaceOrNull: surface.pickSurfaceOrNull
-}));
-
-let pickGroundPointOrNull;
-let THREE;
-
-const canvas = {
+const CANVAS = {
   getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 })
 };
+const UPLOADED = { 'data-asset-id': 'a', 'data-asset-owner-uid': 'u' };
 
-beforeAll(async () => {
-  THREE = await import('three');
-  globalThis.THREE = THREE;
-  ({ pickGroundPointOrNull } = await import(
-    '@/editor/lib/pick-point-on-ground-plane.js'
-  ));
-});
+let sceneEl;
+let camera;
 
 beforeEach(() => {
-  surface.pickSurfaceOrNull.mockReset();
-});
-
-function cameraLookingDown() {
-  const camera = new THREE.PerspectiveCamera(60, 2, 0.1, 1000);
-  camera.position.set(0, 10, 0);
+  sceneEl = {
+    object3D: new THREE.Scene(),
+    querySelectorAll: () => [],
+    addEventListener: () => {},
+    removeEventListener: () => {}
+  };
+  vi.stubGlobal('AFRAME', { scenes: [sceneEl] });
+  vi.stubGlobal('STREET', {
+    catalog: [
+      { id: 'house', category: 'buildings' },
+      { id: 'sedan', category: 'vehicles' }
+    ]
+  });
+  camera = new THREE.PerspectiveCamera(60, 2, 0.1, 1000);
+  camera.position.set(0, 20, 20);
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld();
-  return camera;
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+function own(mesh, attributes) {
+  const root = new THREE.Group();
+  root.el = {
+    hasAttribute: (name) => Object.hasOwn(attributes, name),
+    getAttribute: (name) => attributes[name] ?? null
+  };
+  root.add(mesh);
+  sceneEl.object3D.add(root);
+  sceneEl.object3D.updateMatrixWorld(true);
+  return root;
 }
 
-describe('pickGroundPointOrNull on a surface', () => {
-  it('answers with the surface under the point, not the y=0 plane', () => {
-    const onStreet = new THREE.Vector3(3, 0.3, -2);
-    surface.pickSurfaceOrNull.mockReturnValue(onStreet);
+/** A level slab whose top is at `y`. */
+function slab(attributes, y, { size = 40, depth = 0.05, tilt = 0 } = {}) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(size, depth, size),
+    new THREE.MeshBasicMaterial()
+  );
+  mesh.position.y = y - depth / 2;
+  mesh.rotation.x = tilt;
+  return own(mesh, attributes);
+}
 
-    const point = pickGroundPointOrNull({
+function image(y, { opacity = 1, upright = false } = {}) {
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(40, 40),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity })
+  );
+  mesh.position.y = y;
+  if (!upright) mesh.rotation.x = -Math.PI / 2;
+  return own(mesh, { geometry: '', ...UPLOADED });
+}
+
+const street = (y, options) => slab({ 'street-segment': '' }, y, options);
+const tiles = (y) => slab({ 'data-layer-name': 'Google 3D Tiles' }, y);
+
+const pick = (kind) =>
+  pickGroundPointOrNull({ x: 100, y: 50, canvas: CANVAS, camera, kind });
+
+/** Where the middle of the view meets height `y`. */
+const expectOnRayAt = (point, y) => {
+  expect(point.x).toBeCloseTo(0, 5);
+  expect(point.y).toBeCloseTo(y, 5);
+  expect(point.z).toBeCloseTo(y, 5);
+};
+
+describe('where a new item is placed', () => {
+  it.each([0.15, 0.3, 0.45, 0.75])(
+    'is on a road at y = %s, under the cursor',
+    (y) => {
+      street(y);
+      expectOnRayAt(pick(), y);
+    }
+  );
+
+  it('is the same from the view centre, which has no canvas', () => {
+    street(0.3);
+    const point = pickPointOnGroundPlane({
       normalizedX: 0,
       normalizedY: 0,
-      canvas,
-      camera: cameraLookingDown()
+      camera
     });
-
-    expect(point).toBe(onStreet);
-    // The surface pick gets the same point in the client coordinates the
-    // canvas is measured in: the middle of the canvas here.
-    expect(surface.pickSurfaceOrNull).toHaveBeenCalledWith(100, 50);
+    expectOnRayAt(point, 0.3);
   });
 
-  it('falls back to the y=0 plane when no surface is under the point', () => {
-    surface.pickSurfaceOrNull.mockReturnValue(null);
-
-    const point = pickGroundPointOrNull({
-      normalizedX: 0,
-      normalizedY: 0,
-      canvas,
-      camera: cameraLookingDown()
-    });
-
-    expect(point).not.toBeNull();
-    expect(point.y).toBeCloseTo(0, 6);
+  it('follows a sloped road', () => {
+    street(0.5, { tilt: 0.1 });
+    const point = pick();
+    // On the slab's top face, which passes through its centre plus half depth.
+    const normal = new THREE.Vector3(0, Math.cos(0.1), Math.sin(0.1));
+    const onTop = new THREE.Vector3(0, 0.475, 0).addScaledVector(normal, 0.025);
+    expect(point.clone().sub(onTop).dot(normal)).toBeCloseTo(0, 5);
   });
 
-  it('uses the plane when there is no canvas to pick through', () => {
-    const point = pickGroundPointOrNull({
-      normalizedX: 0,
-      normalizedY: 0,
-      camera: cameraLookingDown()
-    });
+  it('is the y = 0 plane with nothing there', () => {
+    expectOnRayAt(pick(), 0);
+  });
 
-    expect(surface.pickSurfaceOrNull).not.toHaveBeenCalled();
-    expect(point.y).toBeCloseTo(0, 6);
+  it('is an ordinary uploaded image lying level, though it is not locked', () => {
+    street(0.15);
+    image(0.4);
+    expectOnRayAt(pick(), 0.4);
+  });
+
+  it('looks past a see-through or upright image', () => {
+    street(0.15);
+    image(0.4, { opacity: 0.5 });
+    image(0.4, { upright: true });
+    expectOnRayAt(pick(), 0.15);
+  });
+
+  it('is an imported model, on its top and not its side', () => {
+    street(0.15);
+    slab({ 'gltf-model': 'url(x)', ...UPLOADED }, 3, { size: 4, depth: 3 });
+    // The middle of the view meets the box on its side (z = 2, y = 2).
+    expect(pick().y).toBeCloseTo(0.15, 5);
+    camera.position.set(0, 20, 1);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    expect(pick().y).toBeCloseTo(3, 5);
+  });
+
+  it('is the 3D Tiles, or the road they are draped over', () => {
+    tiles(0.25);
+    expectOnRayAt(pick(), 0.25);
+    street(0.15);
+    const point = pick();
+    expect(point.y).toBeCloseTo(0.15, 5);
+    expect(point.z).toBeCloseTo(0.25, 5);
+  });
+
+  it('looks past other objects, hidden surfaces and map layers', () => {
+    street(0.15);
+    slab({ mixin: 'sedan' }, 1.5);
+    slab({ 'street-segment': '', 'data-ignore-raycaster': '' }, 2);
+    street(3).visible = false;
+    expectOnRayAt(pick(), 0.15);
+  });
+
+  it('is a roof for a prop, and the ground for another building', () => {
+    slab({ mixin: 'house' }, 6);
+    expectOnRayAt(pick(placementKindOfMixin('sedan')), 6);
+    expectOnRayAt(pick(placementKindOfMixin('house')), 0);
+  });
+
+  it('is always the y = 0 plane for a street', () => {
+    street(0.15);
+    tiles(0.25);
+    expectOnRayAt(pick('street'), 0);
   });
 });
