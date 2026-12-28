@@ -116,6 +116,13 @@ may take is decided only by `canReparent` in `src/editor/lib/groups/groupModel.j
 per-frame work that must see final transforms registers in the editor frame
 window (`src/editor/lib/editorFrame.js`). Doc is [docs/groups.md](../groups.md).
 
+**Touch navigation:** the A-Frame cursor cancels canvas touches, so no mouse
+events follow a finger. `src/editor/lib/nav-experimental/touchGestureController.js`
+drives the camera from pointer events (one finger = left drag, pinch = zoom, two
+fingers = orbit). Canvas code that acts on a release must ignore it when
+`inspector.controls.touchPress === 'gesture'`: a pan or pinch can end where it
+began.
+
 **Street gizmos:** always-on viewport handles for managed streets (endpoint
 nodes that rewrite position/rotation/length, segment width bars), additive to
 the standard TransformControls gizmo. Code in `src/editor/lib/gizmos/`; doc is

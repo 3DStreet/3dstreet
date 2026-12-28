@@ -636,6 +636,8 @@ export function useShapeDrawTool(changeTransformMode, isActive) {
       const down = downXYRef.current;
       downXYRef.current = null;
       placedLastRef.current = false;
+      // A finger lifting from a pan or a pinch places nothing.
+      if (AFRAME.INSPECTOR?.controls?.touchPress === 'gesture') return;
       if (down) {
         const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
         if (moved > CLICK_MOVE_THRESHOLD) return; // a drag (orbit/pan)

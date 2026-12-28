@@ -158,7 +158,7 @@ landings tested as more natural. See `02-key-decisions.md` KD-16.
 
 ## What's _not_ here
 
-FPS / pointer-lock mode and touch/mobile gestures were scoped out of the
+FPS / pointer-lock mode and touch/mobile gestures (since added, OI-12) were scoped out of the
 prototype. The orbit math is hand-rolled (a library evaluation chose to
 keep it — `02-key-decisions.md` KD-07). Several values are tuned for
 human-scale streets with ground near y=0; the AGL work generalised the

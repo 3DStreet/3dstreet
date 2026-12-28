@@ -307,6 +307,8 @@ AFRAME.registerSystem('focus-hotspot', {
     ) {
       return;
     }
+    // Nor is a finger lifting from a pinch.
+    if (AFRAME.INSPECTOR?.controls?.touchPress === 'gesture') return;
     const component = this._pick(evt);
     if (component) this.focusHotspot(component.el);
   },
