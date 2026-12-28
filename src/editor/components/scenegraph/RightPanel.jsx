@@ -160,8 +160,9 @@ export default function RightPanel({ entity }) {
                 onClick={handleShare}
                 variant="toolbtn"
                 className={styles.shareButton}
+                aria-label={intl.formatMessage(commonMessages.share)}
               >
-                <div>
+                <div className={styles.shareLabel}>
                   <FormattedMessage {...commonMessages.share} />
                 </div>
               </Button>

@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import classNames from 'classnames';
 import { useIntl } from 'react-intl';
 import RightPanel from './scenegraph/RightPanel';
 import Events from '../lib/Events';
@@ -47,6 +48,12 @@ import { BuildPalette } from './elements/BuildPalette';
 import useStore from '@/store';
 import { RENDER_MODAL } from '../lib/aiRender/renderRequests.js';
 import UnofficialDeploymentBanner from './UnofficialDeploymentBanner.jsx';
+import {
+  matchesMedia,
+  PANEL_WIDTH_PX,
+  PHONE_QUERY,
+  startPanelLayout
+} from '../lib/panelLayout.js';
 import { useNavMode } from '../lib/nav-experimental/useNavMode';
 
 import { RecoveryCue } from '../lib/nav-experimental/RecoveryCue.jsx';
@@ -159,6 +166,10 @@ export default function Main() {
       loadUpgradeModal
     ]);
   }, [isInspectorEnabled]);
+  // Before the first paint: a phone must not flash both panels.
+  useLayoutEffect(() => startPanelLayout(), []);
+  const leftPanelVisible = useStore((state) => state.leftPanelVisible);
+  const rightPanelVisible = useStore((state) => state.rightPanelVisible);
   const { isPedestalMode } = useNavMode();
   const dockClass = (base) =>
     isPedestalMode ? `${base} ${styles.pedestalMode}` : base;
@@ -167,9 +178,8 @@ export default function Main() {
   // ActionBar, in BOTH plan view and pedestal/street view. The bar's width is
   // dynamic (conditional buttons), and in pedestal mode the dock stretches to
   // full width while its buttons stay centred — so we measure the inner
-  // ActionBar element (the dock's first child), not the dock, and pin the
-  // compass to the page centre (left: 50%) pushed right by half that width +
-  // a gap. Measuring the inner toolbar makes the offset identical in both
+  // ActionBar element (the dock's first child), not the dock, and put the
+  // compass a gap from its right edge. Measuring the inner toolbar makes the offset identical in both
   // modes, so the compass stays put when switching to street view.
   const actionBarDockRef = useRef(null);
   const compassDockRef = useRef(null);
@@ -195,29 +205,36 @@ export default function Main() {
     // (Compass.component.jsx). The context button is sized to that body (44px),
     // so we position it relative to the body edges — not the container — else it
     // both looks bigger and sits with an over-wide gap.
-    const COMPASS_BODY_R = 22; // Compass DIAL_R
-    const COMPASS_BODY_INSET = COMPASS_SIZE / 2 - COMPASS_BODY_R; // 10px
+    const COMPASS_BODY = 44; // Compass DIAL_R x 2
+    const COMPASS_BODY_INSET = (COMPASS_SIZE - COMPASS_BODY) / 2; // 10px
     const BAR_BOTTOM = 16; // all docks sit 16px off the viewport bottom
     const place = () => {
       const bar = barDock.firstElementChild || barDock;
-      // The compass container's computed bottom edge.
-      const compassBottom =
-        BAR_BOTTOM + bar.offsetHeight / 2 - COMPASS_SIZE / 2;
-      // Compass — just to the right of the centred toolbar.
-      compassDock.style.transform = `translateX(${bar.offsetWidth / 2 + GAP}px)`;
+      const barRight = bar.getBoundingClientRect().right;
+      // What the open right panel leaves of the window.
+      const freeRight =
+        window.innerWidth -
+        (rightPanelVisible && !matchesMedia(PHONE_QUERY) ? PANEL_WIDTH_PX : 0);
+      // Beside the bar: the compass, then the context button a GAP from the
+      // compass's body.
+      let compassLeft = barRight + GAP;
+      let contextLeft = compassLeft + COMPASS_SIZE - COMPASS_BODY_INSET + GAP;
+      let compassBottom = BAR_BOTTOM + bar.offsetHeight / 2 - COMPASS_SIZE / 2;
+      const right = contextDock
+        ? contextLeft + COMPASS_BODY
+        : compassLeft + COMPASS_SIZE;
+      if (right > freeRight) {
+        // No room there (#2338): above the bar, at the free area's right edge,
+        // with the context button on the compass's other side.
+        compassLeft = freeRight - COMPASS_SIZE;
+        contextLeft = compassLeft + COMPASS_BODY_INSET - GAP - COMPASS_BODY;
+        compassBottom = BAR_BOTTOM + bar.offsetHeight + GAP / 2;
+      }
+      compassDock.style.left = `${compassLeft}px`;
       compassDock.style.bottom = `${compassBottom}px`;
       if (contextDock) {
-        // Context button (44px = compass body) — a GAP to the right of the
-        // compass's visible BODY right edge, bottom-aligned with the body.
-        // Compass container left edge (translateX, both docks pinned left:50%) =
-        // barWidth/2 + GAP; its body right edge adds (COMPASS_SIZE/2 + BODY_R);
-        // then a GAP to the button's left edge.
-        const contextLeft =
-          bar.offsetWidth / 2 + GAP + (COMPASS_SIZE / 2 + COMPASS_BODY_R) + GAP;
-        contextDock.style.transform = `translateX(${contextLeft}px)`;
-        // Bottom-aligned with the compass body (compass body bottom edge sits
-        // COMPASS_BODY_INSET above the container bottom). Same-size button + same
-        // bottom ⇒ the button occupies the compass body's exact vertical band.
+        // Same size and bottom as the compass body: one vertical band.
+        contextDock.style.left = `${contextLeft}px`;
         contextDock.style.bottom = `${compassBottom + COMPASS_BODY_INSET}px`;
       }
     };
@@ -230,7 +247,7 @@ export default function Main() {
       if (ro) ro.disconnect();
       window.removeEventListener('resize', place);
     };
-  }, [isInspectorEnabled, isPedestalMode]);
+  }, [isInspectorEnabled, isPedestalMode, leftPanelVisible, rightPanelVisible]);
 
   return (
     <div id="inspectorContainer">
@@ -248,7 +265,12 @@ export default function Main() {
       {!isInspectorEnabled && <BuildPalette />}
       {!isInspectorEnabled && <ShotTourBar />}
       {isInspectorEnabled && (
-        <div>
+        <div
+          className={classNames({
+            [styles.leftOpen]: leftPanelVisible,
+            [styles.rightOpen]: rightPanelVisible
+          })}
+        >
           <SceneGraph scene={scene} selectedEntity={state.entity} />
           <RightPanel entity={state.entity} />
           <div className={dockClass(`clickable ${styles.primaryToolbarDock}`)}>
