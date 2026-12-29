@@ -8,8 +8,8 @@ export const PANEL_WIDTH_PX = 370;
 // A panel covers the whole window, so the docks under it needn't make room.
 export const PHONE_QUERY = '(max-width: 767px)';
 
-// Both panels open would leave too little of the scene between them.
-export const ONE_PANEL_QUERY = '(max-width: 1099px)';
+// Both panels fit, but leave little of the scene between them: not the default.
+export const NARROW_QUERY = '(max-width: 1099px)';
 
 export const matchesMedia = (query) =>
   !!globalThis.window?.matchMedia?.(query).matches;
@@ -17,29 +17,28 @@ export const matchesMedia = (query) =>
 const bothOpen = (state) => state.leftPanelVisible && state.rightPanelVisible;
 
 /**
- * Starts a phone with both panels hidden, and keeps at most one open in a
- * narrow window: opening one hides the other, whoever opens it.
+ * Starts a phone with both panels hidden and a narrow window with only the left
+ * one open. On a phone, where a panel is the whole window, opening one then
+ * hides the other, whoever opens it; anywhere wider the user may open both.
  *
  * @returns {Function} stops it
  */
 export function startPanelLayout() {
   if (!globalThis.window?.matchMedia) return () => {};
   const phone = window.matchMedia(PHONE_QUERY);
-  const onePanel = window.matchMedia(ONE_PANEL_QUERY);
 
-  const onWidthChange = () => {
-    if (phone.matches) {
-      useStore.setState({ leftPanelVisible: false, rightPanelVisible: false });
-    } else if (onePanel.matches && bothOpen(useStore.getState())) {
-      useStore.setState({ rightPanelVisible: false });
-    }
+  const onPhoneChange = () => {
+    if (!phone.matches) return;
+    useStore.setState({ leftPanelVisible: false, rightPanelVisible: false });
   };
-  onWidthChange();
-  phone.addEventListener('change', onWidthChange);
-  onePanel.addEventListener('change', onWidthChange);
+  onPhoneChange();
+  phone.addEventListener('change', onPhoneChange);
+  if (matchesMedia(NARROW_QUERY) && bothOpen(useStore.getState())) {
+    useStore.setState({ rightPanelVisible: false });
+  }
 
   const unsubscribe = useStore.subscribe((state, previous) => {
-    if (!onePanel.matches || !bothOpen(state) || bothOpen(previous)) return;
+    if (!phone.matches || !bothOpen(state) || bothOpen(previous)) return;
     // The one that was open already makes way; opened together, the right one.
     useStore.setState(
       previous.rightPanelVisible || !previous.leftPanelVisible
@@ -49,8 +48,7 @@ export function startPanelLayout() {
   });
 
   return () => {
-    phone.removeEventListener('change', onWidthChange);
-    onePanel.removeEventListener('change', onWidthChange);
+    phone.removeEventListener('change', onPhoneChange);
     unsubscribe();
   };
 }

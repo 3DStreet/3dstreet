@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  ONE_PANEL_QUERY,
+  NARROW_QUERY,
   PHONE_QUERY,
   startPanelLayout
 } from '@/editor/lib/panelLayout.js';
@@ -15,7 +15,7 @@ let stop;
 let setWidth;
 
 beforeEach(() => {
-  const limits = { [PHONE_QUERY]: 767, [ONE_PANEL_QUERY]: 1099 };
+  const limits = { [PHONE_QUERY]: 767, [NARROW_QUERY]: 1099 };
   const lists = Object.entries(limits).map(([query, max]) => ({
     query,
     max,
@@ -54,7 +54,7 @@ describe('side panels by window width', () => {
     expect(visible()).toEqual(expected);
   });
 
-  it('open one at a time in a narrow window, whichever way', () => {
+  it('open one at a time on a phone, whichever way', () => {
     setWidth(390);
     stop = startPanelLayout();
     const store = useStore.getState();
@@ -70,11 +70,18 @@ describe('side panels by window width', () => {
     expect(visible()).toEqual([true, false]);
   });
 
-  it('follow the window as it narrows, and stay as they are as it widens', () => {
+  it('may both be opened in a narrow window', () => {
+    setWidth(900);
+    stop = startPanelLayout();
+    useStore.getState().openRightPanelTab('console');
+    expect(visible()).toEqual([true, true]);
+  });
+
+  it('close only when the window becomes a phone', () => {
     setWidth(1400);
     stop = startPanelLayout();
     setWidth(900);
-    expect(visible()).toEqual([true, false]);
+    expect(visible()).toEqual([true, true]);
     setWidth(390);
     expect(visible()).toEqual([false, false]);
     setWidth(1400);

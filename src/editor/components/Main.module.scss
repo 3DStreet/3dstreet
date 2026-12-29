@@ -11,6 +11,14 @@
   }
 }
 
+// Both panels open here may leave less room than the docks need: the panels go
+// over them, as on a phone.
+@media (min-width: 768px) and (max-width: 1099px) {
+  .leftOpen.rightOpen {
+    --panel-z: 20;
+  }
+}
+
 .primaryToolbarDock {
   position: absolute;
   top: 12px;
