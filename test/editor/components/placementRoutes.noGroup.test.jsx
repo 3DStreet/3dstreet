@@ -238,7 +238,6 @@ describe('adding an item with no group in the scene', () => {
     root.append(street);
     const segment = document.createElement('a-entity');
     segment.className = 'segment-parent-0';
-    segment.setAttribute('data-elevation-posY', '0.15');
     street.append(segment);
     AFRAME.INSPECTOR.selectedEntity = segment;
     panel();
@@ -252,7 +251,7 @@ describe('adding an item with no group in the scene', () => {
       parentEl: holder,
       components: { position: { x: 0, y: 0, z: 0 } }
     });
-    expect(holder.getAttribute('position')).toBe('0 0.15 0');
+    expect(holder.getAttribute('position')).toBe(null);
   });
 
   it('a card with its own builder places at the previewed point', () => {

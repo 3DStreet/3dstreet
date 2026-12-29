@@ -1,3 +1,5 @@
+import { pickPlacementSurface } from './placementSurface.js';
+
 const pickingPlane = new THREE.Mesh(
   new THREE.PlaneGeometry(1000000, 1000000),
   new THREE.MeshBasicMaterial()
@@ -7,6 +9,10 @@ pickingPlane.updateMatrixWorld();
 const pickingVector = new THREE.Vector3();
 const pickingRaycaster = new THREE.Raycaster();
 
+/**
+ * Where a new item goes: the surface under a screen point, else the y = 0
+ * plane. `kind` is what is being placed (see placementSurface.js).
+ */
 export default function pickPointOnGroundPlane(args) {
   const point = pickGroundPointOrNull(args);
   if (!point) {
@@ -59,6 +65,11 @@ export function pickGroundPointOrNull(args) {
         .normalize()
     );
   }
+
+  // The surface under the point when there is one: a managed street's road is
+  // at least 0.15 m above y = 0, so the plane buries what is added (#2331).
+  const surface = pickPlacementSurface(pickingRaycaster, args.kind);
+  if (surface) return surface;
 
   // shoot ray
   const intersects = pickingRaycaster.intersectObject(pickingPlane);

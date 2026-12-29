@@ -308,7 +308,6 @@ describe('placing from the Add Layer panel while a group is open', () => {
       id: 'segment',
       cls: 'segment-parent-0'
     });
-    segment.setAttribute('data-elevation-posY', '0.15');
     inspector.selectEntity(segment);
     renderPanel();
     tab('🌿 Plants');

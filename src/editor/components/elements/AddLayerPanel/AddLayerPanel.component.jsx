@@ -20,6 +20,7 @@ import CardPlaceholder from '../../../../../ui_assets/card-placeholder.svg';
 import LockedCard from '../../../../../ui_assets/locked-card.svg';
 import posthog from 'posthog-js';
 import pickPointOnGroundPlane from '../../../lib/pick-point-on-ground-plane';
+import { placementKindOfMixin } from '../../../lib/placementSurface.js';
 import {
   uploadAndPlaceAsset,
   placeCloudAsset
@@ -49,6 +50,16 @@ import {
 } from '@/editor/lib/groups/groupPlacement.js';
 
 const ASSET_CARD_MIME = 'application/x-3dstreet-asset';
+
+// What a catalog card places, which decides the surfaces it can rest on.
+const cardKind = (mixinId, layerOption) =>
+  layerOption === 'Streets and Intersections'
+    ? 'street'
+    : placementKindOfMixin(mixinId);
+
+// The kind of the catalog card being dragged: a dragover cannot read the
+// drag's data, and the arrow must show where the drop will land.
+let draggedCardKind;
 
 // get array with objects data (cardsData) from mixinGroups of selectedOption
 const getSelectedMixinCards = (groupedMixins, selectedOption) => {
@@ -97,12 +108,6 @@ const getAncestorEl = (element) => {
   }
 };
 
-const getSegmentElevationPosY = (ancestorEl) => {
-  if (ancestorEl.hasAttribute('data-elevation-posY')) {
-    return ancestorEl.getAttribute('data-elevation-posY');
-  } else return 0; // default value
-};
-
 const createEntityOnPosition = (mixinId, position, mixinName) => {
   const previewEntity = document.getElementById('previewEntity');
   if (previewEntity) {
@@ -122,7 +127,7 @@ const createEntity = (mixinId, mixinName) => {
   // With a group open, the item goes into it where the preview shows,
   // whatever is selected: no street-prop holder, and never the group origin.
   const ticket = beginPlacement();
-  const previewPosition = ticket ? getPreviewPosition() : null;
+  const previewPosition = ticket ? getPreviewPosition(cardKind(mixinId)) : null;
   const previewEntity = document.getElementById('previewEntity');
   if (previewEntity) {
     previewEntity.remove();
@@ -153,23 +158,8 @@ const createEntity = (mixinId, mixinName) => {
     newEntityObject.parentEl = customGroupEl;
 
     if (inSegment) {
-      // get elevation position Y from attribute of segment element
-      const segmentElevationPosY = getSegmentElevationPosY(ancestorEl);
-      // set position y by elevation level of segment
-      if (customGroupCreated) {
-        customGroupEl.setAttribute('position', {
-          x: 0,
-          y: segmentElevationPosY,
-          z: 0
-        });
-        newEntityObject.components.position = { x: 0, y: 0, z: 0 };
-      } else {
-        newEntityObject.components.position = {
-          x: 0,
-          y: segmentElevationPosY,
-          z: 0
-        };
-      }
+      // A segment's origin is on its surface.
+      newEntityObject.components.position = { x: 0, y: 0, z: 0 };
     } else {
       // if we are creating element not inside segment-parent
       const pos = new THREE.Vector3();
@@ -187,7 +177,8 @@ const createEntity = (mixinId, mixinName) => {
       pickPointOnGroundPlane({
         normalizedX: 0,
         normalizedY: -0.1,
-        camera: AFRAME.INSPECTOR.camera
+        camera: AFRAME.INSPECTOR.camera,
+        kind: cardKind(mixinId)
       });
     newEntityObject.components.position = position;
   }
@@ -203,6 +194,8 @@ const ensureDropCursor = () => {
   if (!previewEntity) {
     previewEntity = document.createElement('a-entity');
     previewEntity.setAttribute('id', 'previewEntity');
+    // The previewed model is not a surface to place on.
+    previewEntity.setAttribute('data-ignore-raycaster', '');
     AFRAME.scenes[0].appendChild(previewEntity);
   }
   if (!previewEntity.querySelector('#drop-cursor')) {
@@ -228,7 +221,7 @@ const removeDropCursor = () => {
   if (previewEntity) previewEntity.remove();
 };
 
-const cardMouseEnter = (mixinId) => {
+const cardMouseEnter = (mixinId, kind) => {
   const previewEntity = ensureDropCursor();
 
   if (mixinId) {
@@ -245,11 +238,7 @@ const cardMouseEnter = (mixinId) => {
     // avoid adding new element inside the direct ancestor of a-scene: #environment, #reference, ...
     if (ancestorEl && !ancestorEl.parentEl.isScene) {
       if (inSegment) {
-        // get elevation position Y from attribute of segment element
-        const segmentElevationPosY = getSegmentElevationPosY(ancestorEl);
-        // set position y by elevation level of segment
         ancestorEl.object3D.getWorldPosition(previewEntity.object3D.position);
-        previewEntity.object3D.position.y += segmentElevationPosY;
       } else {
         // if we are creating element not inside segment-parent
         selectedElement.object3D.getWorldPosition(
@@ -260,16 +249,16 @@ const cardMouseEnter = (mixinId) => {
     }
   }
 
-  const position = viewCenterPoint(AFRAME.INSPECTOR.camera);
+  const position = viewCenterPoint(AFRAME.INSPECTOR.camera, kind);
   previewEntity.setAttribute('position', position);
 };
 
 // World position of the hover preview arrow, or the same ground point the
 // arrow is placed at when it isn't showing (e.g. a keyboard or touch click).
-const getPreviewPosition = () => {
+const getPreviewPosition = (kind) => {
   const previewEntity = document.getElementById('previewEntity');
   if (previewEntity) return previewEntity.object3D.position.clone();
-  return viewCenterPoint(AFRAME.INSPECTOR.camera);
+  return viewCenterPoint(AFRAME.INSPECTOR.camera, kind);
 };
 
 const cardMouseLeave = (mixinId) => {
@@ -483,7 +472,8 @@ const SceneDropTarget = () => {
         x: e.clientX,
         y: e.clientY,
         canvas: AFRAME.scenes[0].canvas,
-        camera: AFRAME.INSPECTOR.camera
+        camera: AFRAME.INSPECTOR.camera,
+        kind: draggedCardKind
       });
       previewEntity.object3D.position.copy(position);
     }
@@ -511,7 +501,8 @@ const SceneDropTarget = () => {
       x: e.clientX,
       y: e.clientY,
       canvas: AFRAME.scenes[0].canvas,
-      camera: AFRAME.INSPECTOR.camera
+      camera: AFRAME.INSPECTOR.camera,
+      kind: draggedCardKind
     });
 
     // get item data (catalog card drag and drop)
@@ -612,7 +603,9 @@ const AddLayerCatalog = ({ footerAction = null }) => {
       // Place the new layer where the hover preview arrow points, the same
       // spot a drag-and-drop would use, instead of the handler's origin
       // default (#2026).
-      card.handlerFunction(getPreviewPosition());
+      card.handlerFunction(
+        getPreviewPosition(cardKind(card.mixinId, selectedOption))
+      );
     }
   };
 
@@ -709,7 +702,12 @@ const AddLayerCatalog = ({ footerAction = null }) => {
                   tabIndex={0}
                   key={card.id}
                   className={styles.card}
-                  onMouseEnter={() => cardMouseEnter(card.mixinId)}
+                  onMouseEnter={() =>
+                    cardMouseEnter(
+                      card.mixinId,
+                      cardKind(card.mixinId, selectedOption)
+                    )
+                  }
                   onMouseLeave={() => cardMouseLeave(card.mixinId)}
                   draggable={true}
                   onDragStart={(e) => {
@@ -726,6 +724,7 @@ const AddLayerCatalog = ({ footerAction = null }) => {
                       startCheckout('addlayer');
                       return;
                     }
+                    draggedCardKind = cardKind(card.mixinId, selectedOption);
                     fadeInDropPlane();
                     if (e.dataTransfer) {
                       e.dataTransfer.effectAllowed = 'move';
@@ -742,6 +741,7 @@ const AddLayerCatalog = ({ footerAction = null }) => {
                   }}
                   onDragEnd={(e) => {
                     e.stopPropagation();
+                    draggedCardKind = undefined;
                     fadeOutDropPlane();
                     return false;
                   }}
