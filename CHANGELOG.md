@@ -42,8 +42,8 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   them into the ground. For shapes you already have, turn on _Fixed base_
   ([#2205](https://github.com/3DStreet/3dstreet/issues/2205)).
 - **Make a model 45 feet tall.** Select a generated or imported 3D model and type
-  its real width, height or depth under _Size_. The rest scales to match, and its
-  base stays where it is
+  its real width, height or depth under _Size_, or drag the number. The rest
+  scales to match, and its base stays where it is
   ([#2205](https://github.com/3DStreet/3dstreet/issues/2205)).
 - **More basic shapes.** The Shapes folder now has a plain Box, Sphere, Cone,
   Cylinder, Pyramid and Dome, plus a person-sized Pill for showing scale. They

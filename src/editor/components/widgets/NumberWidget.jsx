@@ -11,9 +11,9 @@ export default class NumberWidget extends React.Component {
     // Reads the typed text (e.g. lengthUnits' parseLength for 13'6"); NaN
     // restores the previous value. Defaults to parseFloat.
     parse: PropTypes.func,
-    // Commit typed values only, for a change that cannot merge into one undo
-    // step the way a drag-scrubbed property does. A cleared field reverts.
-    noScrub: PropTypes.bool,
+    // A cleared field restores the previous value instead of committing 0, for
+    // a value that can never be 0 (a model's size).
+    revertEmpty: PropTypes.bool,
     // Sentinel-friendly mode: when the value equals `emptyValue` the field
     // renders blank (with `placeholder`, e.g. "auto") instead of "0.00", and
     // clearing the field commits `emptyValue`. For schema props where 0
@@ -39,7 +39,7 @@ export default class NumberWidget extends React.Component {
     allowEmpty: false,
     emptyValue: 0,
     parse: parseFloat,
-    noScrub: false
+    revertEmpty: false
   };
 
   toDisplay(value) {
@@ -62,6 +62,21 @@ export default class NumberWidget extends React.Component {
     this.onMouseDownValue = 0;
     this.prevPointer = [0, 0];
   }
+
+  componentWillUnmount() {
+    document.removeEventListener('pointerdown', this.onPointerDownAway, true);
+  }
+
+  // A press on the canvas can deselect the entity and unmount this field
+  // without a blur, and a press on another number field keeps the focus here
+  // (its mousedown is prevented). Blur first, so a typed value is committed.
+  onPointerDownAway = (event) => {
+    if (event.target !== this.input.current) this.input.current?.blur();
+  };
+
+  onFocus = () => {
+    document.addEventListener('pointerdown', this.onPointerDownAway, true);
+  };
 
   onMouseMove = (event) => {
     const currentValue = parseFloat(this.state.value);
@@ -147,6 +162,7 @@ export default class NumberWidget extends React.Component {
   }
 
   onBlur = () => {
+    document.removeEventListener('pointerdown', this.onPointerDownAway, true);
     if (this.props.allowEmpty && this.input.current.value.trim() === '') {
       // Cleared field → back to the sentinel ("auto").
       if (this.state.value !== this.props.emptyValue) {
@@ -166,8 +182,15 @@ export default class NumberWidget extends React.Component {
     // A cleared field commits 0 (clamped to min/max by setValue), the way a
     // user who deleted the number expects (#2188). Without this the empty
     // string parsed to NaN and silently reverted to the previous value.
-    if (!this.props.noScrub && this.input.current.value.trim() === '') {
-      this.setValue(0);
+    if (this.input.current.value.trim() === '') {
+      if (this.props.revertEmpty) {
+        this.setState({
+          value: this.props.value,
+          displayValue: this.toDisplay(this.props.value)
+        });
+      } else {
+        this.setValue(0);
+      }
       return;
     }
     this.setValue(this.props.parse(this.input.current.value));
@@ -236,10 +259,8 @@ export default class NumberWidget extends React.Component {
           value={this.state.displayValue}
           onKeyDown={this.onKeyDown}
           onChange={this.onChange}
-          onMouseDown={this.props.noScrub ? undefined : this.onMouseDown}
-          onFocus={
-            this.props.noScrub ? (event) => event.target.select() : undefined
-          }
+          onMouseDown={this.onMouseDown}
+          onFocus={this.onFocus}
           onBlur={this.onBlur}
         />
         {this.props.unit && <span className="unit">{this.props.unit}</span>}

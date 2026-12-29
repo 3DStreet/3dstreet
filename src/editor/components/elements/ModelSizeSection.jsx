@@ -15,6 +15,9 @@ const labels = defineMessages({
   depth: { id: 'modelSize.depth', defaultMessage: 'Depth' }
 });
 
+// A drag stops here: a model scaled to nothing has no size to scale back from.
+const MIN_SIZE = 0.001;
+
 const MODEL_COMPONENTS = ['gltf-model', 'gltf-part'];
 
 /** Only a model can be sized here: a primitive's lengths are its geometry's. */
@@ -27,8 +30,8 @@ export function hasModelSize(entity) {
 }
 
 /**
- * A model's real width, height and depth (#2205). Typing one scales the whole
- * model in proportion, on its base.
+ * A model's real width, height and depth (#2205). Typing or dragging one
+ * scales the whole model in proportion, on its base.
  */
 const ModelSizeSection = ({ entity }) => {
   const intl = useIntl();
@@ -61,19 +64,20 @@ const ModelSizeSection = ({ entity }) => {
           </span>
         </div>
         <div className="collapsible-content">
-          {['width', 'height', 'depth'].map((name) => (
-            <div className="detailed" key={name}>
-              <div className="propertyRow">
-                <label className="text" htmlFor={`model-size:${name}`}>
+          <div className="propertyRow model-size-row">
+            {['width', 'height', 'depth'].map((name) => (
+              <div className="model-size-field" key={name}>
+                <label htmlFor={`model-size:${name}`}>
                   {intl.formatMessage(labels[name])}
                 </label>
                 <NumberWidget
                   id={`model-size:${name}`}
                   name={name}
                   value={toDisplay(size[name], units)}
+                  min={MIN_SIZE}
                   precision={2}
                   unit={units === 'imperial' ? 'ft' : 'm'}
-                  noScrub
+                  revertEmpty
                   parse={(text) => {
                     const value = parseLength(text, units);
                     return value > 0 ? value : NaN;
@@ -83,8 +87,8 @@ const ModelSizeSection = ({ entity }) => {
                   }
                 />
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
           <p className="group-origin-hint">
             <FormattedMessage
               id="modelSize.hint"

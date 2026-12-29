@@ -1,4 +1,6 @@
 /* global THREE */
+import { detachedReplacement } from './detachClone.js';
+
 // Real-world dimensions of primitives and models (#2205): what a geometry
 // property measures once the entity's own scale is applied, how large a model
 // is, and the edits that set those while the base stays where it is.
@@ -165,25 +167,35 @@ export function sizeOf(box, scale) {
  * Scale a model in proportion until `dimension` (width, height or depth)
  * measures `target` metres, keeping its base where it is: many generated
  * models have their origin at the middle and would sink into the ground.
+ * Repeats (a dragged field) merge into one undo step, so whether the position
+ * is written depends on the model alone, never on how small this step is.
  */
-export function resizeModel(entity, box, dimension, target) {
+export function resizeModel(sized, box, dimension, target) {
+  // The first step of a drag detaches a street clone, and the field goes on
+  // naming the removed clone, whose pose A-Frame has reset: work from the
+  // model it became, once that has its own pose.
+  const detached = detachedReplacement(sized);
+  if (detached && !detached.hasLoaded) return undefined;
+  const entity = detached ?? sized;
   const { object3D } = entity;
   const current = sizeOf(box, object3D.scale)[dimension];
   if (!(target > 0) || !(current > 0)) return undefined;
   if (Math.abs(target - current) < 1e-4) return undefined;
+  const mergeKey = 'resize';
   const ratio = target / current;
   const scale = vec(object3D.scale.clone().multiplyScalar(ratio));
   const commands = [
-    ['entityupdate', { entity, component: 'scale', value: scale }]
+    ['entityupdate', { entity, component: 'scale', value: scale, mergeKey }]
   ];
-  const drop = box.min.y * (object3D.scale.y - scale.y);
-  if (Math.abs(drop) > 1e-4) {
+  if (Math.abs(box.min.y) > 1e-6) {
+    const drop = box.min.y * (object3D.scale.y - scale.y);
     commands.push([
       'entityupdate',
       {
         entity,
         component: 'position',
-        value: shiftedPosition(object3D, drop)
+        value: shiftedPosition(object3D, drop),
+        mergeKey
       }
     ]);
   }
