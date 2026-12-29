@@ -56,7 +56,6 @@ class GizmoPointerControls extends THREE.Object3D {
     this.domElement.addEventListener('mouseup', this.onPointerUp, false);
     this.domElement.addEventListener('mouseleave', this.onPointerUp, false);
 
-    this.domElement.addEventListener('touchmove', this.onPointerHover, false);
     this.domElement.addEventListener('touchstart', this.onPointerDown, false);
     this.domElement.addEventListener('touchmove', this.onPointerMove, false);
     this.domElement.addEventListener('touchend', this.onPointerUp, false);
@@ -70,7 +69,6 @@ class GizmoPointerControls extends THREE.Object3D {
     this.domElement.removeEventListener('mouseup', this.onPointerUp);
     this.domElement.removeEventListener('mouseleave', this.onPointerUp);
 
-    this.domElement.removeEventListener('touchmove', this.onPointerHover);
     this.domElement.removeEventListener('touchstart', this.onPointerDown);
     this.domElement.removeEventListener('touchmove', this.onPointerMove);
     this.domElement.removeEventListener('touchend', this.onPointerUp);
@@ -127,6 +125,12 @@ class GizmoPointerControls extends THREE.Object3D {
     }
     const pointer = event.changedTouches ? event.changedTouches[0] : event;
     if (pointer.button !== 0 && pointer.button !== undefined) return;
+    if (event.touches) {
+      // A finger has no hover to have set the axis, so test where it landed.
+      // A second finger is a camera gesture, never a grab.
+      if (event.touches.length > 1) return;
+      this.onPointerHover(event);
+    }
     if (!this.axis) return;
 
     this.updateMouse(event);

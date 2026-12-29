@@ -405,6 +405,10 @@ export function initRaycaster(inspector) {
       return;
     }
     pressResolved = true;
+    // A pan keeps the same spot under the finger, so the cursor calls it a
+    // click on whatever it started on; so is a pinch with one finger still.
+    const touchPress = inspector.controls?.touchPress;
+    if (touchPress === 'gesture') return;
     // Compute up position from the click event's source mouseup rather
     // than the side-state onUpPosition, which the container's mouseup may
     // not have written yet (see pressResolved). evt.detail.mouseEvent is
@@ -418,16 +422,16 @@ export function initRaycaster(inspector) {
     // group, open it, select inside it is a quick run of clicks, and each one
     // counts. A touch tap's click has no mouse event of its own: A-Frame's
     // cursor reuses one detail object, so after any mouse input it still
-    // carries the last mouseup, whose count and position the tap is then
-    // judged by (as before groups existed).
-    const count = upEvt ? upEvt.detail : 1;
+    // carries the last mouseup. The tap is judged by touchPress instead.
+    const isTap = touchPress === 'tap';
+    const count = upEvt && !isTap ? upEvt.detail : 1;
     if (count > 1 && !inspector.groupScope.groupSelectedOrOpen()) {
       return;
     }
     const up = upEvt
       ? new THREE.Vector2(upEvt.clientX, upEvt.clientY)
       : onUpPosition;
-    if (onDownPosition.distanceTo(up) <= CLICK_MAX_DRAG_PX) {
+    if (isTap || onDownPosition.distanceTo(up) <= CLICK_MAX_DRAG_PX) {
       if (groupRulesResolveClicks()) {
         resolveGroupClick(count);
         mouseCursor.components.cursor.clearCurrentIntersection(false);
