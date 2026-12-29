@@ -78,6 +78,13 @@ so it slides flush along it instead of carrying its height over whatever lies
 beneath. Beyond a step it keeps following the support below, so a tree on a road
 does not leap onto a deck passing through it.
 
+Seen from above, an up target close to the object covers the move square. Where
+they overlap, the square takes the press, so the object can be dragged without
+placing it first (#2305). The target keeps its outline outside the square,
+including where the arrowheads cross it, plus a margin of up to 4 px around it so
+that it stays clickable from far away. A press that began on the target stays
+armed anywhere over it.
+
 Each catalog building contributes only its highest intersected surface in the
 column. Separate stacked buildings retain separate roof targets. Intermediate
 surfaces within imported meshes and Google 3D Tiles remain eligible.

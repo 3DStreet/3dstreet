@@ -100,6 +100,7 @@ import {
   LANDING_BAR_HEIGHT_FRAC,
   LANDING_HIDE_GAP_METRES,
   LANDING_OUTLINE_FRAC,
+  LANDING_UP_PICK_PAD_PX,
   LANDING_SHOW_GAP_METRES,
   VERTICAL_HIDE_ABOVE_DEG,
   VERTICAL_CENTRE_ABOVE_PAD_FRAC,
@@ -1545,14 +1546,36 @@ class EasyGizmoControls extends GizmoPointerControls {
    * supply that point at a near-level camera, which is the whole reason the
    * flattened rotation model exists; the pick tube is a real surface and is
    * well conditioned at every tilt.
+   *
+   * The nearest hit wins, except that the up target yields to the move handle
+   * behind it (#2305): just under a surface, it covers the whole square. Its
+   * drawn outline yields to the square alone, not to the arrowheads that cross
+   * it, so the target stays clickable. `upYields: false` asks only whether the
+   * pointer is still over a target already pressed.
    */
-  pickAxis() {
+  pickAxis({ upYields = true } = {}) {
     const intersects = this.raycaster.intersectObjects(this.getPickers(), true);
     this._pickHit = false;
     if (!intersects.length) return null;
-    this._pickPoint.copy(intersects[0].point);
+    let hit = intersects[0];
+    let axis = this._axisOf(hit.object);
+    if (upYields && axis === 'landingUp') {
+      const { bars } = this.landingUpGroup.userData;
+      const onOutline = intersects.some(({ object }) => bars.includes(object));
+      const move = intersects.find(({ object }) =>
+        onOutline ? object === this.movePlate : this._axisOf(object) === 'move'
+      );
+      if (move) {
+        hit = move;
+        axis = 'move';
+      }
+    }
+    this._pickPoint.copy(hit.point);
     this._pickHit = true;
-    let node = intersects[0].object;
+    return axis;
+  }
+
+  _axisOf(node) {
     while (node && !node.userData.gizmoAxis) node = node.parent;
     return node ? node.userData.gizmoAxis : null;
   }
@@ -2619,7 +2642,7 @@ class EasyGizmoControls extends GizmoPointerControls {
     const f = this._advanceAnim(ud.anim, ud.faceAmount, now);
     ud.faceAmount = f;
 
-    // Drawn over the handle only from the side a press would reach it first.
+    // Drawn over the handle only from the side a ray would reach it first.
     this.camera.getWorldPosition(_camPos);
     const cameraSide = Math.sign(_camPos.y - baseY);
     const order =
@@ -2656,7 +2679,11 @@ class EasyGizmoControls extends GizmoPointerControls {
     ud.outlineHeight = h;
     ud.sideStroke = sideStroke;
     // The clickable area is the rectangle, not the square it came from.
-    ud.pick.scale.set(1, lerp(1, LANDING_BAR_HEIGHT_FRAC, f), 1);
+    const pad =
+      group === this.landingUpGroup
+        ? (2 * LANDING_UP_PICK_PAD_PX * this._mpp) / S
+        : 0;
+    ud.pick.scale.set(1 + pad, lerp(1 + pad, LANDING_BAR_HEIGHT_FRAC, f), 1);
 
     if (f > 0) {
       // The bars lie in the outline's horizontal plane, so facing the camera
@@ -3024,7 +3051,7 @@ class EasyGizmoControls extends GizmoPointerControls {
       if (!this._landingPress) return;
       // The highlight tracks pointer-over live, so moving away visibly disarms
       // the button and returning re-arms it.
-      const hit = this.pickAxis();
+      const hit = this.pickAxis({ upYields: false });
       const armed = hit === this._landingPress.axis;
       if (armed !== this._landingPress.armed) {
         this._landingPress.armed = armed;

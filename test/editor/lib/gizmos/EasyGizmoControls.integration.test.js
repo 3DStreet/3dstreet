@@ -289,7 +289,7 @@ describe('classified rays composed with real move gestures', () => {
       new THREE.BoxGeometry(0.1, 0.1, 0.1),
       new THREE.MeshBasicMaterial()
     );
-    child.position.set(2, 0.05, 0); // bottom on the base, not 5 cm under it
+    child.position.x = 2;
     f.object.add(child);
     f.sceneEl.object3D.add(f.helpers);
     const nativeSet = f.el.setAttribute.bind(f.el);
@@ -586,11 +586,9 @@ describe('classified rays composed with real move gestures', () => {
   it('prefers authored support over tiles', () => {
     const f = fixture();
     const ground = f.surface(0);
-    f.attach();
-    // Pressed before the tiles exist: at the 2 cm tolerance the tiles' up
-    // target, drawn over the square, would take the press.
-    f.start();
     f.surface(0.1, { kind: 'tiles' });
+    f.attach();
+    f.start();
     f.pointer('pointerup', new THREE.Vector3(0.1, 0, 0));
     f.frame();
     expect(f.object.position.y).toBe(0);
@@ -2083,6 +2081,81 @@ describe('the move square inside a landing outline', () => {
     expect(c.moveHeads[0].renderOrder).toBeGreaterThan(
       down.userData.bars[0].renderOrder
     );
+  });
+
+  // At 5 degrees both are flattened and already apart; that has to stay so.
+  for (const gap of [0.03, 0.1]) {
+    for (const elevationDeg of [90, 45, 15, 11.5, 5]) {
+      it(`gives the square its press under a target ${gap * 100} cm above, at ${elevationDeg} degrees (#2305)`, () => {
+        const a = THREE.MathUtils.degToRad(elevationDeg);
+        const f = sceneFrom(
+          new THREE.Vector3(0, BASE + 8 * Math.sin(a), 8 * Math.cos(a)),
+          [[BASE + gap, 'import']],
+          elevationDeg === 90 ? { up: new THREE.Vector3(0, 0, -1) } : {}
+        );
+        const c = f.controls;
+        const up = c.landingUpGroup;
+        expect(up.visible).toBe(true);
+        for (const y of [-0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45]) {
+          const onSquare = c.movePlate.localToWorld(new THREE.Vector3(0, y, 0));
+          expect(pickThrough(f, onSquare)).toBe('move');
+        }
+        // The outline still takes a press everywhere but over the square,
+        // which its near side can cross at a low angle.
+        const mid = (1 - LANDING_OUTLINE_FRAC) / 2;
+        const sides =
+          up.userData.faceAmount === 1
+            ? [
+                [0, 0],
+                [mid, 0],
+                [-mid, 0]
+              ]
+            : [
+                [mid, 0],
+                [-mid, 0],
+                [mid, mid],
+                [-mid, mid],
+                [0, -mid]
+              ];
+        for (const [x, z] of sides) {
+          expect(pickThrough(f, outlinePoint(up, x, z))).toBe('landingUp');
+        }
+      });
+    }
+  }
+
+  it('keeps the target above clickable from far away at a low angle (#2305)', () => {
+    const a = THREE.MathUtils.degToRad(11.5);
+    const f = sceneFrom(
+      new THREE.Vector3(0, BASE + 100 * Math.sin(a), 100 * Math.cos(a)),
+      [[BASE + 0.03, 'import']]
+    );
+    const up = f.controls.landingUpGroup;
+    expect(up.userData.faceAmount).toBe(0);
+    expect(pickThrough(f, f.controls.moveGroup.position)).toBe('move');
+    const area = { landingUp: 0, move: 0 };
+    const centre = toScreen(f, f.controls.moveGroup.position);
+    for (let x = -30; x <= 30; x++) {
+      for (let y = -15; y <= 15; y++) {
+        f.controls.updateMouse({
+          clientX: centre.x + x,
+          clientY: centre.y + y
+        });
+        area[f.controls.pickAxis()]++;
+      }
+    }
+    expect(area.landingUp).toBeGreaterThanOrEqual(area.move);
+  });
+
+  it('places from the outline even when the release drifts over the square (#2305)', () => {
+    const f = overhead([[BASE + 0.05, 'import']]);
+    const c = f.controls;
+    const mid = (1 - LANDING_OUTLINE_FRAC) / 2;
+    f.pointer('pointerdown', outlinePoint(c.landingUpGroup, mid, 0));
+    expect(c.axis).toBe('landingUp');
+    f.pointer('pointerup', outlinePoint(c.landingUpGroup, 0.3, 0));
+    expect(f.object.position.y).toBeCloseTo(BASE + 0.05, 3);
+    expect(f.commits.at(-1).name).toBe('place');
   });
 });
 
