@@ -56,7 +56,7 @@ A device that never opened 3DStreet before is put in the `tutorial` or `control`
 group, half each, on its first visit. Everyone else is `returning`, and never
 sees a tutorial they didn't ask for. Getting Started opens on its own for the
 `tutorial` group once they are looking at a scene of their own, on a screen at
-least 1280 px wide with a mouse or trackpad. That includes arriving with a
+least 1120 px wide with a mouse or trackpad. That includes arriving with a
 Streetmix or StreetPlan link; for Streetmix the first step says so. Accounts
 older than a day are left out.
 

@@ -18,8 +18,8 @@ import { useTutorialStore } from '@/editor/lib/tutorials/tutorialStore.js';
 import { readContext } from './sceneState.js';
 
 const CHECK_MS = 1000;
-// Narrower, the panels leave too little of the scene to work in.
-const MIN_WIDTH = 1280;
+// Narrower, the strip no longer fits between the two side panels.
+const MIN_WIDTH = 1120;
 
 const isDesktop = () =>
   window.innerWidth >= MIN_WIDTH &&
