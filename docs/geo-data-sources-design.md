@@ -164,6 +164,7 @@ caps the rest, as the splat budget does.
 - **No preprocessing and no hosting for a first version**, and it is not only
   San Francisco: the same reader opens all 2,287 surveys in the USGS index. Each is
   one catalog entry, and could later be generated from that index.
+  (_Built:_ [the other USGS surveys](geo-data-layers.md#the-other-usgs-surveys).)
 - **What to build:** a `point-cloud` kind and an `ept@1` adapter. Hierarchy walk
   by view distance, LAZ decoding in a worker (laz-perf, WASM), and the existing
   per-vertex path in `geo-reference.js`, which already handles EPSG:3857.

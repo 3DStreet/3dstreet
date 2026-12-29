@@ -526,6 +526,7 @@
   "geoDataLayers.opacity": "Opacidade (%)",
   "geoDataLayers.outsideCoverage": "O local desta cena está fora da cobertura desta camada.",
   "geoDataLayers.sourceLink": "Sobre esta fonte",
+  "geoDataLayers.surveysFailed": "Não foi possível carregar a lista de levantamentos lidar. Verifique sua conexão e reabra este painel.",
   "geoDataLayers.title": "Camadas de Dados",
   "geoLayerSidebar.colorBy": "Colorir por",
   "geoLayerSidebar.creeks": "Riachos",

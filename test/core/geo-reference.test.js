@@ -11,6 +11,7 @@ import {
   getProjection,
   geodeticToEcef,
   createSceneFrame,
+  nad83ToWgs84Offset,
   orthometricToEllipsoidal,
   projectedToScene
 } from '../../src/tested/geo-reference.js';
@@ -99,6 +100,20 @@ describe('geo-reference', () => {
       near(z, 0, 1e-6, 'z');
       // A point 15 m above the origin is 15 m up.
       near(frame.toScene(-122.4193, 37.7793, -5)[1], 15, 1e-6, 'up');
+    });
+
+    it('shifts NAD83 to WGS84 as PROJ does', () => {
+      // PROJ, EPSG:6319 to EPSG:7912 at epoch 2010.0: north, up, east.
+      for (const [lon, lat, expected] of [
+        [-122.2712, 37.8044, [0.38, -0.52, -1.34]],
+        [-73.9857, 40.7484, [1.0, -1.25, -0.34]],
+        [-111.891, 40.7608, [0.55, -0.71, -1.19]]
+      ]) {
+        nad83ToWgs84Offset(lon, lat).forEach((v, i) =>
+          near(v, expected[i], 0.01, `${lon} ${i}`)
+        );
+      }
+      assert.deepStrictEqual(nad83ToWgs84Offset(-157.86, 21.31), [0, 0, 0]);
     });
 
     it('+X is north and +Z is east (the google3d legacy frame)', () => {

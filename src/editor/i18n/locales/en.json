@@ -1580,6 +1580,9 @@
   "geoDataLayers.sourceLink": {
     "defaultMessage": "About this source"
   },
+  "geoDataLayers.surveysFailed": {
+    "defaultMessage": "Could not load the list of lidar surveys. Check your connection and reopen this panel."
+  },
   "geoDataLayers.title": {
     "defaultMessage": "Data Layers"
   },
