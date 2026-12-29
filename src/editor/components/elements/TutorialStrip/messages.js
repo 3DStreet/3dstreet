@@ -24,6 +24,11 @@ export const stripMessages = defineMessages({
   skip: { id: 'tutorial.skip', defaultMessage: 'Skip tutorial' },
   close: { id: 'tutorial.close', defaultMessage: 'Close' },
   signIn: { id: 'tutorial.signIn', defaultMessage: 'Sign in' },
+  signInToSave: {
+    id: 'tutorial.signInToSave',
+    defaultMessage: 'Sign in to save'
+  },
+  save: { id: 'tutorial.save', defaultMessage: 'Save' },
   shareLink: {
     id: 'tutorial.shareLink',
     defaultMessage: 'Share a link'
@@ -249,6 +254,20 @@ export const hints = defineMessages({
   align: {
     id: 'tutorial.align.hint',
     defaultMessage: 'No handles? Press M to show them.'
+  }
+});
+
+/** Replaces a finish's body while the scene isn't saved. */
+export const saveBodies = defineMessages({
+  signIn: {
+    id: 'tutorial.finish.signIn',
+    defaultMessage:
+      "Your street isn't saved yet. Sign in with a free account to keep it and share it."
+  },
+  save: {
+    id: 'tutorial.finish.save',
+    defaultMessage:
+      "Your street isn't saved yet. Save it to keep it and share it."
   }
 });
 

@@ -26,8 +26,9 @@ step needs it (a new scene, a reload), the strip asks for one again.
   scrolled into it, once, and the outline covers only the part that shows.
 - **Dialogs.** The strip moves to the top, over the capture and location
   dialogs, when its tutorial works in them. It hides under every other dialog.
-- **It ends on sharing.** The finish offers a share link and the other
-  tutorials.
+- **It ends on keeping the scene.** While the scene isn't saved, the finish says
+  so and offers to save it, with sign-in first when signed out. Once it is saved
+  it offers a share link instead. The other tutorials are offered either way.
 - **One at a time, per device.** Progress is in `localStorage`
   (`3dstreet.tutorial`), so a reload resumes at the same step.
 
@@ -70,7 +71,8 @@ place.
 
 `tutorial_eligible`, `tutorial_started` (`source`: `auto`, `help`, `next`),
 `tutorial_step_completed` (`step`, `seconds`), `tutorial_skipped` (`step`),
-`tutorial_finished`, `tutorial_next_clicked` (`next`). Errors in Sentry carry the
+`tutorial_finished`, `tutorial_next_clicked` (`next`: `save`, `share`, or a
+tutorial). Errors in Sentry carry the
 tag `tutorial_step`, such as `basics:lane`.
 
 ## The free download

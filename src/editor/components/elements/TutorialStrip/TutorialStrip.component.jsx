@@ -23,6 +23,7 @@ import {
   readContext,
   readEditor,
   revealTarget,
+  saveNeeded,
   targetBox
 } from './sceneState.js';
 import { useTutorialOffer } from './useTutorialOffer.js';
@@ -30,6 +31,7 @@ import {
   bodies,
   finishes,
   hints,
+  saveBodies,
   stepTitles,
   stripMessages,
   tutorialNames
@@ -65,27 +67,59 @@ function useTutorialSignals(active) {
   }, [active, update]);
 }
 
-const Finish = ({ tutorial, onNext, onClose }) => (
+/** Saves the scene; signed out, once the user has signed in. */
+function save(tutorial, needed) {
+  posthog.capture('tutorial_next_clicked', { tutorial, next: 'save' });
+  const { modal, openSignInToSave, saveScene } = useStore.getState();
+  if (needed === 'save') {
+    saveScene(true);
+    return;
+  }
+  openSignInToSave();
+  // Back to the picture they took, if that is where they were.
+  useStore.setState({ previousModal: modal });
+}
+
+/** `needed`: what saving the scene takes (saveNeeded), or null once saved. */
+export const Finish = ({ tutorial, needed, isSaving, onNext, onClose }) => (
   <>
     <div className={styles.text} role="status">
       <div className={styles.title}>
         <FormattedMessage {...finishes[tutorial].title} />
       </div>
       <div>
-        <FormattedMessage {...finishes[tutorial].body} />
+        <FormattedMessage
+          {...(needed ? saveBodies[needed] : finishes[tutorial].body)}
+        />
       </div>
     </div>
     <div className={styles.actions}>
-      <Button
-        variant="toolbtn"
-        onClick={() => {
-          posthog.capture('tutorial_next_clicked', { tutorial, next: 'share' });
-          useStore.getState().setModal('share');
-          onClose();
-        }}
-      >
-        <FormattedMessage {...stripMessages.shareLink} />
-      </Button>
+      {needed ? (
+        <Button
+          variant="toolbtn"
+          className={styles.primary}
+          disabled={isSaving}
+          onClick={() => save(tutorial, needed)}
+        >
+          <FormattedMessage
+            {...stripMessages[needed === 'signIn' ? 'signInToSave' : 'save']}
+          />
+        </Button>
+      ) : (
+        <Button
+          variant="toolbtn"
+          onClick={() => {
+            posthog.capture('tutorial_next_clicked', {
+              tutorial,
+              next: 'share'
+            });
+            useStore.getState().setModal('share');
+            onClose();
+          }}
+        >
+          <FormattedMessage {...stripMessages.shareLink} />
+        </Button>
+      )}
       {tutorial !== 'location' && (
         <Button variant="toolbtn" onClick={() => onNext('location')}>
           <FormattedMessage {...stripMessages.nextLocation} />
@@ -135,6 +169,7 @@ export const TutorialStrip = () => {
   const isSignedIn = !!currentUser;
   const modal = useStore((state) => state.modal);
   const isLoadingScene = useStore((state) => state.isLoadingScene);
+  const isSaving = useStore((state) => state.isSavingScene);
   const { active, steps, done, start, update, close } = useTutorialStore();
   const step = active ? currentStep({ steps, done }) : null;
   const isVisible =
@@ -173,19 +208,21 @@ export const TutorialStrip = () => {
           revealedRef.current = { target: guidance.target, since: Date.now() };
         }
       }
+      const needed = saveNeeded(currentUser);
       const box = targetBox(guidance.target);
       setView((previous) =>
         previous.shown === shown &&
+        previous.needed === needed &&
         sameBox(previous.guidance, guidance) &&
         sameBox(previous.box, box)
           ? previous
-          : { shown, guidance, box }
+          : { shown, needed, guidance, box }
       );
     };
     refresh();
     const timer = setInterval(refresh, REFRESH_MS);
     return () => clearInterval(timer);
-  }, [isVisible, active, step, modal, isSignedIn, update]);
+  }, [isVisible, active, step, modal, isSignedIn, currentUser, update]);
 
   const [showHint, setShowHint] = useState(false);
   useEffect(() => {
@@ -264,7 +301,13 @@ export const TutorialStrip = () => {
           {step ? (
             <Step step={titled} guidance={view.guidance} showHint={showHint} />
           ) : (
-            <Finish tutorial={active} onNext={goOn} onClose={close} />
+            <Finish
+              tutorial={active}
+              needed={view.needed}
+              isSaving={isSaving}
+              onNext={goOn}
+              onClose={close}
+            />
           )}
         </div>
       </section>
