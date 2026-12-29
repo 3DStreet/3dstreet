@@ -120,7 +120,7 @@ describe('two fingers', () => {
     const { camera, controls } = make();
     down(controls, 1, [500, 400]);
     down(controls, 2, [700, 400]);
-    move(1, [530, 400]); // stretch 30, travel 15: this alone would be a pinch
+    move(1, [530, 400]); // one finger alone is a pinch
     expect(controls._latch.isActive()).toBe(false);
     up(1);
     up(2);
@@ -137,6 +137,40 @@ describe('two fingers', () => {
     expect(controls._latch.isActive()).toBe(false);
     // The drag starts once the centre passes the slop, at x = 610.
     expectPose(camera, mousePose(2, [610, 400], [680, 400]));
+  });
+
+  it('dragging together orbits when one finger leads, in any direction', () => {
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1]
+    ]) {
+      const { controls } = make();
+      down(controls, 1, [500, 400]);
+      down(controls, 2, [700, 400]);
+      for (let d = 12; d <= 60; d += 12) {
+        move(1, [500 + dx * d, 400 + dy * d]);
+        move(2, [700 + dx * (d - 6), 400 + dy * (d - 6)]);
+      }
+      expect(controls._latch.get('mode')).toBe('rotate');
+      up(1);
+      up(2);
+    }
+  });
+
+  it('a pinch against a resting finger zooms without turning', () => {
+    const { camera, controls } = make();
+    const height = camera.position.y;
+    const turn = camera.quaternion.clone();
+    down(controls, 1, [500, 400]);
+    down(controls, 2, [600, 400]);
+    for (let x = 610; x <= 800; x += 10) {
+      move(2, [x, 400]);
+      H.tickInput(controls);
+    }
+    expect(camera.position.y).toBeLessThan(height * 0.8);
+    expect(camera.quaternion.angleTo(turn)).toBeCloseTo(0, 6);
   });
 
   it('a second finger ends the pan, and lifting it does not jump', () => {
