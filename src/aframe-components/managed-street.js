@@ -226,6 +226,26 @@ function createCloneConfig(name, tags, clonesMapping) {
   }
 }
 
+// How long a loading street waits for its path before it is built straight.
+const CURVE_PENDING_TIMEOUT_MS = 5000;
+// Path points closer than this (meters) count as unmoved.
+const CURVE_INPUT_TOLERANCE = 1e-4;
+
+// Whether a curve built from `input` would come out the same from these
+// street-local path points and curve options.
+function isSameCurveInput(input, points, options) {
+  return (
+    !!input &&
+    input.points.length === points.length &&
+    input.options.closed === options.closed &&
+    input.options.curveType === options.curveType &&
+    input.options.filletRadius === options.filletRadius &&
+    points.every(
+      (p, i) => p.distanceTo(input.points[i]) < CURVE_INPUT_TOLERANCE
+    )
+  );
+}
+
 AFRAME.registerComponent('managed-street', {
   schema: {
     length: {
@@ -318,6 +338,16 @@ AFRAME.registerComponent('managed-street', {
     // curve consumers re-run after street-align has realigned (setTimeout(0)
     // in scheduleCurveChanged runs after all synchronous listeners).
     this.streetCurve = null;
+    // True from the load of a street with a path until its curve is known
+    // (or known to be missing). Segments, generators and the ground build
+    // nothing meanwhile, so the street never shows straight first (#2330).
+    this.curvePending = !!this.data.path;
+    if (this.curvePending) {
+      // Never leave the street empty if its path never finishes loading.
+      this._curvePendingTimer = setTimeout(() => {
+        if (this.curvePending) this.scheduleCurveChanged();
+      }, CURVE_PENDING_TIMEOUT_MS);
+    }
     this.pathEl = null;
     this._pathSelector = undefined;
     this.rebuildPathCurve = this.rebuildPathCurve.bind(this);
@@ -656,9 +686,10 @@ AFRAME.registerComponent('managed-street', {
   },
 
   clearStreetCurve: function () {
-    if (!this.streetCurve) return;
+    if (!this.streetCurve && !this.curvePending) return;
 
     this.streetCurve = null;
+    this._curveInput = null;
     // one notification so segments/ground re-mesh straight
     this.scheduleCurveChanged();
   },
@@ -672,6 +703,7 @@ AFRAME.registerComponent('managed-street', {
       pathEl = document.querySelector(selector);
     } catch (e) {
       console.warn('[managed-street] invalid path selector:', selector);
+      this.clearStreetCurve();
       return;
     }
     if (!pathEl) {
@@ -745,6 +777,18 @@ AFRAME.registerComponent('managed-street', {
       this.clearStreetCurve();
       return;
     }
+    // An entity's position applies when it loads, and a scene load can load
+    // the path before its vertices: reading them now would give a path of no
+    // length. Wait for them, and for this street's own transform.
+    const unloaded = [this.el, ...this.pathEl.children].find(
+      (el) => el.isEntity && !el.hasLoaded
+    );
+    if (unloaded) {
+      unloaded.addEventListener('loaded', this.rebuildPathCurve, {
+        once: true
+      });
+      return;
+    }
     const worldPts = sp.getWorldPathPoints();
     if (worldPts.length < 2) {
       this.clearStreetCurve();
@@ -756,10 +800,17 @@ AFRAME.registerComponent('managed-street', {
     const inv = new THREE.Matrix4().copy(this.el.object3D.matrixWorld).invert();
     const localPts = worldPts.map((p) => p.applyMatrix4(inv));
     const closed = sp.isClosed() && localPts.length >= 3;
-    const centerline = buildCenterlinePoints(localPts, {
-      ...sp.getCurveOptions(),
-      closed
-    });
+    const curveOptions = { ...sp.getCurveOptions(), closed };
+    // Nothing moved (the shape announces its first derive after a load, and
+    // a group moves street and path together): keep the curve, because a
+    // rebuild re-creates every clone of the street.
+    if (
+      this.streetCurve &&
+      isSameCurveInput(this._curveInput, localPts, curveOptions)
+    ) {
+      return;
+    }
+    const centerline = buildCenterlinePoints(localPts, curveOptions);
     if (centerline.length < 2) {
       this.clearStreetCurve();
       return;
@@ -776,6 +827,7 @@ AFRAME.registerComponent('managed-street', {
       zStart: this.computeZStart(length),
       rev: (this.streetCurve?.rev || 0) + 1
     };
+    this._curveInput = { points: localPts, options: curveOptions };
     // follow the path's arc length. The length change cascades through
     // applyLength/segments-changed (which realigns and regenerates); the
     // scheduled emit below covers shape-only changes at identical length.
@@ -794,11 +846,18 @@ AFRAME.registerComponent('managed-street', {
     return 0; // 'end'
   },
 
+  // False while the street is still to be laid out along its path.
+  isCurveSettled: function () {
+    return !this.curvePending && !this._curveEmitPending;
+  },
+
   scheduleCurveChanged: function () {
     if (this._curveEmitPending) return;
     this._curveEmitPending = true;
     setTimeout(() => {
       this._curveEmitPending = false;
+      this.curvePending = false;
+      clearTimeout(this._curvePendingTimer);
       if (this.streetCurve) {
         this.streetCurve.zStart = this.computeZStart(this.data.length);
       }
@@ -1341,6 +1400,7 @@ AFRAME.registerComponent('managed-street', {
       this.onLayoutChangedForCurve
     );
     this.teardownPath();
+    clearTimeout(this._curvePendingTimer);
     this.clearManagedEntities();
   }
 });

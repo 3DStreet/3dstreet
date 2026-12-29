@@ -17,6 +17,7 @@ import './style/index.scss';
 import { initPostHog } from '@shared/analytics/posthog';
 import { TRANSFORM_REFUSED, notifyRefusal } from './lib/transformGuard.js';
 import { resolveCommand } from './lib/resolveCommand.js';
+import { isEditingBlocked, refuseIfViewOnly } from './lib/viewOnly.js';
 import { LocaleProvider } from './i18n/LocaleProvider';
 import useStore from '@/store';
 import { initializeLocationSync } from './lib/location-sync';
@@ -260,7 +261,12 @@ Inspector.prototype = {
     });
   },
 
+  // For automatic edits (an intersection settling), skipped without a word
+  // where execute would refuse them.
+  isEditingBlocked,
+
   execute: function (cmdName, payload, optionalName, callback = undefined) {
+    if (refuseIfViewOnly()) return TRANSFORM_REFUSED;
     const resolved = resolveCommand(cmdName, payload, optionalName, callback);
     if (!resolved.Cmd) {
       console.error(`Command ${resolved.cmdName} not found`);
@@ -277,10 +283,12 @@ Inspector.prototype = {
   },
 
   undo: function () {
+    if (refuseIfViewOnly()) return;
     this.history.undo();
   },
 
   redo: function () {
+    if (refuseIfViewOnly()) return;
     this.history.redo();
   },
 

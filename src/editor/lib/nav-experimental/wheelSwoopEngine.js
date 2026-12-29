@@ -117,6 +117,8 @@ export class WheelSwoopEngine {
     this._lastWheelClientX = null;
     this._lastWheelClientY = null;
     this._lastWheelCtrlKey = false;
+    // The last input was a touch pinch, which is never boosted.
+    this._pinching = false;
 
     // Own scratch — never aliases another gesture's.
     this._tmpV3a = new THREE.Vector3();
@@ -168,6 +170,22 @@ export class WheelSwoopEngine {
     this._lastWheelClientY = event.clientY;
     // Ctrl+wheel (incl. Mac trackpad pinch) = fixed-tilt zoom escape hatch.
     this._lastWheelCtrlKey = !!event.ctrlKey;
+    this._pinching = false;
+  }
+
+  // A touch pinch: `ticks` nominal ticks about the point between the fingers.
+  // Zooms like a trackpad pinch (Ctrl+wheel), but without the sustained-scroll
+  // boost, so the scene keeps pace with the fingers.
+  accumulatePinch(ticks, { clientX, clientY }) {
+    this._wheelAccum = THREE.MathUtils.clamp(
+      this._wheelAccum + ticks,
+      -WHEEL_MAX_ACCUM_TICKS,
+      WHEEL_MAX_ACCUM_TICKS
+    );
+    this._lastWheelClientX = clientX;
+    this._lastWheelClientY = clientY;
+    this._lastWheelCtrlKey = true;
+    this._pinching = true;
   }
 
   // Continuous single-drain. ONE frame, ONE ground
@@ -605,6 +623,11 @@ export class WheelSwoopEngine {
   // tick itself is unboosted. Integrated over the tick interval so batched
   // low-fps frames match per-frame input (GH-1858).
   _boostedTicks(sign, t) {
+    if (this._pinching) {
+      this._streakSign = 0;
+      this._streakTicks = 0;
+      return t;
+    }
     if (sign !== this._streakSign) {
       this._streakSign = sign;
       this._streakTicks = 0;

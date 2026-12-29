@@ -10,6 +10,10 @@ export const planMessages = defineMessages({
     id: 'planLayer.readingPdf',
     defaultMessage: 'Reading the PDF…'
   },
+  preparingPage: {
+    id: 'planLayer.preparingPage',
+    defaultMessage: 'Preparing the page…'
+  },
   pdfPassword: {
     id: 'planLayer.pdfPassword',
     defaultMessage:

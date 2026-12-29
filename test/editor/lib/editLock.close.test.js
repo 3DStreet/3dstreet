@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 
 // Closing the tab releases the team scene's edit lock with a keepalive
 // request (one the browser finishes after the page is gone), not only
@@ -6,10 +6,17 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const updateDoc = vi.fn(() => Promise.resolve());
 let lockInDoc = null;
+let snapshotListener = null;
+const unsubscribe = vi.fn();
+const emitLock = (editLock) => snapshotListener({ data: () => ({ editLock }) });
 vi.mock('firebase/firestore', () => ({
   doc: (_db, ...path) => ({ path: path.join('/') }),
   Timestamp: { fromMillis: (ms) => ({ toMillis: () => ms }) },
   updateDoc: (...a) => updateDoc(...a),
+  onSnapshot: (_ref, next) => {
+    snapshotListener = next;
+    return unsubscribe;
+  },
   runTransaction: async (_db, fn) =>
     fn({
       get: async () => ({
@@ -42,14 +49,20 @@ vi.mock('@/editor/lib/SceneUtils', () => ({
 const state = {
   editLock: { status: 'none' },
   sceneRevision: 0,
+  setIsInspectorEnabled: vi.fn(),
   setEditLock: (lock) => {
     state.editLock = lock;
   }
 };
 vi.mock('@/store', () => ({ default: { getState: () => state } }));
 
-const { startEditLock, stopEditLock, sendReleaseOnClose, takeOverEditLock } =
-  await import('@/editor/lib/editLock');
+const {
+  startEditLock,
+  stopEditLock,
+  sendReleaseOnClose,
+  takeOverEditLock,
+  watchEditLock
+} = await import('@/editor/lib/editLock');
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -157,11 +170,68 @@ describe('releasing the edit lock when the tab closes', () => {
     await flush();
     expect(state.editLock.status).toBe('other');
 
-    await takeOverEditLock();
+    // Sent to the viewer, which waits for the lock and can take it over.
+    watchEditLock('scene-takeover');
+    await takeOverEditLock('scene-takeover', { uid: 'ana' });
+    expect(state.setIsInspectorEnabled).toHaveBeenCalledWith(true);
     await flush();
     expect(state.editLock.status).toBe('mine');
 
     window.dispatchEvent(new Event('pagehide'));
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('waiting for a lock in the viewer', () => {
+  const held = (ms, name = '@ben', uid = 'ben') => ({
+    uid,
+    name,
+    expiresAt: { toMillis: () => ms }
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    stopEditLock();
+    state.editLock = { status: 'other', holderUid: 'ben', holderName: '@ben' };
+    updateDoc.mockClear();
+    unsubscribe.mockClear();
+    watchEditLock('scene-w');
+  });
+  afterEach(() => {
+    stopEditLock();
+    vi.useRealTimers();
+  });
+
+  it('says when it is released, without taking it', () => {
+    emitLock(held(Date.now() + 60_000));
+    expect(state.editLock.status).toBe('other');
+    emitLock(null);
+    expect(state.editLock).toMatchObject({ status: 'none', freed: true });
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(updateDoc).not.toHaveBeenCalled();
+  });
+
+  it('notices a lock that expires, which changes nothing in the doc', () => {
+    emitLock(held(Date.now() + 15_000));
+    vi.advanceTimersByTime(10_000);
+    expect(state.editLock.status).toBe('other');
+    vi.advanceTimersByTime(10_000);
+    expect(state.editLock).toMatchObject({ status: 'none', freed: true });
+  });
+
+  it('follows the lock to the next holder', () => {
+    emitLock(held(Date.now() + 60_000, '@cat', 'cat'));
+    expect(state.editLock).toMatchObject({
+      status: 'other',
+      holderUid: 'cat',
+      holderName: '@cat'
+    });
+  });
+
+  it('is not freed when the user leaves the scene', () => {
+    emitLock(held(Date.now() + 60_000));
+    stopEditLock();
+    expect(state.editLock.status).toBe('none');
+    expect(state.editLock.freed).toBeFalsy();
   });
 });

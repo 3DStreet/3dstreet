@@ -29,6 +29,7 @@ import {
   STREET_PHOTO_TOOL_NAMES
 } from './streetPhotoTools.js';
 import { entityBatchTools } from '../commands/entityBatchTools.js';
+import { assertToolAllowed } from '../viewOnlyTools.js';
 import { noticesText, withEditorNotices } from './editorNotices.js';
 import useStore from '@/store';
 
@@ -47,16 +48,9 @@ function revealAgentActivity() {
   if (revealedAgentActivity) return;
   revealedAgentActivity = true;
   try {
-    const {
-      modal,
-      setModal,
-      setRightPanelTab,
-      panelsVisible,
-      setPanelsVisible
-    } = useStore.getState();
+    const { modal, setModal, openRightPanelTab } = useStore.getState();
     if (GREETING_MODALS.includes(modal)) setModal(null);
-    if (!panelsVisible) setPanelsVisible(true);
-    setRightPanelTab('console');
+    openRightPanelTab('console');
   } catch (err) {
     console.warn('[mcp] could not reveal agent activity:', err);
   }
@@ -309,6 +303,7 @@ async function callTool(toolName, args, currentUser, options = {}) {
       throw err;
     }
   }
+  if (entry.mutating) assertToolAllowed(toolName);
   if (entry.source === 'read') {
     return await entry.handler(args || {}, currentUser);
   }

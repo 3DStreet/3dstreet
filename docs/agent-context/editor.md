@@ -7,9 +7,29 @@ repository root; bare filenames name modules within this subsystem.
 
 **Key Components:** MainWrapper (auth/modals) → SceneGraph (left) + PropertiesPanel (right) + Viewport (3D canvas)
 
+**Side panels:** each shows and hides on its own (`leftPanelVisible`,
+`rightPanelVisible`; `SidePanelToggle` in each header; `[`, `]`, and `` ` `` for
+both). Hidden, a panel keeps its header in the same place, menus and title
+included: hiding is only layout. An action whose point is to
+show something in the right panel calls `openRightPanelTab(tab)`, which opens
+the panel; `setRightPanelTab` only picks the tab and may act on a hidden panel.
+**Narrow windows (#2338):** a phone (below 768px) starts with no panel open and
+opens one at a time over the whole window (`startPanelLayout`,
+`src/editor/lib/panelLayout.js`, a store subscription, so any way of opening a panel
+is covered). From 768px to 1099px only the left panel is open at load, but the user
+may open both; they then go over the docks (`--panel-z` in `Main.module.scss`). Below 1280px the docks sit between the open panels
+(`--left-panel`, `--right-panel` in `Main.module.scss`); the compass moves above
+the action bar when it has no room beside it (`place` in `Main.jsx`).
+
 **State:** `src/store.js` (Zustand) - scene metadata, modal state, save state, preferences
 
 **Commands:** `src/editor/lib/commands/` - undo/redo pattern (AddEntity, SetComponent, EntityReparent, etc.)
+
+**Who gets the editor (#2196).** An open editor means the user can edit the scene;
+anyone who can't is in the viewer. So editing controls don't check for it. The
+one exception is the moment the editor waits for a team scene's edit lock:
+`Inspector.execute`, undo and redo refuse then. Read
+[view-only.md](../view-only.md).
 
 **`Inspector.execute` can now refuse.** It returns the `TRANSFORM_REFUSED`
 symbol (`src/editor/lib/transformGuard.js`) instead of running a command that
@@ -102,6 +122,13 @@ for editing (`inspector.groupScope`) and move items into. Which parent an item
 may take is decided only by `canReparent` in `src/editor/lib/groups/groupModel.js`;
 per-frame work that must see final transforms registers in the editor frame
 window (`src/editor/lib/editorFrame.js`). Doc is [docs/groups.md](../groups.md).
+
+**Touch navigation:** the A-Frame cursor cancels canvas touches, so no mouse
+events follow a finger. `src/editor/lib/nav-experimental/touchGestureController.js`
+drives the camera from pointer events (one finger = left drag, pinch = zoom, two
+fingers = orbit). Canvas code that acts on a release must ignore it when
+`inspector.controls.touchPress === 'gesture'`: a pan or pinch can end where it
+began.
 
 **Street gizmos:** always-on viewport handles for managed streets (endpoint
 nodes that rewrite position/rotation/length, segment width bars), additive to

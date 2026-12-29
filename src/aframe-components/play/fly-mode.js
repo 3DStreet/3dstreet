@@ -4,6 +4,12 @@ const {
   seedObstacleColliders
 } = require('./scene-colliders.js');
 const { attachTilesColliders } = require('./tiles-colliders.js');
+const { approachVehicle } = require('./vehicle-approach.js');
+const {
+  HELI_CHASE,
+  HELI_SPAWN_LIFT,
+  chaseView
+} = require('../../tested/vehicle-approach.js');
 
 /**
  * fly-mode
@@ -183,38 +189,39 @@ AFRAME.registerComponent('fly-mode', {
     const sceneEl = this.el;
     const flyEntity = sceneEl.querySelector('[fly-controls]');
     if (!flyEntity) return;
-    sceneEl.systems['mode-manager'].activateSceneCamera();
     sceneEl.emit('fly-mode-start', {}, false);
 
-    // Hide the parked source helicopter while flying; restored on stop.
+    const wp = new THREE.Vector3();
+    flyEntity.object3D.getWorldPosition(wp);
+    const spawnPos = {
+      x: wp.x,
+      y: Math.max(wp.y, 0) + HELI_SPAWN_LIFT,
+      z: wp.z
+    };
+    const wq = new THREE.Quaternion();
+    flyEntity.object3D.getWorldQuaternion(wq);
+    const spawnYaw = new THREE.Euler().setFromQuaternion(wq, 'YXZ').y;
+
+    // The camera goes to the parked helicopter while the rest loads.
+    const approach = approachVehicle(
+      sceneEl,
+      chaseView(spawnPos, spawnYaw, HELI_CHASE)
+    );
     const prevVisible = flyEntity.object3D.visible;
-    flyEntity.object3D.visible = false;
 
     const physics = sceneEl.systems['play-mode-physics'];
     const myToken = (this._activationToken = {});
     let heli = null;
-    // Rig chunk + Rapier WASM load in parallel; a Stop before either
-    // resolves invalidates the token and nothing is spawned.
-    Promise.all([loadRig(), physics.activate()]).then(([rig]) => {
+    // Rig chunk + Rapier WASM load during the approach; a Stop before all
+    // are done invalidates the token and nothing is spawned.
+    Promise.all([loadRig(), physics.activate(), approach.arrived]).then(() => {
       if (this._activationToken !== myToken) return;
-
-      const wp = new THREE.Vector3();
-      flyEntity.object3D.getWorldPosition(wp);
-      const spawnPos = {
-        x: wp.x,
-        y: Math.max(wp.y, 0) + rig.SPAWN_LIFT,
-        z: wp.z
-      };
-
-      const wq = new THREE.Quaternion();
-      flyEntity.object3D.getWorldQuaternion(wq);
-      const e = new THREE.Euler().setFromQuaternion(wq, 'YXZ');
-      const spawnYawDeg = (e.y * 180) / Math.PI;
+      approach.handOver();
 
       const fcAttrs = flyEntity.getAttribute('fly-controls');
       const parts = [
         `spawnPosition: ${spawnPos.x} ${spawnPos.y} ${spawnPos.z}`,
-        `spawnYaw: ${spawnYawDeg}`,
+        `spawnYaw: ${THREE.MathUtils.radToDeg(spawnYaw)}`,
         'cameraSelector: #camera'
       ];
       if (fcAttrs) {
@@ -237,6 +244,11 @@ AFRAME.registerComponent('fly-mode', {
       const meshData = flyEntity.getAttribute('helicopter-mesh');
       mesh.setAttribute('helicopter-mesh', meshData || '');
       heli.appendChild(mesh);
+      // The flown helicopter replaces the parked one; restored on stop.
+      heli.addEventListener('heli-built', () => {
+        flyEntity.object3D.visible = false;
+        sceneEl.systems['play-mode'].beginRun();
+      });
       sceneEl.appendChild(heli);
 
       // Google 3D Tiles get real trimesh colliders (terrain +
@@ -263,6 +275,7 @@ AFRAME.registerComponent('fly-mode', {
 
     this.cleanup = () => {
       this._activationToken = null;
+      approach.cancel();
       if (heli && heli.parentNode) heli.parentNode.removeChild(heli);
       flyEntity.object3D.visible = prevVisible;
       if (this._obstacleListeners) {

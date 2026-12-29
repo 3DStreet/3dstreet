@@ -1,6 +1,6 @@
 /* global AFRAME */
 import { createRNG } from '../lib/rng';
-import { getCurvedPlacement } from './street-path.js';
+import { getCurvedPlacement, isStreetCurvePending } from './street-path.js';
 import {
   CLONE_INDEX_ATTR,
   CLONE_KEY_ATTR,
@@ -75,6 +75,7 @@ AFRAME.registerComponent('street-generated-pedestrians', {
     if (!segment?.length || !segment?.width) {
       return;
     }
+    if (isStreetCurvePending(this.el)) return;
     this.length = segment.length;
     this.width = segment.width;
     // Walk direction is the segment's own direction (one source of truth):

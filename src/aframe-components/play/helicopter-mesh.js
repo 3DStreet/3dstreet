@@ -20,7 +20,7 @@
  * +Y up; origin at the fuselage center. Wheels touch local y ≈ -1.8,
  * the main-rotor hub sits at y = +2.1; nose tip at z ≈ -4.6, fenestron
  * shroud ends at z ≈ +8.2. `play-mode-helicopter`'s COLLIDER_HALF /
- * SPAWN_LIFT and the layer-panel click box are sized to these numbers.
+ * HELI_SPAWN_LIFT and the layer-panel click box are sized to these numbers.
  *
  * Rotor animation: `play-mode-helicopter` pokes `this.rotorSpeed`
  * (rad/s) directly each frame — a property write, not setAttribute,

@@ -5,6 +5,7 @@ const {
   computeHeliForces
 } = require('./heli-flight-model.js');
 const { HeliSound } = require('./heli-sound.js');
+const { HELI_CHASE } = require('../../tested/vehicle-approach.js');
 
 /**
  * play-mode-helicopter
@@ -70,9 +71,6 @@ const HANDLING_INERTIA = {
   y: (HANDLING_MASS / 3) * (HANDLING_HALF.x ** 2 + HANDLING_HALF.z ** 2),
   z: (HANDLING_MASS / 3) * (HANDLING_HALF.x ** 2 + HANDLING_HALF.y ** 2)
 };
-// How high above the fly-controls entity's origin the body spawns so
-// the wheels (collider bottom) start on, not in, the ground.
-const SPAWN_LIFT = COLLIDER_HALF.y + 0.1;
 // Visual rotor speed, rad/s: a spooled rotor turns at (near) constant
 // RPM whatever the collective is doing — thrust comes from blade
 // pitch, not speed — so the visual is a fixed run speed plus a small
@@ -595,8 +593,8 @@ AFRAME.registerComponent('play-mode-helicopter', {
       if (mode === 'chase') {
         // Longer leash than the car: a 12 m airframe covering a lot
         // of sky needs to sit well back to stay framed.
-        const distance = 24 * this.chaseZoom;
-        const height = 8 * this.chaseZoom;
+        const distance = HELI_CHASE.distance * this.chaseZoom;
+        const height = HELI_CHASE.height * this.chaseZoom;
         const yawCos = Math.cos(this.chaseYaw);
         const yawSin = Math.sin(this.chaseYaw);
         const ox = headingH.x * yawCos - headingH.z * yawSin;
@@ -606,7 +604,7 @@ AFRAME.registerComponent('play-mode-helicopter', {
           heliPos.y + height,
           heliPos.z - oz * distance
         );
-        lookAt.set(heliPos.x, heliPos.y + 1.5, heliPos.z);
+        lookAt.set(heliPos.x, heliPos.y + HELI_CHASE.lookUp, heliPos.z);
 
         const sCam =
           this._smoothedCamPos || (this._smoothedCamPos = new THREE.Vector3());
@@ -726,7 +724,5 @@ AFRAME.registerComponent('play-mode-helicopter', {
 });
 
 module.exports = {
-  // fly-mode.js spawns the body this high above the marker entity.
-  SPAWN_LIFT,
   COLLIDER_HALF
 };

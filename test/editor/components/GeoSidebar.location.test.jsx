@@ -110,14 +110,14 @@ describe('setting a location', () => {
     useStore.setState({
       modal: 'geo',
       previousModal: 'new',
-      panelsVisible: false,
+      rightPanelVisible: false,
       rightPanelTab: 'console'
     });
     useStore.getState().geoLocationApplied();
     const state = useStore.getState();
     expect(state.modal).toBe(null);
     expect(state.previousModal).toBe(null);
-    expect(state.panelsVisible).toBe(true);
+    expect(state.rightPanelVisible).toBe(true);
     expect(state.rightPanelTab).toBe('properties');
   });
 });

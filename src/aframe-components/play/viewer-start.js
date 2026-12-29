@@ -163,7 +163,9 @@ AFRAME.registerSystem('viewer-start', {
       !!playMode?.isPlaying &&
       this.sceneEl.systems['mode-manager']?.getMode() === 'viewer' &&
       (playMode.action === 'shots' || this.getSettings()?.freeLook === false);
-    controls.inputLocked = fixed;
+    // Nor while it flies to the car or helicopter (vehicle-approach.js).
+    const { approaching } = this.sceneEl.systems['mode-manager'] || {};
+    controls.inputLocked = fixed || !!approaching;
   },
 
   // Run `cb` once the Starting View entity (if any) has loaded, so its
@@ -230,6 +232,15 @@ AFRAME.registerSystem('viewer-start', {
   },
 
   _streetsReady() {
+    const streets = [...this.sceneEl.querySelectorAll('[managed-street]')];
+    // A street still to be bent along its path re-creates its clones then.
+    if (
+      streets.some(
+        (el) => el.components?.['managed-street']?.isCurveSettled?.() === false
+      )
+    ) {
+      return false;
+    }
     return [
       ...this.sceneEl.querySelectorAll(
         '[managed-street], [managed-street] [street-segment]'

@@ -10,19 +10,35 @@ import {
   faFlagCheckered,
   faTriangleExclamation,
   faArrowUpRightFromSquare,
+  faCopy,
+  faLock,
+  faLockOpen,
   faPenToSquare
 } from '@fortawesome/free-solid-svg-icons';
 import posthog from 'posthog-js';
 import useStore from '@/store';
-import { canCopyScene, canEditTeamScene } from '@/editor/lib/sceneAccess';
+import {
+  canCopyScene,
+  isTeamManagerRole,
+  mustView,
+  teamRoleOf,
+  viewOnlyReason
+} from '@/editor/lib/sceneAccess';
+import { makeSceneCopy } from '@/editor/lib/copyScene';
+import { viewOnlyText } from '@/editor/lib/viewOnly';
+import {
+  formatSharedMessage,
+  useSharedLocale
+} from '@shared/i18n/sharedMessages';
 import { useAuthContext } from '@/editor/contexts';
 import { useHasPlayable, useHasBuildArea, useHasTraffic } from '@/editor/hooks';
 import { openSceneInNewEditor } from '@/editor/lib/sceneHandoff';
 import { getCurrentCameraState } from '@/editor/lib/cameraUtils.js';
 import { getUserProfile } from '@shared/utils/username';
-import { ProfileButton } from '@shared/auth/components';
-import { AppSwitcher } from '@shared/navigation/components';
-import { SceneEditTitle } from '../elements/SceneEditTitle';
+import { takeOverEditLock } from '@/editor/lib/editLock';
+import { commonMessages } from '@/editor/i18n/commonMessages';
+import SceneHeader from './SceneHeader';
+import { AccountButton } from '../elements/AccountButton';
 import { Button } from '../elements/Button';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
 import { ViewerSnapshot } from '../elements/ViewerSnapshot/ViewerSnapshot';
@@ -34,6 +50,21 @@ import { formatSimTime } from '@/aframe-components/play/format-sim-time';
 
 function getPlayModeSystem() {
   return document.querySelector('a-scene')?.systems?.['play-mode'];
+}
+
+/** A manager takes a team scene over from the teammate editing it. */
+async function takeOverAndEdit(currentUser, intl) {
+  try {
+    await takeOverEditLock(STREET.utils.getCurrentSceneId(), currentUser);
+  } catch (error) {
+    console.error('Taking over the scene failed:', error);
+    STREET.notify?.errorMessage(
+      intl.formatMessage({
+        id: 'editLock.takeOverFailed',
+        defaultMessage: 'Could not take over. Please try again.'
+      })
+    );
+  }
 }
 
 /**
@@ -144,15 +175,15 @@ function SimClock() {
 }
 
 /**
- * Viewer top bar — the marquee shown whenever the scene is presented
- * without the editor (inspector closed). One component for every
- * audience; the primary action is always "Edit":
- *   - scene author (or unsaved local scene): opens the editor in place
- *   - signed-in non-author: opens the editor on a copy (warning toast;
- *     saving forks via the existing save-as-fork flow)
- *   - signed-out visitor on a cloud scene: "Sign in to Edit"
+ * Viewer top bar, shown whenever the scene is presented without the editor
+ * (inspector closed). One component for every audience (#2196,
+ * docs/view-only.md), with the editor's own header (SceneHeader):
+ *   - can edit the scene (author, team editor, unsaved local scene): "Edit"
+ *     opens the editor
+ *   - can't: the header says why, and "Make a copy" where that is allowed
+ *   - a teammate is editing it: "Edit" waits for them; managers can take over
  * Play/pause controls appear only when the scene has a registered
- * playable capability — static scenes never see them.
+ * playable capability: static scenes never see them.
  */
 function Toolbar() {
   const intl = useIntl();
@@ -161,7 +192,6 @@ function Toolbar() {
   const isPlaying = useStore((s) => s.isPlaying);
   const isPlayPaused = useStore((s) => s.isPlayPaused);
   const { currentUser, isLoading: isAuthLoading } = useAuthContext() || {};
-  const setModal = useStore((s) => s.setModal);
   const hasPlayable = useHasPlayable();
   const hasBuildArea = useHasBuildArea();
   const hasTraffic = useHasTraffic();
@@ -173,7 +203,10 @@ function Toolbar() {
   const isEmbed = useStore((s) => s.isEmbed);
   // Open in 3DStreet's link when its new tab was blocked (HandoffPrompt).
   const [handoffUrl, setHandoffUrl] = useState(null);
-  const closeHandoffPrompt = useCallback(() => setHandoffUrl(null), []);
+  const closeHandoffPrompt = useCallback(
+    () => setHandoffUrl(null),
+    [setHandoffUrl]
+  );
   const controlMode = useControlMode();
   // First-entry call-to-action: until Play has run once for this scene
   // load, the idle Start is a large centered button instead of the small
@@ -244,87 +277,58 @@ function Toolbar() {
     };
   }, [currentUser]);
 
-  // A team scene's editors count as its authors here (#1267): they edit it in
-  // place, one at a time (EditLockBanner), rather than on a copy.
-  const sceneOrgId = useStore((state) => state.sceneOrgId);
-  // Re-evaluate canCopyScene when sharing changes.
+  // Re-read what the user may do when the scene, its author or its sharing
+  // changes; sceneAccess.js reads them itself.
+  useStore((state) => state.sceneId);
+  useStore((state) => state.authorId);
+  useStore((state) => state.sceneOrgId);
   useStore((state) => state.sceneAllowRemix);
-  useStore((state) => state.sceneVisibility);
-  const isTeamEditor =
-    !!sceneOrgId && canEditTeamScene(currentUser, sceneOrgId, authorId);
-  const isAuthor =
-    !authorId || (currentUser && currentUser.uid === authorId) || isTeamEditor;
-  // Non-authors enter the editor only to make a copy (#2196): not when
-  // remixing is off (a deterrent), nor for a team viewer on a team-only
-  // scene or out of an inactive team. Authors and team editors keep Edit.
-  const canEnterEditor = isAuthor || canCopyScene(currentUser);
-  // While Firebase is still restoring the session on a cloud scene we
-  // can't tell a signed-out visitor from the scene's own author — hold
-  // the Edit action (plain label, disabled) instead of bouncing an
-  // already-signed-in user into the sign-in modal. Resolves within ~1s;
-  // the label corrects itself the moment auth settles.
+  const sceneVisibility = useStore((state) => state.sceneVisibility);
+  const editLock = useStore((state) => state.editLock);
+  const isSavingScene = useStore((state) => state.isSavingScene);
+  useSharedLocale();
+  // While Firebase is still restoring the session on a cloud scene we can't
+  // tell a visitor from the scene's own author: Edit, disabled, for ~1s.
   const authPending = isAuthLoading && !!authorId && !currentUser;
-  // Editing requires an account (#1824 Remix flow): a signed-out
-  // visitor on a cloud scene gets a "Sign in to Edit" action instead of
-  // the editor. Local drafts (no authorId) keep Edit with no auth —
-  // the visitor is effectively the author of their own unsaved work.
-  const needsAuthToEdit = !authPending && !isAuthor && !currentUser;
-  const editLabel = needsAuthToEdit
-    ? intl.formatMessage({
-        id: 'viewer.signInToEdit',
-        defaultMessage: 'Sign in to Edit'
+  const reason = isAuthLoading ? null : viewOnlyReason(currentUser);
+  const cannotEdit = mustView(reason);
+  const isLocked = reason === 'locked';
+  const canCopy = canCopyScene(currentUser);
+  const reasonText = cannotEdit
+    ? viewOnlyText(reason, {
+        holderName: editLock.holderName,
+        copiesOff: useStore.getState().sceneAllowRemix === false
       })
-    : intl.formatMessage({ id: 'toolbar.edit', defaultMessage: 'Edit' });
+    : null;
+  const canTakeOver =
+    isLocked &&
+    isTeamManagerRole(teamRoleOf(currentUser, useStore.getState().sceneOrgId));
+  const [isTakingOver, setIsTakingOver] = useState(false);
+  const takeOver = () => {
+    setIsTakingOver(true);
+    takeOverAndEdit(currentUser, intl).then(() => setIsTakingOver(false));
+  };
+  const editLabel = intl.formatMessage({
+    id: 'toolbar.edit',
+    defaultMessage: 'Edit'
+  });
+  const copyLabel = intl.formatMessage({
+    id: 'viewOnlyBar.makeCopy',
+    defaultMessage: 'Make a copy'
+  });
 
-  // The action is always "Edit"; permission shows up as consequence,
-  // not vocabulary. A signed-in non-author entering the editor gets a
-  // warning toast that they're on a copy — saving forks it to their
-  // account (the existing save-as-fork flow). Shared by the Edit
-  // button and the viewer's Escape key so the gate can't diverge.
+  // Shared by the Edit button and the viewer's Escape key so the gate can't
+  // diverge.
   const handleEnterEditor = useCallback(() => {
-    if (authPending || !canEnterEditor) return;
-    if (needsAuthToEdit) {
-      setModal('signin');
-      return;
-    }
+    if (authPending || cannotEdit) return;
     setIsInspectorEnabled(true);
-    // Authorship is re-read at click time rather than from the memoized
-    // state: signing in via "Sign in to Edit" forks the scene to the new
-    // user's account (SignInModal onSuccess), and the stale state would
-    // flag the fork's owner as a visitor (#1949). A save still in flight
-    // is that same fork completing — the user is about to own the copy,
-    // so the "unsaved copy" warning would be wrong there too.
-    const freshAuthorId = STREET.utils.getAuthorId() || null;
-    const freshOrgId = useStore.getState().sceneOrgId;
-    const freshIsAuthor =
-      !freshAuthorId ||
-      (currentUser && currentUser.uid === freshAuthorId) ||
-      (!!freshOrgId &&
-        canEditTeamScene(currentUser, freshOrgId, freshAuthorId));
-    if (!freshIsAuthor && !useStore.getState().isSavingScene) {
-      STREET.notify.warningMessage(
-        intl.formatMessage({
-          id: 'viewer.editingCopyWarning',
-          defaultMessage:
-            'This is an unsaved copy. Click Save to make your own copy.'
-        })
-      );
-    }
-  }, [
-    authPending,
-    canEnterEditor,
-    needsAuthToEdit,
-    currentUser,
-    setModal,
-    setIsInspectorEnabled,
-    intl
-  ]);
+  }, [authPending, cannotEdit, setIsInspectorEnabled]);
 
   // Escape backs out one level. Stopping is entry-aware (#1824 Q1):
   // Play entered from the editor pops straight back to the editor (the
   // simulation and the mode were entered as one step, so they exit as
   // one); a visitor's session pops to View-idle, and the next press
-  // opens the editor (auth-gated, mirroring the Edit button).
+  // opens the editor, for someone who can edit the scene.
   useEffect(() => {
     if (isInspectorEnabled) return undefined;
     const onKeyDown = (e) => {
@@ -374,32 +378,81 @@ function Toolbar() {
   const showPause =
     hasTraffic || isPlayPaused || ['drive', 'fly'].includes(controlMode);
 
+  // The one next step, top right: a copy, taking over, or editing.
+  const copies = cannotEdit && !isLocked;
+  const primary = copies
+    ? canCopy && {
+        label: copyLabel,
+        icon: faCopy,
+        disabled: isSavingScene,
+        onClick: () => makeSceneCopy(currentUser, reason)
+      }
+    : canTakeOver
+      ? {
+          label: intl.formatMessage({
+            id: 'editLock.takeOver',
+            defaultMessage: 'Take over'
+          }),
+          icon: faPenToSquare,
+          disabled: isTakingOver,
+          onClick: takeOver
+        }
+      : {
+          label: editLabel,
+          icon: faPenToSquare,
+          disabled: authPending || isLocked,
+          onClick: handleEnterEditor
+        };
+  const shareLabel = intl.formatMessage(commonMessages.share);
+
   return (
     <>
-      {/* Exactly the editor's hidden-panels header pill (same DOM +
-          global classes), minus the Save cloud icon and with a wider
-          title allowance. The title is always read-only in the viewer —
-          renaming is an editor-only action, even for the owner. */}
+      {/* The editor's own header, where it is in the editor. */}
       {!isEmbed && (
         <div id="scenegraph" className="scenegraph">
           <div className="scenegraph-panel hide viewer-header">
-            <div id="left-panel-header">
-              <div className="left-panel-header-row">
-                <AppSwitcher />
-                <div className="scene-title clickable truncate">
-                  <SceneEditTitle readOnly />
-                </div>
-                {authorUsername && (
-                  <span className="viewer-byline">
+            <SceneHeader
+              currentUser={currentUser}
+              isViewer
+              note={
+                isLocked ? (
+                  <div
+                    className="scene-locked-note"
+                    data-testid="viewer-view-only-reason"
+                    title={reasonText}
+                  >
                     <FormattedMessage
-                      id="viewer.byAuthor"
-                      defaultMessage="by {username}"
-                      values={{ username: authorUsername }}
+                      id="viewer.teammateEditing"
+                      defaultMessage="{name} is editing this scene"
+                      values={{
+                        name:
+                          editLock.holderName ||
+                          formatSharedMessage('someoneName')
+                      }}
                     />
-                  </span>
-                )}
-              </div>
-            </div>
+                  </div>
+                ) : (
+                  (authorUsername || reasonText) && (
+                    <>
+                      {authorUsername && (
+                        <div>
+                          <FormattedMessage
+                            id="viewer.byAuthor"
+                            defaultMessage="by {username}"
+                            values={{ username: authorUsername }}
+                          />
+                        </div>
+                      )}
+                      {reasonText && (
+                        <div data-testid="viewer-view-only-reason">
+                          {reasonText}
+                        </div>
+                      )}
+                    </>
+                  )
+                )
+              }
+            />
           </div>
         </div>
       )}
@@ -411,12 +464,14 @@ function Toolbar() {
           the `P` shortcut, which already gates on hasPlayable() alone.
           Drive still requires an explicit action, so a visitor is never
           dropped into a vehicle they didn't ask for. Static scenes
-          (hasPlayable === false) show nothing. */}
-      {hasPlayable && (isPlaying || hasPlayedThisScene) && (
-        <div id="viewer-shuttle" className={`clickable ${styles.shuttleDock}`}>
-          <div className={primaryStyles.wrapper}>
-            <Tooltip.Provider>
-              {isPlaying ? (
+          (hasPlayable === false) only get the snapshot, which sits here as
+          Capture & Render does in the editor. */}
+      <div id="viewer-shuttle" className={`clickable ${styles.shuttleDock}`}>
+        <div className={primaryStyles.wrapper}>
+          <Tooltip.Provider>
+            {hasPlayable &&
+              (isPlaying || hasPlayedThisScene) &&
+              (isPlaying ? (
                 <>
                   {showPause && (
                     <>
@@ -500,11 +555,17 @@ function Toolbar() {
                 >
                   <FormattedMessage id="viewer.play" defaultMessage="Start" />
                 </Button>
-              )}
-            </Tooltip.Provider>
-          </div>
+              ))}
+            {hasPlayable && (isPlaying || hasPlayedThisScene) && (
+              <div className={primaryStyles.divider} />
+            )}
+            {/* Capture-only snapshot (#1824 Q2): instant capture +
+                non-blocking toast; no modal, no pause. The richer
+                Capture & Render flow stays an editor action. */}
+            <ViewerSnapshot />
+          </Tooltip.Provider>
         </div>
-      )}
+      </div>
 
       {/* First-entry Start: large and centered until Play has run once
           for this scene load (see hasPlayedThisScene). */}
@@ -522,23 +583,16 @@ function Toolbar() {
         </div>
       )}
 
-      {/* Identity + access, top-right — mirrors the editor's collapsed
-          auth dock. The primary action is always Edit; a signed-out
-          visitor on a cloud scene is asked to sign in first. Same
-          ProfileButton component as the editor, including its
-          signed-out state. */}
-      <div id="viewer-right-dock" className={`clickable ${styles.rightDock}`}>
-        <div className={primaryStyles.wrapper}>
+      {/* Identity + access, top-right: the editor's hidden right panel, with
+          the next step for this user in place of the panel toggle. */}
+      {(!isEmbed || (hasBuildArea && canCopy)) && (
+        <div id="viewer-right-dock" className={`clickable ${styles.rightDock}`}>
           <Tooltip.Provider>
-            {/* Capture-only snapshot (#1824 Q2): instant capture +
-            non-blocking toast; no modal, no pause. The richer
-            Capture & Render flow stays an editor action. */}
-            <ViewerSnapshot />
             {/* Visitor Build (docs/visitor-build.md): take the scene, the
             visitor's objects included, into a fresh editor tab as an
             unsaved draft via the JSON-in-hash loader. Save there signs
             them in and saves it as their own scene. */}
-            {hasBuildArea && canEnterEditor && (
+            {hasBuildArea && canCopy && (
               <ToolTip
                 content={intl.formatMessage({
                   id: 'viewer.openInEditorTitle',
@@ -585,70 +639,41 @@ function Toolbar() {
                 </Button>
               </ToolTip>
             )}
-            {!isEmbed && canEnterEditor && (
-              <div className={primaryStyles.divider} />
-            )}
-            {/* No "View only" label: the absence of edit controls plus an
-            Edit / Sign in to Edit action already says this isn't edit
-            mode; copy semantics surface via the unsaved-copy toast. When
-            remixing is turned off, non-authors don't see Edit at all. */}
-            {!isEmbed && canEnterEditor && (
-              <ToolTip
-                content={
-                  needsAuthToEdit
-                    ? intl.formatMessage({
-                        id: 'viewer.signInToEditTitle',
-                        defaultMessage:
-                          'Sign in to open the editor — saving will create your own copy'
-                      })
-                    : isAuthor
-                      ? intl.formatMessage({
-                          id: 'viewer.editTitle',
-                          defaultMessage: 'Open the editor'
-                        })
-                      : intl.formatMessage({
-                          id: 'viewer.editCopyTitle',
-                          defaultMessage:
-                            'Open the editor — saving will create your own copy'
-                        })
-                }
-              >
-                {/* Only the icon on a phone, where the label would cover the
-                    scene's pill. */}
+            {!isEmbed && (
+              <>
                 <Button
-                  onClick={handleEnterEditor}
                   variant="toolbtn"
-                  disabled={authPending}
-                  aria-label={editLabel}
+                  onClick={() => useStore.getState().setModal('share')}
+                  aria-label={shareLabel}
+                  leadingIcon={
+                    <AwesomeIcon
+                      icon={sceneVisibility === 'private' ? faLock : faLockOpen}
+                      size={18}
+                    />
+                  }
                 >
-                  <span className={styles.narrowOnly}>
-                    <AwesomeIcon icon={faPenToSquare} size={14} />
-                  </span>
-                  <span className={styles.wideOnly}>{editLabel}</span>
+                  <span className={styles.wideOnly}>{shareLabel}</span>
                 </Button>
-              </ToolTip>
+                {primary && (
+                  <Button
+                    onClick={primary.onClick}
+                    disabled={primary.disabled}
+                    title={(primary.disabled && reasonText) || undefined}
+                    aria-label={primary.label}
+                  >
+                    {/* Only the icon on a phone. */}
+                    <span className={styles.narrowOnly}>
+                      <AwesomeIcon icon={primary.icon} size={14} />
+                    </span>
+                    <span className={styles.wideOnly}>{primary.label}</span>
+                  </Button>
+                )}
+                <AccountButton />
+              </>
             )}
           </Tooltip.Provider>
         </div>
-        {!isEmbed && (
-          <ProfileButton
-            currentUser={currentUser}
-            isLoading={isAuthLoading}
-            onClick={() => {
-              if (isAuthLoading) return;
-              posthog.capture('profile_button_clicked', {
-                is_logged_in: !!currentUser
-              });
-            }}
-            tooltipSide="bottom"
-            showHoverCard
-            onSignIn={() => setModal('signin')}
-            onOpenSettings={(section) =>
-              useStore.getState().openSettings(section)
-            }
-          />
-        )}
-      </div>
+      )}
       {handoffUrl && (
         <HandoffPrompt url={handoffUrl} onClose={closeHandoffPrompt} />
       )}

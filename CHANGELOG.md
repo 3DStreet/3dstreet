@@ -14,6 +14,27 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   covering most large US cities. Set your scene's location to see which ones
   cover it, newest first
   ([#2263](https://github.com/3DStreet/3dstreet/issues/2263)).
+- **The editor fits small screens.** On a phone or in a narrow window the
+  toolbars no longer cover the menus and _Share_, and the side panels start
+  hidden or one at a time instead of covering your scene
+  ([#2338](https://github.com/3DStreet/3dstreet/issues/2338)).
+- **Scene links show your scene.** Paste a link to a public or unlisted scene into
+  Slack, Discord, X or a message and the preview shows the scene's own title and
+  thumbnail. Links to private scenes show no preview
+  ([#1970](https://github.com/3DStreet/3dstreet/issues/1970)).
+- **Grow grass on the shapes you draw.** Select a closed shape and choose _Grass_
+  under Add Component. The blades fill the outline and regrow when you edit it
+  ([#2321](https://github.com/3DStreet/3dstreet/issues/2321)).
+- **Clear when you can't edit a scene.** If the editor is open, you can edit. If
+  you can't, the scene opens in the viewer, which now has the same menus and title
+  as the editor and says why: it's someone else's scene, or a teammate is editing
+  it. From there you can make your own copy, open another scene or start a new
+  one, and _Edit_ turns on when your teammate is done
+  ([#2196](https://github.com/3DStreet/3dstreet/issues/2196)).
+- **Show and hide each side panel on its own.** The left and right panels each
+  have their own button, on the edge nearest your scene. Press `[` for the left
+  panel, `]` for the right, or `` ` `` for both. The menus, title and Share
+  stay on screen when the panels are hidden.
 - **Size buildings in feet, up from the ground.** Switch to Imperial in the
   toolbar and a shape's width, height and depth read in feet; type `45`, `13'6"`
   or `10m`. They stay true to life when you scale the shape. New boxes and
