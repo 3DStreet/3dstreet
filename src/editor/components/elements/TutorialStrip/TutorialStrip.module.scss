@@ -3,7 +3,8 @@ $green: #4ade80;
 // Above the action bar and its compass, between the side panels.
 .strip {
   position: fixed;
-  bottom: 84px;
+  // Main.jsx raises it when the compass is above the bar.
+  bottom: var(--tutorial-strip-bottom, 84px);
   left: 50%;
   z-index: 20;
   box-sizing: border-box;

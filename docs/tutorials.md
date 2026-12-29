@@ -10,7 +10,9 @@ starts it, or starts it over; a tick marks the finished ones.
 | Add a Location      | `location` | open Geospatial, choose a place, try another base map, line up        |
 | Capture & AI Render | `render`   | find a view, open the capture dialog, pick a style, generate, compare |
 
-A scene without a street gets one more step first: add one.
+A scene without a street gets one more step first: add one. For Getting Started
+an intersection doesn't count, as it has no lanes. If the street is gone when a
+step needs it (a new scene, a reload), the strip asks for one again.
 
 ## How it behaves
 
@@ -19,6 +21,9 @@ A scene without a street gets one more step first: add one.
   step needs. After 20 seconds on a step it adds a hint.
 - **Doing it is what counts.** A step is ticked off by the action itself, in any
   order. There is no Next button. Undoing an edit doesn't count as making one.
+- **The control may be out of sight.** With its panel hidden, or another tab or
+  folder open, the strip first asks for that. A control scrolled out of view is
+  scrolled into it, once, and the outline covers only the part that shows.
 - **Dialogs.** The strip moves to the top, over the capture and location
   dialogs, when its tutorial works in them. It hides under every other dialog.
 - **It ends on sharing.** The finish offers a share link and the other

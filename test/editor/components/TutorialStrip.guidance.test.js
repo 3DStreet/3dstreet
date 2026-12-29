@@ -11,7 +11,10 @@ import { TUTORIAL_IDS, stepsFor } from '@/editor/lib/tutorials/definitions.js';
 
 const EDITOR = {
   modal: null,
+  leftPanelVisible: true,
   leftPanelTab: 'scene',
+  rightPanelVisible: true,
+  rightPanelTab: 'properties',
   catalogCategory: null,
   isSignedIn: false,
   selected: null,
@@ -47,6 +50,44 @@ describe('tutorial guidance', () => {
     expect(target({ leftPanelTab: 'assets', catalogCategory: 'Signs' })).toBe(
       'catalog-cards'
     );
+  });
+
+  it('leads out of the Streets folder once the street is there', () => {
+    const inFolder = (step, catalogCategory) =>
+      guidanceFor(step, { ...EDITOR, leftPanelTab: 'assets', catalogCategory });
+    const streets = 'Streets and Intersections';
+    expect(inFolder('add', streets)).toEqual({
+      body: 'addBack',
+      target: 'catalog-back'
+    });
+    expect(inFolder('street', streets).target).toBe('street-card');
+    expect(inFolder('street', 'Vehicles').target).toBe('catalog-back');
+  });
+
+  it('asks for a hidden panel, or the tab, before what is in it', () => {
+    const target = (step, state) =>
+      guidanceFor(step, { ...EDITOR, ...state }).target;
+    expect(target('add', { leftPanelVisible: false })).toBe('panel-left');
+    expect(target('geospatial', { leftPanelVisible: false })).toBe(
+      'panel-left'
+    );
+    const lane = { selected: 'lane' };
+    expect(target('lane', lane)).toBe('lane-type');
+    expect(target('lane', { ...lane, rightPanelVisible: false })).toBe(
+      'panel-right'
+    );
+    expect(target('lane', { ...lane, rightPanelTab: 'console' })).toBe(
+      'tab-properties'
+    );
+    expect(target('capture', { leftPanelVisible: false })).toBe('capture');
+  });
+
+  it('points at Generate for a ray traced render, signed in or not', () => {
+    const state = { ...EDITOR, modal: 'screenshot', isRayTraced: true };
+    expect(guidanceFor('generate', state)).toEqual({
+      body: 'generateRayTraced',
+      target: 'generate'
+    });
   });
 
   it('sends someone who closed the capture dialog back to it', () => {

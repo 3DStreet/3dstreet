@@ -68,6 +68,7 @@ export const SidePanelToggle = ({ side }) => {
           className={styles.toggle}
           onClick={toggle}
           aria-label={label}
+          data-tutorial={`panel-${side}`}
           leadingIcon={<PanelsIcon side={side} filled={visible} size={20} />}
         />
       </ToolTip>

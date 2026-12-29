@@ -3,7 +3,7 @@
  * the real action. It never blocks the editor; a green outline marks the
  * control the step needs. See docs/tutorials.md.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
 import classNames from 'classnames';
@@ -12,14 +12,19 @@ import useStore from '@/store';
 import Events from '@/editor/lib/Events';
 import { useAuthContext } from '@/editor/contexts';
 import { useTutorialStore } from '@/editor/lib/tutorials/tutorialStore.js';
-import { currentStep } from '@/editor/lib/tutorials/definitions.js';
+import { currentStep, stepToShow } from '@/editor/lib/tutorials/definitions.js';
 import {
   ACTION_EVENT,
   signalsOfCommand
 } from '@/editor/lib/tutorials/signals.js';
 import { Button } from '../Button';
 import { guidanceFor, showsOver } from './guidance.js';
-import { readContext, readEditor, targetBox } from './sceneState.js';
+import {
+  readContext,
+  readEditor,
+  revealTarget,
+  targetBox
+} from './sceneState.js';
 import { useTutorialOffer } from './useTutorialOffer.js';
 import {
   bodies,
@@ -35,6 +40,8 @@ import styles from './TutorialStrip.module.scss';
 // runs while no tutorial is open.
 const REFRESH_MS = 200;
 const HINT_AFTER_MS = 20000;
+// A dialog goes on laying itself out for a moment after it opens.
+const REVEAL_FOR_MS = 2000;
 
 const sameBox = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -144,20 +151,35 @@ export const TutorialStrip = () => {
   // The scene and the selection aren't React state, so they are read on a
   // timer; a re-render follows only when what the strip shows would change.
   const [view, setView] = useState({ guidance: {}, box: null });
+  const revealedRef = useRef({ target: null, since: 0 });
   useEffect(() => {
     if (!isVisible) return undefined;
     const refresh = () => {
-      update(null, readContext());
-      const guidance = step
-        ? guidanceFor(step, readEditor(isSignedIn))
+      const context = readContext();
+      update(null, context);
+      const shown = stepToShow(active, step, context);
+      const guidance = shown
+        ? guidanceFor(shown, readEditor(isSignedIn))
         : active === 'basics' && modal === 'screenshot'
           ? { target: 'download' }
           : {};
+      // Only at first, so the user can scroll away.
+      const { target, since } = revealedRef.current;
+      const isNew = target !== guidance.target;
+      if (isNew || Date.now() - since < REVEAL_FOR_MS) {
+        const isThere = revealTarget(guidance.target);
+        if (!isThere) revealedRef.current = { target: null, since: 0 };
+        else if (isNew) {
+          revealedRef.current = { target: guidance.target, since: Date.now() };
+        }
+      }
       const box = targetBox(guidance.target);
       setView((previous) =>
-        sameBox(previous.guidance, guidance) && sameBox(previous.box, box)
+        previous.shown === shown &&
+        sameBox(previous.guidance, guidance) &&
+        sameBox(previous.box, box)
           ? previous
-          : { guidance, box }
+          : { shown, guidance, box }
       );
     };
     refresh();
@@ -180,6 +202,8 @@ export const TutorialStrip = () => {
     useStore.getState().setModal(null);
     start(next, 'next', readContext());
   };
+  // The street a step needs first, once the timer has seen it is missing.
+  const titled = view.shown === 'street' ? 'street' : step;
   const closeLabel = intl.formatMessage(
     step ? stripMessages.skip : stripMessages.close
   );
@@ -236,9 +260,9 @@ export const TutorialStrip = () => {
           </button>
         </div>
         {/* Keyed, so each step slides in anew. */}
-        <div className={styles.content} key={step || 'finish'}>
+        <div className={styles.content} key={titled || 'finish'}>
           {step ? (
-            <Step step={step} guidance={view.guidance} showHint={showHint} />
+            <Step step={titled} guidance={view.guidance} showHint={showHint} />
           ) : (
             <Finish tutorial={active} onNext={goOn} onClose={close} />
           )}

@@ -620,6 +620,7 @@ const AddLayerCatalog = ({ footerAction = null }) => {
           <button
             type="button"
             className={styles.backButton}
+            data-tutorial="catalog-back"
             onClick={() => handleSelect(null)}
             aria-label={t('catalogBackToFolders')}
             title={t('catalogBackToFolders')}
@@ -707,6 +708,7 @@ const AddLayerCatalog = ({ footerAction = null }) => {
                   tabIndex={0}
                   key={card.id}
                   className={styles.card}
+                  data-tutorial={card.tutorial}
                   onMouseEnter={() =>
                     cardMouseEnter(
                       card.mixinId,

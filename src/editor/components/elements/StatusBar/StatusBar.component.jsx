@@ -11,6 +11,8 @@ import {
   getEntityIcon,
   isManagedStreetSegment
 } from '../../../lib/entity';
+import { isUserGroup } from '../../../lib/groups/groupModel.js';
+import { NO_SCALE } from '@/tested/transform-kinds.js';
 import { useStatusBarStore } from '../../../lib/statusBar/statusBarStore.js';
 import { useTutorialStore } from '../../../lib/tutorials/tutorialStore.js';
 import { statusFor } from './statusFor.js';
@@ -70,9 +72,12 @@ const Line = ({ tool, mode, selectedEntity, canMove }) => {
   }, []);
 
   const selected = selectedEntity?.isScene ? null : selectedEntity;
+  // Those that can't be resized keep the move handles in scale mode.
+  const isUnscalable =
+    selected?.hasAttribute(NO_SCALE) || isUserGroup(selected);
   const action = statusFor({
     tool,
-    mode,
+    mode: mode === 'scale' && isUnscalable ? 'translate' : mode,
     selected: !!selected,
     hover: !hovered
       ? null

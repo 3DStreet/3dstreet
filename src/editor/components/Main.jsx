@@ -224,13 +224,19 @@ export default function Main() {
       const right = contextDock
         ? contextLeft + COMPASS_BODY
         : compassLeft + COMPASS_SIZE;
-      if (right > freeRight) {
+      const isCompassRaised = right > freeRight;
+      if (isCompassRaised) {
         // No room there (#2338): above the bar, at the free area's right edge,
         // with the context button on the compass's other side.
         compassLeft = freeRight - COMPASS_SIZE;
         contextLeft = compassLeft + COMPASS_BODY_INSET - GAP - COMPASS_BODY;
         compassBottom = BAR_BOTTOM + bar.offsetHeight + GAP / 2;
       }
+      // The tutorial strip sits over whichever is on top.
+      document.body.style.setProperty(
+        '--tutorial-strip-bottom',
+        isCompassRaised ? `${compassBottom + COMPASS_SIZE}px` : null
+      );
       compassDock.style.left = `${compassLeft}px`;
       compassDock.style.bottom = `${compassBottom}px`;
       if (contextDock) {

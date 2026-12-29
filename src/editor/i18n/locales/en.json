@@ -3786,10 +3786,10 @@
     "defaultMessage": "This layer can't be moved"
   },
   "statusBar.hand": {
-    "defaultMessage": "Hand tool: drag to move the view, right-drag to turn it"
+    "defaultMessage": "Hand tool: drag to move the view, right-drag or Shift-drag to turn it"
   },
   "statusBar.idle": {
-    "defaultMessage": "Click something to select it. Right-drag to look around."
+    "defaultMessage": "Click something to select it. Right-drag or Shift-drag to look around."
   },
   "statusBar.label": {
     "defaultMessage": "Status bar"
@@ -4226,6 +4226,9 @@
   "trafficReplay.tipsHeading": {
     "defaultMessage": "💡 Replay"
   },
+  "tutorial.add.back": {
+    "defaultMessage": "Go back to the folders and open Vehicles, or any other folder."
+  },
   "tutorial.add.card": {
     "defaultMessage": "Click a card to place it in the scene."
   },
@@ -4251,10 +4254,7 @@
     "defaultMessage": "Line up your street"
   },
   "tutorial.angle.body": {
-    "defaultMessage": "Drag with the right mouse button until the view looks right. Street level often works best."
-  },
-  "tutorial.angle.hint": {
-    "defaultMessage": "On a trackpad, hold Shift and drag."
+    "defaultMessage": "Drag with the right mouse button, or hold Shift and drag, until the view looks right. Street level often works best."
   },
   "tutorial.angle.title": {
     "defaultMessage": "Find a good view"
@@ -4300,6 +4300,9 @@
   },
   "tutorial.generate.body": {
     "defaultMessage": "Press Generate Render. It takes about half a minute."
+  },
+  "tutorial.generate.rayTraced": {
+    "defaultMessage": "Press Generate Render. It runs on your computer, and you can stop it once the picture looks good."
   },
   "tutorial.generate.signIn": {
     "defaultMessage": "AI renders need a free account, which comes with tokens. Or choose Ray Traced under AI Model: it is free and needs no account."
@@ -4364,14 +4367,14 @@
   "tutorial.openCapture.title": {
     "defaultMessage": "Open Capture & Render"
   },
-  "tutorial.orbit.body": {
-    "defaultMessage": "Drag in the scene with the right mouse button."
+  "tutorial.openProperties": {
+    "defaultMessage": "Open the Properties tab on the right."
   },
-  "tutorial.orbit.hint": {
-    "defaultMessage": "On a trackpad, hold Shift and drag."
+  "tutorial.orbit.body": {
+    "defaultMessage": "Drag in the scene with the right mouse button, or hold Shift and drag."
   },
   "tutorial.orbit.streetmix": {
-    "defaultMessage": "Your Streetmix street is now in 3D. Drag in the scene with the right mouse button to see it from every side."
+    "defaultMessage": "Your Streetmix street is now in 3D. To see it from every side, drag with the right mouse button, or hold Shift and drag."
   },
   "tutorial.orbit.title": {
     "defaultMessage": "Look around"
@@ -4397,11 +4400,20 @@
   "tutorial.shareLink": {
     "defaultMessage": "Share a link"
   },
+  "tutorial.showLeftPanel": {
+    "defaultMessage": "Show the left panel first."
+  },
+  "tutorial.showRightPanel": {
+    "defaultMessage": "Show the right panel first."
+  },
   "tutorial.signIn": {
     "defaultMessage": "Sign in"
   },
   "tutorial.skip": {
     "defaultMessage": "Skip tutorial"
+  },
+  "tutorial.street.back": {
+    "defaultMessage": "Go back to the folders and open Streets."
   },
   "tutorial.street.card": {
     "defaultMessage": "Click a street to place it."

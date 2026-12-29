@@ -8,6 +8,7 @@ import * as Sentry from '@sentry/react';
 import {
   advance,
   currentStep,
+  stepToShow,
   stepsFor
 } from '@/editor/lib/tutorials/definitions.js';
 import { signalsOfCommand } from '@/editor/lib/tutorials/signals.js';
@@ -20,6 +21,7 @@ import {
 
 const CTX = {
   hasStreet: true,
+  hasLanes: true,
   hasLocation: false,
   geoSelected: false,
   modal: null
@@ -35,7 +37,23 @@ beforeEach(() => {
 describe('tutorial steps', () => {
   it('asks for a street first only when the scene has none', () => {
     expect(stepsFor('basics', CTX)[0]).toBe('orbit');
-    expect(stepsFor('basics', { ...CTX, hasStreet: false })[0]).toBe('street');
+    expect(stepsFor('basics', { ...CTX, hasLanes: false })[0]).toBe('street');
+  });
+
+  it('asks for a street with lanes when the scene has an intersection', () => {
+    const intersection = { ...CTX, hasLanes: false };
+    expect(stepsFor('basics', intersection)[0]).toBe('street');
+    expect(run('basics', [], null, intersection)).toEqual([]);
+    expect(stepsFor('render', intersection)[0]).toBe('angle');
+  });
+
+  it('asks for a street again when it is gone', () => {
+    const empty = { ...CTX, hasStreet: false, hasLanes: false };
+    expect(stepToShow('basics', 'lane', empty)).toBe('street');
+    expect(stepToShow('location', 'align', empty)).toBe('street');
+    expect(stepToShow('basics', 'lane', CTX)).toBe('lane');
+    expect(stepToShow('basics', 'capture', empty)).toBe('capture');
+    expect(stepToShow('basics', null, empty)).toBe(null);
   });
 
   it('ticks off a step done out of order and stays on the first open one', () => {

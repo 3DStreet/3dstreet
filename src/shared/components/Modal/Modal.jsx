@@ -33,9 +33,17 @@ export default class Modal extends Component {
     document.addEventListener('mousedown', this.handleGlobalMousedown);
   }
 
+  componentDidUpdate(prevProps) {
+    if (this.props.isOpen && !prevProps.isOpen) {
+      this.openedAt = performance.now();
+    }
+  }
+
   handleGlobalKeydown = (event) => {
     if (
       this.state.isOpen &&
+      // Not the Escape that closed another dialog and brought this one back.
+      !(event.timeStamp < this.openedAt) &&
       (event.keyCode === 27 ||
         (this.props.extraCloseKeyCode &&
           event.keyCode === this.props.extraCloseKeyCode))

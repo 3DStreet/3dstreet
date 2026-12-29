@@ -8,16 +8,30 @@
  * step done early is simply ticked off. `implies` ticks off earlier steps
  * that no longer make sense once this one is done.
  *
- * ctx: { hasStreet, hasLocation, geoSelected, modal }
+ * ctx: { hasStreet, hasLanes, hasLocation, geoSelected, modal }
  */
 
 export const TUTORIAL_IDS = ['basics', 'location', 'render'];
 
+// Getting Started changes a lane, which an intersection has none of.
+const hasStreetFor = (tutorial, ctx) =>
+  tutorial === 'basics' ? ctx.hasLanes : ctx.hasStreet;
+
 // Only asked for when the scene has no street to work on.
 const STREET_STEP = {
   id: 'street',
-  isDone: (ctx) => ctx.hasStreet
+  isDone: (ctx, tutorial) => hasStreetFor(tutorial, ctx)
 };
+
+// Can't be done without a street, which may be gone by then: a new scene, a
+// reload of an unsaved one, a deletion.
+const STEPS_ON_A_STREET = ['lane', 'align'];
+
+/** What to ask for now: `step`, or first a street for it to happen on. */
+export const stepToShow = (tutorial, step, ctx) =>
+  STEPS_ON_A_STREET.includes(step) && !hasStreetFor(tutorial, ctx)
+    ? STREET_STEP.id
+    : step;
 
 const DEFINITIONS = {
   basics: [
@@ -53,7 +67,7 @@ const DEFINITIONS = {
 /** The step ids of a tutorial started on this scene. */
 export function stepsFor(tutorial, ctx) {
   const steps = DEFINITIONS[tutorial].map((step) => step.id);
-  return ctx.hasStreet ? steps : [STREET_STEP.id, ...steps];
+  return hasStreetFor(tutorial, ctx) ? steps : [STREET_STEP.id, ...steps];
 }
 
 const definitionOf = (tutorial, stepId) =>
@@ -72,7 +86,7 @@ export function advance({ tutorial, steps, done }, signal, ctx) {
     const step = definitionOf(tutorial, id);
     if (
       (signal && step.signals?.includes(signal)) ||
-      (step.isDone && step.isDone(ctx))
+      (step.isDone && step.isDone(ctx, tutorial))
     ) {
       next.add(id);
       step.implies?.forEach((implied) => next.add(implied));

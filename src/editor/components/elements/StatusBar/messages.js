@@ -13,7 +13,8 @@ export const statusMessages = defineMessages({
 export const actions = defineMessages({
   idle: {
     id: 'statusBar.idle',
-    defaultMessage: 'Click something to select it. Right-drag to look around.'
+    defaultMessage:
+      'Click something to select it. Right-drag or Shift-drag to look around.'
   },
   clickSelect: {
     id: 'statusBar.clickSelect',
@@ -53,7 +54,8 @@ export const actions = defineMessages({
   },
   hand: {
     id: 'statusBar.hand',
-    defaultMessage: 'Hand tool: drag to move the view, right-drag to turn it'
+    defaultMessage:
+      'Hand tool: drag to move the view, right-drag or Shift-drag to turn it'
   },
   shape: {
     id: 'statusBar.shape',

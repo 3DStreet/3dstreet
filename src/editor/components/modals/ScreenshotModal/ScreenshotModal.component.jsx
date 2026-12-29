@@ -314,6 +314,25 @@ function ScreenshotModal() {
     }, 600); // Match animation duration
   };
 
+  // The tutorial strip closes this dialog from outside, without handleClose.
+  // A detour that comes back here (sign-in, checkout) keeps everything.
+  const wasOpenRef = useRef(false);
+  useEffect(() => {
+    if (modal === 'screenshot') {
+      wasOpenRef.current = true;
+      return;
+    }
+    const isDetour =
+      modal && useStore.getState().previousModal === 'screenshot';
+    if (!wasOpenRef.current || isDetour) return;
+    wasOpenRef.current = false;
+    rayTraceJobRef.current?.cancel();
+    activePollsRef.current.forEach((poll) => poll.cancel());
+    activePollsRef.current.clear();
+    activeJobIdsRef.current.clear();
+    resetModalState();
+  }, [modal]);
+
   const performDownloadScreenshot = (targetImageUrl, modelKey) => {
     const isOriginal = targetImageUrl === originalImageUrl;
     const { capturedAt, model, kind } =
@@ -1283,7 +1302,7 @@ function ScreenshotModal() {
           <div className={styles.sidebarScroll}>
             <div className={styles.aiSection}>
               {renderMode === '1x' && (
-                <div className={styles.modelSelector}>
+                <div className={styles.modelSelector} data-tutorial="ai-model">
                   <label className={styles.modelLabel}>
                     <FormattedMessage
                       id="screenshotModal.aiModelLabel"
@@ -1562,6 +1581,7 @@ function ScreenshotModal() {
                     : handleRayTrace
                 }
                 data-tutorial="generate"
+                data-ray-traced=""
                 variant="filled"
                 className={`${styles.aiButton} ${rayTrace ? styles.renderingButton : ''}`}
                 disabled={!sourceSize || (!!rayTrace && !rayTrace.canvas)}

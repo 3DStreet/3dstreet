@@ -94,18 +94,23 @@ export const bodies = defineMessages({
     id: 'tutorial.street.folder',
     defaultMessage: 'Open the Streets folder.'
   },
+  streetBack: {
+    id: 'tutorial.street.back',
+    defaultMessage: 'Go back to the folders and open Streets.'
+  },
   streetCard: {
     id: 'tutorial.street.card',
     defaultMessage: 'Click a street to place it.'
   },
   orbit: {
     id: 'tutorial.orbit.body',
-    defaultMessage: 'Drag in the scene with the right mouse button.'
+    defaultMessage:
+      'Drag in the scene with the right mouse button, or hold Shift and drag.'
   },
   orbitStreetmix: {
     id: 'tutorial.orbit.streetmix',
     defaultMessage:
-      'Your Streetmix street is now in 3D. Drag in the scene with the right mouse button to see it from every side.'
+      'Your Streetmix street is now in 3D. To see it from every side, drag with the right mouse button, or hold Shift and drag.'
   },
   laneParking: {
     id: 'tutorial.lane.parking',
@@ -126,6 +131,11 @@ export const bodies = defineMessages({
   addFolder: {
     id: 'tutorial.add.folder',
     defaultMessage: 'Open Vehicles, or any other folder.'
+  },
+  addBack: {
+    id: 'tutorial.add.back',
+    defaultMessage:
+      'Go back to the folders and open Vehicles, or any other folder.'
   },
   addCard: {
     id: 'tutorial.add.card',
@@ -179,7 +189,7 @@ export const bodies = defineMessages({
   angle: {
     id: 'tutorial.angle.body',
     defaultMessage:
-      'Drag with the right mouse button until the view looks right. Street level often works best.'
+      'Drag with the right mouse button, or hold Shift and drag, until the view looks right. Street level often works best.'
   },
   openCapture: {
     id: 'tutorial.openCapture.body',
@@ -202,6 +212,23 @@ export const bodies = defineMessages({
     defaultMessage:
       'AI renders need a free account, which comes with tokens. Or choose Ray Traced under AI Model: it is free and needs no account.'
   },
+  generateRayTraced: {
+    id: 'tutorial.generate.rayTraced',
+    defaultMessage:
+      'Press Generate Render. It runs on your computer, and you can stop it once the picture looks good.'
+  },
+  showLeftPanel: {
+    id: 'tutorial.showLeftPanel',
+    defaultMessage: 'Show the left panel first.'
+  },
+  showRightPanel: {
+    id: 'tutorial.showRightPanel',
+    defaultMessage: 'Show the right panel first.'
+  },
+  openProperties: {
+    id: 'tutorial.openProperties',
+    defaultMessage: 'Open the Properties tab on the right.'
+  },
   compare: {
     id: 'tutorial.compare.body',
     defaultMessage: 'Press Compare A/B, then drag the slider.'
@@ -210,10 +237,6 @@ export const bodies = defineMessages({
 
 /** Added when someone has been on a step for a while. */
 export const hints = defineMessages({
-  orbit: {
-    id: 'tutorial.orbit.hint',
-    defaultMessage: 'On a trackpad, hold Shift and drag.'
-  },
   lane: {
     id: 'tutorial.lane.hint',
     defaultMessage:
@@ -226,10 +249,6 @@ export const hints = defineMessages({
   align: {
     id: 'tutorial.align.hint',
     defaultMessage: 'No handles? Press M to show them.'
-  },
-  angle: {
-    id: 'tutorial.angle.hint',
-    defaultMessage: 'On a trackpad, hold Shift and drag.'
   }
 });
 
