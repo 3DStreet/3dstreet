@@ -177,6 +177,13 @@ it). It cannot read EPT or LAZ, so we add:
   Davidson's top at its published 283 m. They use the same `geo` / `self`
   anchors as terrain; `self` takes the ground point nearest the origin.
 
+- **Datum:** US surveys are in NAD83 and Google 3D Tiles in WGS84, 1 to 2 m apart.
+  `nad83ToWgs84Offset` moves the layer sideways by the difference. Only
+  surveys with ellipsoidal heights get the vertical part too: street-geo's EGM96
+  geoid height already absorbs most of it for the rest.
+- **Largest dot:** `MAX_POINT_PX` at point size 1. The library's own limit (50)
+  let the points next to a street-level camera hide the view.
+
 ### The other USGS surveys
 
 2,217 of the 2,287 surveys in the [USGS index](https://usgs.entwine.io/) are

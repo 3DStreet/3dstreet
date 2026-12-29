@@ -9,6 +9,7 @@ import { EptPlugin } from '../point-cloud/ept-plugin.js';
 import { colorPoints } from '../tested/ept.js';
 import { resolveVerticalAnchor } from '../tested/terrain-grid.js';
 import { sourceCovers } from '../tested/geo-data-sources.js';
+import { nad83ToWgs84Offset } from '../tested/geo-reference.js';
 import { POINT_CLOUD_DETAIL } from '../tested/point-cloud-settings.js';
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
 
@@ -17,6 +18,9 @@ const MEGABYTE = 1024 * 1024;
 // Nodes are decoded in a worker, so more can be in flight than the library's
 // default for tiles parsed on the main thread.
 const MAX_PARSE_JOBS = 20;
+// Largest dot, in CSS pixels at point size 1. Next to a street-level camera
+// points would otherwise grow until they hide the view.
+const MAX_POINT_PX = 12;
 
 export function buildPointCloud(source, geo, options, { onStreaming, onDraw }) {
   if (!sourceCovers(source, geo.longitude, geo.latitude)) {
@@ -29,6 +33,12 @@ export function buildPointCloud(source, geo, options, { onStreaming, onDraw }) {
 
   const group = new THREE.Group();
   group.name = 'geo-layer point-cloud';
+
+  // US surveys are in NAD83, Google 3D Tiles in WGS84. Only ellipsoidal heights
+  // get the vertical part: for the others, street-geo's geoid height (EGM96)
+  // is already a WGS84 one, and shifting them too is worse on average.
+  const [north, up, east] = nad83ToWgs84Offset(geo.longitude, geo.latitude);
+  group.position.set(north, source.ellipsoidalHeights ? up : 0, east);
 
   // Without an elevation, the survey's own ground at the origin goes to y = 0,
   // refined as nearer ground points arrive.
@@ -120,6 +130,8 @@ export function buildPointCloud(source, geo, options, { onStreaming, onDraw }) {
         camera = activeCamera;
       }
       tiles.setResolutionFromRenderer(camera, renderer);
+      plugin.maxPointSize =
+        MAX_POINT_PX * settings.pointSize * renderer.getPixelRatio();
       tiles.update();
     },
     applyOpacity(opacity) {
