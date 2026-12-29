@@ -42,6 +42,20 @@
   }
 }
 
+.dialogWindow {
+  width: 520px;
+  max-width: calc(100vw - 32px);
+}
+
+.dialogContent {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 0 20px;
+}
+
 .cards {
   display: flex;
   flex-wrap: wrap;

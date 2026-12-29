@@ -15,6 +15,10 @@ added. If not, load it later, in one of these ways:
 | A library or a table one function uses | `await import(...)` in that function                     | on the first call                                   |
 | An A-Frame component                   | `import()` it before setting its attribute on any entity | on first use (`loadThenApplyMapType`, `street-geo`) |
 
+A click must be answered at once, before the code arrives. `LoadOnOpen` shows a
+window meanwhile: a plain one, or pass a `skeleton` shaped like the modal. With
+`lazyOrReload`, give the `Suspense` around it a fallback that shows something.
+
 Never bare `React.lazy`: chunk names are the same in every build, so a tab left
 open across a deploy can fail to load one, and the uncaught error replaces the
 whole editor.

@@ -4,17 +4,12 @@
  * is loaded on first open (its own chunk), to keep it out of the editor's
  * main bundle (the bundle budget, rspack.prod.config.js).
  */
-import { Suspense, useCallback } from 'react';
+import { useCallback } from 'react';
 import useStore from '@/store';
-import { lazyOrReload } from '../LoadOnOpen';
+import { LoadOnOpen } from '../LoadOnOpen';
 
-const SettingsModal = lazyOrReload(
-  () =>
-    import('@shared/settings/SettingsModal').then((module) => ({
-      default: module.SettingsModal
-    })),
-  () => useStore.getState().setModal(null)
-);
+const loadSettingsModal = () =>
+  import('@shared/settings/SettingsModal').then((m) => m.SettingsModal);
 
 const notify = (message, type = 'info') => {
   if (type === 'error') STREET.notify.errorMessage(message);
@@ -44,18 +39,20 @@ export function EditorSettingsModal() {
     returnToPreviousModal();
   }, [returnToPreviousModal]);
 
-  if (!isOpen) return null;
   return (
-    <Suspense fallback={null}>
-      <SettingsModal
-        isOpen={isOpen}
-        section={section}
-        onSectionChange={setSettingsSection}
-        onClose={onClose}
-        notify={notify}
-        onUpgrade={startCheckout}
-        onOpenInvitation={openInvitation}
-      />
-    </Suspense>
+    <LoadOnOpen
+      modal="settings"
+      load={loadSettingsModal}
+      keepMounted={false}
+      componentProps={{
+        isOpen,
+        section,
+        onSectionChange: setSettingsSection,
+        onClose,
+        notify,
+        onUpgrade: startCheckout,
+        onOpenInvitation: openInvitation
+      }}
+    />
   );
 }
