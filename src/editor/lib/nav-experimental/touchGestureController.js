@@ -5,6 +5,26 @@ import { ZOOM_PER_WHEEL_TICK, WHEEL_ACCUM_EPS_TICKS } from './constants.js';
 // does not move. The shape vertex handles use the same distance.
 export const TOUCH_SLOP_PX = clickMoveThreshold('touch');
 
+// Fingers report one at a time, so one that merely leads a two-finger drag looks
+// like half a pinch. Both must have moved this far before their directions are
+// compared...
+const BOTH_MOVED_PX = TOUCH_SLOP_PX / 2;
+// ...unless one goes this far alone: a pinch against a resting finger.
+const ONE_MOVED_PX = 24;
+
+// 'rotate' if the two fingers travel the same way, 'pinch' if they do not, null
+// while it is too early to tell. Each finger is { x, y, startX, startY }.
+export function twoFingerMode(a, b) {
+  const [ax, ay] = [a.x - a.startX, a.y - a.startY];
+  const [bx, by] = [b.x - b.startX, b.y - b.startY];
+  const movedA = Math.hypot(ax, ay);
+  const movedB = Math.hypot(bx, by);
+  if (Math.min(movedA, movedB) >= BOTH_MOVED_PX) {
+    return ax * bx + ay * by > 0 ? 'rotate' : 'pinch';
+  }
+  return Math.max(movedA, movedB) >= ONE_MOVED_PX ? 'pinch' : null;
+}
+
 // Zoom ticks (see dollyFactorForTicks) that scale the camera's distance to its
 // anchor by prevSpread / spread, so what is between the fingers grows as fast
 // as the gap between them. Negative = zoom in.
@@ -15,8 +35,8 @@ export function pinchTicks(prevSpread, spread) {
 
 // Touch navigation: one finger does what a left mouse drag does, two fingers
 // pinch to zoom or drag together to orbit (a right mouse drag). A two-finger
-// gesture is latched as one or the other by whichever passes the slop first,
-// so an uneven pinch never turns the camera.
+// gesture is latched as one or the other by whether the fingers travel the same
+// way (twoFingerMode), so an uneven pinch never turns the camera.
 //
 // WHY POINTER EVENTS. The A-Frame cursor cancels every canvas touchstart, so
 // the browser sends no compatibility mouse events and the mouse handlers never
@@ -40,7 +60,7 @@ export class TouchGestureController {
   constructor(domElement, handlers) {
     this._el = domElement;
     this._handlers = handlers;
-    this._points = new Map(); // pointerId -> { x, y }
+    this._points = new Map(); // pointerId -> { x, y, startX, startY }
     this._mode = null; // null (within the slop) | 'pan' | 'rotate' | 'pinch'
     this._start = null; // spread and centre when the finger count last changed
     this._pinchSpread = 0;
@@ -117,8 +137,11 @@ export class TouchGestureController {
     if (!this._mode) {
       if (Math.max(travel, stretch) < TOUCH_SLOP_PX) return;
       // Starts from here rather than from the press, so nothing jumps.
-      if (this._points.size === 1) this._mode = 'pan';
-      else this._mode = stretch >= travel ? 'pinch' : 'rotate';
+      this._mode =
+        this._points.size === 1
+          ? 'pan'
+          : twoFingerMode(...this._points.values());
+      if (!this._mode) return;
       if (this._mode === 'pinch') {
         this._pinchSpread = now.spread;
         this._handlers.beginPinch();
@@ -153,6 +176,10 @@ export class TouchGestureController {
   // measured from where they are now.
   _rearm() {
     this._stop();
+    for (const point of this._points.values()) {
+      point.startX = point.x;
+      point.startY = point.y;
+    }
     this._start = this._measure();
   }
 

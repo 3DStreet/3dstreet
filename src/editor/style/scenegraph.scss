@@ -757,7 +757,7 @@
     flex-direction: column;
     padding: 0;
     background: variables.$darkgray-200;
-    z-index: 1;
+    z-index: var(--panel-z, 1); // Main.module.scss
 
     // On a phone an open panel is the whole window, over the docks.
     @media (max-width: 767px) {

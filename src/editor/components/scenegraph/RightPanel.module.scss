@@ -10,7 +10,7 @@
   flex-direction: column;
   background: variables.$darkgray-200;
   color: variables.$lightgray-100;
-  z-index: 1;
+  z-index: var(--panel-z, 1); // Main.module.scss
   pointer-events: all;
 
   // On a phone an open panel is the whole window, over the docks.
