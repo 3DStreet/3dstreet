@@ -56,11 +56,25 @@ const PlanImageView = ({ url, size, points, picking, onPick }) => {
   const onPointerDown = (event) => {
     if (event.button !== 0 || !view) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = { x: event.clientX, y: event.clientY, view };
+    dragRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      view
+    };
+  };
+  const endDrag = (event) => {
+    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
   };
   const onPointerMove = (event) => {
     const drag = dragRef.current;
-    if (!drag) return;
+    if (drag?.pointerId !== event.pointerId) return;
+    // The release never reached this element (capture lost, a context menu,
+    // another window): a pointer with no button down isn't dragging.
+    if (!(event.buttons & 1)) {
+      dragRef.current = null;
+      return;
+    }
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) <= CLICK_PX) return;
@@ -69,8 +83,9 @@ const PlanImageView = ({ url, size, points, picking, onPick }) => {
   };
   const onPointerUp = (event) => {
     const drag = dragRef.current;
+    if (drag?.pointerId !== event.pointerId) return;
     dragRef.current = null;
-    if (!drag || drag.moved || !picking) return;
+    if (drag.moved || !picking) return;
     const rect = boxRef.current.getBoundingClientRect();
     const x = (event.clientX - rect.left - view.x) / view.scale;
     const y = (event.clientY - rect.top - view.y) / view.scale;
@@ -86,7 +101,10 @@ const PlanImageView = ({ url, size, points, picking, onPick }) => {
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      onPointerCancel={() => (dragRef.current = null)}
+      onPointerCancel={endDrag}
+      onLostPointerCapture={endDrag}
+      // A browser drag (of selected text, or the image) would take the pointer.
+      onDragStart={(event) => event.preventDefault()}
     >
       {view && (
         <>

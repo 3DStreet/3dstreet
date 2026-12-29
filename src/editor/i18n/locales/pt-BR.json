@@ -838,6 +838,7 @@
   "planLayer.needsUpload": "Você poderá alinhar esta imagem ao mapa quando ela estiver salva na nuvem.",
   "planLayer.pdfPassword": "Este PDF está protegido por senha. Salve uma cópia sem senha e tente novamente.",
   "planLayer.pdfUnreadable": "Não foi possível ler este PDF. Tente exportá-lo novamente.",
+  "planLayer.preparingPage": "Preparando a página…",
   "planLayer.readingPdf": "Lendo o PDF…",
   "planLayer.realign": "Alinhar novamente",
   "planLayer.refused": "Não foi possível mover a imagem. Tente novamente.",

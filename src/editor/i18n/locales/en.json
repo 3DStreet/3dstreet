@@ -2516,6 +2516,9 @@
   "planLayer.pdfUnreadable": {
     "defaultMessage": "This PDF couldn't be read. Try exporting it again."
   },
+  "planLayer.preparingPage": {
+    "defaultMessage": "Preparing the page…"
+  },
   "planLayer.readingPdf": {
     "defaultMessage": "Reading the PDF…"
   },

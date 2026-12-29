@@ -838,6 +838,7 @@
   "planLayer.needsUpload": "Vous pourrez aligner cette image sur la carte une fois qu’elle sera enregistrée dans le cloud.",
   "planLayer.pdfPassword": "Ce PDF est protégé par un mot de passe. Enregistrez-en une copie sans mot de passe et réessayez.",
   "planLayer.pdfUnreadable": "Ce PDF n’a pas pu être lu. Essayez de l’exporter à nouveau.",
+  "planLayer.preparingPage": "Préparation de la page…",
   "planLayer.readingPdf": "Lecture du PDF…",
   "planLayer.realign": "Réaligner",
   "planLayer.refused": "L’image n’a pas pu être déplacée. Réessayez.",
