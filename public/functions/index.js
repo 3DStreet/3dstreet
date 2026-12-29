@@ -37,6 +37,7 @@ const {
   orgChangeRole,
   orgRemoveMember
 } = require('./orgs.js');
+const { scenePage } = require('./scene-page.js');
 const { orgCreateProject, orgRenameProject, orgDeleteProject, orgMoveScene, orgCopySceneAssets, orgCopySceneToPersonal } = require('./team-scenes.js');
 const { orgSetActive, orgSetMemberCap, orgUpdateWallet } = require('./team-wallet.js');
 const { orgUpdateContract, orgListTeams } = require('./org-contracts.js');
@@ -188,6 +189,9 @@ exports.onTeamAssetWritten = onTeamAssetWritten;
 // Live transit layers (docs/transit-layers.md)
 exports.transitVehicles = transitVehicles;
 exports.transitRoutes = transitRoutes;
+
+// The app page at /scenes/UUID, with the scene's title and link preview tags (#1970).
+exports.scenePage = scenePage;
 
 exports.getScene = functions
   .https

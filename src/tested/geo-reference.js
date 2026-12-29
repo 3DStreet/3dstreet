@@ -224,6 +224,42 @@ export function createSceneFrame({
   };
 }
 
+// NOAA's ITRF2014 to NAD83(2011) transformation at epoch 2010.0 (EPSG:8970):
+// metres, arcseconds and a scale factor.
+const NAD83 = {
+  t: [1.0053, -1.90921, -0.54157],
+  r: [0.02678138, -0.00042027, 0.01093206].map((s) => (s / 3600) * DEG2RAD),
+  s: 0.36891e-9
+};
+
+/**
+ * How far a position given in NAD83, the datum of US surveys, must move to be
+ * in WGS84, the datum of Google 3D Tiles: scene metres `[north, up, east]`, 1
+ * to 2 m in all. It changes by centimetres over a scene, so one offset does for
+ * a whole layer. Hawaii and the Pacific islands are on other NAD83 plates, whose
+ * shift this is not: zero there.
+ */
+export function nad83ToWgs84Offset(longitude, latitude) {
+  const isPacific = latitude < 30 && (longitude < -140 || longitude > 0);
+  if (isPacific) return [0, 0, 0];
+  const p = geodeticToEcef(longitude, latitude);
+  const [x, y, z] = p;
+  const [rx, ry, rz] = NAD83.r;
+  const rotation = [rz * y - ry * z, rx * z - rz * x, ry * x - rx * y];
+  const [dx, dy, dz] = p.map(
+    (v, i) => -(NAD83.t[i] + NAD83.s * v + rotation[i])
+  );
+  const sinLat = Math.sin(latitude * DEG2RAD);
+  const cosLat = Math.cos(latitude * DEG2RAD);
+  const sinLon = Math.sin(longitude * DEG2RAD);
+  const cosLon = Math.cos(longitude * DEG2RAD);
+  return [
+    -sinLat * cosLon * dx - sinLat * sinLon * dy + cosLat * dz,
+    cosLat * cosLon * dx + cosLat * sinLon * dy + sinLat * dz,
+    -sinLon * dx + cosLon * dy
+  ];
+}
+
 /**
  * Orthometric height (above the geoid / "sea level", what DEMs such as USGS
  * 3DEP report in NAVD88) → ellipsoidal height, given the geoid undulation N

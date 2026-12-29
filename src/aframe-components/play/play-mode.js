@@ -167,6 +167,16 @@ AFRAME.registerSystem('play-mode', {
     return Math.max(0, simulationTime - this.runStartedAt);
   },
 
+  /** No time passes in the run until beginRun: the camera is on its way. */
+  holdRun: function () {
+    this.runStartedAt = Infinity;
+  },
+
+  /** The visitor has control of the vehicle now. */
+  beginRun: function () {
+    this.runStartedAt = this.simulationTime();
+  },
+
   resetClocks: function () {
     this.runStartedAt = 0;
     const timer = this.sceneEl.components['scene-timer'];

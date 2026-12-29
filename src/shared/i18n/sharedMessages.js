@@ -622,6 +622,12 @@ const SHARED_MESSAGES = {
     'pt-BR': 'Cenas privadas que só você pode abrir',
     fr: 'Scènes privées que vous seul pouvez ouvrir'
   },
+  featAssistantSteps: {
+    en: '125 AI assistant steps a day (500 with Max)',
+    es: '125 pasos del asistente de IA al día (500 con Max)',
+    'pt-BR': '125 passos do assistente de IA por dia (500 com o Max)',
+    fr: "125 étapes de l'assistant IA par jour (500 avec Max)"
+  },
   featGeoUnlimited: {
     en: 'Unlimited geospatial maps & location changes',
     es: 'Mapas geoespaciales y cambios de ubicación ilimitados',
@@ -1014,6 +1020,31 @@ const SHARED_MESSAGES = {
     'pt-BR':
       'Posicione sua cena em um mapa do mundo real com contexto 3D do entorno. O Pro desbloqueia mudanças de localização ilimitadas.',
     fr: "Placez votre scène sur une carte du monde réel avec le contexte 3D de l'environnement. Pro débloque les changements de lieu illimités."
+  },
+  surfaceAssistantTitle: {
+    en: 'AI Assistant',
+    es: 'Asistente de IA',
+    'pt-BR': 'Assistente de IA',
+    fr: 'Assistant IA'
+  },
+  surfaceAssistantSubtitle: {
+    en: 'Build and edit scenes by asking',
+    es: 'Crea y edita escenas con solo pedirlo',
+    'pt-BR': 'Crie e edite cenas apenas pedindo',
+    fr: 'Créez et modifiez des scènes sur simple demande'
+  },
+  surfaceAssistantHeadline: {
+    en: 'Keep building with the assistant',
+    es: 'Sigue creando con el asistente',
+    'pt-BR': 'Continue criando com o assistente',
+    fr: "Continuez à créer avec l'assistant"
+  },
+  surfaceAssistantDesc: {
+    en: 'Free includes 50 assistant steps a day. Pro includes 125 and Max 500, so you can carry on right away.',
+    es: 'El plan gratuito incluye 50 pasos del asistente al día. Pro incluye 125 y Max 500, para que puedas continuar de inmediato.',
+    'pt-BR':
+      'O plano gratuito inclui 50 passos do assistente por dia. O Pro inclui 125 e o Max 500, para você continuar agora mesmo.',
+    fr: "L'offre gratuite comprend 50 étapes de l'assistant par jour. Pro en comprend 125 et Max 500, pour continuer tout de suite."
   },
   surfaceStorageTitle: {
     en: 'Cloud Storage',
@@ -2415,6 +2446,71 @@ const SHARED_MESSAGES = {
   },
 
   // Team scenes (#1267 Phase 2), shown by saveScene (editor/lib/SceneUtils.js).
+  // Why the scene can't be edited (#2196): the viewer's header, and refused
+  // commands and AI tools.
+  viewOnlyOtherScene: {
+    en: "View only: this is someone else's scene.",
+    es: 'Solo lectura: esta escena es de otra persona.',
+    'pt-BR': 'Somente leitura: esta cena é de outra pessoa.',
+    fr: "Lecture seule : cette scène appartient à quelqu'un d'autre."
+  },
+  viewOnlySignedOut: {
+    en: 'View only: sign in to edit this scene if it is yours, or to make a copy.',
+    es: 'Solo lectura: inicia sesión para editar esta escena si es tuya o para hacer una copia.',
+    'pt-BR':
+      'Somente leitura: entre para editar esta cena, se for sua, ou para fazer uma cópia.',
+    fr: 'Lecture seule : connectez-vous pour modifier cette scène si elle est à vous, ou pour en faire une copie.'
+  },
+  viewOnlySignedOutNoCopy: {
+    en: 'View only: sign in to edit this scene if it is yours. The author has turned off copies.',
+    es: 'Solo lectura: inicia sesión para editar esta escena si es tuya. El autor ha desactivado las copias.',
+    'pt-BR':
+      'Somente leitura: entre para editar esta cena, se for sua. O autor desativou as cópias.',
+    fr: "Lecture seule : connectez-vous pour modifier cette scène si elle est à vous. L'auteur a désactivé les copies."
+  },
+  viewOnlyCopiesOff: {
+    en: 'The author has turned off copies.',
+    es: 'El autor ha desactivado las copias.',
+    'pt-BR': 'O autor desativou as cópias.',
+    fr: "L'auteur a désactivé les copies."
+  },
+  viewOnlyTeamViewer: {
+    en: "View only: you're a viewer on this team.",
+    es: 'Solo lectura: eres lector en este equipo.',
+    'pt-BR': 'Somente leitura: você é leitor nesta equipe.',
+    fr: 'Lecture seule : vous êtes lecteur dans cette équipe.'
+  },
+  viewOnlyTeamInactive: {
+    en: "View only: this team's plan is inactive.",
+    es: 'Solo lectura: el plan de este equipo está inactivo.',
+    'pt-BR': 'Somente leitura: o plano desta equipe está inativo.',
+    fr: 'Lecture seule : le forfait de cette équipe est inactif.'
+  },
+  viewOnlyOwnOnly: {
+    en: 'View only: only its creator and managers can edit this scene.',
+    es: 'Solo lectura: solo su creador y los gestores pueden editar esta escena.',
+    'pt-BR':
+      'Somente leitura: só quem criou esta cena e os gerentes podem editá-la.',
+    fr: 'Lecture seule : seuls son créateur et les gestionnaires peuvent modifier cette scène.'
+  },
+  viewOnlyLocked: {
+    en: 'View only: {name} is editing this scene.',
+    es: 'Solo lectura: {name} está editando esta escena.',
+    'pt-BR': 'Somente leitura: {name} está editando esta cena.',
+    fr: 'Lecture seule : {name} est en train de modifier cette scène.'
+  },
+  viewOnlyAcquiring: {
+    en: 'View only: checking whether someone else is editing.',
+    es: 'Solo lectura: comprobando si otra persona está editando.',
+    'pt-BR': 'Somente leitura: verificando se outra pessoa está editando.',
+    fr: "Lecture seule : vérification qu'aucune autre personne ne modifie la scène."
+  },
+  someoneName: {
+    en: 'Someone',
+    es: 'Alguien',
+    'pt-BR': 'Alguém',
+    fr: "Quelqu'un"
+  },
   teamSceneLocked: {
     en: 'Not saved: {name} is editing this scene.',
     es: 'No se guardó: {name} está editando esta escena.',

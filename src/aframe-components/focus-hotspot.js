@@ -307,6 +307,8 @@ AFRAME.registerSystem('focus-hotspot', {
     ) {
       return;
     }
+    // Nor is a finger lifting from a pinch.
+    if (AFRAME.INSPECTOR?.controls?.touchPress === 'gesture') return;
     const component = this._pick(evt);
     if (component) this.focusHotspot(component.el);
   },
@@ -363,7 +365,10 @@ AFRAME.registerSystem('focus-hotspot', {
     if (this.focusedEl === el) return;
 
     if (!this.overviewCameraState) {
-      this.overviewCameraState = this._captureCameraState();
+      // During the shots, the framed view: the camera may be mid-move.
+      this.overviewCameraState =
+        this.sceneEl.systems['shot-player']?.currentView() ||
+        this._captureCameraState();
     }
     // Switching hotspot-to-hotspot: unhide the previous one first.
     this._restoreFocusedVisibility();

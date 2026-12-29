@@ -162,6 +162,21 @@ Agent AI renders (#2231) spend tokens only after the user approves the
 exact request in the editor (`src/editor/lib/aiRender/`), one render or a
 batch of shots at once (#2267); never submit one without that approval.
 
+**Who gets the editor (#2196):** if the editor is open, the user can edit the
+scene; if they can't, they are in the viewer, also while a teammate has a team
+scene's edit lock. Never gray out editing controls for this. `EditAccess`
+decides, from `viewOnlyReason()`, and sets `store.viewOnly`. Editor and viewer
+share one header (`SceneHeader`). Read [docs/view-only.md](docs/view-only.md)
+before touching the viewer's top bar, the edit lock, or adding an AI tool.
+
+**Console agent:** the Console's Gemini assistant runs as a loop in the browser
+(`src/editor/lib/agent/`) over the same tools and executor as WebMCP, one
+`generateEditorChat` call per step; on by default,
+`?agent=off` for the older one-shot assistant. Model turns go back unchanged (thought signatures). Read
+[docs/console-agent.md](docs/console-agent.md) before touching the loop, its
+limits, prompt, approvals or the proxy, and try changes with
+[docs/console-agent-qa.md](docs/console-agent-qa.md).
+
 **Ray traced render:** the picker's _Ray Traced_ option path traces the view on
 the user's GPU, in its own WebGL context (`src/editor/lib/rayTrace/`, lazy
 chunk; `three-gpu-pathtracer` is pinned to match three). Read
@@ -229,7 +244,7 @@ scene's render loop.
 
 **Auth:** Google, Email/Password, user claims for plan levels
 
-**Functions:** getScene, createStripeSession, stripeWebhook, geoid, generateReplicateImage, generateFalImage, onAssetWritten, getUploadQuota, onSplatAssetCreated, transitVehicles, transitRoutes
+**Functions:** getScene, scenePage, createStripeSession, stripeWebhook, geoid, generateReplicateImage, generateFalImage, onAssetWritten, getUploadQuota, onSplatAssetCreated, transitVehicles, transitRoutes
 
 **Scene visibility (#1267):** `scenes.visibility` is `public` | `unlisted` | `private` (missing = public). Unlisted and private are Pro on personal scenes; private is author-only, enforced by the Firestore and Storage rules and by `getScene` (ID token). Clients can never raise a scene's visibility, only the `setSceneVisibility` and `createRestrictedScene` callables can. Scene list queries must filter on `visibility == 'public'` or `author == uid`. Read [docs/scene-visibility.md](docs/scene-visibility.md) before touching scene loading, saving, sharing or the `scenes` rules.
 
@@ -287,6 +302,12 @@ plain JS, mounts its own host, resolves `null`/`false` on cancel.
 
 **Build:** `npm run dist` (production) or `npm run dist:staging`
 
+**Bundle size (#2314):** the production build fails when the editor's first
+download passes 3 MiB. Side panels, most modals, analytics, translations and
+the base map components load later. Read [docs/bundle-size.md](docs/bundle-size.md)
+before raising the budget, adding a dependency to the editor, or using
+`posthog` methods, message catalogs or map components in a new way.
+
 **Test:** `npm test` (Mocha + Vitest), `npm run lint`, `npm run prettier`
 
 **Debug logging:** one global switch (`src/shared/utils/debug.js`): `?debug=true`
@@ -334,6 +355,7 @@ load. Constants and helpers live in `src/tested/transparent-layering.js`;
 read its header before adding a transparent surface or a `renderOrder`.
 
 **URL Schemes:** Cloud scenes use path URLs (`/scenes/UUID`, server-visible for unfurls/SEO, #1970; legacy `#/scenes/` hash links load forever and self-upgrade via `history.replaceState`; helpers in `src/tested/scene-url-utils.js`). App-state deep links stay hash-based: Streetmix URL, StreetPlan URL, Managed Street JSON, `#asset:`, `#mcp`
+`/scenes/UUID` is served by the `scenePage` function: the live `index.html` with the scene's title and OG tags at two exact anchors in its `<head>`. Read [docs/scene-link-previews.md](docs/scene-link-previews.md) before touching the `<head>` of `index.html`, the `/scenes/` rewrites or what the page says about a scene.
 Because the app now runs at a nested path, every static asset reference must be root-absolute (`/ui_assets/...`, `/assets/...`); a relative path resolves to `/scenes/ui_assets/...` and 404s.
 
 **File Naming:** A-Frame: `kebab-case.js`, React: `PascalCase.js/jsx`, Styles: `.module.scss`

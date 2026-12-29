@@ -102,11 +102,29 @@ const shortcuts = [
   ],
   [
     {
+      key: ['['],
+      description: (
+        <FormattedMessage
+          id="help.shortcut.toggleLeftPanel"
+          defaultMessage="Toggle left panel"
+        />
+      )
+    },
+    {
+      key: [']'],
+      description: (
+        <FormattedMessage
+          id="help.shortcut.toggleRightPanel"
+          defaultMessage="Toggle right panel"
+        />
+      )
+    },
+    {
       key: ['`'],
       description: (
         <FormattedMessage
           id="help.shortcut.togglePanels"
-          defaultMessage="Toggle panels"
+          defaultMessage="Toggle both panels"
         />
       )
     },

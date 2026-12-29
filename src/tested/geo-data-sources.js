@@ -26,10 +26,14 @@
  * as reports still coming in) is the exception: its URL always serves the
  * latest build and a saved scene shows today's data.
  *
+ * The other USGS lidar surveys (over 2,000) are not written out here:
+ * src/usgs-lidar-sources.js registers them when something needs them.
+ *
  * Pure module: no AFRAME/DOM.
  */
 
 import { LANE_CLASSES } from './street-layer-settings.js';
+import { areaContains } from './usgs-lidar.js';
 
 /** Layer kinds: how a normalized model is drawn. */
 export const GEO_LAYER_KINDS = {
@@ -345,11 +349,25 @@ export function validateDataSource(source) {
   return problems;
 }
 
-export function getDataSource(id, registry = GEO_DATA_SOURCES) {
+// Sources added while the app runs, after the ones above.
+let registered = [];
+
+/** Add sources that are fetched rather than written here. */
+export function registerDataSources(sources) {
+  registered = [...registered, ...sources];
+}
+
+/** Every source known so far. */
+export function allDataSources() {
+  return [...GEO_DATA_SOURCES, ...registered];
+}
+
+export function getDataSource(id, registry = allDataSources()) {
   return registry.find((s) => s.id === id) || null;
 }
 
-/** True when (lon, lat) is inside the source's coverage box. */
+/** True when (lon, lat) is inside the source's coverage: its box, and its
+ * outline (`area`) when it has one. */
 export function sourceCovers(source, longitude, latitude) {
   const c = source.coverage;
   return (
@@ -358,7 +376,8 @@ export function sourceCovers(source, longitude, latitude) {
     longitude >= c.west &&
     longitude <= c.east &&
     latitude >= c.south &&
-    latitude <= c.north
+    latitude <= c.north &&
+    (!source.area || areaContains(source.area, longitude, latitude))
   );
 }
 
@@ -371,7 +390,7 @@ export function sourceIsConfigured(source) {
 export function sourcesForLocation(
   longitude,
   latitude,
-  registry = GEO_DATA_SOURCES
+  registry = allDataSources()
 ) {
   return registry.filter(
     (s) => sourceIsConfigured(s) && sourceCovers(s, longitude, latitude)

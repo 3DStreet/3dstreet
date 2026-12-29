@@ -55,6 +55,17 @@ describe('play-mode.handOver', () => {
     });
   });
 
+  it('holds race time at 0 until the camera has reached the vehicle', () => {
+    timer.simulationTime = 60000;
+    playMode.handOver();
+    playMode.holdRun();
+    timer.simulationTime = 64000;
+    expect(playMode.runTime()).toBe(0);
+    playMode.beginRun();
+    timer.simulationTime = 65000;
+    expect(playMode.runTime()).toBe(1000);
+  });
+
   it('Reset restarts the race, not the shots', () => {
     timer.simulationTime = 60000;
     playMode.handOver();

@@ -71,7 +71,7 @@ const realRect = Element.prototype.getBoundingClientRect;
 const realScrollIntoView = Element.prototype.scrollIntoView;
 
 beforeEach(() => {
-  useStore.setState({ isInspectorEnabled: true, panelsVisible: true });
+  useStore.setState({ isInspectorEnabled: true, leftPanelVisible: true });
   h = mountEditor();
   announceSelections(h.inspector);
   Events.on('entityselect', onEntitySelect);
@@ -87,7 +87,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   // While the editor is still mounted: its store subscribers run.
-  useStore.setState({ isInspectorEnabled: true, panelsVisible: true });
+  useStore.setState({ isInspectorEnabled: true, leftPanelVisible: true });
   h.dispose();
   Events.removeAllListeners();
   vi.unstubAllGlobals();
@@ -353,14 +353,14 @@ describe('the layer panel showing the open group', () => {
     await renderPanel();
     stubLayout({ sgnode1: BELOW_VIEW });
     vi.useFakeTimers();
-    act(() => useStore.setState({ panelsVisible: false }));
+    act(() => useStore.setState({ leftPanelVisible: false }));
     act(() => h.inspector.selectEntity(B));
     act(() => h.groupScope.open(B));
     await flushRows();
     await waitForScroll();
     expect(scrolled).toEqual([]);
 
-    act(() => useStore.setState({ panelsVisible: true }));
+    act(() => useStore.setState({ leftPanelVisible: true }));
     await flushRows();
     expect(listed('Tree')).toBe(true);
   });

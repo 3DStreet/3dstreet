@@ -10,6 +10,8 @@ import { StreetPhotoDetails, StreetPhotoSearch } from './StreetPhotos';
 import ExternalLink from './ExternalLink';
 import styles from './DataSourceLinks.module.scss';
 import Events from '../../lib/Events';
+import { useLidarSurveys } from '../../lib/geo/useLidarSurveys.js';
+import { isUnloadedSurvey } from '../../../usgs-lidar-sources.js';
 import {
   GEO_LAYER_KINDS,
   getDataSource,
@@ -160,6 +162,8 @@ const GeoLayerSidebar = ({ entity }) => {
   }, [entity]);
 
   const component = entity.components?.['geo-layer'];
+  const needsSurveys = isUnloadedSurvey(component?.data?.source);
+  const surveys = useLidarSurveys(needsSurveys);
   if (!component?.data) return null;
   const { data, schema } = component;
   const source = getDataSource(data.source);
@@ -171,7 +175,7 @@ const GeoLayerSidebar = ({ entity }) => {
     <div className="geo-sidebar">
       <div className="geo-controls">
         <div className="details">
-          {!source && (
+          {!source && !(needsSurveys && surveys === 'loading') && (
             <div style={{ ...noteStyle, color: '#e0b060' }}>
               <FormattedMessage
                 id="geoLayerSidebar.unknownSource"

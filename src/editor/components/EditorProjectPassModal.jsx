@@ -9,9 +9,13 @@
  */
 import { useEffect, useState } from 'react';
 import posthog from 'posthog-js';
-import ProjectPassModal from '@shared/components/ProjectPassModal';
 import { getProjectPassSource } from '../../tested/project-pass-link.js';
 import useStore from '@/store';
+import { LoadOnOpen } from './modals/LoadOnOpen';
+
+// Loads the first time it opens (bundle budget), with the checkout and Stripe.
+const loadProjectPassModal = () =>
+  import('@shared/components/ProjectPassModal').then((m) => m.default);
 
 const EditorProjectPassModal = () => {
   const modal = useStore((state) => state.modal);
@@ -35,12 +39,16 @@ const EditorProjectPassModal = () => {
   }, [isOpen, source]);
 
   return (
-    <ProjectPassModal
-      isOpen={isOpen}
-      onClose={returnToPreviousModal}
-      source={source}
-      onSignIn={() => setModal('signin', true)}
-      onBuyTokens={() => startBuyTokens('project_pass_subscriber')}
+    <LoadOnOpen
+      modal="project-pass"
+      load={loadProjectPassModal}
+      componentProps={{
+        isOpen: isOpen,
+        onClose: returnToPreviousModal,
+        source: source,
+        onSignIn: () => setModal('signin', true),
+        onBuyTokens: () => startBuyTokens('project_pass_subscriber')
+      }}
     />
   );
 };

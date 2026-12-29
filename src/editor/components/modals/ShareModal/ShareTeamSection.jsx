@@ -29,6 +29,7 @@ import {
   isTeamManagerRole
 } from '@/editor/lib/sceneAccess';
 import { useAuthContext } from '../../../contexts';
+import useStore from '@/store';
 import styles from './ShareModal.module.scss';
 
 const NO_PROJECT = '';
@@ -51,6 +52,7 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
   const [projects, setProjects] = useState([]);
   const [projectId, setProjectId] = useState(NO_PROJECT);
   const [busy, setBusy] = useState(false);
+  const isLocked = useStore((state) => state.viewOnly === 'locked');
 
   useEffect(() => {
     setProjectId(sceneData?.projectId || NO_PROJECT);
@@ -68,8 +70,10 @@ export function ShareTeamSection({ sceneId, sceneData, currentUser, onMoved }) {
 
   if (!sceneData) return null;
   // Moving between projects: the team's editors (only of their own scenes
-  // when the team says so; the server checks too).
+  // when the team says so), not while a teammate is editing. The server checks
+  // too.
   const canMoveTeamScene =
+    !isLocked &&
     sceneTeam?.status === 'active' &&
     canEditTeamScene(currentUser, sceneData.orgId, sceneData.author);
   const canMoveIn = !sceneData.orgId && isAuthor && teams.length > 0;

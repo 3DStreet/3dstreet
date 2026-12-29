@@ -328,4 +328,34 @@ describe('shot markers', () => {
     hide();
     expect(helpers.children).toEqual([]);
   });
+
+  it('gives new shots a motion, and leaves an old opening view still', () => {
+    mountStartingView();
+    look(2);
+    const shot = actions.createShot();
+    expect(shot.motion.distance).toBeGreaterThan(0);
+    expect(story().shots[0].motion).toBe(undefined);
+    actions.deleteShots(story().shots.map((s) => s.id));
+    actions.setOpeningView();
+    expect(story().shots[0].motion.move).toBeTruthy();
+  });
+
+  it('sets, re-chooses and clears a motion, one undo step each', async () => {
+    scene.sceneEl.object3D ??= new THREE.Scene();
+    look(0);
+    const { id } = actions.createShot();
+    const motion = () => actions.getShot(id).motion;
+    actions.setShotMotion(id);
+    const first = motion();
+    expect(first.distance).toBeGreaterThan(0);
+    look(5, -1.4);
+    actions.updateShotToCurrentView(id);
+    expect(motion()).not.toEqual(first);
+    undo();
+    expect(motion()).toEqual(first);
+    await tool('updateShot', { shotId: id, motion: 'off' });
+    expect(motion()).toBe(undefined);
+    undo();
+    expect(motion()).toEqual(first);
+  });
 });

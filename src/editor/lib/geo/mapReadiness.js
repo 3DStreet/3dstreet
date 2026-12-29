@@ -231,6 +231,11 @@ export function readMapReadiness({
     );
   });
 
+  if (!tiles.length && geoEl.components?.['street-geo']?.loadingMapLayers) {
+    // The map layers' code is still downloading (street-geo).
+    tiles.push(describeTileLayer(null, mapType, null, opacity));
+  }
+
   const flattening = flatteningState(
     geo,
     mapType === 'google3d' && opacity > 0 ? aerial : null,

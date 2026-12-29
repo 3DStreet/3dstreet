@@ -138,6 +138,13 @@ const useAssets = ({ type = null } = {}) => {
   const typeRef = useRef(type);
   const fetchGenRef = useRef(0);
 
+  // The grid as it is now, for removeItem: a caller can hold an old removeItem
+  // for as long as its confirmation dialog is open.
+  const itemsRef = useRef(items);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
   // Use ref to always get current userId in event handlers
   const userIdRef = useRef(userId);
   useEffect(() => {
@@ -488,14 +495,12 @@ const useAssets = ({ type = null } = {}) => {
         throw new Error('User must be logged in to remove items');
       }
 
-      const snapshot = items;
+      const snapshot = itemsRef.current;
       const snapshotPage = page;
-      const updatedItems = items.filter((item) => item.id !== id);
-      setItems(updatedItems);
-      const newTotalPages = Math.max(
-        1,
-        Math.ceil(updatedItems.length / pageSize)
-      );
+      const index = snapshot.findIndex((item) => item.id === id);
+      const count = snapshot.length - (index === -1 ? 0 : 1);
+      setItems((prev) => prev.filter((item) => item.id !== id));
+      const newTotalPages = Math.max(1, Math.ceil(count / pageSize));
       if (page > newTotalPages) {
         setPage(newTotalPages);
       }
@@ -505,12 +510,23 @@ const useAssets = ({ type = null } = {}) => {
         return true;
       } catch (error) {
         console.error('Failed to remove item from gallery:', error);
-        setItems(snapshot);
+        // Put back this item alone, in front of the card it preceded: others
+        // may have been added or removed since.
+        if (index !== -1) {
+          const after = new Set(snapshot.slice(index + 1).map((i) => i.id));
+          setItems((prev) => {
+            if (prev.some((item) => item.id === id)) return prev;
+            const next = prev.findIndex((item) => after.has(item.id));
+            return next === -1
+              ? [...prev, snapshot[index]]
+              : prev.toSpliced(next, 0, snapshot[index]);
+          });
+        }
         setPage(snapshotPage);
         throw error;
       }
     },
-    [items, page, pageSize]
+    [page, pageSize]
   );
 
   /**

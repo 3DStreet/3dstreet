@@ -41,7 +41,7 @@ To cut one:
    ```
 5. Deploy from that commit, so the app reports the new base (`npm run deploy`
    is hosting only; deploy functions, rules and indexes separately when they
-   changed).
+   changed, and a new function before the hosting that rewrites to it).
 6. Publish the blog post / Discord announcement.
 
 ## Reading the version when debugging
