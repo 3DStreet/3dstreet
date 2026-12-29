@@ -157,6 +157,24 @@ describe('where a new item is placed', () => {
     expectOnRayAt(pick(), 0.15);
   });
 
+  it('never tests the triangles of a skinned vehicle, only of an import', () => {
+    street(0.15);
+    const skinned = (attributes) => {
+      const mesh = new THREE.SkinnedMesh(
+        new THREE.BoxGeometry(4, 1.5, 4),
+        new THREE.MeshBasicMaterial()
+      );
+      mesh.raycast = vi.fn();
+      own(mesh, attributes);
+      return mesh.raycast;
+    };
+    const car = skinned({ mixin: 'sedan', 'gltf-model': 'url(x)' });
+    const upload = skinned({ 'gltf-model': 'url(x)', ...UPLOADED });
+    expectOnRayAt(pick(), 0.15);
+    expect(car).not.toHaveBeenCalled();
+    expect(upload).toHaveBeenCalled();
+  });
+
   it('is a roof for a prop, and the ground for another building', () => {
     slab({ mixin: 'house' }, 6);
     expectOnRayAt(pick(placementKindOfMixin('sedan')), 6);

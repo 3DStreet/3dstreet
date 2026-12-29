@@ -11,10 +11,8 @@
 // navigation controller's: the instance has its own cache and lifetime, so
 // placement does not depend on navigation initialization or teardown order.
 
-import {
-  intersectProbeTargets,
-  ProbeTargets
-} from '../nav-experimental/probeTargets.js';
+import { ProbeTargets } from '../nav-experimental/probeTargets.js';
+import { classifyHitEntity } from '../nav-experimental/cursorAnchor.js';
 import {
   classifyPlacementHit,
   isGizmoGroundHit,
@@ -27,10 +25,45 @@ import { PROBE_UP_MARGIN_METRES } from './easyGizmoConstants.js';
 
 const DOWN = { x: 0, y: -1, z: 0 };
 
+// Vehicles and people are skinned meshes: a ray through one re-poses every
+// triangle on the CPU (5 to 11 ms for a car or truck, and no BVH applies),
+// for hits that `isGizmoGroundHit` then rejects. Skip those up front.
+function isSkinnedNonGround(object) {
+  if (!object.isSkinnedMesh) return false;
+  const hit = { object };
+  return classifyHitEntity(hit) === 'scatter' && !isUserImportedMeshHit(hit);
+}
+
+// Raycaster.intersectObject's recursion, with the skip above.
+function castInto(object, raycaster, hits) {
+  if (object.layers.test(raycaster.layers) && !isSkinnedNonGround(object)) {
+    if (object.raycast(raycaster, hits) === false) return;
+  }
+  const children = object.children;
+  for (let i = 0; i < children.length; i++) {
+    castInto(children[i], raycaster, hits);
+  }
+}
+
 export class EasyGizmoProbe {
   constructor(sceneEl) {
     this.sceneEl = sceneEl || null;
     this.probeTargets = new ProbeTargets(sceneEl);
+    // Stands in for the target roots so the Raycaster still does the sorting;
+    // returning false stops it recursing on its own.
+    this._castRoots = [
+      {
+        layers: { test: () => true },
+        children: [],
+        raycast: (raycaster, hits) => {
+          const targets = this.probeTargets.targets();
+          for (let i = 0; i < targets.length; i++) {
+            castInto(targets[i], raycaster, hits);
+          }
+          return false;
+        }
+      }
+    ];
     this.raycaster = new THREE.Raycaster();
     this.raycaster.near = 0;
     this.raycaster.far = Infinity;
@@ -109,6 +142,11 @@ export class EasyGizmoProbe {
     return true;
   }
 
+  /** Every hit along the ray, nearest first, less what is never ground. */
+  intersect(raycaster) {
+    return raycaster.intersectObjects(this._castRoots, true);
+  }
+
   /**
    * The column at (x, z), split about `baseY`.
    *
@@ -128,10 +166,7 @@ export class EasyGizmoProbe {
     }
     this._origin.set(x, baseY + PROBE_UP_MARGIN_METRES, z);
     this.raycaster.set(this._origin, this._direction);
-    const hits = intersectProbeTargets(this.raycaster, {
-      probeTargets: this.probeTargets,
-      sceneEl: this.sceneEl
-    });
+    const hits = this.intersect(this.raycaster);
 
     const qualifying = this._qualifying;
     qualifying.length = 0;
