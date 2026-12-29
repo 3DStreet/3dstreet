@@ -4,7 +4,8 @@ import {
   HistoricTerrainIcon,
   LayersIcon,
   PointCloudIcon,
-  StreetPhotosIcon
+  StreetPhotosIcon,
+  TransitIcon
 } from '@shared/icons';
 import { getDataSource } from '../../../tested/geo-data-sources.js';
 import { isUnloadedSurvey } from '../../../usgs-lidar-sources.js';
@@ -15,7 +16,8 @@ export const DATA_LAYER_ICONS = {
   'blocked-bike-lanes': BlockedBikeLanesIcon,
   'historic-terrain': HistoricTerrainIcon,
   'point-cloud': PointCloudIcon,
-  'street-photos': StreetPhotosIcon
+  'street-photos': StreetPhotosIcon,
+  transit: TransitIcon
 };
 
 /** The icon of a data source; a plain layer icon when the source is gone. */

@@ -72,7 +72,7 @@ describe('useAssets — removeItem', () => {
     const { removeItem, ids } = await galleryWithOpenDialog();
     let fail;
     service.deleteAsset.mockReturnValue(
-      new Promise((_, reject) => (fail = reject))
+      new Promise((_resolve, reject) => (fail = reject))
     );
     let removed;
     act(() => {

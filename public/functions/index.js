@@ -43,6 +43,7 @@ const { orgSetActive, orgSetMemberCap, orgUpdateWallet } = require('./team-walle
 const { orgUpdateContract, orgListTeams } = require('./org-contracts.js');
 const { orgBulkTransfer, orgUndoTransfer, orgListTransfers } = require('./org-transfers.js');
 const { adminListGenerationJobs } = require('./admin-ai-feed.js');
+const { transitVehicles, transitRoutes } = require('./transit.js');
 const { orgAddAsset, orgReplaceAssetFile, orgRemoveAsset, onTeamAssetWritten } = require('./team-assets.js');
 
 // Re-export the getGeoidHeight function
@@ -184,6 +185,10 @@ exports.orgAddAsset = orgAddAsset;
 exports.orgReplaceAssetFile = orgReplaceAssetFile;
 exports.orgRemoveAsset = orgRemoveAsset;
 exports.onTeamAssetWritten = onTeamAssetWritten;
+
+// Live transit layers (docs/transit-layers.md)
+exports.transitVehicles = transitVehicles;
+exports.transitRoutes = transitRoutes;
 
 // The app page at /scenes/UUID, with the scene's title and link preview tags (#1970).
 exports.scenePage = scenePage;

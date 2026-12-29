@@ -38,3 +38,13 @@ export function sceneJsonBaseURL() {
   }
   return '';
 }
+
+/**
+ * Origin prefix for the transit relay (`/transit/<feed>/...`), served by the
+ * transitVehicles and transitRoutes functions through hosting rewrites.
+ */
+export function transitBaseURL() {
+  return window.location.hostname === 'localhost'
+    ? 'https://dev-3dstreet.web.app'
+    : '';
+}

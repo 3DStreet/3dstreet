@@ -1,0 +1,127 @@
+{
+  "title": "Living San Francisco",
+  "version": "0.5.6",
+  "data": [
+    {
+      "id": "street-container",
+      "data-layer-name": "User Layers",
+      "components": {
+        "shots": "{\"version\":1,\"shots\":[{\"id\":\"city\",\"name\":\"San Francisco, moving\",\"poses\":[{\"t\":0,\"cameraState\":{\"position\":{\"x\":-2300,\"y\":1300,\"z\":-1700},\"rotation\":{\"x\":-2.5652,\"y\":-0.8652,\"z\":-2.6821},\"zoom\":50}}]},{\"id\":\"downtown\",\"name\":\"Downtown\",\"poses\":[{\"t\":0,\"cameraState\":{\"position\":{\"x\":-520,\"y\":330,\"z\":-420},\"rotation\":{\"x\":-2.6898,\"y\":-0.7947,\"z\":-2.8082},\"zoom\":50}}]},{\"id\":\"market\",\"name\":\"Market Street\",\"poses\":[{\"t\":0,\"cameraState\":{\"position\":{\"x\":5,\"y\":38,\"z\":18},\"rotation\":{\"x\":-2.809,\"y\":-0.734,\"z\":-2.9142},\"zoom\":50}}]},{\"id\":\"street\",\"name\":\"On the street\",\"poses\":[{\"t\":0,\"cameraState\":{\"position\":{\"x\":18,\"y\":2.2,\"z\":40},\"rotation\":{\"x\":3.1283,\"y\":-0.8017,\"z\":3.132},\"zoom\":60}}]}]}"
+      },
+      "children": [
+        {
+          "id": "market-street",
+          "data-layer-name": "Managed Street • Market Street",
+          "components": {
+            "position": "140.5 0 161.5",
+            "rotation": "0 44.8 0",
+            "managed-street": "length: 240; sourceType: json-blob; sourceValue: {\"name\":\"Market Street\",\"width\":30.2,\"length\":240,\"segments\":[{\"name\":\"Sidewalk\",\"type\":\"sidewalk\",\"width\":7.5,\"elevation\":0.15,\"surface\":\"sidewalk\",\"color\":\"#ffffff\",\"direction\":\"none\",\"generated\":{\"pedestrians\":[{\"density\":\"normal\"}]}},{\"name\":\"Bike lane\",\"type\":\"bike-lane\",\"width\":2,\"elevation\":0,\"surface\":\"asphalt\",\"color\":\"#adff2f\",\"direction\":\"inbound\"},{\"name\":\"Curb lane\",\"type\":\"bus-lane\",\"width\":3.3,\"elevation\":0,\"surface\":\"asphalt\",\"color\":\"#ffffff\",\"direction\":\"inbound\"},{\"name\":\"Streetcar and bus lane\",\"type\":\"bus-lane\",\"width\":3.3,\"elevation\":0,\"surface\":\"asphalt\",\"color\":\"#ff9393\",\"direction\":\"inbound\",\"generated\":{\"rail\":[{\"gauge\":1435}]}},{\"name\":\"Streetcar and bus lane\",\"type\":\"bus-lane\",\"width\":3.3,\"elevation\":0,\"surface\":\"asphalt\",\"color\":\"#ff9393\",\"direction\":\"outbound\",\"generated\":{\"rail\":[{\"gauge\":1435}]}},{\"name\":\"Curb lane\",\"type\":\"bus-lane\",\"width\":3.3,\"elevation\":0,\"surface\":\"asphalt\",\"color\":\"#ffffff\",\"direction\":\"outbound\"},{\"name\":\"Bike lane\",\"type\":\"bike-lane\",\"width\":2,\"elevation\":0,\"surface\":\"asphalt\",\"color\":\"#adff2f\",\"direction\":\"outbound\"},{\"name\":\"Sidewalk\",\"type\":\"sidewalk\",\"width\":7.5,\"elevation\":0.15,\"surface\":\"sidewalk\",\"color\":\"#ffffff\",\"direction\":\"none\",\"generated\":{\"pedestrians\":[{\"density\":\"normal\"}]}}]}",
+            "street-align": "width: center; length: start",
+            "street-ground": "",
+            "street-label": "",
+            "geo-flatten": "mode: auto"
+          },
+          "children": [
+            {
+              "data-layer-name": "Sidewalk",
+              "components": {
+                "street-segment": "type: sidewalk; width: 7.5; length: 240; elevation: 0.15; surface: sidewalk; color: #ffffff",
+                "position": "-12.35 0.3 -120",
+                "shadow": "",
+                "street-generated-pedestrians__1": "seed: 456511"
+              }
+            },
+            {
+              "data-layer-name": "Bike lane",
+              "components": {
+                "street-segment": "type: bike-lane; width: 2; length: 240; direction: inbound; color: #adff2f",
+                "position": "-7.6 0.15 -120",
+                "shadow": ""
+              }
+            },
+            {
+              "data-layer-name": "Curb lane",
+              "components": {
+                "street-segment": "type: bus-lane; width: 3.3; length: 240; direction: inbound; color: #ffffff",
+                "position": "-4.95 0.15 -120",
+                "shadow": "",
+                "street-generated-striping__1": "striping: solid-stripe"
+              }
+            },
+            {
+              "data-layer-name": "Streetcar and bus lane",
+              "components": {
+                "street-segment": "type: bus-lane; width: 3.3; length: 240; direction: inbound; color: #ff9393",
+                "position": "-1.65 0.15 -120",
+                "shadow": "",
+                "street-generated-striping__1": "striping: dashed-stripe",
+                "street-generated-rail__1": ""
+              }
+            },
+            {
+              "data-layer-name": "Streetcar and bus lane",
+              "components": {
+                "street-segment": "type: bus-lane; width: 3.3; length: 240; direction: outbound; color: #ff9393",
+                "position": "1.65 0.15 -120",
+                "shadow": "",
+                "street-generated-striping__1": "striping: solid-doubleyellow",
+                "street-generated-rail__1": ""
+              }
+            },
+            {
+              "data-layer-name": "Curb lane",
+              "components": {
+                "street-segment": "type: bus-lane; width: 3.3; length: 240; direction: outbound; color: #ffffff",
+                "position": "4.95 0.15 -120",
+                "shadow": "",
+                "street-generated-striping__1": "striping: dashed-stripe"
+              }
+            },
+            {
+              "data-layer-name": "Bike lane",
+              "components": {
+                "street-segment": "type: bike-lane; width: 2; length: 240; direction: outbound; color: #adff2f",
+                "position": "7.6 0.15 -120",
+                "shadow": "",
+                "street-generated-striping__1": "striping: solid-stripe"
+              }
+            },
+            {
+              "data-layer-name": "Sidewalk",
+              "components": {
+                "street-segment": "type: sidewalk; width: 7.5; length: 240; elevation: 0.15; surface: sidewalk; color: #ffffff",
+                "position": "12.35 0.3 -120",
+                "shadow": "",
+                "street-generated-pedestrians__1": "seed: 901293"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "environment",
+      "data-layer-name": "Environment",
+      "components": {
+        "street-environment": ""
+      }
+    },
+    {
+      "id": "reference-layers",
+      "data-layer-name": "Geospatial Layers",
+      "components": {
+        "street-geo": "longitude: -122.4079; latitude: 37.7843; orthometricHeight: 11; geoidHeight: -32.2; ellipsoidalHeight: -21.2"
+      },
+      "children": [
+        {
+          "id": "living-sf-transit",
+          "data-layer-name": "San Francisco transit (live)",
+          "components": {
+            "geo-layer": "source: sf-muni; radius: 10000"
+          }
+        }
+      ]
+    }
+  ],
+  "memory": {}
+}

@@ -112,8 +112,15 @@ function sampleMesh(sampler, mesh, bounds) {
  * The `drape` of a layer (see geo-layer.js) for the meshes of buildStripMeshes().
  *
  * @param {{ flat: number, draped: number }} lift metres above the ground
+ * @param {number} [range] metres from the camera within which strips follow it
  */
-export function createDrape(tiers, chains, meshes, lift) {
+export function createDrape(
+  tiers,
+  chains,
+  meshes,
+  lift,
+  range = DRAPE_RANGE_M
+) {
   const update = (liftM) => {
     meshes.forEach((mesh, tier) => {
       if (!mesh) return;
@@ -136,9 +143,7 @@ export function createDrape(tiers, chains, meshes, lift) {
     *follow(surface, viewer) {
       const near = chains.filter((chain) =>
         chain.some(({ pts }) =>
-          pts.some(
-            ([x, z]) => Math.hypot(x - viewer.x, z - viewer.z) <= DRAPE_RANGE_M
-          )
+          pts.some(([x, z]) => Math.hypot(x - viewer.x, z - viewer.z) <= range)
         )
       );
       const perChain = near.map(groundPoints);
