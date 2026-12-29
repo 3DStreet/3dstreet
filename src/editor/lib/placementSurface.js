@@ -7,7 +7,6 @@
 
 import { BLOCK_SLOPE_MIN_DEGREES } from './nav-experimental/constants.js';
 import { worldHitNormal } from './nav-experimental/cursorAnchor.js';
-import { intersectProbeTargets } from './nav-experimental/probeTargets.js';
 import {
   isGizmoGroundHit,
   isLevelImportedImageHit
@@ -55,7 +54,7 @@ export function pickPlacementSurface(raycaster, kind = 'furniture') {
   const sceneEl = typeof AFRAME !== 'undefined' && AFRAME.scenes?.[0];
   if (!sceneEl || kind === 'street') return null;
   const surfaces = probeFor(sceneEl);
-  const hits = intersectProbeTargets(raycaster, surfaces);
+  const hits = surfaces.intersect(raycaster);
   const seen = hits.find(
     (hit) =>
       isGizmoGroundHit(hit, kind) &&

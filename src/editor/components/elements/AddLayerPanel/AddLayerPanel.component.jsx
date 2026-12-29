@@ -20,6 +20,7 @@ import CardPlaceholder from '../../../../../ui_assets/card-placeholder.svg';
 import LockedCard from '../../../../../ui_assets/locked-card.svg';
 import posthog from 'posthog-js';
 import pickPointOnGroundPlane from '../../../lib/pick-point-on-ground-plane';
+import { latestPerFrame } from '../../../lib/latestPerFrame.js';
 import { placementKindOfMixin } from '../../../lib/placementSurface.js';
 import {
   uploadAndPlaceAsset,
@@ -216,6 +217,22 @@ const ensureDropCursor = () => {
   return previewEntity;
 };
 
+// Moves the preview to the surface under the pointer during a drag. The drop
+// picks its own point, so a move still waiting for its frame is not lost.
+const movePreviewTo = latestPerFrame((x, y, kind) => {
+  const previewEntity = document.getElementById('previewEntity');
+  if (!previewEntity) return;
+  previewEntity.object3D.position.copy(
+    pickPointOnGroundPlane({
+      x,
+      y,
+      canvas: AFRAME.scenes[0].canvas,
+      camera: AFRAME.INSPECTOR.camera,
+      kind
+    })
+  );
+});
+
 const removeDropCursor = () => {
   const previewEntity = document.getElementById('previewEntity');
   if (previewEntity) previewEntity.remove();
@@ -346,14 +363,8 @@ const SceneDropTarget = () => {
 
       // Track the placement point with the same yellow-arrow + pulsating-ring
       // cursor the catalog uses on card hover.
-      const previewEntity = ensureDropCursor();
-      const position = pickPointOnGroundPlane({
-        x: e.clientX,
-        y: e.clientY,
-        canvas: AFRAME.scenes[0].canvas,
-        camera: AFRAME.INSPECTOR.camera
-      });
-      if (position) previewEntity.object3D.position.copy(position);
+      ensureDropCursor();
+      movePreviewTo(e.clientX, e.clientY);
     };
 
     const handleGlobalDrop = (e) => {
@@ -468,14 +479,7 @@ const SceneDropTarget = () => {
       : document.getElementById('previewEntity');
     if (previewEntity) {
       previewEntity.setAttribute('visible', true); // we need to set it to true because it's set to false in cardMouseLeave
-      const position = pickPointOnGroundPlane({
-        x: e.clientX,
-        y: e.clientY,
-        canvas: AFRAME.scenes[0].canvas,
-        camera: AFRAME.INSPECTOR.camera,
-        kind: draggedCardKind
-      });
-      previewEntity.object3D.position.copy(position);
+      movePreviewTo(e.clientX, e.clientY, draggedCardKind);
     }
 
     return false;
