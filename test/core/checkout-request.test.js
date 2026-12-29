@@ -138,6 +138,7 @@ describe('checkout request', () => {
         mode: 'subscription',
         line_items: [{ price: 'price_max_month', quantity: 1 }],
         payment_method_types: ['card'],
+        automatic_tax: { enabled: true },
         metadata: { userId: 'u1', product: 'subscription', source: 'winback' },
         customer_email: 'a@example.test',
         subscription_data: { metadata: { userId: 'u1' } }
@@ -170,6 +171,12 @@ describe('checkout request', () => {
     });
     assert.strictEqual(returning.customer, 'cus_1');
     assert.strictEqual('customer_email' in returning, false);
+    // Stripe rejects customer_update without a customer, and automatic tax
+    // for a customer with no address unless it is set.
+    assert.deepStrictEqual(returning.customer_update, { address: 'auto' });
+    assert.strictEqual('customer_update' in fresh, false);
+    assert.deepStrictEqual(fresh.automatic_tax, { enabled: true });
+    assert.deepStrictEqual(returning.automatic_tax, { enabled: true });
     assert.strictEqual('customer_creation' in returning, false);
   });
 
