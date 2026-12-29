@@ -20,7 +20,12 @@ describe('store.saveNewScene', () => {
     auth.currentUser = null;
     auth.authStateReady = vi.fn(async () => {});
     globalThis.STREET = { utils: { getCurrentSceneId: () => sceneId } };
-    useStore.setState({ isSavingScene: false, doSaveAs: false, modal: null });
+    useStore.setState({
+      isSavingScene: false,
+      doSaveAs: false,
+      modal: null,
+      newSceneUnsaved: false
+    });
   });
   afterEach(() => vi.useRealTimers());
 
@@ -43,7 +48,9 @@ describe('store.saveNewScene', () => {
     await run();
     expect(useStore.getState()).toMatchObject({
       isSavingScene: false,
-      modal: null
+      modal: null,
+      // Any later sign-in saves it.
+      newSceneUnsaved: true
     });
   });
 

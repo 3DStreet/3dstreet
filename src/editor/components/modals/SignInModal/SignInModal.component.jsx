@@ -42,11 +42,16 @@ const SignInModal = () => {
   };
 
   const handleSuccess = async () => {
-    // Save the scene only when sign-in was opened to save or share it
-    // (openSignInToSave). saveScene saves a copy when the user isn't its
+    // Save the scene when sign-in was opened to save or share it
+    // (openSignInToSave), or when it was started while signed out and has not
+    // been saved since (newSceneUnsaved): without a first save it would never
+    // autosave. A scene with an id is someone's cloud scene. saveScene saves a copy when the user isn't its
     // author, and a new scene when it was never saved.
-    if (useStore.getState().saveAfterSignIn) {
-      useStore.setState({ saveAfterSignIn: false });
+    const { saveAfterSignIn, newSceneUnsaved } = useStore.getState();
+    const isUnsavedNewScene =
+      newSceneUnsaved && !STREET.utils.getCurrentSceneId();
+    if (saveAfterSignIn || isUnsavedNewScene) {
+      useStore.setState({ saveAfterSignIn: false, newSceneUnsaved: false });
       await saveSceneWithScreenshot(auth.currentUser, false);
     }
   };

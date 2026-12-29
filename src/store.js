@@ -95,8 +95,10 @@ const useStore = create(
         // First save of a scene the user just started (a template, or a
         // Streetmix/StreetPlan link). Signed out it does nothing, so nobody
         // meets the sign-in window before touching their street; Save and
-        // Share ask for it. On a page load Firebase may still be restoring
+        // Share ask for it, and any other sign-in saves the scene too
+        // (SignInModal). On a page load Firebase may still be restoring
         // the session, so wait before calling someone signed out.
+        newSceneUnsaved: false,
         saveNewScene: async () => {
           const { saveScene } = useStore.getState();
           if (auth.currentUser) {
@@ -105,7 +107,10 @@ const useStore = create(
           }
           const startedOn = STREET.utils.getCurrentSceneId();
           await auth.authStateReady();
-          if (!auth.currentUser) return;
+          if (!auth.currentUser) {
+            set({ newSceneUnsaved: true });
+            return;
+          }
           // Let React's auth context, which the Save button reads, catch up.
           await new Promise((resolve) => setTimeout(resolve, 100));
           if (STREET.utils.getCurrentSceneId() !== startedOn) return;
@@ -193,7 +198,8 @@ const useStore = create(
         setSceneTitle: (newSceneTitle) => set({ sceneTitle: newSceneTitle }),
         // Set when sign-in is opened to save the scene (Save, Save As, Share):
         // SignInModal saves it once the user is signed in, and clears the
-        // flag when it closes. Any other sign-in saves nothing.
+        // flag when it closes. Any other sign-in saves only a scene started
+        // while signed out (newSceneUnsaved).
         saveAfterSignIn: false,
         openSignInToSave: () => set({ saveAfterSignIn: true, modal: 'signin' }),
         // Sign-in opened to set a location: the modal says geo tokens come

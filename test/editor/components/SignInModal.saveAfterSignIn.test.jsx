@@ -43,6 +43,7 @@ describe('SignInModal: save after sign-in', () => {
     sharedProps = null;
     useStore.setState({
       saveAfterSignIn: false,
+      newSceneUnsaved: false,
       modal: null,
       previousModal: null
     });
@@ -68,6 +69,24 @@ describe('SignInModal: save after sign-in', () => {
     // saveScene decides between a copy and a new scene; never forced.
     expect(saveSceneWithScreenshot.mock.calls[0][1]).toBe(false);
     expect(useStore.getState().saveAfterSignIn).toBe(false);
+  });
+
+  it('saves a scene started while signed out after any sign-in, once', async () => {
+    useStore.setState({ newSceneUnsaved: true, modal: 'geo' });
+    useStore.getState().openSignInForGeo();
+    renderModal();
+    await sharedProps.onSuccess();
+    await sharedProps.onSuccess();
+    expect(saveSceneWithScreenshot).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not copy a cloud scene opened since', async () => {
+    useStore.setState({ newSceneUnsaved: true });
+    globalThis.STREET.utils.getCurrentSceneId = () => 'someone-elses';
+    useStore.getState().setModal('signin');
+    renderModal();
+    await sharedProps.onSuccess();
+    expect(saveSceneWithScreenshot).not.toHaveBeenCalled();
   });
 
   it('forgets the request when sign-in is closed without signing in', () => {
