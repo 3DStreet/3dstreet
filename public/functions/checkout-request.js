@@ -50,6 +50,9 @@ const buildCheckoutParams = ({ request, userId, userEmail, stripeCustomerId }) =
     line_items: [{ price: request.priceId, quantity: 1 }],
     // No US bank account; card includes Google Pay and Apple Pay.
     payment_method_types: ['card'],
+    // Stripe Tax adds tax on top of the price, only in places we're registered
+    // to collect it (Dashboard > Tax). Elsewhere the total is unchanged.
+    automatic_tax: { enabled: true },
     metadata: {
       userId,
       product: request.product,
@@ -59,6 +62,9 @@ const buildCheckoutParams = ({ request, userId, userEmail, stripeCustomerId }) =
   // customer and customer_email are mutually exclusive.
   if (stripeCustomerId) {
     params.customer = stripeCustomerId;
+    // Automatic tax needs an address. Use the one entered at checkout and save
+    // it, so renewals are taxed for the same place.
+    params.customer_update = { address: 'auto' };
   } else if (userEmail) {
     params.customer_email = userEmail;
   }
