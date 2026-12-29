@@ -858,9 +858,8 @@ describe('Shape Tool settings while drawing', () => {
       } finally {
         menu.remove();
       }
-      // A first visit from a Streetmix link leaves `modal: 'intro'` set, and
-      // nothing renders it.
-      act(() => useStore.setState({ modal: 'intro' }));
+      // A `modal` value that no component renders.
+      act(() => useStore.setState({ modal: 'unrendered' }));
       try {
         escapeOn();
         expect(createdShapes()).toHaveLength(2);

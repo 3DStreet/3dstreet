@@ -15,6 +15,7 @@ import {
   CameraReset24Icon
 } from '@shared/icons';
 import { useShapeDrawTool } from './ShapeDrawAction.jsx';
+import { StatusBar } from '../StatusBar';
 import { TransformModeMenu } from './TransformModeMenu.jsx';
 import { isManagedStreetSegment } from '../../../lib/entity';
 import { commonMessages } from '@/editor/i18n/commonMessages';
@@ -104,83 +105,92 @@ const ActionBar = ({ selectedEntity }) => {
   }, []);
 
   return (
-    <div className={styles.wrapper}>
-      <Button
-        variant="toolbtn"
-        className={classNames({
-          // Active only when the hand tool is genuinely engaged. Selecting a
-          // data-no-transform entity (e.g. an autocreated clone) used to also
-          // light this button, which reads as "the hand tool is stuck on" —
-          // the transform menu below dims instead to signal that
-          // the current selection can't be transformed (#1898).
-          [styles.active]: newToolMode === 'hand'
-        })}
-        onClick={() => handleNewToolClick('hand')}
-        title={intl.formatMessage({
-          id: 'actionBar.handTool',
-          defaultMessage:
-            'Hand Tool (h) - pan and rotate the view without selecting objects'
-        })}
-      >
-        <AwesomeIcon icon={faHand} />
-      </Button>
-      <TransformModeMenu
-        transformMode={transformMode}
-        changeTransformMode={changeTransformMode}
-        inapplicable={selectionNotTransformable}
+    <>
+      <div className={styles.wrapper}>
+        <Button
+          variant="toolbtn"
+          className={classNames({
+            // Active only when the hand tool is genuinely engaged. Selecting a
+            // data-no-transform entity (e.g. an autocreated clone) used to also
+            // light this button, which reads as "the hand tool is stuck on" —
+            // the transform menu below dims instead to signal that
+            // the current selection can't be transformed (#1898).
+            [styles.active]: newToolMode === 'hand'
+          })}
+          onClick={() => handleNewToolClick('hand')}
+          title={intl.formatMessage({
+            id: 'actionBar.handTool',
+            defaultMessage:
+              'Hand Tool (h) - pan and rotate the view without selecting objects'
+          })}
+        >
+          <AwesomeIcon icon={faHand} />
+        </Button>
+        <TransformModeMenu
+          transformMode={transformMode}
+          changeTransformMode={changeTransformMode}
+          inapplicable={selectionNotTransformable}
+        />
+        <Button
+          variant="toolbtn"
+          className={classNames({
+            [styles.active]: newToolMode === 'shape'
+          })}
+          onClick={() => handleNewToolClick('shape')}
+          title={intl.formatMessage({
+            id: 'actionBar.shapeTool',
+            defaultMessage:
+              'Shape Tool (r) - Measure and draw; click to place points, Enter or double-click to finish, Backspace to remove the last point'
+          })}
+        >
+          <ShapeDraw24Icon />
+        </Button>
+        <UnitsPreference />
+        <div className={styles.divider} />
+        <UndoRedo />
+        <Button
+          variant="toolbtn"
+          onPointerDown={() => AFRAME.INSPECTOR.controls.zoomOutStart()}
+          onPointerUp={() => AFRAME.INSPECTOR.controls.zoomOutStop()}
+          onPointerLeave={() => AFRAME.INSPECTOR.controls.zoomOutStop()}
+          title={intl.formatMessage({
+            id: 'actionBar.zoomOut',
+            defaultMessage: 'Zoom Out'
+          })}
+        >
+          <ZoomOut24Icon />
+        </Button>
+        <Button
+          variant="toolbtn"
+          onPointerDown={() => AFRAME.INSPECTOR.controls.zoomInStart()}
+          onPointerUp={() => AFRAME.INSPECTOR.controls.zoomInStop()}
+          onPointerLeave={() => AFRAME.INSPECTOR.controls.zoomInStop()}
+          title={intl.formatMessage({
+            id: 'actionBar.zoomIn',
+            defaultMessage: 'Zoom In'
+          })}
+        >
+          <ZoomIn24Icon />
+        </Button>
+        <Button
+          variant="toolbtn"
+          onPointerDown={() => {
+            captureNavDiscovery('reset_view');
+            AFRAME.INSPECTOR.controls.flyToDefaultView();
+          }}
+          title={intl.formatMessage(commonMessages.resetCameraView)}
+        >
+          <CameraReset24Icon />
+        </Button>
+      </div>
+      {/* After the bar: Main.jsx measures the dock's first child. */}
+      <StatusBar
+        tool={newToolMode === 'off' ? 'select' : newToolMode}
+        mode={transformMode}
+        selectedEntity={selectedEntity}
+        canMove={!selectionNotTransformable}
       />
-      <Button
-        variant="toolbtn"
-        className={classNames({
-          [styles.active]: newToolMode === 'shape'
-        })}
-        onClick={() => handleNewToolClick('shape')}
-        title={intl.formatMessage({
-          id: 'actionBar.shapeTool',
-          defaultMessage:
-            'Shape Tool (r) - Measure and draw; click to place points, Enter or double-click to finish, Backspace to remove the last point'
-        })}
-      >
-        <ShapeDraw24Icon />
-      </Button>
-      <UnitsPreference />
-      <div className={styles.divider} />
-      <UndoRedo />
-      <Button
-        variant="toolbtn"
-        onPointerDown={() => AFRAME.INSPECTOR.controls.zoomOutStart()}
-        onPointerUp={() => AFRAME.INSPECTOR.controls.zoomOutStop()}
-        onPointerLeave={() => AFRAME.INSPECTOR.controls.zoomOutStop()}
-        title={intl.formatMessage({
-          id: 'actionBar.zoomOut',
-          defaultMessage: 'Zoom Out'
-        })}
-      >
-        <ZoomOut24Icon />
-      </Button>
-      <Button
-        variant="toolbtn"
-        onPointerDown={() => AFRAME.INSPECTOR.controls.zoomInStart()}
-        onPointerUp={() => AFRAME.INSPECTOR.controls.zoomInStop()}
-        onPointerLeave={() => AFRAME.INSPECTOR.controls.zoomInStop()}
-        title={intl.formatMessage({
-          id: 'actionBar.zoomIn',
-          defaultMessage: 'Zoom In'
-        })}
-      >
-        <ZoomIn24Icon />
-      </Button>
-      <Button
-        variant="toolbtn"
-        onPointerDown={() => {
-          captureNavDiscovery('reset_view');
-          AFRAME.INSPECTOR.controls.flyToDefaultView();
-        }}
-        title={intl.formatMessage(commonMessages.resetCameraView)}
-      >
-        <CameraReset24Icon />
-      </Button>
-    </div>
+    </>
   );
 };
 

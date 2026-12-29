@@ -27,6 +27,8 @@ export const streetLayersData = [
   }),
   card(m.managedStreet6036Name, m.managedStreet6036Desc, {
     img: '/ui_assets/cards/street-preset-60-36.jpg',
+    // The one Getting Started points at: it has parking lanes.
+    tutorial: 'street-card',
     icon: '/ui_assets/cards/icons/3dst24.png',
     handlerFunction: createFunctions.create60ftRightOfWayManagedStreet
   }),

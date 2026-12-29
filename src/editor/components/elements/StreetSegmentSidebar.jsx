@@ -535,24 +535,26 @@ const StreetSegmentSidebar = ({ entity }) => {
         <StreetCrossSectionStrip entity={entity} />
       </div>
       <div className="segment-block">
-        <PropertyRow
-          key="type"
-          name="type"
-          label={intl.formatMessage({
-            id: 'segmentSidebar.type',
-            defaultMessage: 'Type'
-          })}
-          schema={component.schema['type']}
-          data={data['type']}
-          componentname={componentName}
-          isSingle={false}
-          entity={entity}
-          onValueChange={(name, value) =>
-            captureSegmentEdit(SEGMENT_OPS.TYPE_CHANGED, {
-              segment_type: value
-            })
-          }
-        />
+        <div data-tutorial="lane-type">
+          <PropertyRow
+            key="type"
+            name="type"
+            label={intl.formatMessage({
+              id: 'segmentSidebar.type',
+              defaultMessage: 'Type'
+            })}
+            schema={component.schema['type']}
+            data={data['type']}
+            componentname={componentName}
+            isSingle={false}
+            entity={entity}
+            onValueChange={(name, value) =>
+              captureSegmentEdit(SEGMENT_OPS.TYPE_CHANGED, {
+                segment_type: value
+              })
+            }
+          />
+        </div>
         {data['type'] === 'boundary' && (
           <>
             <PropertyRow

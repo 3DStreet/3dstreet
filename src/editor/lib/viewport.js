@@ -43,9 +43,11 @@ import { initRaycaster } from './raycaster';
 import { isManagedStreetSegment } from './entity';
 import { isDetachableClone, poseFromObject3D } from './detachClone.js';
 import { captureNavDiscovery } from './navAnalytics.js';
+import { captureObjectTransformed } from './transformAnalytics.js';
 import Events from './Events';
 import { isBackdrop, isDataLayer } from './geo/dataLayers.js';
 import { isTransformLocked } from './transformLock.js';
+import { TRANSFORM_REFUSED } from './transformGuard.js';
 import { isBatched, syncBatchedSubtree } from '../../batch-models';
 import useStore from '@/store';
 import { pickLoadCameraState } from '@/tested/scene-camera-pose.js';
@@ -848,6 +850,7 @@ export function Viewport(inspector) {
 
   function holdHoverUntilPointerMove() {
     hoverHeldForPointerMove = true;
+    noteGizmoHandle();
     // Registered once per hold: a second add of the same listener is a no-op.
     inspector.container.addEventListener('pointermove', endHoverHold, {
       once: true
@@ -856,6 +859,7 @@ export function Viewport(inspector) {
   function endHoverHold() {
     if (!hoverHeldForPointerMove) return;
     hoverHeldForPointerMove = false;
+    noteGizmoHandle();
     if (!hoverSuppressed() && lastHoveredEl) applyHoverHighlight(lastHoveredEl);
   }
 
@@ -951,6 +955,8 @@ export function Viewport(inspector) {
   // mouseUp as a single `detachclone` command (skip the slot + create a plain
   // entity at the dragged pose), so one undo puts the clone back in its slot.
   let detachDragPending = false;
+  // The pose at the press, so a click on a handle isn't counted as a move.
+  let preDragMatrix = null;
 
   transformControls.addEventListener('objectChange', () => {
     const object = transformControls.object;
@@ -1047,6 +1053,11 @@ export function Viewport(inspector) {
         )}`,
         scale: `${object.scale.x} ${object.scale.y} ${object.scale.z}`
       };
+      preDragMatrix = new THREE.Matrix4().compose(
+        object.position,
+        object.quaternion,
+        object.scale
+      );
     }
     controls.enabled = false;
     hoverBox.visible = false; // if we start to move a group with a child hovered at the same time
@@ -1054,10 +1065,28 @@ export function Viewport(inspector) {
 
   transformControls.addEventListener('mouseUp', () => {
     controls.enabled = true;
-    if (!detachDragPending) return;
-    detachDragPending = false;
+    // It forgets its handle on release, with the pointer still on it.
+    holdHoverUntilPointerMove();
     const object = transformControls.object;
     const el = object?.el;
+    // Before a detach below replaces the element.
+    if (el && preDragMatrix) {
+      const pose = new THREE.Matrix4().compose(
+        object.position,
+        object.quaternion,
+        object.scale
+      );
+      if (!pose.equals(preDragMatrix)) {
+        const { mode } = transformControls;
+        captureObjectTransformed(el, {
+          action: mode === 'translate' ? 'move' : mode,
+          gizmo: 'advanced'
+        });
+      }
+    }
+    preDragMatrix = null;
+    if (!detachDragPending) return;
+    detachDragPending = false;
     if (!el || !isDetachableClone(el)) return;
     // Pose first: the command's generator update removes this clone element.
     // The detached entity is selected on create, which re-routes the gizmo.
@@ -1072,6 +1101,48 @@ export function Viewport(inspector) {
   shapeVertexControls.addEventListener('mouseUp', () => {
     controls.enabled = true;
   });
+
+  // What the mouse has of a gizmo's handles, for the status bar: null, 'hover'
+  // or 'drag'. The raycaster can't see handles, so while the cursor is on one
+  // it goes on naming the entity underneath, which a click won't select.
+  let gizmoHandle = null;
+  // The controls without a flag of their own for a drag in progress.
+  const heldControls = new Set();
+  const flaggedControls = [
+    transformControls,
+    streetNodeControls,
+    segmentWidthControls
+  ];
+  function noteGizmoHandle() {
+    const isDrag =
+      heldControls.size > 0 ||
+      flaggedControls.some((c) => c.dragging || c.isDragging);
+    const isHover =
+      hoverSuppressed() ||
+      !!shapeVertexControls.hoveredHandle ||
+      flaggedControls.some((c) => c.object && c.axis);
+    const next = isDrag ? 'drag' : isHover ? 'hover' : null;
+    if (next === gizmoHandle) return;
+    gizmoHandle = next;
+    Events.emit('gizmohandlechange', next);
+  }
+  function noteHeld(emitter) {
+    emitter.addEventListener('mouseDown', () => {
+      heldControls.add(emitter);
+      noteGizmoHandle();
+    });
+    emitter.addEventListener('mouseUp', () => {
+      heldControls.delete(emitter);
+      noteGizmoHandle();
+    });
+  }
+  noteHeld(shapeVertexControls);
+  flaggedControls.forEach((control) => {
+    control.addEventListener('mouseDown', noteGizmoHandle);
+    control.addEventListener('change', noteGizmoHandle);
+  });
+  // A control detached by a new selection says nothing.
+  inspector.container.addEventListener('pointermove', noteGizmoHandle);
 
   // The street gizmos report the whole drag once on mouseUp via 'commitDrag'
   // — turned into a single undo step here. Width bars mutate attributes live
@@ -1109,11 +1180,12 @@ export function Viewport(inspector) {
   // The wiring for a control that owns its gestures and commits each one
   // whole: the easy gizmo, and a group's stock control (groupStockGesture).
   // Both speak the same events.
-  function wireGestureControl(emitter, commandName) {
+  function wireGestureControl(emitter, commandName, gizmo) {
     // A group's box is held for the length of a gesture on it: the handles
     // and the center stay where the gesture started, and nothing re-measures
     // the members while they move together.
     let heldGroup = null;
+    noteHeld(emitter);
     emitter.addEventListener('mouseDown', () => {
       controls.enabled = false;
       hoverBox.visible = false;
@@ -1185,6 +1257,7 @@ export function Viewport(inspector) {
     // raycaster re-arms the box on its next poll.
     emitter.addEventListener('axisHoverChange', (evt) => {
       gizmoControlHovered = !!evt.axis;
+      noteGizmoHandle();
       if (gizmoControlHovered) {
         hoverBox.visible = false;
         return;
@@ -1212,7 +1285,14 @@ export function Viewport(inspector) {
         'entityupdate',
         { entity: evt.entity, ...c }
       ]);
-      inspector.execute('multi', commands, commandName(evt.name));
+      const result = inspector.execute(
+        'multi',
+        commands,
+        commandName(evt.name)
+      );
+      if (result !== TRANSFORM_REFUSED) {
+        captureObjectTransformed(evt.entity, { action: evt.name, gizmo });
+      }
       // Visitor build session: an object dragged out of its build area snaps
       // back (build-area system, docs/visitor-build.md).
       if (useStore.getState().buildSessionActive) {
@@ -1242,7 +1322,7 @@ export function Viewport(inspector) {
   easyGizmoControls.registry.add(
     installEasyGizmoOutline(sceneEl, easyGizmoControls)
   );
-  wireGestureControl(easyGizmoControls, easyGizmoCommandName);
+  wireGestureControl(easyGizmoControls, easyGizmoCommandName, 'easy');
   sceneHelpers.add(easyGizmoControls);
   inspector.easyGizmoControls = easyGizmoControls;
 
@@ -1255,7 +1335,7 @@ export function Viewport(inspector) {
     sceneHelpers,
     isEditorOpen: () => !!inspector.opened
   });
-  wireGestureControl(groupStockGesture, easyGizmoCommandName);
+  wireGestureControl(groupStockGesture, easyGizmoCommandName, 'advanced');
   inspector.groupStockGesture = groupStockGesture;
 
   // How the easy gizmo handles a user group (see EasyGizmoControls.attach).

@@ -41,6 +41,15 @@ import {
   COMPASS_NORTH_TOLERANCE_DEGREES
 } from '@/editor/lib/nav-experimental/index.js';
 import { captureNavDiscovery } from '@/editor/lib/navAnalytics.js';
+import { useStatusBarStore } from '@/editor/lib/statusBar/statusBarStore.js';
+import { statusMessages } from '../elements/StatusBar/messages.js';
+import { useTutorialStore } from '@/editor/lib/tutorials/tutorialStore.js';
+import { TUTORIAL_IDS } from '@/editor/lib/tutorials/definitions.js';
+import {
+  stripMessages,
+  tutorialNames
+} from '../elements/TutorialStrip/messages.js';
+import { readContext } from '../elements/TutorialStrip/sceneState.js';
 import { beginPlacement } from '@/editor/lib/groups/groupPlacement.js';
 
 // Menu twin of the compass body: "Plan View" when the camera is not
@@ -74,6 +83,40 @@ const PlanViewMenuItem = ({ disabled = false }) => {
   );
 };
 
+/** Every tutorial, to start or start over; a tick marks the finished ones. */
+const TutorialsMenu = () => {
+  const completed = useTutorialStore((state) => state.completed);
+  const start = useTutorialStore((state) => state.start);
+  return (
+    <Menubar.Sub>
+      <Menubar.SubTrigger className="MenubarItem">
+        <FormattedMessage {...stripMessages.menu} />
+        <div className="RightSlot">
+          <AwesomeIcon icon={faChevronRight} size={12} />
+        </div>
+      </Menubar.SubTrigger>
+      <Menubar.Portal>
+        <Menubar.SubContent className="MenubarContent">
+          {TUTORIAL_IDS.map((id) => (
+            <Menubar.Item
+              key={id}
+              className="MenubarItem"
+              onSelect={() => start(id, 'help', readContext())}
+            >
+              <FormattedMessage {...tutorialNames[id]} />
+              {completed.includes(id) && (
+                <div className="RightSlot">
+                  <AwesomeIcon icon={faCheck} size={12} />
+                </div>
+              )}
+            </Menubar.Item>
+          ))}
+        </Menubar.SubContent>
+      </Menubar.Portal>
+    </Menubar.Sub>
+  );
+};
+
 /**
  * `isViewer`: in the viewer's header (#2196).
  * Everything that edits, or acts on the editor's panels or selection, is gone.
@@ -92,6 +135,8 @@ const AppMenu = ({ currentUser, isViewer = false }) => {
   // Playing owns the camera (shots, driving).
   const isPlaying = useStore((state) => state.isPlaying);
   const intl = useIntl();
+  const { visible: statusBarVisible, setVisible: setStatusBarVisible } =
+    useStatusBarStore();
   const {
     setModal,
     isGridVisible,
@@ -721,6 +766,16 @@ const AppMenu = ({ currentUser, isViewer = false }) => {
                   />
                   <div className="RightSlot">]</div>
                 </Menubar.CheckboxItem>
+                <Menubar.CheckboxItem
+                  className="MenubarCheckboxItem"
+                  checked={statusBarVisible}
+                  onCheckedChange={setStatusBarVisible}
+                >
+                  <Menubar.ItemIndicator className="MenubarItemIndicator">
+                    <AwesomeIcon icon={faCheck} size={14} />
+                  </Menubar.ItemIndicator>
+                  <FormattedMessage {...statusMessages.showStatusBar} />
+                </Menubar.CheckboxItem>
                 <Menubar.Separator className="MenubarSeparator" />
               </>
             )}
@@ -880,6 +935,7 @@ const AppMenu = ({ currentUser, isViewer = false }) => {
               </Menubar.Portal>
             </Menubar.Sub>
             <Menubar.Separator className="MenubarSeparator" />
+            {!isViewer && <TutorialsMenu />}
             <Menubar.Item
               className="MenubarItem"
               onClick={() =>

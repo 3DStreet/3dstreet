@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { OrientedBoxHelper } from '@/editor/lib/viewport.js';
 import Events from '@/editor/lib/Events.js';
+import { TRANSFORM_REFUSED } from '@/editor/lib/transformGuard.js';
 import { entity, mountViewport } from './viewportHarness.js';
 
 const storeState = vi.hoisted(() => ({ buildSessionActive: false }));
@@ -16,6 +17,10 @@ vi.mock('@/editor/lib/entity', () => ({ isManagedStreetSegment: vi.fn() }));
 vi.mock('@/editor/lib/navAnalytics.js', () => ({
   captureNavDiscovery: vi.fn()
 }));
+const captureObjectTransformed = vi.hoisted(() => vi.fn());
+vi.mock('@/editor/lib/transformAnalytics.js', () => ({
+  captureObjectTransformed
+}));
 vi.mock('@/editor/lib/nav-experimental/index.js', async () => {
   const { EventDispatcher, Vector3 } = await import('three');
   return {
@@ -29,6 +34,7 @@ vi.mock('@/editor/lib/nav-experimental/index.js', async () => {
 
 afterEach(() => {
   storeState.buildSessionActive = false;
+  captureObjectTransformed.mockClear();
   Events.removeAllListeners();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
@@ -351,6 +357,67 @@ describe('the advanced rotate gizmo', () => {
   });
 });
 
+describe('object_transformed telemetry', () => {
+  const commit = (inspector, el, value) =>
+    inspector.easyGizmoControls.dispatchEvent({
+      type: 'commitDrag',
+      entity: el,
+      name: 'move',
+      changes: [{ component: 'position', value, oldValue: '0 0 0' }]
+    });
+
+  it('counts an easy gizmo drag that changed something, once', () => {
+    const { inspector, sceneEl, dispose } = mountViewport();
+    try {
+      const el = entity(sceneEl);
+      commit(inspector, el, '0 0 0');
+      expect(captureObjectTransformed).not.toHaveBeenCalled();
+      commit(inspector, el, '3 0 1');
+      expect(captureObjectTransformed.mock.calls).toEqual([
+        [el, { action: 'move', gizmo: 'easy' }]
+      ]);
+    } finally {
+      dispose();
+    }
+  });
+
+  it('does not count a refused drag', () => {
+    const { inspector, sceneEl, dispose } = mountViewport();
+    try {
+      inspector.execute.mockReturnValue(TRANSFORM_REFUSED);
+      commit(inspector, entity(sceneEl), '3 0 1');
+      expect(captureObjectTransformed).not.toHaveBeenCalled();
+    } finally {
+      dispose();
+    }
+  });
+
+  it('counts an advanced gizmo drag on release, but not a click on it', () => {
+    const { inspector, sceneEl, dispose } = mountViewport();
+    inspector.cursor = { isPlaying: true };
+    try {
+      const stock = inspector.sceneHelpers.children.find(
+        (child) => child.isTransformControlsRoot
+      ).controls;
+      const el = entity(sceneEl);
+      inspector.selectedEntity = el;
+      Events.emit('objectselect', el.object3D);
+      Events.emit('transformmodechange', 'translate');
+      stock.dispatchEvent({ type: 'mouseDown' });
+      stock.dispatchEvent({ type: 'mouseUp' });
+      expect(captureObjectTransformed).not.toHaveBeenCalled();
+      stock.dispatchEvent({ type: 'mouseDown' });
+      el.object3D.position.x = 2;
+      stock.dispatchEvent({ type: 'mouseUp' });
+      expect(captureObjectTransformed.mock.calls).toEqual([
+        [el, { action: 'move', gizmo: 'advanced' }]
+      ]);
+    } finally {
+      dispose();
+    }
+  });
+});
+
 describe('the properties panel during an easy gizmo drag', () => {
   function startDrag() {
     const { inspector, sceneEl, dispose } = mountViewport();
@@ -522,4 +589,55 @@ describe('easy gizmo viewport batch synchronization', () => {
     },
     15000
   );
+});
+
+describe('gizmo handle state for the status bar', () => {
+  it('reports a handle hovered, dragged and let go', () => {
+    const { inspector, dispose } = mountViewport();
+    const states = [];
+    Events.on('gizmohandlechange', (state) => states.push(state));
+    const gizmo = inspector.easyGizmoControls;
+
+    gizmo.dispatchEvent({ type: 'axisHoverChange', axis: 'move' });
+    gizmo.dispatchEvent({ type: 'mouseDown' });
+    gizmo.dispatchEvent({ type: 'objectChange' });
+    gizmo.dispatchEvent({ type: 'mouseUp' });
+    gizmo.dispatchEvent({ type: 'axisHoverChange', axis: null });
+
+    expect(states).toEqual(['hover', 'drag', 'hover', null]);
+    dispose();
+  });
+
+  it('stays on the handle after a drag until the pointer moves', () => {
+    const { inspector, dispose } = mountViewport();
+    const states = [];
+    Events.on('gizmohandlechange', (state) => states.push(state));
+    const gizmo = inspector.easyGizmoControls;
+
+    gizmo.dispatchEvent({ type: 'mouseDown' });
+    gizmo.dispatchEvent({ type: 'commitDrag', entity: null, changes: [] });
+    gizmo.dispatchEvent({ type: 'mouseUp' });
+    expect(states).toEqual(['drag', 'hover']);
+    inspector.container.dispatchEvent(new Event('pointermove'));
+    expect(states).toEqual(['drag', 'hover', null]);
+    dispose();
+  });
+
+  it('does the same for the advanced gizmo, which drops its axis', () => {
+    const { inspector, sceneEl, dispose } = mountViewport();
+    const { controls: control } = inspector.sceneHelpers.children.find(
+      (child) => child.isTransformControlsRoot
+    );
+    control.attach(entity(sceneEl).object3D);
+    const states = [];
+    Events.on('gizmohandlechange', (state) => states.push(state));
+
+    control.axis = 'X';
+    control.dragging = true;
+    control.pointerUp({ button: 0 });
+    expect(states).toEqual(['hover', 'drag', 'hover']);
+    inspector.container.dispatchEvent(new Event('pointermove'));
+    expect(states.at(-1)).toBe(null);
+    dispose();
+  });
 });

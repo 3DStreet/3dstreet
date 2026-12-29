@@ -25,7 +25,7 @@ const firstModal = () => {
   // `#project-pass`, `#redeem` (#1922) and `#invite=` (#1267) are matched as
   // exact routes first, so they can never be shadowed by (or shadow) the
   // substring checks below.
-  let modal = isProjectPassHash(hash)
+  return isProjectPassHash(hash)
     ? 'project-pass'
     : isRedeemHash(hash)
       ? 'redeem-pass'
@@ -40,11 +40,6 @@ const firstModal = () => {
             : !hash.length && !isSceneDeepLink
               ? 'new'
               : null;
-  const isStreetMix = hash.includes('streetmix') || hash.includes('coastmix');
-  if (isStreetMix) {
-    modal = localStorage.getItem('shownIntro') ? null : 'intro';
-  }
-  return modal;
 };
 
 const useStore = create(
@@ -97,6 +92,30 @@ const useStore = create(
             doPromptTitle: newDoPromptTitle,
             isAutoSave: !!autoSave
           }),
+        // First save of a scene the user just started (a template, or a
+        // Streetmix/StreetPlan link). Signed out it does nothing, so nobody
+        // meets the sign-in window before touching their street; Save and
+        // Share ask for it, and any other sign-in saves the scene too
+        // (SignInModal). On a page load Firebase may still be restoring
+        // the session, so wait before calling someone signed out.
+        newSceneUnsaved: false,
+        saveNewScene: async () => {
+          const { saveScene } = useStore.getState();
+          if (auth.currentUser) {
+            saveScene(true);
+            return;
+          }
+          const startedOn = STREET.utils.getCurrentSceneId();
+          await auth.authStateReady();
+          if (!auth.currentUser) {
+            set({ newSceneUnsaved: true });
+            return;
+          }
+          // Let React's auth context, which the Save button reads, catch up.
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          if (STREET.utils.getCurrentSceneId() !== startedOn) return;
+          saveScene(true);
+        },
         postSaveScene: () =>
           set({ isSavingScene: false, doSaveAs: false, isAutoSave: false }),
         // The open scene's last save failed: { saveAs, tooLarge, layers }
@@ -179,7 +198,8 @@ const useStore = create(
         setSceneTitle: (newSceneTitle) => set({ sceneTitle: newSceneTitle }),
         // Set when sign-in is opened to save the scene (Save, Save As, Share):
         // SignInModal saves it once the user is signed in, and clears the
-        // flag when it closes. Any other sign-in saves nothing.
+        // flag when it closes. Any other sign-in saves only a scene started
+        // while signed out (newSceneUnsaved).
         saveAfterSignIn: false,
         openSignInToSave: () => set({ saveAfterSignIn: true, modal: 'signin' }),
         // Sign-in opened to set a location: the modal says geo tokens come

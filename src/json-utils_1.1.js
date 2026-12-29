@@ -1291,7 +1291,7 @@ AFRAME.registerComponent('set-loader-from-hash', {
           'managed-street-streetmix-loaded',
           () => {
             console.log('trigger saveScene from managed street');
-            useStore.getState().saveScene(true);
+            useStore.getState().saveNewScene();
           },
           { once: true }
         );
@@ -1323,7 +1323,7 @@ AFRAME.registerComponent('set-loader-from-hash', {
             AFRAME.INSPECTOR.execute('entitycreate', definition);
             setTimeout(() => {
               console.log('trigger saveScene from street component');
-              useStore.getState().saveScene(true);
+              useStore.getState().saveNewScene();
             }, 3000);
           }, 1000);
         }

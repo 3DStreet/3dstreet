@@ -33,9 +33,17 @@ export default class Modal extends Component {
     document.addEventListener('mousedown', this.handleGlobalMousedown);
   }
 
+  componentDidUpdate(prevProps) {
+    if (this.props.isOpen && !prevProps.isOpen) {
+      this.openedAt = performance.now();
+    }
+  }
+
   handleGlobalKeydown = (event) => {
     if (
       this.state.isOpen &&
+      // Not the Escape that closed another dialog and brought this one back.
+      !(event.timeStamp < this.openedAt) &&
       (event.keyCode === 27 ||
         (this.props.extraCloseKeyCode &&
           event.keyCode === this.props.extraCloseKeyCode))
@@ -59,6 +67,11 @@ export default class Modal extends Component {
     }
     // Don't dismiss if clicking inside a Radix portal (dropdown menus, etc.)
     if (target.closest('[data-radix-popper-content-wrapper]')) {
+      return false;
+    }
+    // Something shown on top of the dialog that belongs with it (the tutorial
+    // strip).
+    if (target.closest('[data-keeps-modal-open]')) {
       return false;
     }
     // Nor for a click in another open modal, e.g. a confirmation opened

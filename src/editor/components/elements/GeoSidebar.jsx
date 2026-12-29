@@ -282,6 +282,7 @@ export const GeoHero = ({
           [styles.primaryButton]: !outOfTokens
         })}
         onClick={outOfTokens ? onUpgrade : onAdd}
+        data-tutorial="set-location"
       >
         {outOfTokens
           ? intl.formatMessage(commonMessages.upgradeToPro)
@@ -487,7 +488,7 @@ const BaseMapControls = ({ entity, geoData }) => {
   const current = currentBaseMap(geoData).value;
   return (
     <>
-      <div className={styles.mapTypes}>
+      <div className={styles.mapTypes} data-tutorial="base-maps">
         {BASE_MAPS.map(({ value, thumb, name, hint }) => (
           <button
             key={value}

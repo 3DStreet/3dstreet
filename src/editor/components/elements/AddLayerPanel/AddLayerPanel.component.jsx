@@ -620,6 +620,7 @@ const AddLayerCatalog = ({ footerAction = null }) => {
           <button
             type="button"
             className={styles.backButton}
+            data-tutorial="catalog-back"
             onClick={() => handleSelect(null)}
             aria-label={t('catalogBackToFolders')}
             title={t('catalogBackToFolders')}
@@ -674,6 +675,7 @@ const AddLayerCatalog = ({ footerAction = null }) => {
                   type="button"
                   key={option.value}
                   className={styles.folder}
+                  data-tutorial={`folder-${option.value}`}
                   onClick={() => handleSelect(option.value)}
                 >
                   <span className={styles.folderEmoji} aria-hidden="true">
@@ -692,7 +694,7 @@ const AddLayerCatalog = ({ footerAction = null }) => {
 
       {openFolder && (
         <div className={styles.contentContainer}>
-          <div className={styles.cards}>
+          <div className={styles.cards} data-tutorial="catalog-cards">
             {selectedCards.map((card) => {
               // Display text is localized; card.name (English) is still what we
               // pass to createEntity/analytics/drag so data-layer-name and event
@@ -706,6 +708,7 @@ const AddLayerCatalog = ({ footerAction = null }) => {
                   tabIndex={0}
                   key={card.id}
                   className={styles.card}
+                  data-tutorial={card.tutorial}
                   onMouseEnter={() =>
                     cardMouseEnter(
                       card.mixinId,

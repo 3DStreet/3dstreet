@@ -9,6 +9,17 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Start designing before you sign in.** Picking a template, or opening a
+  Streetmix or StreetPlan link, now takes you straight to your street. Without
+  an account your work stays in the tab, and 3DStreet asks you to sign in when
+  you save or share it.
+- **Three short tutorials.** _Help → Tutorials_ now has _Getting Started_, _Add a
+  Location_ and _Capture & AI Render_. Each one walks you through a real scene,
+  one step at a time, marks what to click and moves on when you do it. Start any
+  of them over whenever you like.
+- **A status bar that tells you what's going on.** Turn on _View → Show Status
+  Bar_ for one line above the toolbar: what is selected, and what a click or drag
+  will do.
 - **Laser scans of streets across the US.** The lidar layer is no longer only for
   San Francisco: over 2,000 USGS surveys are now under Geospatial → Data Layers,
   covering most large US cities. Set your scene's location to see which ones

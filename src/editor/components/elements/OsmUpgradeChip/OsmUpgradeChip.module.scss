@@ -26,6 +26,11 @@
   }
 }
 
+// Clear of the tutorial strip, which takes the same spot.
+body:has([data-tutorial-strip]) .chip {
+  bottom: 220px;
+}
+
 .text {
   display: flex;
   flex-direction: column;

@@ -74,6 +74,11 @@ import {
   forceJobNotifyEmail
 } from '@shared/utils/generationJobs';
 import { getLocalizedStyleLabels } from './renderStyleMessages';
+import { signalAction } from '@/editor/lib/tutorials/signals.js';
+import {
+  isTutorialDownload,
+  markTutorialDownloadUsed
+} from '@/editor/lib/tutorials/tutorialStore.js';
 
 // Available AI models (use shared constants)
 const AI_MODELS = REPLICATE_MODELS;
@@ -309,6 +314,25 @@ function ScreenshotModal() {
     }, 600); // Match animation duration
   };
 
+  // The tutorial strip closes this dialog from outside, without handleClose.
+  // A detour that comes back here (sign-in, checkout) keeps everything.
+  const wasOpenRef = useRef(false);
+  useEffect(() => {
+    if (modal === 'screenshot') {
+      wasOpenRef.current = true;
+      return;
+    }
+    const isDetour =
+      modal && useStore.getState().previousModal === 'screenshot';
+    if (!wasOpenRef.current || isDetour) return;
+    wasOpenRef.current = false;
+    rayTraceJobRef.current?.cancel();
+    activePollsRef.current.forEach((poll) => poll.cancel());
+    activePollsRef.current.clear();
+    activeJobIdsRef.current.clear();
+    resetModalState();
+  }, [modal]);
+
   const performDownloadScreenshot = (targetImageUrl, modelKey) => {
     const isOriginal = targetImageUrl === originalImageUrl;
     const { capturedAt, model, kind } =
@@ -354,7 +378,9 @@ function ScreenshotModal() {
     // per page load before their first download. The "Continue free with
     // watermark" CTA reuses pendingPostCheckoutAction to run this exact
     // download in one click. Subsequent downloads bypass the modal.
-    if (!isPro && !watermarkUpsellShown) {
+    // The basics tutorial's picture is let through, once per device; the
+    // upgrade button in the sidebar is still there.
+    if (!isPro && !watermarkUpsellShown && !isTutorialDownload()) {
       setWatermarkUpsellShown(true);
       setPendingPostCheckoutAction(() =>
         performDownloadScreenshot(targetImageUrl, modelKey)
@@ -363,6 +389,7 @@ function ScreenshotModal() {
       return;
     }
 
+    if (isTutorialDownload()) markTutorialDownloadUsed();
     performDownloadScreenshot(targetImageUrl, modelKey);
   };
 
@@ -490,6 +517,7 @@ function ScreenshotModal() {
       });
       setAiImageUrl(dataUrl);
       setShowOriginal(false);
+      signalAction('render');
 
       if (result.dropped > 0) {
         STREET.notify.warningMessage(
@@ -784,11 +812,15 @@ function ScreenshotModal() {
         if (renderMode === '1x') {
           setAiImageUrl(renderedImageUrl);
           setShowOriginal(false);
+          signalAction('render');
         } else {
           setAiImages((prev) => ({
             ...prev,
             [targetModel]: renderedImageUrl
           }));
+          signalAction('render');
+          // The renders are side by side already.
+          signalAction('compare');
         }
 
         // Nudge the Assets panel — the server-side save doesn't fire the
@@ -1270,7 +1302,7 @@ function ScreenshotModal() {
           <div className={styles.sidebarScroll}>
             <div className={styles.aiSection}>
               {renderMode === '1x' && (
-                <div className={styles.modelSelector}>
+                <div className={styles.modelSelector} data-tutorial="ai-model">
                   <label className={styles.modelLabel}>
                     <FormattedMessage
                       id="screenshotModal.aiModelLabel"
@@ -1444,9 +1476,10 @@ function ScreenshotModal() {
                   <RenderStyleSelector
                     activeStyleId={activeStyleId}
                     labels={styleLabels}
-                    onSelect={(styleId) =>
-                      setPromptStyleText(getStyleSentence(styleId))
-                    }
+                    onSelect={(styleId) => {
+                      setPromptStyleText(getStyleSentence(styleId));
+                      signalAction('style');
+                    }}
                     disabled={isAnyRendering}
                   />
                   <textarea
@@ -1505,7 +1538,11 @@ function ScreenshotModal() {
                   </Button>
                   <Button
                     variant={comparisonMode ? 'filled' : 'outline'}
-                    onClick={() => setComparisonMode(!comparisonMode)}
+                    onClick={() => {
+                      setComparisonMode(!comparisonMode);
+                      signalAction('compare');
+                    }}
+                    data-tutorial="compare"
                     size="small"
                   >
                     <FormattedMessage
@@ -1543,6 +1580,8 @@ function ScreenshotModal() {
                     ? () => rayTraceJobRef.current?.finish()
                     : handleRayTrace
                 }
+                data-tutorial="generate"
+                data-ray-traced=""
                 variant="filled"
                 className={`${styles.aiButton} ${rayTrace ? styles.renderingButton : ''}`}
                 disabled={!sourceSize || (!!rayTrace && !rayTrace.canvas)}
@@ -1587,6 +1626,7 @@ function ScreenshotModal() {
             ) : renderMode === '1x' ? (
               <Button
                 onClick={() => handleGenerateAIImage()}
+                data-tutorial="generate"
                 variant="filled"
                 className={`${styles.aiButton} ${isGeneratingAI ? styles.renderingButton : ''}`}
                 disabled={isGeneratingAI || !currentUser}
@@ -1802,6 +1842,7 @@ function ScreenshotModal() {
                 )}
                 <button
                   className={styles.downloadButton}
+                  data-tutorial="download"
                   onClick={() => handleDownloadScreenshot()}
                   disabled={!originalImageUrl}
                   title={intl.formatMessage({
