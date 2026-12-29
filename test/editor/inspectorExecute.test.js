@@ -3,6 +3,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import useStore from '@/store';
 import { TRANSFORM_REFUSED } from '@/editor/lib/transformGuard.js';
+import { rememberDetached } from '@/editor/lib/detachClone.js';
+import { resizeModel } from '@/editor/lib/realSize.js';
 import { defineEntityElement } from './lib/groups/_entityElement.js';
 import { vec3Components } from './lib/groups/_groupFixtures.js';
 
@@ -114,6 +116,61 @@ describe("the editor's execute", () => {
     expect(STREET.notify.warningMessage).toHaveBeenCalledWith(
       'Scaling is not available for this element.'
     );
+  });
+});
+
+describe('dragging a model size (#2205)', () => {
+  // A unit cube with its origin at the middle, so a resize moves it too.
+  const box = new THREE.Box3(
+    new THREE.Vector3(-0.5, -0.5, -0.5),
+    new THREE.Vector3(0.5, 0.5, 0.5)
+  );
+  const poseOf = ({ object3D }) => [
+    object3D.scale.x,
+    object3D.position.y - object3D.scale.y / 2
+  ];
+
+  it('is one undo step that keeps the base in place', () => {
+    const item = entityIn(root, { id: 'model', scale: '1 1 1' });
+    item.setAttribute('position', '0 0.5 0');
+    // The last step is small enough that its own base shift is negligible.
+    for (const height of [1.5, 2, 2.5, 2.5002]) {
+      resizeModel(item, box, 'height', height);
+    }
+    expect(inspector.history.undos).toHaveLength(1);
+    expect(poseOf(item)[0]).toBeCloseTo(2.5002, 6);
+    expect(poseOf(item)[1]).toBeCloseTo(0, 6);
+    inspector.undo();
+    expect(poseOf(item)).toEqual([1, 0]);
+    inspector.redo();
+    expect(poseOf(item)[0]).toBeCloseTo(2.5002, 6);
+  });
+
+  it('goes on from the model a street clone became', () => {
+    // Off the street, the removed clone's own pose is back at the origin.
+    const clone = document.createElement('a-entity');
+    clone.object3D = new THREE.Object3D();
+    const item = entityIn(root, { id: 'detached', scale: '1 1 1' });
+    item.setAttribute('position', '0 0.5 12.5');
+    item.hasLoaded = true;
+    rememberDetached(clone, item);
+    resizeModel(clone, box, 'height', 2);
+    expect(item.object3D.position.toArray()).toEqual([0, 1, 12.5]);
+    expect(item.object3D.scale.x).toBe(2);
+  });
+
+  it('does not merge with another model, or merge other batches', () => {
+    const a = entityIn(root, { id: 'a', scale: '1 1 1' });
+    const b = entityIn(root, { id: 'b', scale: '1 1 1' });
+    resizeModel(a, box, 'height', 2);
+    resizeModel(b, box, 'height', 2);
+    expect(inspector.history.undos).toHaveLength(2);
+    for (const value of ['1 0 0', '2 0 0']) {
+      inspector.execute('multi', [
+        ['entityupdate', { entity: a, component: 'position', value }]
+      ]);
+    }
+    expect(inspector.history.undos).toHaveLength(4);
   });
 });
 

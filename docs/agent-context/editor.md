@@ -183,6 +183,7 @@ primitive's origin at its base by offsetting the mesh inside the entity, so code
 that places things on a primitive must read the mesh's position, not assume the
 geometry is centered on the entity; toggle it with `setBaseAnchor`, which keeps
 the object where it is drawn. Models are sized by `ModelSizeSection` (scale and
-position as one undo step).
+position as one undo step; a drag's repeats merge through the `mergeKey` that
+`MultiCommand` reads).
 
 **Layer Reordering:** Drag-and-drop reordering of layers in the SceneGraph, within a parent and between the top level and user groups; where groups end, the pointer's x picks the level (`docs/groups.md`). Uses `EntityReparentCommand` which serializes via `STREET.utils.getElementData()` and recreates via `STREET.utils.createEntityFromObj()` — the same proven save/load code path.

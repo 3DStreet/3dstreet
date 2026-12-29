@@ -2561,3 +2561,22 @@ a.help-linkhover {
     display: inline-block;
   }
 }
+
+// A model's width, height and depth (ModelSizeSection): three columns, each
+// named above its field so the names can be translated.
+.properties-panel .propertyRow.model-size-row {
+  align-items: flex-end;
+}
+.model-size-field {
+  flex: 1 1 0;
+  min-width: 0;
+  > label {
+    display: block;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: variables.$lightgray-200;
+  }
+}
