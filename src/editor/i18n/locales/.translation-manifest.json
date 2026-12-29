@@ -1513,6 +1513,7 @@
     "statusBar.dragScale": "Drag a handle to resize it",
     "statusBar.dragLane": "Drag an edge of the lane to change its width",
     "statusBar.fixed": "This layer can't be moved",
+    "statusBar.release": "Release to finish",
     "statusBar.hand": "Hand tool: drag to move the view, right-drag to turn it",
     "statusBar.shape": "Shape tool: click to add points, Enter to finish"
   },
@@ -3030,6 +3031,7 @@
     "statusBar.dragScale": "Drag a handle to resize it",
     "statusBar.dragLane": "Drag an edge of the lane to change its width",
     "statusBar.fixed": "This layer can't be moved",
+    "statusBar.release": "Release to finish",
     "statusBar.hand": "Hand tool: drag to move the view, right-drag to turn it",
     "statusBar.shape": "Shape tool: click to add points, Enter to finish"
   },
@@ -4547,6 +4549,7 @@
     "statusBar.dragScale": "Drag a handle to resize it",
     "statusBar.dragLane": "Drag an edge of the lane to change its width",
     "statusBar.fixed": "This layer can't be moved",
+    "statusBar.release": "Release to finish",
     "statusBar.hand": "Hand tool: drag to move the view, right-drag to turn it",
     "statusBar.shape": "Shape tool: click to add points, Enter to finish"
   }

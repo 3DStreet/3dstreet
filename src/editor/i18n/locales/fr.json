@@ -1265,6 +1265,7 @@
   "statusBar.idle": "Cliquez sur un élément pour le sélectionner. Glissez avec le bouton droit pour regarder autour.",
   "statusBar.label": "Barre d'état",
   "statusBar.nothing": "Aucune sélection",
+  "statusBar.release": "Relâchez pour terminer",
   "statusBar.shape": "Outil forme : cliquez pour ajouter des points, Entrée pour terminer",
   "story.bulkActions": "Actions pour les plans sélectionnés",
   "story.camera": "Caméra",

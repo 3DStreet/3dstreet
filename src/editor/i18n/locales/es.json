@@ -1265,6 +1265,7 @@
   "statusBar.idle": "Haz clic en algo para seleccionarlo. Arrastra con el botón derecho para mirar alrededor.",
   "statusBar.label": "Barra de estado",
   "statusBar.nothing": "Nada seleccionado",
+  "statusBar.release": "Suelta para terminar",
   "statusBar.shape": "Herramienta de forma: haz clic para agregar puntos, Enter para terminar",
   "story.bulkActions": "Acciones para las tomas seleccionadas",
   "story.camera": "Cámara",

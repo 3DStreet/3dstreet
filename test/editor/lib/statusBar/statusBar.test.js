@@ -46,6 +46,7 @@ describe('what the status bar says', () => {
       mode: 'easy',
       selected: false,
       hover: null,
+      handle: null,
       isLane: false,
       canMove: true,
       ...state
@@ -61,6 +62,16 @@ describe('what the status bar says', () => {
     expect(say({})).toBe('idle');
   });
 
+  it('offers no click on what lies under a gizmo handle', () => {
+    const over = { selected: true, hover: 'other' };
+    expect(say({ ...over, handle: 'hover' })).toBe('dragEasy');
+    expect(say({ ...over, handle: 'drag' })).toBe('release');
+    // A click on a closed group's handle does open the group.
+    const group = { selected: true, hover: 'group' };
+    expect(say({ ...group, handle: 'hover' })).toBe('clickOpenGroup');
+    expect(say({ ...group, handle: 'drag' })).toBe('release');
+  });
+
   it('never offers a move the selection refuses', () => {
     expect(say({ selected: true, canMove: false })).toBe('fixed');
     expect(say({ selected: true, canMove: false, isLane: true })).toBe(
@@ -73,7 +84,10 @@ describe('what the status bar says', () => {
       for (const mode of ['easy', 'translate', 'rotate', 'scale', 'off']) {
         for (const hover of [null, 'other', 'selected', 'group']) {
           for (const selected of [true, false]) {
-            expect(actions[say({ tool, mode, hover, selected })]).toBeTruthy();
+            for (const handle of [null, 'hover', 'drag']) {
+              const state = { tool, mode, hover, selected, handle };
+              expect(actions[say(state)]).toBeTruthy();
+            }
           }
         }
       }

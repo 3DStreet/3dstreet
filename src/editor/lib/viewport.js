@@ -850,6 +850,7 @@ export function Viewport(inspector) {
 
   function holdHoverUntilPointerMove() {
     hoverHeldForPointerMove = true;
+    noteGizmoHandle();
     // Registered once per hold: a second add of the same listener is a no-op.
     inspector.container.addEventListener('pointermove', endHoverHold, {
       once: true
@@ -858,6 +859,7 @@ export function Viewport(inspector) {
   function endHoverHold() {
     if (!hoverHeldForPointerMove) return;
     hoverHeldForPointerMove = false;
+    noteGizmoHandle();
     if (!hoverSuppressed() && lastHoveredEl) applyHoverHighlight(lastHoveredEl);
   }
 
@@ -1063,6 +1065,8 @@ export function Viewport(inspector) {
 
   transformControls.addEventListener('mouseUp', () => {
     controls.enabled = true;
+    // It forgets its handle on release, with the pointer still on it.
+    holdHoverUntilPointerMove();
     const object = transformControls.object;
     const el = object?.el;
     // Before a detach below replaces the element.
@@ -1097,6 +1101,48 @@ export function Viewport(inspector) {
   shapeVertexControls.addEventListener('mouseUp', () => {
     controls.enabled = true;
   });
+
+  // What the mouse has of a gizmo's handles, for the status bar: null, 'hover'
+  // or 'drag'. The raycaster can't see handles, so while the cursor is on one
+  // it goes on naming the entity underneath, which a click won't select.
+  let gizmoHandle = null;
+  // The controls without a flag of their own for a drag in progress.
+  const heldControls = new Set();
+  const flaggedControls = [
+    transformControls,
+    streetNodeControls,
+    segmentWidthControls
+  ];
+  function noteGizmoHandle() {
+    const isDrag =
+      heldControls.size > 0 ||
+      flaggedControls.some((c) => c.dragging || c.isDragging);
+    const isHover =
+      hoverSuppressed() ||
+      !!shapeVertexControls.hoveredHandle ||
+      flaggedControls.some((c) => c.object && c.axis);
+    const next = isDrag ? 'drag' : isHover ? 'hover' : null;
+    if (next === gizmoHandle) return;
+    gizmoHandle = next;
+    Events.emit('gizmohandlechange', next);
+  }
+  function noteHeld(emitter) {
+    emitter.addEventListener('mouseDown', () => {
+      heldControls.add(emitter);
+      noteGizmoHandle();
+    });
+    emitter.addEventListener('mouseUp', () => {
+      heldControls.delete(emitter);
+      noteGizmoHandle();
+    });
+  }
+  noteHeld(shapeVertexControls);
+  flaggedControls.forEach((control) => {
+    control.addEventListener('mouseDown', noteGizmoHandle);
+    control.addEventListener('change', noteGizmoHandle);
+  });
+  // A control detached by a new selection says nothing.
+  inspector.container.addEventListener('pointermove', noteGizmoHandle);
 
   // The street gizmos report the whole drag once on mouseUp via 'commitDrag'
   // — turned into a single undo step here. Width bars mutate attributes live
@@ -1139,6 +1185,7 @@ export function Viewport(inspector) {
     // and the center stay where the gesture started, and nothing re-measures
     // the members while they move together.
     let heldGroup = null;
+    noteHeld(emitter);
     emitter.addEventListener('mouseDown', () => {
       controls.enabled = false;
       hoverBox.visible = false;
@@ -1210,6 +1257,7 @@ export function Viewport(inspector) {
     // raycaster re-arms the box on its next poll.
     emitter.addEventListener('axisHoverChange', (evt) => {
       gizmoControlHovered = !!evt.axis;
+      noteGizmoHandle();
       if (gizmoControlHovered) {
         hoverBox.visible = false;
         return;

@@ -3797,6 +3797,9 @@
   "statusBar.nothing": {
     "defaultMessage": "Nothing selected"
   },
+  "statusBar.release": {
+    "defaultMessage": "Release to finish"
+  },
   "statusBar.shape": {
     "defaultMessage": "Shape tool: click to add points, Enter to finish"
   },

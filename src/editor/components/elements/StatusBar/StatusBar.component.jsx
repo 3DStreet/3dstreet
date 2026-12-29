@@ -48,9 +48,20 @@ function useHoveredEntity() {
   return hovered;
 }
 
+/** Whether the mouse is on a gizmo handle or drags one (viewport.js). */
+function useGizmoHandle() {
+  const [handle, setHandle] = useState(null);
+  useEffect(() => {
+    Events.on('gizmohandlechange', setHandle);
+    return () => Events.off('gizmohandlechange', setHandle);
+  }, []);
+  return handle;
+}
+
 const Line = ({ tool, mode, selectedEntity, canMove }) => {
   const intl = useIntl();
   const hovered = useHoveredEntity();
+  const handle = useGizmoHandle();
   // A rename changes the entity, not the selection.
   const [, refresh] = useReducer((count) => count + 1, 0);
   useEffect(() => {
@@ -70,6 +81,7 @@ const Line = ({ tool, mode, selectedEntity, canMove }) => {
         : hovered.opensGroup
           ? 'group'
           : 'selected',
+    handle,
     isLane: isManagedStreetSegment(selected),
     canMove
   });

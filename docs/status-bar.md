@@ -7,7 +7,9 @@ is selected, and which tool is on.
 - **It must be true.** The text comes from the same facts the editor acts on:
   the hovered layer is the one the hover box shows (`raycastermouseenter`, so
   the click cascade and closed groups are already resolved), the tool and gizmo
-  are the action bar's. Change a tool, a gizmo or what a click selects, and
+  are the action bar's. On a gizmo's handle, and while dragging one
+  (`gizmohandlechange`, from `viewport.js`), it never offers to select what lies
+  underneath. Change a tool, a gizmo or what a click selects, and
   update `statusFor.js` with it.
 - **It never gets in the way.** Clicks pass through it. It hides while a
   tutorial runs, on narrow windows and on touch screens.

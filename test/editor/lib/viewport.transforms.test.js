@@ -590,3 +590,54 @@ describe('easy gizmo viewport batch synchronization', () => {
     15000
   );
 });
+
+describe('gizmo handle state for the status bar', () => {
+  it('reports a handle hovered, dragged and let go', () => {
+    const { inspector, dispose } = mountViewport();
+    const states = [];
+    Events.on('gizmohandlechange', (state) => states.push(state));
+    const gizmo = inspector.easyGizmoControls;
+
+    gizmo.dispatchEvent({ type: 'axisHoverChange', axis: 'move' });
+    gizmo.dispatchEvent({ type: 'mouseDown' });
+    gizmo.dispatchEvent({ type: 'objectChange' });
+    gizmo.dispatchEvent({ type: 'mouseUp' });
+    gizmo.dispatchEvent({ type: 'axisHoverChange', axis: null });
+
+    expect(states).toEqual(['hover', 'drag', 'hover', null]);
+    dispose();
+  });
+
+  it('stays on the handle after a drag until the pointer moves', () => {
+    const { inspector, dispose } = mountViewport();
+    const states = [];
+    Events.on('gizmohandlechange', (state) => states.push(state));
+    const gizmo = inspector.easyGizmoControls;
+
+    gizmo.dispatchEvent({ type: 'mouseDown' });
+    gizmo.dispatchEvent({ type: 'commitDrag', entity: null, changes: [] });
+    gizmo.dispatchEvent({ type: 'mouseUp' });
+    expect(states).toEqual(['drag', 'hover']);
+    inspector.container.dispatchEvent(new Event('pointermove'));
+    expect(states).toEqual(['drag', 'hover', null]);
+    dispose();
+  });
+
+  it('does the same for the advanced gizmo, which drops its axis', () => {
+    const { inspector, sceneEl, dispose } = mountViewport();
+    const { controls: control } = inspector.sceneHelpers.children.find(
+      (child) => child.isTransformControlsRoot
+    );
+    control.attach(entity(sceneEl).object3D);
+    const states = [];
+    Events.on('gizmohandlechange', (state) => states.push(state));
+
+    control.axis = 'X';
+    control.dragging = true;
+    control.pointerUp({ button: 0 });
+    expect(states).toEqual(['hover', 'drag', 'hover']);
+    inspector.container.dispatchEvent(new Event('pointermove'));
+    expect(states.at(-1)).toBe(null);
+    dispose();
+  });
+});

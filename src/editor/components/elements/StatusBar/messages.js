@@ -43,6 +43,10 @@ export const actions = defineMessages({
     id: 'statusBar.dragLane',
     defaultMessage: 'Drag an edge of the lane to change its width'
   },
+  release: {
+    id: 'statusBar.release',
+    defaultMessage: 'Release to finish'
+  },
   fixed: {
     id: 'statusBar.fixed',
     defaultMessage: "This layer can't be moved"
