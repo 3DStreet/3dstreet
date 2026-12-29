@@ -89,6 +89,7 @@ export class PlanAlignViewport {
       const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
       down = null;
       if (moved > CLICK_MOVE_THRESHOLD) return; // an orbit or a pan
+      if (AFRAME.INSPECTOR.controls?.touchPress === 'gesture') return;
       // Not a click on empty space for the selection code to act on.
       AFRAME.INSPECTOR.gizmoCapturedPress = true;
       if (!this.picking) return;

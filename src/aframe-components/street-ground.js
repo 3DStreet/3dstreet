@@ -1,5 +1,5 @@
 import { getTravelledWaySegments } from './street-layout-utils';
-import { getRibbonGeometryAttr } from './street-path.js';
+import { getRibbonGeometryAttr, isStreetCurvePending } from './street-path.js';
 
 AFRAME.registerComponent('street-ground', {
   dependencies: ['managed-street', 'street-align'],
@@ -26,6 +26,7 @@ AFRAME.registerComponent('street-ground', {
   },
 
   createOrUpdateDirtbox: function () {
+    if (isStreetCurvePending(this.el)) return;
     // Find or create dirtbox element
     if (!this.dirtbox) {
       this.dirtbox = this.el.querySelector('.dirtbox');

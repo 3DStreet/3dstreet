@@ -3,7 +3,6 @@ import '@shared/utils/translateGuard';
 import '../styles/tailwind.css';
 import posthog from 'posthog-js';
 import { createRoot } from 'react-dom/client';
-import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter';
 import MainWrapper from './components/MainWrapper';
 import { onTeamsJoined } from '@shared/utils/teamsJoined';
 import { AuthProvider, GeoProvider } from './contexts';
@@ -20,6 +19,7 @@ import { assignTutorialGroup } from './lib/tutorials/audience.js';
 import { assignStatusBarGroup } from './lib/statusBar/statusBarStore.js';
 import { TRANSFORM_REFUSED, notifyRefusal } from './lib/transformGuard.js';
 import { resolveCommand } from './lib/resolveCommand.js';
+import { isEditingBlocked, refuseIfViewOnly } from './lib/viewOnly.js';
 import { LocaleProvider } from './i18n/LocaleProvider';
 import useStore from '@/store';
 import { initializeLocationSync } from './lib/location-sync';
@@ -41,7 +41,6 @@ function isEmbedRequested() {
 
 function Inspector(configOverrides) {
   this.assetsLoader = new AssetsLoader();
-  this.exporters = { gltf: new GLTFExporter() };
   this.config = new Config(configOverrides);
   this.history = new History();
   this.isFirstOpen = true;
@@ -264,7 +263,12 @@ Inspector.prototype = {
     });
   },
 
+  // For automatic edits (an intersection settling), skipped without a word
+  // where execute would refuse them.
+  isEditingBlocked,
+
   execute: function (cmdName, payload, optionalName, callback = undefined) {
+    if (refuseIfViewOnly()) return TRANSFORM_REFUSED;
     const resolved = resolveCommand(cmdName, payload, optionalName, callback);
     if (!resolved.Cmd) {
       console.error(`Command ${resolved.cmdName} not found`);
@@ -281,10 +285,12 @@ Inspector.prototype = {
   },
 
   undo: function () {
+    if (refuseIfViewOnly()) return;
     this.history.undo();
   },
 
   redo: function () {
+    if (refuseIfViewOnly()) return;
     this.history.redo();
   },
 

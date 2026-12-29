@@ -21,6 +21,8 @@
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
   color: #fff;
   pointer-events: all;
+  // Panning the plan must not select text.
+  user-select: none;
 }
 
 .header {
@@ -51,7 +53,6 @@
     top: 0;
     left: 0;
     max-width: none;
-    user-select: none;
   }
 }
 

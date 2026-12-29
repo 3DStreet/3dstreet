@@ -32,7 +32,18 @@ generalized allow-list, not a per-shape sidebar:
   live preview that also toggles `transparent`, and roughness).
 - `AdvancedComponents.jsx` excludes featured components so nothing is shown twice.
 
-Any primitive — Building Box, Asphalt Circle, Grass Box, image planes — gets its
+**Shape cards:** the catalog's Shapes folder is `shapeLayersData`
+(`AddLayerPanel/layersData.js`). A new card needs a thumbnail: give it an `img`
+under `/ui_assets/cards/shapes/` and run
+`scripts/assets/render-shape-thumbnails.mjs`, which draws every card's own object
+with the same camera and light. Plain shapes take the colors of
+`src/editor/lib/colorPalette.js` in turn; their thumbnails stay neutral.
+Primitives A-Frame lacks (`capsule`, `pyramid`)
+are registered in `src/aframe-components/primitive-geometries.js`; add a new
+one's lengths to `src/editor/lib/realSize.js` and its footprint to
+`src/editor/lib/plan/planModel.js`.
+
+Any primitive — Box, Asphalt Circle, Grass Box, image planes — gets its
 key dimensions and material color/texture as first-class controls for free.
 
 ### 2. The generator component

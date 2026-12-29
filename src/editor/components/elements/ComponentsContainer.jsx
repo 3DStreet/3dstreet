@@ -7,6 +7,7 @@ import Events from '../../lib/Events';
 import { isTransformLocked } from '../../lib/transformLock.js';
 import MixinMetadata from './MixinMetadata';
 import PanelFooter from './PanelFooter';
+import ModelSizeSection, { hasModelSize } from './ModelSizeSection';
 
 export default class ComponentsContainer extends React.Component {
   static propTypes = {
@@ -22,7 +23,7 @@ export default class ComponentsContainer extends React.Component {
       return;
     }
     // Closing or opening a shape changes which roles Add Component offers
-    // (Build Area, Flatten Terrain), so the list must refresh without a
+    // (Grass, Build Area, Flatten Terrain), so the list must refresh without a
     // reselect. A whole-component write has no property and may change it too.
     if (
       detail.component === 'shape' &&
@@ -58,8 +59,9 @@ export default class ComponentsContainer extends React.Component {
   getApprovedComponents = () => {
     const { entity } = this.props;
     const approved = [];
-    // Grass scatters over the host's own geometry primitive.
-    if (entity.components?.geometry) {
+    // Grass scatters over the host's own geometry primitive, or inside a
+    // closed shape's outline.
+    if (entity.components?.geometry || entity.components?.shape?.data?.closed) {
       approved.push({ value: 'street-generated-grass', label: 'Grass' });
     }
     // Any visible object can become a clickable viewer hotspot — a
@@ -133,7 +135,12 @@ export default class ComponentsContainer extends React.Component {
             </p>
           </div>
         ) : (
-          <CommonComponents entity={entity} />
+          <>
+            <CommonComponents entity={entity} />
+            {hasModelSize(entity) && (
+              <ModelSizeSection key={entity.object3D.uuid} entity={entity} />
+            )}
+          </>
         )}
         {!!entity.mixinEls.length && (
           <div className="details">

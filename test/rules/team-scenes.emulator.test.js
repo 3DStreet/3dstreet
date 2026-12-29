@@ -197,6 +197,29 @@ describe('team scenes (emulator)', () => {
   });
 
   describe('moveScene', () => {
+    it('refuses to move a scene from under a teammate who is editing it', async () => {
+      const t = await setupOrg();
+      const lockedBy = (uid, ms) =>
+        scene({
+          author: t.member,
+          orgId: t.orgId,
+          editLock: { uid, name: '@x', expiresAt: new Date(Date.now() + ms) }
+        });
+      const move = (sceneId) =>
+        teamScenes.moveScene({
+          actorUid: t.member,
+          sceneId,
+          orgId: t.orgId,
+          projectId: null
+        });
+      const held = await lockedBy(t.owner, 60_000);
+      await expectReason(move(held), 'scene-locked');
+      expect((await sceneDoc(held)).editLock.uid).toBe(t.owner);
+      // Their own lock, and one that expired, don't count.
+      await move(await lockedBy(t.member, 60_000));
+      await move(await lockedBy(t.owner, -1000));
+    });
+
     it("moves the author's personal scene into a team project, keeping its date", async () => {
       const t = await setupOrg();
       const { projectId } = await teamScenes.createProject({

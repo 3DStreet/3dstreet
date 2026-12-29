@@ -70,7 +70,13 @@ A PDF is never uploaded. `pdfToImageFile`
 browser, asking which when there are several, and the image takes the ordinary
 upload path. It is at most 4096 pixels on its longest side, PNG unless that is
 over 10 MB. pdf.js loads on first use; the fonts, character maps and decoders
-some files need are copied to `dist/pdfjs` by the rspack configs. A PDF page
+some files need are copied to `dist/pdfjs` by the rspack configs.
+`PdfPageModal` is open from the moment the file is chosen until its page is an
+image (reading, choosing, preparing: `pdfPageStore.js`), so the import never
+works out of sight; closing it cancels the import. It is in the main bundle, so
+it shows before pdf.js has loaded. The viewport doesn't redraw meanwhile
+(`render-on-demand` `suspend()`): pdf.js draws a slice per animation frame, and
+a heavy scene would starve it. A PDF page
 is placed flat on the ground at 100 m on its longest side; other images stand
 upright at 4 m as before. The generator doesn't offer PDFs.
 

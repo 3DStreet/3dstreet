@@ -5,6 +5,10 @@ const Dotenv = require('dotenv-webpack');
 
 const DEPLOY_ENV = process.env.DEPLOY_ENV ?? 'production';
 
+// css-loader follows `devtool` unless told otherwise, and style-loader keeps
+// the map (with the whole SCSS source) inside the JS: 130 KiB on first load.
+const CSS_LOADER = { loader: 'css-loader', options: { sourceMap: false } };
+
 // Full build identity: CalVer base from package.json + short git SHA.
 // e.g. "2026.6.0+a1b2c3d". The base is bumped by hand at release time;
 // the SHA advances automatically on every build so each deploy is unique.
@@ -20,21 +24,12 @@ function buildVersion() {
 
 module.exports = {
   performance: {
-    // 5 MiB, raised from 4.75 MiB when the Assets tab took in Add Layer (#2216
-    // built to 4.757 MiB; main was already at the edge). The WebMCP agent
-    // tools (#2224-#2226) use some of that headroom too; loading their
-    // handlers on first agent use would win it back.
-    // Earlier bumps: 4.5 → 4.75 for user groups (the groups code threads
-    // through viewport, raycaster and the gizmos, so it cannot be split out
-    // cheaply), 4.25 → 4.5 for the OSM streets layer + managed intersections
-    // (#1974), 4.0 → 4.25 for the custom street/segment side panels (#1960),
-    // 3.8 → 4.0 for the experimental nav-controls system.
-    // When the budget trips, look for illustration-grade SVGs inlined in JS
-    // first (the ~100 KiB icon move to ui_assets, and the lazy SVGLoader in
-    // svg-extruder, bought the earlier headroom); the durable fix is
-    // code-splitting the editor app + Firebase — tracked in #1624/#1628.
-    maxAssetSize: 5242880, // 5 MiB
-    maxEntrypointSize: 5242880, // 5 MiB
+    // 3 MiB (#2314; the bundle was at 5). It had crept up a quarter MiB at a
+    // time, so before raising it, look for what the first screen doesn't
+    // show and load it later. docs/bundle-size.md has the ways to do that and
+    // what is already split out.
+    maxAssetSize: 3145728,
+    maxEntrypointSize: 3145728,
     hints: 'error',
     assetFilter: function (assetFilename) {
       // Only check named entry point bundles, not async-loaded chunks.
@@ -110,11 +105,6 @@ module.exports = {
   module: {
     rules: [
       {
-        test: /editor[\\/]i18n[\\/]locales[\\/]en\.json$/,
-        type: 'json',
-        use: [path.resolve(__dirname, 'scripts/i18n/flatten-en-loader.js')]
-      },
-      {
         test: /\.jsx?$/,
         exclude: /node_modules/,
         // Rspack's built-in SWC loader replaces Babel (whose only job was JSX).
@@ -130,12 +120,18 @@ module.exports = {
         type: 'javascript/auto'
       },
       {
+        // The barrel is imported for the assets service all over the editor;
+        // this lets the components it also exports go to the chunks using them.
+        test: /src[\\/]shared[\\/]assets[\\/].*\.jsx?$/,
+        sideEffects: false
+      },
+      {
         test: /\.svg$/,
         type: 'asset/inline'
       },
       {
         test: /\.css$/,
-        use: ['style-loader', 'css-loader', 'postcss-loader']
+        use: ['style-loader', CSS_LOADER, 'postcss-loader']
       },
       {
         test: /\.module\.scss$/,
@@ -168,7 +164,7 @@ module.exports = {
         exclude: /\.module\.scss$/,
         use: [
           'style-loader',
-          'css-loader',
+          CSS_LOADER,
           {
             loader: 'sass-loader',
             options: {
@@ -189,6 +185,9 @@ module.exports = {
   resolve: {
     extensions: ['.js', '.jsx', '.json'],
     alias: {
+      // Kept out of the first load; each file says why and how.
+      'posthog-js$': path.resolve(__dirname, 'src/shims/posthog.js'),
+      re2js: path.resolve(__dirname, 'src/shims/re2js.js'),
       '@': path.resolve(__dirname, 'src'),
       '@shared': path.resolve(__dirname, 'src/shared')
     },

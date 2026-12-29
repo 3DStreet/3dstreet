@@ -308,12 +308,18 @@ export function defaultPlacementPoint(ticket) {
 
 /**
  * Where an item placed "in view" goes (a card click, or placing an asset from
- * the library): the ground at the middle of the view. With a
+ * the library): the surface at the middle of the view for an item of `kind`
+ * (see placementSurface.js). With a
  * group open and a view that does not meet the ground, the group's stand
  * point instead: never the group's origin, which can be far from its members.
  */
-export function viewCenterPoint(camera) {
-  const pick = { normalizedX: 0, normalizedY: VIEW_CENTER_PICK_Y, camera };
+export function viewCenterPoint(camera, kind) {
+  const pick = {
+    normalizedX: 0,
+    normalizedY: VIEW_CENTER_PICK_Y,
+    camera,
+    kind
+  };
   const groupEl = innermostOpenGroup();
   if (!groupEl) return pickPointOnGroundPlane(pick);
   const point = pickGroundPointOrNull(pick);

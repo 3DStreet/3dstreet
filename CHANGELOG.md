@@ -20,6 +20,52 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 - **A status bar that tells you what's going on.** Turn on _View → Show Status
   Bar_ for one line above the toolbar: what is selected, and what a click or drag
   will do.
+- **Laser scans of streets across the US.** The lidar layer is no longer only for
+  San Francisco: over 2,000 USGS surveys are now under Geospatial → Data Layers,
+  covering most large US cities. Set your scene's location to see which ones
+  cover it, newest first
+  ([#2263](https://github.com/3DStreet/3dstreet/issues/2263)).
+- **The editor fits small screens.** On a phone or in a narrow window the
+  toolbars no longer cover the menus and _Share_, and the side panels start
+  hidden or one at a time instead of covering your scene
+  ([#2338](https://github.com/3DStreet/3dstreet/issues/2338)).
+- **Scene links show your scene.** Paste a link to a public or unlisted scene into
+  Slack, Discord, X or a message and the preview shows the scene's own title and
+  thumbnail. Links to private scenes show no preview
+  ([#1970](https://github.com/3DStreet/3dstreet/issues/1970)).
+- **Grow grass on the shapes you draw.** Select a closed shape and choose _Grass_
+  under Add Component. The blades fill the outline and regrow when you edit it
+  ([#2321](https://github.com/3DStreet/3dstreet/issues/2321)).
+- **Clear when you can't edit a scene.** If the editor is open, you can edit. If
+  you can't, the scene opens in the viewer, which now has the same menus and title
+  as the editor and says why: it's someone else's scene, or a teammate is editing
+  it. From there you can make your own copy, open another scene or start a new
+  one, and _Edit_ turns on when your teammate is done
+  ([#2196](https://github.com/3DStreet/3dstreet/issues/2196)).
+- **Show and hide each side panel on its own.** The left and right panels each
+  have their own button, on the edge nearest your scene. Press `[` for the left
+  panel, `]` for the right, or `` ` `` for both. The menus, title and Share
+  stay on screen when the panels are hidden.
+- **Size buildings in feet, up from the ground.** Switch to Imperial in the
+  toolbar and a shape's width, height and depth read in feet; type `45`, `13'6"`
+  or `10m`. They stay true to life when you scale the shape. New boxes and
+  cylinders stand on their base, so changing the height never sinks
+  them into the ground. For shapes you already have, turn on _Fixed base_
+  ([#2205](https://github.com/3DStreet/3dstreet/issues/2205)).
+- **Make a model 45 feet tall.** Select a generated or imported 3D model and type
+  its real width, height or depth under _Size_. The rest scales to match, and its
+  base stays where it is
+  ([#2205](https://github.com/3DStreet/3dstreet/issues/2205)).
+- **More basic shapes.** The Shapes folder now has a plain Box, Sphere, Cone,
+  Cylinder, Pyramid and Dome, plus a person-sized Pill for showing scale. They
+  stand on the ground, take real sizes in feet or metres, and each new one comes
+  in the next color. Every shape now has
+  a preview picture. Box replaces Building Box: type the size of your building.
+  The Highlight Ring lies flat around what it marks.
+- **3DStreet opens with a smaller download.** The editor's first download is over
+  40% smaller, which helps most on slow connections. Maps, translations, the
+  Assets tab and other windows arrive right after, or when you first use them
+  ([#2314](https://github.com/3DStreet/3dstreet/issues/2314)).
 - **A clearer sign-in window.** The Google, Microsoft and Apple buttons now
   match, are translated and work from the keyboard. The one you used last on
   this device is marked, problems are explained right in the window, and closing

@@ -155,11 +155,12 @@ Pointer-lock entry/exit on Ctrl-hold, WASD nav, subtle FOV/overlay cues —
 **not built**. Not a key navigation mechanic (close work is Street view +
 double-click).
 
-### OI-12 — Touch / mobile gestures
-Out of scope for the prototype. The editor is desktop today; mobile uses
-viewer-mode. If **mobile/touch camera-editing** becomes a goal it would
-also re-open the orbit-library decision (KD-07), since `camera-controls`
-ships multi-touch.
+### OI-12 — Touch / mobile gestures (basic set built)
+`touchGestureController.js` maps touch onto the existing gestures: one finger
+is an LB drag, a pinch is a Ctrl+wheel zoom about the point between the
+fingers, and a two-finger drag is an RMB rotate. A two-finger gesture is one or
+the other until a finger lifts. Not built: twist to turn, double-tap to focus,
+and pen input beyond what the browser reports as a mouse.
 
 ### OI-13 — Re-introduce cursor anchoring inside the swoop's Phase 2
 Deliberately removed (KD-08). If feel-test shows the "land next to the

@@ -267,6 +267,24 @@ export const PAYWALL_SURFACES = {
     ]
   },
 
+  // The Console assistant's daily steps (AgentLimitCard.jsx). The numbers in
+  // the copy are those of public/functions/ai-chat-limits.js
+  // (test/shared/ai-chat-limits.test.js guards them).
+  assistant: {
+    icon: <SparklesIcon />,
+    titleId: 'surfaceAssistantTitle',
+    subtitleId: 'surfaceAssistantSubtitle',
+    headlineId: 'surfaceAssistantHeadline',
+    descriptionId: 'surfaceAssistantDesc',
+    featureIds: [
+      'featAssistantSteps',
+      TOKEN_FEATURE_KEY,
+      'featWatermark',
+      'featGeoUnlimited',
+      'featCustomModels'
+    ]
+  },
+
   // Cloud storage for custom assets — fired by the assets panel's 80%/100%
   // usage prompts and by the sidebar Upgrade button on an upload blocked by
   // quota (#1644). Copy works for both "almost full" and "full" triggers;

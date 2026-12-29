@@ -1,8 +1,14 @@
 .chip {
   position: fixed;
   bottom: calc(96px + var(--shots-panel-height, 0px));
-  left: 50%;
+  // Between the open side panels (Main.module.scss).
+  left: calc(50% + (var(--left-panel, 0px) - var(--right-panel, 0px)) / 2);
   transform: translateX(-50%);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(
+    100vw - var(--left-panel, 0px) - var(--right-panel, 0px) - 12px
+  );
   display: flex;
   align-items: center;
   gap: 10px;
@@ -13,6 +19,11 @@
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
   z-index: 10;
   pointer-events: all;
+
+  // Above the compass, which is above the action bar there.
+  @media (max-width: 1279px) {
+    bottom: calc(136px + var(--shots-panel-height, 0px));
+  }
 }
 
 // Clear of the tutorial strip, which takes the same spot.

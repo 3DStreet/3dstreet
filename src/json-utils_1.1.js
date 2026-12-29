@@ -23,6 +23,7 @@ import {
 } from './tested/street-segment-utils';
 import { isStreetmixURL } from './tested/streetmix-utils.js';
 import { wrapDataUris } from './tested/wrap-data-uris.js';
+import { unknownSavedGeometry } from './tested/geometry-primitives.js';
 import { migrateMeasureLinesToShapes } from './tested/migrate-measure-lines';
 import { migrateImplicitStreetAlign } from './tested/migrate-street-align';
 import { migrateLegacyStreetmixLoader } from './tested/migrate-legacy-streetmix-loader';
@@ -226,6 +227,15 @@ function getAttributes(entity, options = {}) {
     }
 
     elemObj['components'] = {};
+    // A shape that could not be drawn on load keeps its saved geometry, unless
+    // it has been given another since.
+    const { unknownGeometry } = entity;
+    if (unknownGeometry && !ownsMesh && !entityComponents.geometry) {
+      elemObj['primitive'] = unknownGeometry.primitive;
+      if (unknownGeometry.geometry) {
+        elemObj['components'].geometry = unknownGeometry.geometry;
+      }
+    }
     for (const componentName in entityComponents) {
       if (skipComponents.includes(componentName)) continue;
       const modifiedProperty = getModifiedProperty(entity, componentName);
@@ -839,7 +849,17 @@ function createEntityFromObj(entityData, parentEl, beforeEl) {
     }
   }
 
-  if (entityData['primitive']) {
+  // One shape this build cannot draw must not stop the rest of the scene from
+  // loading. The entity stays, without a mesh, and saves its geometry back
+  // unchanged (getAttributes).
+  const unknownGeometry = unknownSavedGeometry(entityData);
+  if (unknownGeometry) {
+    console.warn(
+      `[scene-load] Unknown geometry "${unknownGeometry.primitive}" on ${entityData.id || 'an entity'}: not drawn, kept for saving`
+    );
+    entity.unknownGeometry = unknownGeometry;
+    delete entityData.components?.geometry;
+  } else if (entityData['primitive']) {
     // define a primitive in advance to apply other primitive-specific geometry properties
     entity.setAttribute('geometry', 'primitive', entityData['primitive']);
   }
@@ -935,7 +955,12 @@ AFRAME.registerComponent('metadata', {
     sceneId: { default: '' },
     authorId: { default: '' }
   },
-  init: function () {}
+  // The store's copies tell the editor UI when the open scene or its author
+  // changes (a load, a save, a copy).
+  update: function () {
+    const { sceneId, authorId } = this.data;
+    useStore.setState({ sceneId, authorId });
+  }
 });
 
 AFRAME.registerComponent('set-loader-from-hash', {

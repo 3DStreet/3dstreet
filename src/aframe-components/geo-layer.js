@@ -59,6 +59,10 @@ import {
   COLOR_MODES,
   POINT_CLOUD_DETAIL
 } from '../tested/point-cloud-settings.js';
+import {
+  isUnloadedSurvey,
+  loadUsgsLidarSources
+} from '../usgs-lidar-sources.js';
 import { ORIGIN_FIELDS, readOrigin } from './geo-origin.js';
 import { debugLog } from '../shared/utils/debug.js';
 
@@ -311,6 +315,21 @@ AFRAME.registerComponent('geo-layer', {
   rebuild: async function () {
     const generation = ++this.generation;
     const el = this.el;
+    if (isUnloadedSurvey(this.data.source)) {
+      try {
+        await loadUsgsLidarSources();
+      } catch (err) {
+        if (generation !== this.generation) return;
+        console.warn('geo-layer: could not load the lidar surveys', err);
+        this.clear();
+        el.emit('geo-layer-error', {
+          source: this.data.source,
+          message: err.message
+        });
+        return;
+      }
+      if (generation !== this.generation) return;
+    }
     const source = getDataSource(this.data.source);
     const kind = source && GEO_LAYER_KINDS[source.kind];
     if (!kind) {

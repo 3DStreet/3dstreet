@@ -2,7 +2,7 @@
 
 import { BATCHING_ENABLED } from '../batch-models';
 import { MARKING_SURFACE_OFFSET } from '../tested/street-segment-utils';
-import { getCurvedPlacement } from './street-path.js';
+import { getCurvedPlacement, isStreetCurvePending } from './street-path.js';
 import {
   CLONE_INDEX_ATTR,
   CLONE_KEY_ATTR,
@@ -117,6 +117,7 @@ AFRAME.registerComponent('street-generated-stencil', {
     if (!segment?.length) {
       return;
     }
+    if (isStreetCurvePending(this.el)) return;
     this.length = segment.length;
     const data = this.data;
 

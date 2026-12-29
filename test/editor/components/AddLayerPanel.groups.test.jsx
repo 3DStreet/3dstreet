@@ -20,6 +20,11 @@ import {
 } from '../lib/groups/_placementHarness.js';
 import { worldOf, worldOfDefinition } from '../lib/groups/_entityElement.js';
 
+// Several drags run within one frame here; the limit has its own test.
+vi.mock('@/editor/lib/latestPerFrame.js', () => ({
+  latestPerFrame: (fn) => fn
+}));
+
 // The Add Layer panel as the editor renders it (real entity.jsx, commands,
 // guard and upload pipeline; see _placementHarness). The ground point comes
 // from the real picker.
@@ -308,7 +313,6 @@ describe('placing from the Add Layer panel while a group is open', () => {
       id: 'segment',
       cls: 'segment-parent-0'
     });
-    segment.setAttribute('data-elevation-posY', '0.15');
     inspector.selectEntity(segment);
     renderPanel();
     tab('🌿 Plants');

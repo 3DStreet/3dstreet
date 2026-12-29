@@ -4,6 +4,7 @@ import { createUniqueId, updateEntity } from '../entity.jsx';
 import { describeUpdatedEntity } from './entityPose.js';
 import { checkCloneModelsWrite } from './cloneModelsCheck.js';
 import { detachedReplacement } from '../detachClone.js';
+import { assertKnownPrimitive } from '@/tested/geometry-primitives.js';
 
 /**
  * @param editor Editor
@@ -153,6 +154,12 @@ export class EntityUpdateCommand extends Command {
     }
     if (component) {
       EntityUpdateCommand.validateProperty(componentName, component, args);
+    }
+    if (
+      componentName === 'geometry' &&
+      (!args.property || args.property === 'primitive')
+    ) {
+      assertKnownPrimitive(args.value, args.property);
     }
     checkCloneModelsWrite(componentName, args);
   }

@@ -7,9 +7,10 @@ import BooleanWidget from '../widgets/BooleanWidget';
 import ExternalLink from './ExternalLink';
 import Events from '../../lib/Events';
 import { dataLayerEntities } from '../../lib/geo/dataLayers.js';
+import { useLidarSurveys } from '../../lib/geo/useLidarSurveys.js';
 import { dataSourceIcon } from '../../lib/geo/dataLayerIcons.jsx';
 import {
-  GEO_DATA_SOURCES,
+  allDataSources,
   sourcesForLocation
 } from '../../../tested/geo-data-sources.js';
 
@@ -102,6 +103,7 @@ DataSourceRow.propTypes = {
 
 const GeoDataLayersSection = ({ entity, latitude, longitude }) => {
   const [, forceUpdate] = useState({});
+  const surveys = useLidarSurveys();
 
   useEffect(() => {
     const onAddRemove = () => forceUpdate({});
@@ -117,7 +119,7 @@ const GeoDataLayersSection = ({ entity, latitude, longitude }) => {
   const layers = dataLayerEntities(entity);
   const layerFor = (id) =>
     layers.find((el) => el.getAttribute('geo-layer')?.source === id);
-  const sources = GEO_DATA_SOURCES.filter(
+  const sources = allDataSources().filter(
     (s) => covering.includes(s) || layerFor(s.id)
   );
 
@@ -150,6 +152,14 @@ const GeoDataLayersSection = ({ entity, latitude, longitude }) => {
               layerEl={layerFor(source.id)}
             />
           ))
+        )}
+        {surveys === 'failed' && (
+          <div style={{ fontSize: '12px', color: '#e0b060' }}>
+            <FormattedMessage
+              id="geoDataLayers.surveysFailed"
+              defaultMessage="Could not load the list of lidar surveys. Check your connection and reopen this panel."
+            />
+          </div>
         )}
       </div>
     </Collapsible>

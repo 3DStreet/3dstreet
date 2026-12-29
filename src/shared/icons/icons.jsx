@@ -34,9 +34,9 @@ export const CameraSparkleIcon = () => (
  * column. When `filled` the sidebar reads solid (panels shown); when not it
  * is an empty outline (panels hidden) — the same shape flips state, matching
  * the Finder show/hide-sidebar affordance. Uses currentColor so it inherits
- * the button's text color.
+ * the button's text color. `side` puts the column on the left or the right.
  */
-export const PanelsIcon = ({ filled = true, size = 16 }) => (
+export const PanelsIcon = ({ filled = true, size = 16, side = 'left' }) => (
   <svg
     width={size}
     height={size}
@@ -44,6 +44,7 @@ export const PanelsIcon = ({ filled = true, size = 16 }) => (
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
     aria-hidden="true"
+    style={side === 'right' ? { transform: 'scaleX(-1)' } : undefined}
   >
     <rect
       x="2.75"

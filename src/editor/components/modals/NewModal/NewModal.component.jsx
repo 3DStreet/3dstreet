@@ -23,7 +23,7 @@ export const NewModal = () => {
   const setModal = useStore((state) => state.setModal);
   const isOpen = useStore((state) => state.modal === 'new');
   const saveNewScene = useStore((state) => state.saveNewScene);
-  const setRightPanelTab = useStore((state) => state.setRightPanelTab);
+  const openRightPanelTab = useStore((state) => state.openRightPanelTab);
 
   React.useEffect(() => {
     if (isOpen) {
@@ -132,7 +132,7 @@ export const NewModal = () => {
           'newScene',
           () => {
             saveNewScene();
-            setRightPanelTab('console');
+            openRightPanelTab('console');
             posthog.capture('scene_created_from_template', {
               template_type: 'ai_assistant',
               ai_panel_opened: true,

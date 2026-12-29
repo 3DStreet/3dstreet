@@ -9,9 +9,13 @@
  * shared modal; this adapter only wires the editor's modal store.
  */
 import { useEffect } from 'react';
-import BuyTokensModal from '@shared/components/BuyTokensModal';
 import { useAuthContext } from '../contexts/index.js';
 import useStore from '@/store';
+import { LoadOnOpen } from './modals/LoadOnOpen';
+
+// Loads the first time it opens (bundle budget), with the checkout and Stripe.
+const loadBuyTokensModal = () =>
+  import('@shared/components/BuyTokensModal').then((m) => m.default);
 
 const EditorBuyTokensModal = () => {
   const { currentUser } = useAuthContext();
@@ -48,18 +52,22 @@ const EditorBuyTokensModal = () => {
   }, [currentUser?.isPro, startBuyTokens, startCheckout]);
 
   return (
-    <BuyTokensModal
-      isOpen={modal === 'buy-tokens'}
-      // Close and success both land back at the trigger modal (e.g. the
-      // screenshot modal) — same routing as EditorUpgradeModal.
-      onClose={returnToPreviousModal}
-      onSuccess={returnToPreviousModal}
-      source={buyTokensSource || 'editor'}
-      onSignIn={() => setModal('signin', true)}
-      // Free user landed here (e.g. plan lapsed mid-flow) — send them to the
-      // upgrade paywall. Plain setModal keeps previousModal intact so closing
-      // the paywall still returns to the modal that triggered the shortfall.
-      onUpgradeInstead={() => setModal('payment')}
+    <LoadOnOpen
+      modal="buy-tokens"
+      load={loadBuyTokensModal}
+      componentProps={{
+        isOpen: modal === 'buy-tokens',
+        // Close and success both land back at the trigger modal (e.g. the
+        // screenshot modal) — same routing as EditorUpgradeModal.
+        onClose: returnToPreviousModal,
+        onSuccess: returnToPreviousModal,
+        source: buyTokensSource || 'editor',
+        onSignIn: () => setModal('signin', true),
+        // Free user landed here (e.g. plan lapsed mid-flow) — send them to the
+        // upgrade paywall. Plain setModal keeps previousModal intact so closing
+        // the paywall still returns to the modal that triggered the shortfall.
+        onUpgradeInstead: () => setModal('payment')
+      }}
     />
   );
 };

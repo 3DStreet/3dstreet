@@ -1,6 +1,7 @@
 /* global AFRAME, STREET */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import useStore from '@/store';
 import { TRANSFORM_REFUSED } from '@/editor/lib/transformGuard.js';
 import { defineEntityElement } from './lib/groups/_entityElement.js';
 import { vec3Components } from './lib/groups/_groupFixtures.js';
@@ -113,5 +114,50 @@ describe("the editor's execute", () => {
     expect(STREET.notify.warningMessage).toHaveBeenCalledWith(
       'Scaling is not available for this element.'
     );
+  });
+});
+
+describe('a view-only scene (#2196)', () => {
+  const open = (state) =>
+    useStore.setState({ viewOnly: null, isInspectorEnabled: true, ...state });
+  afterEach(() => open());
+
+  const rename = (entity) =>
+    inspector.execute('entityupdate', {
+      entity,
+      component: 'class',
+      value: 'renamed'
+    });
+
+  it('refuses commands, undo and redo, and says why', () => {
+    const item = entityIn(root, { id: 'item' });
+    rename(item);
+    open({ viewOnly: 'other-scene' });
+    expect(
+      inspector.execute('entityupdate', {
+        entity: item,
+        component: 'class',
+        value: 'again'
+      })
+    ).toBe(TRANSFORM_REFUSED);
+    inspector.undo();
+    expect(item.getAttribute('class')).toBe('renamed');
+    expect(inspector.history.undos).toHaveLength(1);
+    expect(STREET.notify.warningMessage).toHaveBeenCalledWith(
+      "View only: this is someone else's scene."
+    );
+  });
+
+  it('still runs them with the editor closed, for Visitor Build', () => {
+    const item = entityIn(root, { id: 'item' });
+    open({ viewOnly: 'other-scene', isInspectorEnabled: false });
+    expect(rename(item)).not.toBe(TRANSFORM_REFUSED);
+    expect(item.getAttribute('class')).toBe('renamed');
+  });
+
+  it('is over as soon as another scene starts loading', () => {
+    open({ viewOnly: 'team-viewer' });
+    useStore.getState().newScene();
+    expect(inspector.isEditingBlocked()).toBe(false);
   });
 });

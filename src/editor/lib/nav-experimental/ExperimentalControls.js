@@ -11,6 +11,8 @@
 //   - Wheel          -> exponential cursor-anchored dolly (budget drained
 //                       per A-Frame tick; tilt-preserving)
 //   - WASD           -> camera-yaw-projected horizontal motion
+//   - Touch          -> one finger = LB drag; pinch = zoom; two-finger drag =
+//                       rotate (touchGestureController.js)
 //   - Plan View      -> animated tween to top-down N-up (entered via
 //                       handlePlanViewRequest, called by viewport.js)
 //
@@ -57,6 +59,7 @@ import { CommittedMotionRunner } from './committedMotionRunner.js';
 import { WheelSwoopEngine } from './wheelSwoopEngine.js';
 import { WasdFlight, MOVEMENT_KEY_CODES } from './wasdFlight.js';
 import { DragGestureController } from './dragGestureController.js';
+import { TouchGestureController } from './touchGestureController.js';
 import { TransitionController } from './transitionController.js';
 import { RecoveryService } from './recoveryService.js';
 import { DoubleClickNav } from './doubleClickNav.js';
@@ -71,6 +74,7 @@ import {
   DEFAULT_FOV_DEGREES
 } from './constants.js';
 import { snapshotLookDistance } from './navMath.js';
+import { MOTION_MS, createShotMotion } from '@/tested/shot-motion.js';
 import { captureNavDiscovery } from '../navAnalytics.js';
 import { isDebugEnabled } from '../../../shared/utils/debug.js';
 // Frozen import path: the Compass widget imports `needleScreenAngle` from this
@@ -438,6 +442,7 @@ export class ExperimentalControls extends THREE.EventDispatcher {
       if (this._drag && this._latch && this._latch.isActive()) {
         this._drag.endGesture();
       }
+      if (this._touch) this._touch.interrupt();
       if (this._focusAnimation) this._focusAnimation.transitioning = false;
     }
   }
@@ -621,6 +626,79 @@ export class ExperimentalControls extends THREE.EventDispatcher {
       rot
     );
     this._glideTo(endPos, endQuat, endLookAt, cameraState.zoom || camera.fov);
+  }
+
+  // Glide to a shot and on through its Auto motion (#2328). `fromView` cuts to
+  // the shot's view first, for a preview. In the editor any press or scroll
+  // takes the camera back at once: seconds of ignored input would feel broken.
+  playShotMotion(cameraState, motion, { fromView = false } = {}) {
+    if (this._disabledByOrtho) return;
+    const camera = this._camera;
+    if (fromView) {
+      const { position: p, rotation: r } = cameraState;
+      camera.position.set(p.x, p.y, p.z);
+      camera.quaternion.setFromEuler(new THREE.Euler(r.x, r.y, r.z, 'XYZ'));
+    }
+    const poseAt = createShotMotion(camera, cameraState, motion);
+    const { look } = this._snapshotLookAt(
+      new THREE.Vector3().copy(cameraState.position),
+      cameraState.rotation
+    );
+    const tween = this.glideAlong(poseAt, MOTION_MS, look);
+    const events = ['pointerdown', 'wheel'];
+    const stop = () => {
+      if (tween.isActive() && this._inputLocked) return;
+      for (const name of events) {
+        this._domElement.removeEventListener(name, stop, true);
+      }
+      tween.cancel();
+    };
+    for (const name of events) {
+      this._domElement.addEventListener(name, stop, {
+        capture: true,
+        passive: true
+      });
+    }
+  }
+
+  /**
+   * Fly the camera along `poseAt(t)`, t from 0 to 1, over `ms`; `lookAt`
+   * becomes the center. `onArrive` runs at the end, not when something else
+   * takes the camera. Returns { cancel }, which stops only this flight.
+   */
+  glideAlong(poseAt, ms, lookAt, onArrive) {
+    const camera = this._camera;
+    const apply = (t) => {
+      const pose = poseAt(t);
+      camera.position.copy(pose.position);
+      camera.quaternion.copy(pose.quaternion);
+      camera.fov = pose.fov;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+    };
+    const tween = this._runner.run({
+      ownership: 'teleport',
+      durationMs: ms,
+      ease: (t) => t,
+      onTick: apply,
+      commitPose: () => {
+        apply(1);
+        this.center.copy(lookAt);
+        onArrive?.();
+      },
+      settle: { grounded: 'derive', reseedLegit: true }
+    });
+    return {
+      isActive: () => tween.isActive(),
+      cancel: () => {
+        if (tween.isActive()) this._cancelCameraTween();
+      }
+    };
+  }
+
+  /** Is a glide, the scene-load fly-in or a shot's motion under way? */
+  get isGliding() {
+    return this._runner.ownsCamera();
   }
 
   // The one-second glide of focusCameraState and flyToDefaultView.
@@ -990,6 +1068,26 @@ export class ExperimentalControls extends THREE.EventDispatcher {
 
   _attach() {
     const el = this._domElement;
+    this._touch = new TouchGestureController(el, {
+      isInactive: () => this._isInactive() || this._latch.isActive(),
+      beginDrag: (point, kind) => {
+        if (this._tweenOwnsCamera()) this._cancelCameraTween();
+        // The button whose mouse drag this is: left pans, right rotates.
+        const event = { ...point, button: kind === 'rotate' ? 2 : 0 };
+        this._drag.beginGesture(event, this._drag.decideMouseMode(event));
+      },
+      moveDrag: (point) => this._drag.onMove(point),
+      endDrag: () => this._drag.endGesture(),
+      beginPinch: () => {
+        if (this._tweenOwnsCamera()) this._cancelCameraTween();
+        captureNavDiscovery('zoom');
+      },
+      pinch: (ticks, point) => {
+        if (this._isInactive() || this._tweenOwnsCamera()) return;
+        this._wheel.accumulatePinch(ticks, point);
+      },
+      settle: () => this._recoverAfterDrag()
+    });
     el.addEventListener('mousedown', this._onMouseDown, false);
     el.addEventListener('wheel', this._onWheel, { passive: false });
     el.addEventListener('contextmenu', this._onContextMenu, false);
@@ -1018,6 +1116,7 @@ export class ExperimentalControls extends THREE.EventDispatcher {
 
   _detach() {
     const el = this._domElement;
+    this._touch.dispose();
     el.removeEventListener('mousedown', this._onMouseDown, false);
     el.removeEventListener('wheel', this._onWheel, false);
     el.removeEventListener('contextmenu', this._onContextMenu, false);
@@ -1056,7 +1155,14 @@ export class ExperimentalControls extends THREE.EventDispatcher {
       if (this._drag && this._latch && this._latch.isActive()) {
         this._drag.endGesture();
       }
+      if (this._touch) this._touch.interrupt();
     }
+  }
+
+  // What the latest press on the canvas is: 'tap', 'gesture' (a touch that
+  // moved the camera or a gizmo, so not a click) or null (not a touch).
+  get touchPress() {
+    return this._touch.press;
   }
 
   _isInactive() {
@@ -1183,14 +1289,15 @@ export class ExperimentalControls extends THREE.EventDispatcher {
     const endedMode = this._drag.endGesture();
     window.removeEventListener('mousemove', this._onMouseMove, false);
     window.removeEventListener('mouseup', this._onMouseUp, false);
+    if (endedMode === 'pan' || endedMode === 'rotate') this._recoverAfterDrag();
+  }
+
+  _recoverAfterDrag() {
     // Gesture-end correction — the one bounded automatic motion
     // the principle allows. If a camera-drag (pan/rotate) ended with the camera
     // inside a building (not legit), ease it back to the most recent legit pose
     // (or pop to the roof if none / no longer valid).
-    if (
-      (endedMode === 'pan' || endedMode === 'rotate') &&
-      !this._runner.isRecovering()
-    ) {
+    if (!this._runner.isRecovering()) {
       this._recovery.maybeRecoverAtGestureEnd();
     }
   }
@@ -1230,6 +1337,7 @@ export class ExperimentalControls extends THREE.EventDispatcher {
 
   _onWindowBlur() {
     this._wasd.clearHeldKeys();
+    this._touch.interrupt();
     if (this._latch.isActive()) {
       this._latch.end();
       this._emitModeChange(null);
