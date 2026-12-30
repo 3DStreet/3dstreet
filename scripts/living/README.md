@@ -1134,3 +1134,96 @@ Single observations cannot establish causal improvements/regressions or parity.
 675 camera/projection samples match new candidates/control and retained cycle31
 whole LBT2. First pixels, recognition/detail, 8 km, original Boston and deferred
 Google remain required and unmeasured. No step 1 or format approval.
+
+## Cycle 34: real 8 km production controls
+
+Acquired and pinned the existing experiment's 8 km window from the same Overture
+2026-12-16.0 release, using only public building/land/water/land_use inputs.
+This extends the Boston fixture, not city coverage in the product. No Living-site
+requests or paid traffic. `boston-8km-{overture,ground}-lock.json` retain source
+hashes, exact canonical bounds, actual query bounds, licenses and attribution.
+The initial building query was rounded by <=6e-14 degrees; no second download
+was made. Canonical clipping uses the exact footprint, without asserting boundary
+completeness. The acquisition helper verifies existing bytes without downloading;
+if absent it requests each bounded theme once and rejects changed hashes. Restore
+pinned private bytes when reproducible acquisition differs; never silently repin.
+
+Local reproduction, from repo root, with the already acquired fixture:
+
+```sh
+python3 scripts/living/acquire-8km.py
+(
+  export LIVING_FIXTURE_DIR=.local-living/fixtures/8km
+  export LIVING_BUILDING_LOCK=scripts/living/boston-8km-overture-lock.json
+  export LIVING_GROUND_LOCK=scripts/living/boston-8km-ground-lock.json
+  export LIVING_BUILDING_EVIDENCE=.local-living/evidence/cycle34-8km-buildings
+  export LIVING_GROUND_EVIDENCE=.local-living/evidence/cycle34-8km-ground
+  export LIVING_FRAME_EVIDENCE=.local-living/evidence/cycle34-8km-frame.json
+  export LIVING_BAKE_EVIDENCE_DIR=.local-living/evidence/cycle34-8km-acquisition
+  export LIVING_TRIANGULATION_EVIDENCE=.local-living/evidence/cycle34-8km-triangulation.json
+  .local-living/ovenv/bin/python scripts/living/prepare-buildings.py
+  .local-living/ovenv/bin/python scripts/living/prepare-ground.py
+  node scripts/living/bake-buildings.cjs
+  node scripts/living/bake-ground.cjs
+  LIVING_BOUND_M=4000 .local-living/ovenv/bin/python scripts/living/validate-ground.py
+  node scripts/living/bake-scene-frame.mjs
+  LIVING_SCENE_FRAME=1 node scripts/living/bake-glb.cjs
+  LIVING_SCENE_FRAME=1 node scripts/living/bake-lbt2.cjs
+)
+node scripts/living/check-scale.cjs
+node --test scripts/living/{clip-triangle,geometry-worker,glb-payload,lbt2-payload,integer-payload,scene-frame,audit-seams}.test.cjs
+npx mocha test/core/geo-reference.test.js test/core/ept*.test.js
+npm run lint
+npm run dist
+node .local-living/check.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km LIVING_CAMERA_SCALE=4 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km LIVING_CAMERA_SCALE=4 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/summarize-scale.cjs GLB_DIR LBT2_DIR
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+```
+
+Run browser experiments sequentially after validation. Substitute printed local
+run directories in the summary command. The endpoint file is mandatory here,
+optional elsewhere with the existing local-launch fallback; never publish it.
+Both 8 km formats use the same uncropped camera [-24000,32000,24000], target
+origin and far 200000; cameraScale=4 is explicit in host evidence. Omitting these
+new options preserves the 2 km fixture/camera. Only benchmark scripts changed.
+This is equivalent Float32 **whole-mesh control**, not the required 8 km quantized
+LOD hierarchy, original Boston, or a product implementation.
+
+Private evidence for the owner's PR: GLB `production-startup-1798618553602`,
+LBT2 `production-startup-1798618592450`, unchanged 2 km GLB control
+`production-startup-1798618631762`, all under `.local-living/evidence`. Each has
+raw desktop/phone-sized JSON, traces, `*-geometry.png`, screenshots near navigation
+1500/5000/15000 ms and actual capture bounds. `cycle34-scale-browser-summary.json`
+retains frame intervals, active tasks, transfer, heaps, camera checks and PNG hashes;
+`cycle34-screenshot-review.json` records inspection of all four 8 km geometry PNGs.
+`cycle34-scale-audit.json`, `cycle34-8km-triangulation.json`, source audits,
+`cycle34-last-good.json` and `cycle34-trace-scan.json` retain checks. No public raw
+uploads or PR message; six traces have zero sensitive-pattern matches.
+
+8 km fixture: 44,817 building fragments, 4,755 ground fragments, 1,082,604 triangles,
+49,572 contiguous ranges. Both codecs decode identically; all nested 2 km IDs,
+versions, heights and sources match. Ground triangulation keeps the previous area
+criteria and checks the pinned 4000 m bounds. 2,475 buildings infer 8 m heights;
+source heights span 0.0162–240.8 m. Land/water angular union covers the window;
+none of this establishes surveyed position, datum or terrain accuracy.
+
+Layer-on/fetch-to-draw: GLB 5371/5449 ms desktop/phone; LBT2 9726/9744 ms.
+Navigation-to-draw: 8099/7892 and 12433/12438 ms. Gzip bodies 12,021,168/22,956,273 B,
+plus 300 B resource timing overhead each, excluding shell/worker. Worker compute
+120/116 and 166/174 ms. FPS 52.34/52.84 and 51.96/52.19, with different observation
+lengths ending near navigation 15 s. Max frame intervals 176.3/178.9 and
+177.7/176.9 ms; active main-thread tasks reach 188 ms, attribution unresolved.
+Peak sampled performance heaps 114–121 MB; CDP backing storage near 84.44 MB.
+No 8 km unload, natural memory bound, first-pixel/recognition/detail or parity pass.
+193 sampled poses/projections match between formats within profile. All four
+screenshots show the entire footprint; this is visual evidence, not onset timing.
+M2 hardware, not midrange; phone-sized is same-host emulation, not a phone.
+
+The unchanged 2 km GLB control draws at navigation 3313/3119 ms, +141/−155 ms
+versus cycle33; both startup task maxima 212 ms, no errors. No causal regression
+claim from single samples. Product sources/dependencies remain unchanged. Next:
+8 km four-parent/64-child quantized hierarchy and delayed replacement using these
+pinned inputs. Original Boston and deferred Google parity remain required;
+Google ledger unchanged at 0/20 and $0. No step 1 or format approval.

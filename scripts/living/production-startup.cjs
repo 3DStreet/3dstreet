@@ -6,8 +6,16 @@ const http = require('node:http');
 const os = require('node:os');
 const { chromium } = require('playwright');
 const root = process.cwd();
+const fixtureDirectory =
+  process.env.LIVING_FIXTURE_DIR || '.local-living/fixtures';
+const cameraScale = Number(process.env.LIVING_CAMERA_SCALE || 1);
+if (![1, 4].includes(cameraScale)) throw Error('Camera scale must be 1 or 4');
 const legacyOrbit = process.env.LIVING_LEGACY_ORBIT === '1';
-const camera = { position: [-6000, 8000, 6000], target: [0, 0, 0], far: 50000 };
+const camera = {
+  position: [-6000, 8000, 6000].map((v) => v * cameraScale),
+  target: [0, 0, 0],
+  far: 50000 * cameraScale
+};
 const replacementMode = process.env.LIVING_REPLACEMENT === '1';
 if (legacyOrbit && replacementMode) {
   throw Error(
@@ -47,7 +55,7 @@ if (!['glb', 'lbt2'].includes(format)) {
 const zlib = require('node:zlib');
 const fixturePayload = withGeometry
   ? zlib.gzipSync(
-      fs.readFileSync(`.local-living/fixtures/boston-scene-surface.${format}`),
+      fs.readFileSync(`${fixtureDirectory}/boston-scene-surface.${format}`),
       { level: 6 }
     )
   : null;
@@ -65,7 +73,7 @@ const server = http.createServer((req, res) => {
     /^\/bench\/boston-replacement-(parent|[0-3])\.(glb|lbt2)$/.test(pathname)
   ) {
     const body = zlib.gzipSync(
-      fs.readFileSync('.local-living/fixtures/' + path.basename(pathname)),
+      fs.readFileSync(fixtureDirectory + '/' + path.basename(pathname)),
       { level: 6 }
     );
     const transfer = { path: pathname, start: Date.now(), bytes: body.length };
@@ -186,15 +194,15 @@ async function main() {
     payloadContentEncoding: withGeometry ? 'gzip' : null,
     fixture: withGeometry
       ? JSON.parse(
-          fs.readFileSync(
-            '.local-living/fixtures/boston-scene-surface-mesh.json'
-          )
+          fs.readFileSync(`${fixtureDirectory}/boston-scene-surface-mesh.json`)
         )
       : null,
     camera,
+    cameraScale,
+    fixtureDirectory,
     legacyOrbit,
     cameraPolicy: !legacyOrbit
-      ? 'ECEF north/up/east; fixed [-6000,8000,6000], target origin, all formats/profiles'
+      ? `ECEF north/up/east; fixed ${JSON.stringify(camera.position)}, target origin, all formats/profiles`
       : 'ECEF north/up/east; initial [-2100,1700,1500], target origin; quarter orbit navigation 6000–11000 ms',
     onboarding: 'fresh context; tutorialGroup=control; locale=en'
   });

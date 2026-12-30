@@ -1,18 +1,20 @@
 /* Offline diagnostic only. Boston frame adapted under LIVING-BOSTON-LICENSE.txt. */
 const fs = require('node:fs');
+const fixtureDirectory =
+  process.env.LIVING_FIXTURE_DIR || '.local-living/fixtures';
 const crypto = require('node:crypto');
 const THREE = require('three');
 const source = JSON.parse(
-  fs.readFileSync('.local-living/fixtures/boston-ground-canonical.json')
+  fs.readFileSync(`${fixtureDirectory}/boston-ground-canonical.json`)
 );
 const buildings = JSON.parse(
-  fs.readFileSync('.local-living/fixtures/boston-mesh.json')
+  fs.readFileSync(`${fixtureDirectory}/boston-mesh.json`)
 );
 const p = (42.3554 * Math.PI) / 180;
 const mLat = 111132.954 - 559.822 * Math.cos(2 * p) + 1.175 * Math.cos(4 * p);
 const mLon =
   111412.84 * Math.cos(p) - 93.5 * Math.cos(3 * p) + 0.118 * Math.cos(5 * p);
-const parts = [fs.readFileSync('.local-living/fixtures/boston-positions.bin')];
+const parts = [fs.readFileSync(`${fixtureDirectory}/boston-positions.bin`)];
 const ranges = [...buildings.ranges];
 const materials = [0xc5b9a4, 0x73786b, 0x709065, 0x477e9c];
 const groups = [{ start: 0, count: buildings.vertices, materialIndex: 0 }];
@@ -84,9 +86,9 @@ const report = {
   materials,
   ranges
 };
-fs.writeFileSync('.local-living/fixtures/boston-surface-positions.bin', bytes);
+fs.writeFileSync(`${fixtureDirectory}/boston-surface-positions.bin`, bytes);
 fs.writeFileSync(
-  '.local-living/fixtures/boston-surface-mesh.json',
+  `${fixtureDirectory}/boston-surface-mesh.json`,
   JSON.stringify(report)
 );
 console.log(

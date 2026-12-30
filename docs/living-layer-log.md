@@ -2128,3 +2128,86 @@ Next smallest action: pinned 8 km extension using equivalent licensed data,
 retaining the 2 km control. No local 8 km fixture is present; source extension
 remains undone. Original Boston/Google parity, first pixels/recognition/detail,
 accuracy, full topology and fixed-memory/performance gates remain required.
+
+## Cycle 34 · real 8 km fixture rendered in production
+
+Read log/four rules and design first; consulted required repository guidance/code,
+cached #2090/#2320 lessons, prior-art and Boston bake/engine sources as data.
+Cached cities index checked once, no refresh. Stayed on living/00-proof; controller
+untouched. Original Boston still lacks bounded runnable original app/data and
+verified common-camera access; retired approaches not retried or fixture relabeled.
+Google deferred, ledger preserved 0/20, $0; parity remains required. No interceptor
+work, paid traffic, Living-site visits or bulk requests to Living sites.
+
+Substantive milestone: extended the pinned Boston experiment to real 8 km Overture
+2026-12-16.0 building/land/water/land_use data. Four bounded theme acquisitions from
+public sources, not new product cities. Separate private fixtures/8km directory
+preserves all ten 2 km replacement payload hashes. New locks retain hashes,
+bounds/query bounds and attribution. Initial building query was manually rounded
+by <=6e-14 degrees; exact canonical clipping is retained, actual query is recorded,
+no boundary completeness claim or repeated download. acquire-8km.py verifies
+existing hashes without downloading and refuses changed snapshots. No raw data
+added to public files; MIT notice and ODbL/provider attribution retained.
+
+44,806 input building IDs; five outside features excluded, 44,817 fragments.
+42,326 source heights and 2,475 inferred 8 m heights; source range 0.0162–240.8 m,
+not independently verified. Ground retains 4,755 fragments; land/water angular
+union covers the window, not surveyed terrain. Same triangulation criteria pass,
+maximum area error 0.0703 m² and bounds within 4000 m. Both whole-mesh Float32
+codecs contain 1,082,604 triangles and 49,572 contiguous ranges. check-scale.cjs
+verifies identical decoded positions/materials/ranges and all nested 2 km typed
+IDs, versions, heights and sources. ECEF transform retains unresolved datum/zero
+base assumptions. Not an 8 km LOD hierarchy or complete accuracy/topology proof.
+
+Small benchmark-only changes parameterize fixture/output directories and camera
+scale; defaults retain the 2 km control. Actual check.cjs: Chromium 149.0.7827.55,
+ANGLE Metal Apple M2, host M2 / 8 GiB, not midrange. Desktop 1280×800 DPR1 and
+separate phone-sized 390×844 DPR2 on same GPU, not a physical phone. Tests/lint/
+production build completed before sequential browser runs: 8 km GLB
+production-startup-1798618553602, LBT2 -1798618592450; unchanged 2 km whole GLB
+-1798618631762. Fresh contexts/cache disabled, 20 Mbps/40 ms, normal editor loop,
+worker decode, fixed 8 km camera [-24000,32000,24000], target origin/far 200000.
+193 sampled poses/projections match between formats within profile. 2 km camera
+unchanged; no matched-camera cross-scale FPS parity claim. External traffic blocked;
+contexts closed/client disconnected, endpoint never printed.
+
+8 km layer-on/fetch to first draw GLB 5370.7/5449.1 ms desktop/phone, LBT2
+9726.3/9744.3 ms. Navigation first draw 8098.9/7891.9 and 12433.1/12437.9 ms.
+Gzip bodies 12,021,168/22,956,273 B, resource transfer adds 300 B each, excludes
+shell/worker. Both exceed 10 MB and take >5 s to draw. Worker compute 120/115.6
+and 165.8/173.7 ms. FPS 52.342/52.839 and 51.961/52.185; max intervals
+176.3/178.9 and 177.7/176.9 ms. Different rendered observation lengths end near
+navigation 15 s; one sample per case cannot establish causal differences/parity.
+Active task maxima 177/188 and 165/181 ms, attribution unresolved. No task gate
+passed. Peak sampled performance heaps 114–121 MB; final CDP backing storage
+~84.44 MB, heap APIs separate. No 8 km unload/fixed-memory result yet.
+
+Inspected all four 8 km geometry screenshots: full diamond footprint, visible
+building masses and water surfaces, no edge crop. Hashes/capture bounds retained
+in cycle34-screenshot-review.json. First presented pixels, recognizable coverage,
+useful detail remain null. Whole-mesh controls do not substitute for coarse-to-fine
+results. Raw profiles, PNGs, traces and intervals in the run directories;
+cycle34-scale-browser-summary.json and cycle34-scale-audit.json reproduce the
+comparison. Six traces scanned: zero sensitive-pattern matches, cycle34-trace-scan.
+
+Unchanged 2 km GLB navigation-to-draw 3312.7/3119.4 ms, +141.1/−155.0 versus
+cycle33; startup task maxima 212/212 ms, zero page errors. Slower sample retained,
+no causal regression claim. cycle34-last-good.json. Product source/dependencies
+unchanged versus c6b93c43; no product regression to revert. Build 4.35 s, repository
+lint same three warnings, changed-script lint, 19 benchmark and 21 geo/EPT tests
+pass; raw checks/cycle34-*. New scale/camera/triangulation assertions also pass.
+
+Two operational issues: initial building bbox rounding recorded explicitly (no
+repeat/relaxed precision claim), missing prior test-log filename read corrected
+using actual test paths/results. No repeated failed approach or new unresolved
+blocker; historical routes not retried. No Git writes, raw uploads, messages/PR
+publication, pushes, merge, deployment, saved-scene changes, sandbox bypass or
+step 1. One-page decision and local PR reproduction summary updated. CONTINUE,
+not REVIEW; format approval pending.
+
+Next smallest action: bake four clipped 4 km parents and 64 one-km children from
+this 8 km canonical fixture, equivalent quantized GLB/LBT2 with stable ranges;
+extend delayed replacement in the existing production harness. Retain 2 km control.
+Original Boston/Google parity, first pixels/recognition/detail, surveyed accuracy,
+full topology and memory/performance gates remain required. No new acquisition
+needed; do not mark missing evidence passed.

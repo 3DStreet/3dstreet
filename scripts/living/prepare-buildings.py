@@ -4,17 +4,18 @@ import hashlib
 import importlib.metadata
 import json
 import math
+import os
 from pathlib import Path
 from shapely.geometry import shape, box, mapping
 
-ROOT = Path('.local-living/fixtures')
+ROOT = Path(os.environ.get('LIVING_FIXTURE_DIR', '.local-living/fixtures'))
 raw = (ROOT / 'boston-buildings.geojson').read_bytes()
-lock = json.loads(Path('scripts/living/boston-overture-lock.json').read_text())
+lock = json.loads(Path(os.environ.get('LIVING_BUILDING_LOCK', 'scripts/living/boston-overture-lock.json')).read_text())
 assert hashlib.sha256(raw).hexdigest() == lock['sourceSha256'], 'Pinned source bytes changed'
 state = json.loads((ROOT / 'boston-buildings.geojson.state').read_text())
 assert state['last_release'] == '2026-12-16.0'
-bounds = [-71.07263767276037, 42.3463974949324, -71.04836232723964, 42.36440250506761]
-assert list(state['bbox'].values()) == bounds
+bounds = lock['bounds']
+assert list(state['bbox'].values()) == lock.get('queryBounds', bounds)
 features = json.loads(raw)['features']
 ids, output = set(), []
 counts = collections.Counter()
@@ -61,7 +62,7 @@ report = {'release': state['last_release'], 'client': importlib.metadata.version
           'license': 'ODbL-1.0', 'licenseUrl': 'https://docs.overturemaps.org/attribution/',
           'scope': 'Real buildings-only intermediate fixture, not a complete Living base or original Boston'}
 (ROOT / 'boston-canonical.json').write_text(json.dumps({'report': report, 'features': output}, separators=(',', ':')))
-out = Path('.local-living/evidence/geometry-first')
+out = Path(os.environ.get('LIVING_BUILDING_EVIDENCE', '.local-living/evidence/geometry-first'))
 out.mkdir(parents=True, exist_ok=True)
 (out / 'source-audit.json').write_text(json.dumps(report, indent=2) + '\n')
 print(json.dumps(report, indent=2))

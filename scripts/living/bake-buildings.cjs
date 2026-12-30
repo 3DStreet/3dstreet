@@ -1,10 +1,12 @@
 /* Offline intermediate fixture only. Frame formula adapted from Living Boston;
  * see LIVING-BOSTON-LICENSE.txt. No upstream acquisition code is executed. */
 const fs = require('node:fs');
+const fixtureDirectory =
+  process.env.LIVING_FIXTURE_DIR || '.local-living/fixtures';
 const crypto = require('node:crypto');
 const THREE = require('three');
 const source = JSON.parse(
-  fs.readFileSync('.local-living/fixtures/boston-canonical.json')
+  fs.readFileSync(`${fixtureDirectory}/boston-canonical.json`)
 );
 const p = (42.3554 * Math.PI) / 180;
 const mLat = 111132.954 - 559.822 * Math.cos(2 * p) + 1.175 * Math.cos(4 * p);
@@ -45,7 +47,7 @@ for (const f of source.features) {
   g.dispose();
 }
 const bytes = Buffer.concat(parts);
-fs.writeFileSync('.local-living/fixtures/boston-positions.bin', bytes);
+fs.writeFileSync(`${fixtureDirectory}/boston-positions.bin`, bytes);
 const report = {
   ...source.report,
   vertices,
@@ -56,7 +58,7 @@ const report = {
   ranges
 };
 fs.writeFileSync(
-  '.local-living/fixtures/boston-mesh.json',
+  `${fixtureDirectory}/boston-mesh.json`,
   JSON.stringify(report)
 );
 console.log(

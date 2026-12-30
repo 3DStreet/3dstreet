@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { toScene, framePolicy } from './scene-frame.mjs';
-const directory = '.local-living/fixtures/';
+const directory =
+  (process.env.LIVING_FIXTURE_DIR || '.local-living/fixtures') + '/';
 const input = fs.readFileSync(directory + 'boston-surface-positions.bin');
 const source = new Float32Array(
   input.buffer,
@@ -32,8 +33,9 @@ const digest = (data) => crypto.createHash('sha256').update(data).digest('hex');
 const report = JSON.parse(
   fs.readFileSync(directory + 'boston-surface-mesh.json')
 );
-if (digest(input) !== report.geometrySha256)
-  {throw Error('Source mesh hash mismatch');}
+if (digest(input) !== report.geometrySha256) {
+  throw Error('Source mesh hash mismatch');
+}
 const audit = {
   framePolicy,
   inputSha256: digest(input),
@@ -54,7 +56,8 @@ fs.writeFileSync(
   )
 );
 fs.writeFileSync(
-  '.local-living/evidence/scene-frame-bake.json',
+  process.env.LIVING_FRAME_EVIDENCE ||
+    '.local-living/evidence/scene-frame-bake.json',
   JSON.stringify(audit, null, 2)
 );
 console.log(JSON.stringify(audit));

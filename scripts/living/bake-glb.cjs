@@ -1,5 +1,7 @@
 // Offline step 0 payload experiment; optional common frame, no product integration.
 const fs = require('node:fs');
+const fixtureDirectory =
+  process.env.LIVING_FIXTURE_DIR || '.local-living/fixtures';
 const fixture =
   process.env.LIVING_FIXTURE ||
   (process.env.LIVING_SCENE_FRAME === '1'
@@ -9,11 +11,9 @@ const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const THREE = require('three');
 const report = JSON.parse(
-  fs.readFileSync(`.local-living/fixtures/${fixture}-mesh.json`)
+  fs.readFileSync(`${fixtureDirectory}/${fixture}-mesh.json`)
 );
-const binary = fs.readFileSync(
-  `.local-living/fixtures/${fixture}-positions.bin`
-);
+const binary = fs.readFileSync(`${fixtureDirectory}/${fixture}-positions.bin`);
 const positions = new Float32Array(
   binary.buffer,
   binary.byteOffset,
@@ -93,7 +93,7 @@ const binHeader = Buffer.alloc(8);
 binHeader.writeUInt32LE(binary.length, 0);
 binHeader.writeUInt32LE(0x004e4942, 4);
 const glb = Buffer.concat([header, padded, binHeader, binary]);
-fs.writeFileSync(`.local-living/fixtures/${fixture}.glb`, glb);
+fs.writeFileSync(`${fixtureDirectory}/${fixture}.glb`, glb);
 const evidence = {
   bytes: glb.length,
   gzip6Bytes: zlib.gzipSync(glb, { level: 6 }).length,
@@ -105,7 +105,7 @@ const evidence = {
   caveat: 'GLB payload only, not 3D Tiles, terrain, LOD or LBT2 comparison'
 };
 fs.writeFileSync(
-  `.local-living/evidence/${process.env.LIVING_FIXTURE ? fixture + '-' : process.env.LIVING_SCENE_FRAME === '1' ? 'scene-frame-' : ''}glb-bake.json`,
+  `${process.env.LIVING_BAKE_EVIDENCE_DIR || '.local-living/evidence'}/${process.env.LIVING_FIXTURE ? fixture + '-' : process.env.LIVING_SCENE_FRAME === '1' ? 'scene-frame-' : ''}glb-bake.json`,
   JSON.stringify(evidence, null, 2)
 );
 console.log(JSON.stringify(evidence));

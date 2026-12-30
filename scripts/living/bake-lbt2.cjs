@@ -1,6 +1,8 @@
 // Step 0 only. LBT2 u1 byte deltas adapted from Living Boston (MIT).
 // See LIVING-BOSTON-LICENSE.txt. Preserve Float32 bytes, without quantization.
 const fs = require('node:fs');
+const fixtureDirectory =
+  process.env.LIVING_FIXTURE_DIR || '.local-living/fixtures';
 const fixture =
   process.env.LIVING_FIXTURE ||
   (process.env.LIVING_SCENE_FRAME === '1'
@@ -9,7 +11,7 @@ const fixture =
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { decodeGlb } = require('./glb-payload.js');
-const glb = fs.readFileSync(`.local-living/fixtures/${fixture}.glb`);
+const glb = fs.readFileSync(`${fixtureDirectory}/${fixture}.glb`);
 const decoded = decodeGlb(
   glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.length)
 );
@@ -24,7 +26,7 @@ for (let lane = 0; lane < 4; lane++) {
   }
 }
 const meshReport = JSON.parse(
-  fs.readFileSync(`.local-living/fixtures/${fixture}-mesh.json`)
+  fs.readFileSync(`${fixtureDirectory}/${fixture}-mesh.json`)
 );
 const metadata = {
   layout: 'float32-le-bytes',
@@ -45,7 +47,7 @@ header.write('LBT2');
 header.writeUInt32LE(header.length - 8, 4);
 json.copy(header, 8);
 const payload = Buffer.concat([header, body]);
-fs.writeFileSync(`.local-living/fixtures/${fixture}.lbt2`, payload);
+fs.writeFileSync(`${fixtureDirectory}/${fixture}.lbt2`, payload);
 const report = {
   bytes: payload.length,
   gzip6Bytes: zlib.gzipSync(payload, { level: 6 }).length,
@@ -56,7 +58,7 @@ const report = {
     'LBT2 lossless Float32 byte layout; not upstream quantized mesh layout or TilesRenderer plugin'
 };
 fs.writeFileSync(
-  `.local-living/evidence/${process.env.LIVING_FIXTURE ? fixture + '-' : process.env.LIVING_SCENE_FRAME === '1' ? 'scene-frame-' : ''}lbt2-bake.json`,
+  `${process.env.LIVING_BAKE_EVIDENCE_DIR || '.local-living/evidence'}/${process.env.LIVING_FIXTURE ? fixture + '-' : process.env.LIVING_SCENE_FRAME === '1' ? 'scene-frame-' : ''}lbt2-bake.json`,
   JSON.stringify(report, null, 2)
 );
 console.log(JSON.stringify(report));

@@ -2,12 +2,13 @@
 import collections
 import hashlib
 import json
+import os
 from pathlib import Path
 from shapely.geometry import shape, box, mapping
 from shapely.ops import unary_union
 
-ROOT = Path('.local-living/fixtures')
-lock = json.loads(Path('scripts/living/boston-ground-lock.json').read_text())
+ROOT = Path(os.environ.get('LIVING_FIXTURE_DIR', '.local-living/fixtures'))
+lock = json.loads(Path(os.environ.get('LIVING_GROUND_LOCK', 'scripts/living/boston-ground-lock.json')).read_text())
 window = box(*lock['bounds'])
 features, summaries, surfaces = [], {}, []
 for kind, expected in lock['files'].items():
@@ -61,7 +62,7 @@ report = {'release': lock['release'], 'bounds': lock['bounds'], 'sources': summa
           'verticalPolicy': 'Flat diagnostic only: land -0.1 m, land_use -0.05 m, water -0.02 m; not terrain elevations or a resolved datum',
           'scope': 'Real clipped polygon surfaces; not complete terrain, either candidate, or original Boston'}
 (ROOT / 'boston-ground-canonical.json').write_text(json.dumps({'report': report, 'features': features}, separators=(',', ':')))
-out = Path('.local-living/evidence/ground-first')
+out = Path(os.environ.get('LIVING_GROUND_EVIDENCE', '.local-living/evidence/ground-first'))
 out.mkdir(parents=True, exist_ok=True)
 (out / 'source-audit.json').write_text(json.dumps(report, indent=2) + '\n')
 print(json.dumps(report, indent=2))

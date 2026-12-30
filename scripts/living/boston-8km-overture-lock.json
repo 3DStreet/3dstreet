@@ -1,0 +1,25 @@
+{
+  "release": "2026-12-16.0",
+  "client": "2.2.1",
+  "sourceSha256": "e28d6804ed52dc36c48a1d738ab57f43019881f664e9d1a3823876af123e385f",
+  "sourceBytes": 40068471,
+  "inputFeatures": 44806,
+  "uniqueIds": 44806,
+  "bounds": [
+    -71.10905069104142,
+    42.319389979729564,
+    -71.01194930895859,
+    42.39141002027044
+  ],
+  "attribution": "\u00a9 OpenStreetMap contributors, Overture Maps Foundation; Microsoft Global ML Building Footprints; Esri Community Maps contributors (CC BY 4.0); USGS 3DEP (public domain)",
+  "license": "ODbL-1.0",
+  "licenseUrl": "https://docs.overturemaps.org/attribution/",
+  "acquisition": "scripts/living/acquire-8km.py; initial building query recorded separately",
+  "queryBounds": [
+    -71.10905069104147,
+    42.3193899797296,
+    -71.01194930895853,
+    42.3914100202704
+  ],
+  "queryCaveat": "Initial building bbox differs from exact pinned inverse by <= 6e-14 degrees. Canonical clipping uses exact pinned bounds. No boundary completeness claim."
+}
