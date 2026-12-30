@@ -607,3 +607,29 @@ has not established dedicated/shared worker or popup coverage. Direct calibratio
 disables interception only on the script-controlled local static page. Do not
 use this experiment to authorize external traffic. Keep the rejected route.fetch
 calibration as evidence, and finish target coverage before live integration.
+
+## Cycle 22: native interception scope audit (local only)
+
+```sh
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/check-native-scope.cjs
+```
+
+This bounded diagnostic runs the same three loopback requests from a page,
+dedicated worker, shared worker and popup. It records every server receipt and
+the persisted MOCK reservation count at receipt. A redirect targets the same
+forbidden path as the explicit rejection probe. It does not use Google, keys,
+public demos or the real ledger for reservations. Worker waits are bounded at
+five seconds; contexts close and the client disconnects. The real ledger must
+remain byte-identical. A successful diagnostic exit means evidence was captured,
+**not that interception covers every target**; inspect `results` and receipts.
+
+Cycle 22: page and dedicated worker returned `[200, blocked, blocked]`;
+shared worker and popup returned `[200, 500, 500]`. Four roots arrived but only
+two were reserved. Shared-worker/popup redirects reached `/forbidden` as did
+explicit requests. Page-session CDP interception is therefore rejected as a
+complete paid-traffic gate even though its measured page transport preserves
+throttle. The earlier `route.fetch` timing failure also remains. No live
+Google dispatch is authorized by either experiment. A multi-target attachment
+prototype failed initialization twice, then stalled; its source is retained
+privately in `checks/cycle22-rejected-target-experiment.cjs`, not the deliverable.
+Per the owner's two-approach rule, request direction before another gate design.

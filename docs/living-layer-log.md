@@ -1250,3 +1250,70 @@ Next smallest action: verify worker/popup/redirect coverage for browser-native
 interception using local mocks and persistent reservations, then controlled
 Google/original Boston baselines. Equivalent quantized 2/8 km replacement LODs,
 terrain/datum and format decision remain required. Step 0 only.
+
+## Cycle 22 · measured native target gaps, ASK after two approaches
+
+Read four rules/design first, requested local guidance/code and cached issue/PR,
+prior-art and Boston bake/engine sources as data. Cached cities index read once.
+Stayed on living/00-proof; municipal route retired; controller untouched.
+First substantive action rendered existing pinned geometry before edits:
+geometry-1798614191673, 3,286 buildings, 738 ground fragments, 100,516 triangles.
+Inspected desktop-first-geometry.png. GLB fetch→draw 759.3/781.8 ms desktop/phone,
+−6.9/+11.2 versus matched cycle 21, byte-identical screenshots. Raw comparison
+cycle22-last-good-geometry.json. No new acquisition or public-site requests.
+
+Substantive milestone: bounded local check-native-scope.cjs captured actual
+page/dedicated/shared-worker/popup dispatch, redirect and reservation behavior.
+Raw native-scope-1798614334665/result.json and calibration.png. Page/dedicated
+returned [200, blocked, blocked]; shared/popup [200, 500, 500]. Four mock roots
+reached the server; only two reservations existed. Shared/popup redirects and
+explicit forbidden requests reached /forbidden. This is a measured scope failure,
+not Google data or a passing live gate. Actual Google ledger byte-identical,
+0/20 and $0; credentials never read, no paid traffic. Existing native page
+throttle calibration remains valid but is insufficient. route.fetch previously
+failed timing; page-native now fails complete coverage. Two gate approaches
+rejected: ASK under owner's explicit rule before attempting a third design.
+Proposed choice: context-wide native continuation gate, or defer Google and
+prioritize controlled original Boston. No missing credentials claimed.
+
+A multi-target attachment prototype failed initialization twice, then stalled.
+Stopped the third invocation with Ctrl-C and changed approach to the bounded
+scope audit; no further retries. Prototype source retained privately at
+checks/cycle22-rejected-target-experiment.cjs. Its failure evidence directories
+native-scope-1798614259832 and native-scope-1798614266941 retain initialization
+observations; native-scope-1798614279113 contains the interrupted mock ledger
+without a completed result. No successful coverage claim. Final audit has five-second worker timeouts and normal context
+cleanup/disconnect. A read-only ps diagnostic was sandbox-denied; no bypass.
+
+Actual check.cjs GPU recorded checks/cycle22-gpu.log: Chromium 149.0.7827.55,
+ANGLE Metal Apple M2; host Apple M2 / 8 GiB, not midrange. Desktop 1280×800
+DPR 1 and separate phone-sized 390×844 DPR 2 on same GPU, not physical phone.
+Build 4.79 s, repository lint (same three warnings), script lint, 17 benchmark/
+budget tests and 21 geo/EPT tests passed. Inventory 26/26. Logs checks/cycle22-*.
+
+Production-startup-1798614313540 overlapped scope-audit work and is retained but
+excluded from controlled timing claims. A sequential run after all scripts and
+checks finished, production-startup-1798614349609, used fresh contexts, cold
+caches, 20 Mbps/40 ms, fixed onboarding and common camera. Contexts closed and
+client disconnected. Desktop/phone FCP 2196/2188 ms; first draw 3168.4/3244.7 ms;
+fetch→draw 735.3/584.7 ms; worker compute 14.6/15.2 ms; moving rendered FPS
+60.045/60.023. Both 100,516 triangles/4,029 ranges. Main tasks 76/214 ms desktop,
+89/212 ms phone; zero page errors. Resources 6,804,581 B + 10,029 B navigation;
+GLB encoded 1,099,548 B. Final heaps 27,669,008/27,752,152 B, not a memory bound.
+All 33/34 external attempts blocked. Last-good deltas −93.9/+70.0 ms first draw,
+−44/−36 ms FCP; single samples establish no regression. Raw comparison
+cycle22-last-good-production.json. Inspected both 5 s screenshots, still cropped.
+1500 target captures actually bracket 2159.9–2765.0 / 2154.1–2712.9 ms.
+No precise 1.5 s screenshot, recognition/detail/first-pixel, memory/unload,
+hidden-download or parity pass. Historical 408 ms stall remains unresolved.
+Six geometry/production traces: zero sensitive patterns in cycle22-trace-scan.
+
+Cycle failures: five operations (two initialization failures, one stalled
+prototype, sandbox-denied process listing, overlapping first production sample).
+After three prototype failures changed approach; independent work finished.
+Two transport approaches now rejected; ask for direction, never loosen gates.
+Product sources/dependencies unchanged versus c6b93c43; no product regressions
+to revert. No Git writes, uploads, messages, pushes, deployment, sandbox bypass,
+saved scene changes, controller edits or step 1. Original Boston/Google baselines,
+equivalent quantized 2/8 km replacement LODs, measured terrain/alignment and
+format decision remain outstanding. Decision record updated, not REVIEW.
