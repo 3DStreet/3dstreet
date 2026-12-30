@@ -2029,3 +2029,66 @@ $0; original Boston bounded app/data/common camera still missing. No PR publishe
 raw uploads, Git writes or step 1. Next: measure a separately declared close-view
 five-second deadline without confusing post-load quality with onset; retain
 this overview and close sequence as controls.
+
+## Cycle 48: fixed close-start deadline observation
+
+`LIVING_CLOSE_START=1` sets the same [-600,800,600] close camera from layer-on,
+far 200000 at scale 4. Requires fixed replacement and deadline captures; cannot
+combine with post-load close mode. Default off. This is a supplemental local
+subset experiment; cycle46 overview and cycle47 post-load close controls remain
+unchanged. No full-footprint or demand-streaming claim. No image cropping.
+
+Run sequentially, waiting for each command to exit:
+
+```sh
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_WORKER_BOUNDS=1 LIVING_CLOSE_START=1 LIVING_DEADLINE_CAPTURES=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_WORKER_BOUNDS=1 LIVING_CLOSE_START=1 LIVING_DEADLINE_CAPTURES=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/check-close-start.cjs GLB_DIR LBT2_DIR
+node scripts/living/check-deadlines.cjs GLB_DIR LBT2_DIR
+node scripts/living/attribute-tasks.cjs GLB_DIR
+node scripts/living/attribute-tasks.cjs LBT2_DIR
+```
+
+Local PR evidence: `.local-living/evidence/production-startup-1798622454584`
+GLB, `production-startup-1798622494686` LBT2. Screenshot paths in each:
+`{desktop,phone-sized}-layer-{1500,5000}.png`, with capture sidecars, raw JSON,
+CPU profiles and traces. Actual ANGLE Metal Apple M2, Chromium 149.0.7827.55;
+M2 / 8 GiB, not midrange. Desktop 1280×800 DPR1; phone-sized 390×844 DPR2
+same-host emulation, not phone. Cold production shell, 20 Mbps/40 ms, child 3
+2500 ms delay, normal hit testing, worker bounds. All external traffic blocked;
+contexts closed/client disconnected. No paid traffic, raw publication or Git writes.
+
+All four 1.5-second captures blank (1505–1614 ms). All four five-second captures
+show individual building masses/footprints, street gaps and park/water surfaces:
+GLB 5016–5194 / 5015–5188 ms, LBT2 5017–5127 / 5016–5170 ms. These capture
+intervals do not prove useful detail <=5s or exact onset. Same actual camera per
+profile verified; entire viewport retained. 42/52 desktop/phone children have
+no draw callback in the close frustum. Full-overview summarizer correctly rejects
+its all-children-firstDraw assertion; unchanged, not waived. Close checker verifies
+all tiles prepared, four swaps and logical regional coverage, not presented coverage.
+
+First geometry callbacks GLB 2431/2306 ms, LBT2 1692/1672; parent complete
+2432/2306 and 1693/1673 ms. Swap 6551/6482 and 5501/5581 ms. Payload transfer
+14,116,296 / 11,571,138 B including headers, excluding shell/worker; matches
+cycle47 paths/bytes. Completed payload responses at 5s total GLB 10,500,104 /
+10,533,248 B, LBT2 10,204,927 / 10,204,927 B; excludes in-flight bytes and is
+not bytes-to-recognition. FPS 57.253/57.518 and 57.365/56.751; p95 18.5–18.6 ms,
+max 136.6 ms. Active tasks GLB 4/5 (max 118/114 ms), LBT2 4/4 (114/118 ms).
+Peak sampled heaps 143–175 MB; after unload 131–172 MB, seven geometries and
+zero later payload starts in one second. No task/fixed-memory/parity pass.
+
+Versus cycle47 parent deltas +73.6/−38.4 ms GLB, +5.7/−14.5 LBT2. Different
+camera path/capture overhead, descriptive only; FPS not compared. Slower retained.
+`cycle48-{close-start,deadlines,last-good,screenshot-review,trace-scan,negative-check}.json`
+retain evidence; eight CPU/trace files scan clean. Wrong prior-run flag rejected.
+Default-off 2 km GLB `production-startup-1798622540531` passes unchanged replacement
+assertions: parent 477.1/498.6 ms (+21.9/+23.5 versus cycle44 same control), zero
+errors, seven geometries after unload, zero later payload starts. No regression
+in default camera behavior or product source; timing variation retained.
+
+Build 4.15 s, repository lint three existing warnings, script lint, 22 benchmark
+and 21 geo/EPT tests pass. Original Boston needs original bounded app/data including
+height/shore/metadata and common camera; whole-far preload prevents an equivalent
+filtered visit. Retired routes not retried. Google deferred 0/20, $0. No format
+approval or step 1. Next: bounded visible-detail onset observations before and
+around five seconds while retaining overview and post-load close controls.

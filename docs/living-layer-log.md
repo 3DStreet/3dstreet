@@ -3169,3 +3169,68 @@ Next smallest action: separately declared close-view five-second deadline
 observation while retaining overview and post-load close controls. Original
 Boston/Google parity, surveyed positioning/heights, topology, normal task and
 fixed-memory gates remain open. Never mark missing evidence passed or start step 1.
+
+## Cycle 48 · fixed close-start deadline observations
+
+Read log/four rules and design first; consulted requested guidance/code and cached
+issue2090/PR2320 lessons, prior-art and Boston engine/bake sources as data. Cities
+cache checked once; no acquisition or refresh. Stayed living/00-proof, controller
+untouched. Original Boston bounded app/data including height/shore/metadata and
+common camera remain missing; whole-far preload/eviction exclusion prevents an
+equivalent filtered-site comparison. Retired routes not retried; Overture not
+relabeled. Google deferred, ledger unchanged 0/20, $0, no interceptor work/traffic.
+
+Substantive milestone: optional benchmark-only fixed close camera from layer-on,
+with existing 1500/5000 ms captures. Default off; incompatible options rejected.
+Camera [-600,800,600], target origin, same actual pose/projection per profile for
+GLB/LBT2. Existing overview/post-load close controls retained separately, no
+cropping or full-coverage substitution. Portable endpoint/launch behavior retained.
+
+check.cjs confirms Chromium 149.0.7827.55 / ANGLE Metal Apple M2; M2 / 8 GiB,
+not midrange. Desktop 1280×800 DPR1, phone-sized 390×844 DPR2 emulation, not phone.
+Cold production editor 20 Mbps/40 ms, existing restored 8 km fixture, normal hit
+testing, worker bounds, CPU profiling, child 3 delayed 2500 ms. Sequential GLB
+production-startup-1798622454584, LBT2 -1798622494686. External blocked; contexts
+closed/client disconnected. Raw JSON/PNG/profiles/traces local, eight CPU/trace
+files scan clean. No endpoint/key printed or uploaded.
+
+All four 1500 ms captures show no fixture, at 1505–1614 ms. Five-second captures
+show local building masses/footprints, street gaps, park/water: GLB 5016–5194 /
+5015–5188 ms, LBT2 5017–5127 / 5016–5170. Not exact onset or useful detail <=5s
+proof. Full overview/post-load controls retained. First geometry callbacks GLB
+2431/2306 ms, LBT2 1692/1672; parent complete 2432/2306 and 1693/1673. Swap
+6551/6482 and 5501/5581 ms. 42 desktop / 52 phone children have no draw callback
+in the close frustum. Full-overview summarizer correctly rejected all-child draw
+assertion; left unchanged. No all-child/full-coverage pass for close runs. Dedicated
+checker verifies actual poses, prepared tiles, four swaps and logical regions.
+
+Transfer unchanged 14,116,296 / 11,571,138 B including payload timing headers,
+excluding shell/worker. Completed payload responses at 5s GLB 10,500,104 /
+10,533,248 B, LBT2 10,204,927 both; excludes in-flight bytes, not recognition
+bytes. FPS 57.253/57.518 and 57.365/56.751; p95 18.5–18.6 ms, max 136.6 ms.
+Active tasks GLB 4/5 (max 118/114 ms), LBT2 4/4 (114/118 ms). Heap peaks
+143–175 MB, after unload 131–172 MB; seven geometries and zero later payload
+starts in one second. No fixed-memory/task/parity pass. Zero page errors.
+
+Versus cycle47 parent deltas +73.6/−38.4 ms GLB, +5.7/−14.5 LBT2; different
+camera/capture overhead, descriptive only. FPS not compared; slower retained.
+cycle48 close-start/deadlines/last-good/screenshot-review/trace-scan/negative-check
+retain checks. Wrong prior-run flag rejected. Default-off 2 km GLB control
+production-startup-1798622540531 passes unchanged replacement assertions, parents
+477.1/498.6 ms (+21.9/+23.5 versus cycle44 same control); zero errors, seven
+geometries after unload, no later payload starts. No default behavior regression.
+
+Build 4.15 s, repository lint three existing warnings, changed-script lint,
+22 benchmark and 21 geo/EPT tests pass. Product/dependencies unchanged versus
+c6b93c43; no product regression to revert. Two operational failures: unmatched
+optional research README glob; full-overview summarizer applied to close-frustum
+runs. Exact existing bake files read; separate declared subset checker used without
+loosening overview assertions. No repeated failed approach or issue reaching two
+failed approaches/three consecutive failures. Expected negative rejection excluded.
+No Git writes, messages, pushes, merge, deployment, public raw uploads, saved-scene
+changes or sandbox bypass. Decision and local PR reproduction updated.
+CONTINUE, not REVIEW; format approval pending. Next smallest action: bound local
+visible-detail onset with captures before and around five seconds, retaining full
+overview and post-load close controls. Original Boston/Google parity, surveyed
+positioning/heights, topology, normal task and fixed-memory gates remain open.
+Never mark missing evidence passed or begin step 1.

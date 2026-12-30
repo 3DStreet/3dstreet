@@ -1,6 +1,6 @@
 # Living base: step 0 decision record
 
-**CONTINUE — common close-view evidence collected; format approval pending.**
+**CONTINUE — close-start deadline evidence collected; format approval pending.**
 Standard 3D Tiles + GLB remains the comparison default, not an approved winner.
 These payload tests do not implement a TilesRenderer plugin. No step 1. Living
 remains one ground/building base; parents cover refinement; runtime facts stay
@@ -26,18 +26,18 @@ phone-sized 390×844 DPR2 is same-host emulation, not a physical phone.
 | Active rendered FPS | 58.05 / 58.04 | 57.85 / 57.83 |
 | Maximum active long task | 96 / 98 ms | 103 / 102 ms |
 
-**New evidence (cycle47).** Supplemental close camera [-600,800,600], target
-origin, follows the full overview child hold for 2.5 seconds, then restores the
-overview. Actual poses/projections match GLB/LBT2 per profile. Full viewport
-captures show individual building masses/footprints, street-shaped gaps and
-park/water surfaces at 8.3–9.3 seconds from layer-on. This observes a subset after
-loading, **not useful detail within five seconds** or whole-footprint coverage.
-Parent callbacks GLB 2359/2345 ms, LBT2 1687/1687; child callbacks 6350/6339 and
-5442/5552. Transfer unchanged; budgets still missed. Normal hit testing produces
-three >50 ms tasks/profile, maxima 97–102 ms. Combined overview/close FPS
-57.98–58.50 is not comparable to overview-only FPS. CPU profiling overhead
-included. One overlapping LBT2 run and failed control excluded; sequential rerun
-used. Slower observations retained; no causal or parity claim.
+**New evidence (cycle48).** Separate fixed close camera [-600,800,600], target
+origin from layer-on, identical actual pose/projection per format/profile. All
+four 1.5-second captures show no fixture. Captures at 5014–5194 ms show local
+building masses, street gaps, park/water; **not proof of useful detail <=5s**.
+Full overview and post-load close controls above remain separate. First geometry
+callbacks GLB 2431/2306 ms, LBT2 1692/1672; full transfer unchanged. FPS
+57.25/57.52 and 57.36/56.75; 4/5 and 4/4 active long tasks, maxima 118/114
+and 114/118 ms. Sampled peak heaps 143–175 MB; after unload 131–172 MB.
+Normal hit testing, worker bounds, profiler/capture overhead included. Four swaps,
+68 payloads, zero errors; 42/52 child tiles have no draw callback in this close
+frustum. Full-overview all-child checker correctly fails; no all-child draw or
+full-coverage claim here. Camera/capture checks pass. No task/memory/parity pass.
 
 **Visibility and memory.** Four swaps, 68 payloads/profile, zero page errors or
 blank regional samples. Actual camera checks match retained controls. Inspected
@@ -58,9 +58,9 @@ verified common camera; whole-far preload and eviction exclusion prevent an
 equivalent filtered-site measurement. Retired routes not retried; this fixture
 is not original Boston. Google deferred, ledger **0/20, $0**; parity required.
 
-**Reproduce/next.** [Commands and local PR evidence](../scripts/living/README.md#cycle-47-supplemental-common-close-view).
-Raw measurements, screenshots, CPU profiles and traces remain local. Build 5.15 s,
+**Reproduce/next.** [Commands and local PR evidence](../scripts/living/README.md#cycle-48-fixed-close-start-deadline-observation).
+Raw measurements, screenshots, CPU profiles and traces remain local. Build 4.15 s,
 lint (three existing warnings), 22 benchmark and 21 geo/EPT tests pass; product
-unchanged. Next: a separately declared close-view five-second deadline observation,
-retaining the overview and post-load close controls. No paid traffic, publication,
+unchanged. Next: bound visible-detail onset with captures before and around five seconds,
+retaining full overview and post-load close controls. No paid traffic, publication,
 product change, saved-scene change or step 1.

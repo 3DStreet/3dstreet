@@ -14,9 +14,10 @@ if (![0, 6000].includes(postDrawObservationMs)) {
   throw Error('LIVING_POST_DRAW_MS must be 0 (legacy) or 6000');
 }
 if (![1, 4].includes(cameraScale)) throw Error('Camera scale must be 1 or 4');
+const closeStart = process.env.LIVING_CLOSE_START === '1';
 const legacyOrbit = process.env.LIVING_LEGACY_ORBIT === '1';
 const camera = {
-  position: [-6000, 8000, 6000].map((v) => v * cameraScale),
+  position: closeStart ? [-600, 800, 600] : [-6000, 8000, 6000].map((v) => v * cameraScale),
   target: [0, 0, 0],
   far: 50000 * cameraScale
 };
@@ -37,6 +38,9 @@ const cpuProfile = process.env.LIVING_CPU_PROFILE === '1';
 const deadlineCaptures = process.env.LIVING_DEADLINE_CAPTURES === '1';
 if (deadlineCaptures && !replacementMode) {
   throw Error('Deadline captures require replacement mode');
+}
+if (closeStart && (!deadlineCaptures || !replacementMode || legacyOrbit || closeView)) {
+  throw Error('Close start requires deadline captures and fixed replacement without post-load close view');
 }
 const hierarchy = replacementMode && cameraScale === 4;
 const perParent = process.env.LIVING_PER_PARENT === '1';
@@ -252,6 +256,7 @@ async function main() {
     replacementMode,
     deadlineCaptures,
     closeView,
+    closeStart,
     cpuProfile,
     skipFixtureRaycasts,
     workerBounds,
