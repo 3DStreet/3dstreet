@@ -45,7 +45,6 @@ import { PlanAlignPanel } from './elements/PlanAlignPanel';
 import { PlayModeControls, FlyModeControls } from './elements/PlayModeControls';
 import { RaceFinishBanner } from './elements/RaceFinishBanner';
 import { FocusHotspotPanel } from './elements/FocusHotspotPanel/FocusHotspotPanel.jsx';
-import { BuildPalette } from './elements/BuildPalette';
 import useStore from '@/store';
 import { RENDER_MODAL } from '../lib/aiRender/renderRequests.js';
 import UnofficialDeploymentBanner from './UnofficialDeploymentBanner.jsx';
@@ -269,7 +268,6 @@ export default function Main() {
       {!isInspectorEnabled && <FlyModeControls />}
       {!isInspectorEnabled && <RaceFinishBanner />}
       {!isInspectorEnabled && <FocusHotspotPanel />}
-      {!isInspectorEnabled && <BuildPalette />}
       {!isInspectorEnabled && <ShotTourBar />}
       {isInspectorEnabled && (
         <div

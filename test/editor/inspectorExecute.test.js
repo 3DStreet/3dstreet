@@ -205,7 +205,7 @@ describe('a view-only scene (#2196)', () => {
     );
   });
 
-  it('still runs them with the editor closed, for Visitor Build', () => {
+  it('still runs them with the editor closed, where playing changes the live scene', () => {
     const item = entityIn(root, { id: 'item' });
     open({ viewOnly: 'other-scene', isInspectorEnabled: false });
     expect(rename(item)).not.toBe(TRANSFORM_REFUSED);

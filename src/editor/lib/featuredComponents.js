@@ -21,7 +21,6 @@ export const GENERATOR_COMPONENT_PREFIXES = ['street-generated-'];
 // controls are first-class on the shapes that carry it.
 // focus-hotspot (#1315) is a role any mesh can carry; featuring it gives it
 // the standard component bar (icon, collapse, remove) above its controls.
-// build-area (Visitor Build) is the same for a closed shape.
 // shadow (#2123) is offered by the Add Component list, so it must show up
 // once added, with its cast/receive toggles.
 export const FEATURED_COMPONENT_NAMES = [
@@ -30,7 +29,6 @@ export const FEATURED_COMPONENT_NAMES = [
   'shape',
   'geo-flatten',
   'focus-hotspot',
-  'build-area',
   'shadow'
 ];
 

@@ -10,8 +10,7 @@
 //
 // A kind is recognised by the class or component that makes an item that kind,
 // never by the marker attributes alone: markers are not saved with a scene, and
-// a visitor-build object carries them on a model whose mixin scale is the
-// model's own size.
+// a model may carry them while its mixin scale is the model's own size.
 //
 // Pure data: no AFRAME, no DOM globals, no logging.
 

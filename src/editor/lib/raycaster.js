@@ -118,31 +118,14 @@ export function initRaycaster(inspector) {
     return undefined;
   }
 
-  // Viewer build session (build-area, docs/visitor-build.md): the only
-  // selectable things are the visitor's own objects, so a click resolves
-  // to the nearest `data-viewer-added` ancestor of the hit or to nothing.
-  // No cascade: the shape under them, the street, the author's layers are
-  // all off limits while playing.
-  function resolveVisitorSelection(intersectedEl) {
-    let node = intersectedEl;
-    while (node && node.isEntity) {
-      if (node.hasAttribute && node.hasAttribute('data-viewer-added')) {
-        return node;
-      }
-      node = node.parentElement;
-    }
-    return null;
-  }
-
   function getIntersectedEl() {
+    // Nothing is selectable in the viewer.
+    if (!useStore.getState().isInspectorEnabled) return null;
     const batched = getBatchedIntersectedEl();
     const intersectedEl =
       batched !== undefined
         ? batched
         : mouseCursor.components.cursor.intersectedEl;
-    if (!useStore.getState().isInspectorEnabled) {
-      return resolveVisitorSelection(intersectedEl);
-    }
     // Figma-style cascading selection (epic #1720): resolve one step down
     // the intersected entity's ancestor chain per click — street, then
     // segment, then child — see cascadingSelection.js. Hover previews the
@@ -185,8 +168,8 @@ export function initRaycaster(inspector) {
   // Are the canvas's clicks and hover resolved with the group rules? While
   // there are group pick targets, unless a tool that takes the canvas (the
   // shape tool) has paused the cursor: its clicks are the tool's, and the
-  // group rules keep out of them. With the editor closed only Visitor Build
-  // selects anything, by its own rule (getIntersectedEl).
+  // group rules keep out of them. With the editor closed a click
+  // selects nothing (getIntersectedEl).
   function groupRulesResolveClicks() {
     return (
       useStore.getState().isInspectorEnabled &&

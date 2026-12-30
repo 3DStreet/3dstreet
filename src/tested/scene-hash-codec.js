@@ -1,7 +1,7 @@
 /**
  * Scene JSON <-> URL-hash payload for the `#deflate-3dstreet-json:` loader
- * (json-utils_1.1.js) and Visitor Build's "Open in 3DStreet" handoff
- * (src/editor/lib/sceneHandoff.js, docs/visitor-build.md).
+ * (json-utils_1.1.js). The app no longer writes these links (Visitor Build's
+ * "Open in 3DStreet" did, #2333), but keeps opening the ones people have.
  *
  * Native raw-deflate (CompressionStream) + base64url. It replaces JSONCrush
  * for handoffs: JSONCrush searches the whole string for repeated substrings

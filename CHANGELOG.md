@@ -56,6 +56,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   its real width, height or depth under _Size_, or drag the number. The rest
   scales to match, and its base stays where it is
   ([#2205](https://github.com/3DStreet/3dstreet/issues/2205)).
+- **Build Areas are gone.** The experimental _Visitor Build_ from 2026.11.0, where
+  visitors placed objects on a shape while playing, has been removed. Shapes that had a Build Area stay as ordinary shapes, embedded
+  scenes keep working, and links made with _Open in 3DStreet_ still open
+  ([#2333](https://github.com/3DStreet/3dstreet/issues/2333)).
 - **More basic shapes.** The Shapes folder now has a plain Box, Sphere, Cone,
   Cylinder, Pyramid and Dome, plus a person-sized Pill for showing scale. They
   stand on the ground, take real sizes in feet or metres, and each new one comes

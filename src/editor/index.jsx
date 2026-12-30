@@ -33,7 +33,7 @@ function isViewerModeRequested() {
 }
 
 // ?embed=true: the viewer with minimal chrome for an <iframe> on another
-// site (docs/visitor-build.md). Implies viewer mode.
+// site (docs/view-only.md). Implies viewer mode.
 function isEmbedRequested() {
   const urlParams = new URLSearchParams(window.location.search);
   return urlParams.get('embed') === 'true';

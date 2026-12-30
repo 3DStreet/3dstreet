@@ -86,9 +86,8 @@ the elements). The stack is session state only and is never saved.
 - **Selection.** While the editor is open, the scope follows the selection
   wherever it comes from: selecting an item opens the groups around it, and
   selecting a group closes it. A null selection (opening a group, a tool
-  switch, undoing a create) leaves the scope as it is. With the editor closed
-  (a Visitor Build session selects the objects visitors place) a selection
-  leaves the scope as it is, which is empty since the editor closed.
+  switch, undoing a create) leaves the scope as it is. With the editor closed a
+  selection leaves the scope as it is, which is empty since the editor closed.
 - **Pruning.** Deleting or hiding an open group closes it and every group
   inside it. Loading a scene closes every group. A group being moved stays in
   the stack while the move settles, with the open groups inside it, and a
