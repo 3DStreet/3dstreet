@@ -1405,3 +1405,67 @@ Unchanged 2 km GLB control `production-startup-1798619464745`: parent callbacks
 unload, no later payload starts. `cycle37-{control-summary,last-good,trace-scan}.json`
 retain evidence; all six traces scan clean. Build 3.92 s; repository lint same
 three warnings; changed-script lint, 19 benchmark and 21 geo/EPT tests pass.
+
+## Cycle 38: bounded detail demand
+
+Benchmark-only `LIVING_DEMAND_PARENT=0` requires the existing 8 km per-parent mode.
+It requests four coarse parents and only the sixteen children belonging to parent
+0 in the pinned manifest. This is 25% requested detail area, with the entire window
+still visible. Parent 0 stays until all its children are ready; other parents stay
+coarse until unload. Disposed parent references are released at swap, and owned
+mesh arrays are cleared at unload. No camera-driven scheduler, re-entry or fixed
+memory claim. Default full-window and 2 km modes remain available.
+
+From repo root, after the cycle35 tests/lint/build:
+
+```sh
+node .local-living/check.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_DEMAND_PARENT=0 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_DEMAND_PARENT=0 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/summarize-replacement.cjs GLB_DIR LBT2_DIR
+node scripts/living/check-camera.cjs GLB_DIR LBT2_DIR .local-living/evidence/production-startup-1798619143855 .local-living/evidence/production-startup-1798619183793
+```
+
+Use printed directories. Connect through the endpoint file in this session; omit
+that option only elsewhere for the portable local-launch fallback. Never publish
+endpoint contents. Browser runs sequentially; all external traffic blocked, fresh
+contexts closed and browser client disconnected. No Google requests or acquisition.
+
+Local PR evidence under `.local-living/evidence`: GLB
+`production-startup-1798619626866`, LBT2 `production-startup-1798619664307`.
+Each has desktop/phone-sized raw JSON, frame/task measurements, capture bounds,
+PNGs and sanitized traces. Inspected GLB desktop delayed/mixed/unloaded PNGs and
+LBT2 desktop/phone-sized mixed PNGs: full footprint present then GLB absent on
+unload. `cycle38-{summary,camera,deltas,screenshot-review,negative-check}.json`
+retain checks. All delayed captures finish before child 3 receipt. Demand-set
+corruption is rejected; full-window assertions remain intact. Camera check passes
+460 pose/projection samples against retained whole controls without lowering criteria.
+
+Desktop/phone parent callbacks GLB 3325/3324 ms, LBT2 2298/2279 ms; requested
+child callbacks 6043/6035 and 5044/4995 ms. Full-window fine-detail completion is
+null, as are presented first pixels, recognizable coverage and useful detail.
+Payload transfer GLB 10,134,975 B, LBT2 7,333,964 B, including resource timing
+headers, excluding shell/worker. These are 25%-detail results, not substitutes
+for full-detail measurements. Four-parent coarse payloads unchanged. Active FPS
+54.54/54.41 and 54.25/54.14 over differing durations; tasks reach 173 ms with
+attribution unresolved. Peak sampled heaps 135–144 MB, post-unload 131–132 MB,
+seven editor geometries, zero later payload starts in the one-second observation.
+Owned array cleanup is not a natural memory-bound/GC proof. All active samples
+cover four regions; after swap exactly three parents and sixteen children visible.
+
+Actual Metal Apple M2, M2 / 8 GiB, not midrange; phone-sized emulation uses the
+same GPU, not a physical phone. Single samples and 25% versus 100% detail prevent
+causal or parity conclusions. Original Boston bounded app/data/common camera
+still missing; Google deferred 0/20, $0, parity required before approval.
+No public raw uploads, PR publication, product changes or step 1.
+
+Last-good controls: unchanged 2 km GLB `production-startup-1798619702365`, parent
+callbacks 346.1/353.2 ms (+6.7/-145.2 versus cycle37); full 8 km per-parent GLB
+`production-startup-1798619737737`, parents 3293.7/3305.9 ms and all children
+7283.7/7296.7 ms, four swaps. Both summary checks pass, zero errors, seven editor
+geometries after unload and no later payload starts. Full-control desktop mixed
+PNG inspected: complete footprint. `cycle38-{control-summary,last-good,
+full-control-summary,full-control-deltas,trace-scan}.json` retain results; eight
+traces scan clean. Build 4.01 s, lint (same three warnings), 19 benchmark and
+21 geo/EPT tests pass. No causal parity claim or product regression observed.
+Next: bounded demand change, eviction/re-entry and repeated natural memory samples.

@@ -2454,3 +2454,92 @@ parent references, retaining exact full-window controls/camera and reporting
 requested-detail coverage separately. Coarse simplification, presented pixels,
 recognition/detail, original Boston/Google parity, surveyed alignment/heights,
 full topology and memory/task gates remain open. Never mark missing evidence passed.
+
+## Cycle 38 · bounded detail demand measured in production
+
+Read log/four rules and design first; consulted requested repository guidance/code,
+cached #2090/#2320 lessons, prior-art and Boston bake/engine sources as data.
+Cached cities index checked once without refresh. Stayed on living/00-proof;
+controller untouched. No acquisition, Living-site visits, paid requests or
+interceptor work. Google ledger unchanged 0/20, $0; parity required before
+approval. Original Boston still needs bounded runnable original app/data including
+height/shore/metadata and verified common camera. Whole far preload/eviction
+exclusion prevents treating a filtered visit as equivalent. Retired routes not
+retried and the Overture fixture not relabeled. No step 1.
+
+Substantive milestone: scripts/living-only LIVING_DEMAND_PARENT=0 experiment.
+Existing 8 km per-parent manifest selects exactly parent 0's sixteen children;
+all four coarse parents load. Only 25% of the equal-area window receives fine
+LOD. Other three parents stay coarse until unload. Four fetch/decode operations
+in flight, child 3 delayed 2500 ms, worker decode and atomic regional swap retained.
+Disposed parent slot becomes null at swap; unload clears parents, children and
+result arrays. This is a static explicit-demand control, not a camera scheduler,
+eviction/re-entry or natural memory-bound proof. Default full-window and 2 km
+controls retained; fixture/payload/source ranges, attribution and camera unchanged.
+No product adapter, independent viewer or scene serialization change.
+
+Actual check.cjs: Chromium 149.0.7827.55, ANGLE Metal Renderer Apple M2. Host
+M2 / 8 GiB, not midrange; desktop 1280x800 DPR1 and separate phone-sized
+390x844 DPR2 on same GPU, not a physical phone. Build/tests/lint before sequential
+browser runs. Cold contexts/cache disabled, 20 Mbps/40 ms, full 8 km camera
+[-24000,32000,24000], target origin, far 200000. Normal production editor loop.
+Demand GLB production-startup-1798619626866; LBT2 -1798619664307. All external
+traffic blocked, contexts closed/client disconnected; endpoint never printed.
+
+Layer-on first geometry callbacks GLB 3324.5/3323.1 ms desktop/phone, LBT2
+2297.3/2275.7; complete parent callbacks 3325.0/3323.6 and 2297.8/2278.6.
+Requested child callbacks 6043.2/6034.6 and 5044.2/4995.1 ms. Full-window
+fine-detail completion is null. First presented pixels, recognizable coverage and
+useful detail remain null; selected-region callback <5 s is not a useful-detail
+pass. Payload transfer 10,134,975/7,333,964 B GLB/LBT2 including resource timing
+headers, excluding shell/worker. Coarse parent gzip unchanged 6,928,169/4,509,846 B.
+GLB still exceeds 10 MB; LBT2 transfer is only for 25% fine coverage. Both miss
+coarse timing even as callback proxies. No acceptance/parity claim.
+
+Summary asserts exactly four parent + sixteen child requests, correct demand
+membership, one parent-0 swap, three parents/sixteen children visible afterward,
+and all four regions covered in every active sample. Zero blank samples; all
+four delayed captures finish before delayed child receipt. Intentional demand-set
+corruption rejected, cycle38-negative-check.json. Existing full-window assertions
+retained. 460 actual pose/projection samples match retained cycle36 whole controls;
+unchanged camera checker passes. cycle38-{summary,camera,deltas}.json retain raw
+measurements. Full-detail-to-quarter-detail deltas are not equal-detail comparisons.
+
+Active FPS GLB 54.542/54.406, LBT2 54.249/54.136 over differing durations;
+p95 frame intervals 19.2/18.7 and 18.9/18.9 ms, maxima 186.8/190.4 and
+188.3/187.4. Active task maxima 172/173 and 173/173 ms; attribution unresolved.
+Peak sampled heaps GLB 143.55/142.55 MB, LBT2 143.98/135.12 MB; after unload
+131.24/131.69 and 131.65/131.65 MB, no forced GC. Seven editor geometries after
+unload, zero payload starts in the following second. Owned-array cleanup is not
+proof of GC or fixed memory. One observation per case cannot establish causality.
+
+Inspected GLB desktop delayed/mixed/unloaded and LBT2 desktop/phone mixed PNGs:
+full diamond footprint with water/building masses, no edge crop, GLB absent after
+unload. Capture bounds/hashes in cycle38-screenshot-review.json. Raw profile JSON,
+PNGs and traces retained locally. Eight new traces scan clean in cycle38-trace-scan.
+No onset/recognition metric inferred from screenshots.
+
+Last-good checks: unchanged 2 km GLB production-startup-1798619702365 parent
+callbacks 346.1/353.2 ms, +6.7/-145.2 versus cycle37; slower sample retained.
+Full 8 km per-parent GLB -1798619737737 parent callbacks 3293.7/3305.9 ms,
+-3.3/-47.7; all-child 7283.7/7296.7 ms, -57.7/-4.2. Four swaps, original
+full-window summary assertions pass. Inspected its desktop mixed PNG, full
+uncropped footprint. Both controls have zero errors, unload to seven geometries,
+zero later payload starts. cycle38-{control-summary,last-good,full-control-summary,
+full-control-deltas}.json. Single samples do not prove performance parity.
+Product/dependencies unchanged versus c6b93c43; no product regression to revert.
+
+Build passes 4.01 s; repository lint same three warnings; changed-script lint,
+19 benchmark and 21 geo/EPT tests pass. Raw checks/cycle38-*. git diff --check
+passes. One recovered operational failure: initial script lint required braces,
+corrected before browser runs. No failed benchmark approaches, repeated issue
+failures or new required input. Expected negative assertion rejection is not a
+failure. No Git writes, messages, PR publication, raw uploads, pushes, merge,
+deployment or sandbox bypass. One-page decision and local PR reproduction summary
+updated. CONTINUE, not REVIEW; format approval pending.
+
+Next smallest action: vary bounded demand, evict/re-enter a region and repeat
+memory observations without forced GC, preserving exact camera/full-window
+controls. Coarse simplification, first pixels/recognition/detail, original Boston/
+Google parity, surveyed alignment/heights, full topology and memory/task gates
+remain open. Never mark missing evidence passed or begin step 1.

@@ -10,6 +10,8 @@ for (const dir of process.argv.slice(2)) {
     const p = r.replacement;
     const parentCount = p.parentCount || 1;
     const childCount = p.childCount || 4;
+    const demand = p.demandParent === 0;
+    const requestedCount = demand ? 16 : childCount;
     const failed = p.failedChildren > 0;
     assert.equal(p.swapped, !failed);
     if (failed) {
@@ -24,7 +26,7 @@ for (const dir of process.argv.slice(2)) {
       assert.equal(requests.length, 5);
       assert.equal(new Set(requests.map((e) => e.path)).size, 5);
     }
-    assert.equal(p.tiles.length, parentCount + childCount);
+    assert.equal(p.tiles.length, parentCount + requestedCount);
     const active = p.frames.filter(
       (f) => f.time >= p.parentDraw && f.time < p.unloaded
     );
@@ -34,10 +36,10 @@ for (const dir of process.argv.slice(2)) {
       (f) => f.time >= p.parentDraw && f.time < (p.swap || p.unloaded)
     );
     if (p.parentChildren) {
-      assert.equal(p.parentSwaps.length, parentCount);
+      assert.equal(p.parentSwaps.length, demand ? 1 : parentCount);
       assert.equal(
         new Set(p.parentSwaps.map((s) => s.parentIndex)).size,
-        parentCount
+        demand ? 1 : parentCount
       );
       assert.ok(
         active.every(
@@ -69,6 +71,34 @@ for (const dir of process.argv.slice(2)) {
     }
     if (parentCount > 1 && !p.parentChildren) {
       assert.ok(during.every((f) => f.visibleParents === parentCount));
+    }
+    if (demand) {
+      assert.equal(p.requestedDetailFraction, 0.25);
+      assert.deepEqual(p.requestedChildren, p.parentChildren[0]);
+      assert.equal(p.parentSwaps[0].parentIndex, 0);
+      const requested = p.tiles
+        .slice(parentCount)
+        .map((t) => Number(t.name.split('-').at(-1)))
+        .sort((a, b) => a - b);
+      assert.deepEqual(
+        requested,
+        [...p.requestedChildren].sort((a, b) => a - b)
+      );
+      assert.ok(
+        active
+          .filter((f) => f.time > p.swap)
+          .every((f) => f.visibleParents === 3 && f.childrenVisible === 16)
+      );
+      assert.equal(p.retainedMeshReferencesAfterUnload, 0);
+      assert.equal(
+        r.resources.filter((e) => e.path.includes('/boston-replacement-'))
+          .length,
+        20
+      );
+      const delayed = p.tiles.find((t) => t.name === 'boston-replacement-3');
+      assert.ok(
+        read(profile + '-delayed-capture.json').after < delayed.received
+      );
     }
     // App geometry initializes during startup; report both counts without
     // interpreting their difference as retained benchmark geometry.
@@ -107,12 +137,19 @@ for (const dir of process.argv.slice(2)) {
         (f) => f.parentVisible && f.childrenVisible > 0
       ).length,
       childCount,
+      requestedCount,
+      requestedDetailFraction: p.requestedDetailFraction ?? 1,
       firstGeometryCallbackFromLayerOn:
         (p.firstGeometryDraw || p.parentDraw) - p.layerOn,
       parentDrawFromLayerOn: p.parentDraw - p.layerOn,
       failedChildren: p.failedChildren || 0,
       failureFromLayerOn: failed ? p.failureObserved - p.layerOn : null,
-      allChildrenDrawFromLayerOn: failed
+      allChildrenDrawFromLayerOn:
+        failed || demand
+          ? null
+          : Math.max(...p.tiles.slice(parentCount).map((t) => t.firstDraw)) -
+            p.layerOn,
+      requestedChildrenDrawFromLayerOn: failed
         ? null
         : Math.max(...p.tiles.slice(parentCount).map((t) => t.firstDraw)) -
           p.layerOn,

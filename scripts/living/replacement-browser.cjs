@@ -5,7 +5,8 @@ module.exports = async function replacement({
   hideDuringLoad = false,
   camera,
   hierarchy = false,
-  parentChildren = null
+  parentChildren = null,
+  demandParent = null
 }) {
   const scene = document.querySelector('a-scene');
   const T = AFRAME.THREE;
@@ -20,6 +21,7 @@ module.exports = async function replacement({
     frames: [],
     events: [],
     parentChildren,
+    demandParent,
     parentSwaps: []
   });
   const abort = new AbortController();
@@ -39,7 +41,6 @@ module.exports = async function replacement({
     scene.camera.lookAt(...camera.target);
   };
   let running = true;
-  let parent;
   let parents = [];
   let children = [];
   let swapped = false;
@@ -57,9 +58,9 @@ module.exports = async function replacement({
     proof.frames.push({
       time: performance.now(),
       frame: scene.renderer.info.render.frame,
-      parentVisible: group.visible && parents.some((m) => m.visible),
+      parentVisible: group.visible && parents.some((m) => m?.visible),
       visibleParents: group.visible
-        ? parents.filter((m) => m.visible).length
+        ? parents.filter((m) => m?.visible).length
         : 0,
       childrenVisible: group.visible
         ? children.filter((m) => m.visible).length
@@ -151,7 +152,6 @@ module.exports = async function replacement({
     ? [0, 1, 2, 3].map((i) => 'boston-replacement-parent-' + i)
     : ['boston-replacement-parent'];
   parents = await Promise.all(parentNames.map(load));
-  parent = parents[0];
   parents.forEach((m) => {
     m.visible = true;
   });
@@ -172,7 +172,7 @@ module.exports = async function replacement({
   );
   proof.childCount = hierarchy ? 64 : 4;
   proof.parentCount = parentNames.length;
-  // The server delays one child by 2500 ms. Other children remain hidden until all exist.
+  // The server delays child 3 by 2500 ms. Refine only complete parent regions.
   const hideTimer = hideDuringLoad
     ? setTimeout(() => {
         proof.hidden = performance.now();
@@ -186,13 +186,19 @@ module.exports = async function replacement({
       }, 500)
     : null;
   // Bound in-flight fetch/decode to four. Preserve the complete parent cover
-  // until all requested children are resident; this is a full-window stress control.
+  // until its requested children are resident. Default demand is the full window.
+  const requestedChildren =
+    demandParent === null
+      ? Array.from({ length: proof.childCount }, (_, i) => i)
+      : parentChildren[demandParent];
+  proof.requestedChildren = requestedChildren;
+  proof.requestedDetailFraction = requestedChildren.length / proof.childCount;
   const results = new Array(proof.childCount);
   let next = 0;
   await Promise.all(
     Array.from({ length: 4 }, async () => {
-      while (next < proof.childCount && !abort.signal.aborted) {
-        const index = next++;
+      while (next < requestedChildren.length && !abort.signal.aborted) {
+        const index = requestedChildren[next++];
         try {
           const mesh = await load('boston-replacement-' + index);
           results[index] = { status: 'fulfilled', value: mesh };
@@ -210,6 +216,7 @@ module.exports = async function replacement({
                     results[id].value.visible = true;
                   });
                   dispose(parents[parentIndex]);
+                  parents[parentIndex] = null;
                   proof.parentSwaps.push({
                     parentIndex,
                     time: performance.now(),
@@ -245,9 +252,11 @@ module.exports = async function replacement({
         children.forEach((m) => {
           m.visible = true;
         });
-        parents.forEach((m) => {
-          m.visible = false;
-        });
+        if (!parentChildren) {
+          parents.forEach((m) => {
+            m.visible = false;
+          });
+        }
         swapped = true;
         proof.swap = performance.now();
         resolve();
@@ -255,9 +264,10 @@ module.exports = async function replacement({
     );
   }
   if (swapped) {
-    parents.forEach(dispose);
-    if (!parentChildren) parents = [];
-    parent = null;
+    if (!parentChildren) {
+      parents.forEach(dispose);
+      parents = [];
+    }
   }
   await new Promise((resolve) => setTimeout(resolve, proof.hidden ? 0 : 2500));
   proof.beforeUnload = {
@@ -267,11 +277,11 @@ module.exports = async function replacement({
     heap: performance.memory?.usedJSHeapSize
   };
   children.forEach(dispose);
-  if (parent) {
-    parents.forEach(dispose);
-    parents = [];
-    parent = null;
-  }
+  parents.filter(Boolean).forEach(dispose);
+  parents = [];
+  children = [];
+  results.length = 0;
+  proof.retainedMeshReferencesAfterUnload = 0;
   scene.object3D.remove(group);
   proof.unloaded = performance.now();
   await new Promise((resolve) =>

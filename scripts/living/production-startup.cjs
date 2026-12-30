@@ -23,6 +23,13 @@ const camera = {
 const replacementMode = process.env.LIVING_REPLACEMENT === '1';
 const hierarchy = replacementMode && cameraScale === 4;
 const perParent = process.env.LIVING_PER_PARENT === '1';
+const demandParent = process.env.LIVING_DEMAND_PARENT === '0' ? 0 : null;
+if (
+  process.env.LIVING_DEMAND_PARENT !== undefined &&
+  (demandParent !== 0 || !perParent)
+) {
+  throw Error('Demand control requires per-parent mode and pinned parent 0');
+}
 if (perParent && (!hierarchy || process.env.LIVING_HIDE_DURING_LOAD === '1')) {
   throw Error('Per-parent control requires visible 8 km replacement');
 }
@@ -220,6 +227,7 @@ async function main() {
     build: 'dist',
     replacementMode,
     perParent,
+    demandParent,
     parentChildren,
     repeatCount,
     gcDiagnostic,
@@ -387,6 +395,7 @@ async function main() {
               hideDuringLoad,
               hierarchy,
               parentChildren,
+              demandParent,
               camera
             });
             run.catch(() => {});
@@ -466,6 +475,7 @@ async function main() {
                   hideDuringLoad: false,
                   hierarchy,
                   parentChildren,
+                  demandParent,
                   camera
                 });
                 repetitions.push(
