@@ -29,7 +29,9 @@ else {
   self.onmessage = ({ data }) => {
     const start = performance.now();
     try {
-      if (data?.format === 'glb') importScripts('/bench/glb-payload.js');
+      if (data?.format === 'glb' && !self.decodeGlb) {
+        importScripts('/bench/glb-payload.js');
+      }
       const computeStart = performance.now();
       const glb = data?.format === 'glb' ? self.decodeGlb(data.buffer) : null;
       const positions = new Float32Array(glb ? glb.positions : data);

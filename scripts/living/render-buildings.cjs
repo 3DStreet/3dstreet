@@ -9,6 +9,7 @@ const root = process.cwd();
 const withGlb = process.env.LIVING_FORMAT === 'glb';
 const withWorker = process.env.LIVING_WORKER === '1';
 const withGround = process.env.LIVING_GROUND === '1';
+const bundledWorker = process.env.LIVING_BUNDLED_WORKER === '1';
 if (withGlb && (!withWorker || !withGround)) {
   throw Error('GLB needs ground and worker');
 }
@@ -55,6 +56,13 @@ const server = http.createServer((req, res) => {
     return;
   }
   let body = fs.readFileSync(full);
+  if (file === 'scripts/living/geometry-worker.js' && bundledWorker) {
+    body = Buffer.concat([
+      fs.readFileSync('scripts/living/glb-payload.js'),
+      Buffer.from('\n'),
+      body
+    ]);
+  }
   if (file === 'index.html') {
     body = Buffer.from(
       body
@@ -238,6 +246,8 @@ async function main() {
                 worker.terminate();
               }
             }
+            const setupStart = performance.now();
+            performance.mark('living-geometry-setup-start');
             const geometry = new T.BufferGeometry();
             geometry.setAttribute(
               'position',
@@ -271,8 +281,11 @@ async function main() {
             const mesh = new T.Mesh(geometry, material);
             proof.group.add(mesh);
             proof.mesh = mesh;
+            const setupEnd = performance.now();
+            performance.mark('living-first-render-start');
             proof.render();
             proof.drawSubmitted = performance.now();
+            performance.mark('living-first-render-end');
             const gl = scene.renderer.getContext();
             const ext = gl.getExtension('WEBGL_debug_renderer_info');
             return {
@@ -293,6 +306,8 @@ async function main() {
               workerComputeMs: workerResult?.computeMs ?? null,
               workerDecoderLoadMs: workerResult?.decoderLoadMs ?? null,
               preparationWallMs: prepareEnd - prepareStart,
+              mainGeometrySetupMs: setupEnd - setupStart,
+              firstRenderCpuWallMs: proof.drawSubmitted - setupEnd,
               transferredInputDetached: withWorker
                 ? bytes.byteLength === 0
                 : null,
@@ -395,6 +410,7 @@ async function main() {
             blockedExternal: blocked
           },
           ...result,
+          bundledWorker,
           ...raw,
           errors,
           heapBefore,

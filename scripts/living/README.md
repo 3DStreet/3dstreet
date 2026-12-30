@@ -315,3 +315,21 @@ This changes diagnostic isolation, not the production app. Earlier samples
 remain historical, not visual-parity controls. This still suspends app animation
 and UI and therefore is not a production baseline. Inspect both screenshots and
 raw triangle counts when comparing subsequent runs.
+
+## Cycle 12: bundled decoder and first-render attribution
+
+Add `LIVING_BUNDLED_WORKER=1` to the cycle 11 GLB browser command to serve the
+local decoder and worker as one script. Omit it for the blocking-import control.
+Both modes use the same GLB, decode path, materials and camera. No preloading,
+cache warming, product change or additional remote request is introduced.
+The worker skips `importScripts` only when the bundled decoder is present.
+A VM protocol test verifies the real payload decodes with no script import and
+preserves all positions and 4,029 ranges. Browser traces verify actual transfers.
+
+The harness records `mainGeometrySetupMs` and `firstRenderCpuWallMs`, with trace
+marks around setup and first render. These are main-thread elapsed intervals,
+not GPU completion, visible pixels or recognition. They do not remove or excuse
+a long task. Keep old failures and compare a freshly built bundled run with a
+sequential unbundled control. A non-reproduced historical stall is not resolved.
+Resource Timing can report negative worker-script duration under this CDP
+throttle; preserve it as an anomaly, never use it as a latency measurement.

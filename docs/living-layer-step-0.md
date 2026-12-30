@@ -6,17 +6,43 @@
 
 **Actual hardware and conditions.** `node .local-living/check.cjs`: Chromium 149.0.7827.55, ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version). Host Apple M2 / 8 GiB, not classified as midrange. Desktop 1280×800 DPR 1 and separate phone-sized 390×844 DPR 2 run on the same hardware; no physical phone. Fresh contexts, cold HTTP cache, 20 Mbps / 40 ms. All external traffic blocked. App UI/animation is suspended for the local production-renderer diagnostic: **not a production baseline**.
 
-| Corrected diagnostic: GLB / raw worker control | Desktop | Phone-sized |
+| GLB diagnostic: bundled worker / import control | Desktop | Phone-sized |
 | --- | ---: | ---: |
-| Fetch → draw submission | 2,426.8 / 1,771.2 ms | 2,076.5 / 1,781.6 ms |
-| Worker synchronous decode + normals | 19.2 / 3.7 ms | 19.9 / 3.9 ms |
-| Worker decoder script load | 50.0 / 0 ms | 52.2 / 0 ms |
-| Payload bytes | 4,220,724 / 3,618,576 | same |
-| Five-second orbit FPS | 60.00 / 59.98 | 60.00 / 59.98 |
-| Main-thread long tasks | one 463 ms / none | none / none |
+| Fetch → draw submission | 2,086.9 / 2,084.9 ms | 2,025.9 / 2,092.6 ms |
+| Worker synchronous decode + normals | 15.4 / 20.3 ms | 15.9 / 21.7 ms |
+| Blocking decoder import | 0 / 51.3 ms | 0 / 54.9 ms |
+| Main geometry setup | 0.1 / 0.3 ms | 0.2 / 0.3 ms |
+| First render CPU wall time | 27.0 / 29.6 ms | 26.6 / 31.2 ms |
+| Five-second orbit FPS | 59.98 / 59.98 | 59.98 / 60.00 |
+| Main-thread long tasks | none / none | none / none |
 
-**Evidence and limits.** Raw JSON, frames, screenshots and sanitized traces: `.local-living/evidence/geometry-1798611681346/` (GLB), `geometry-1798611713275/` (raw), `glb-comparison.json`, `glb-bake.json`. Both final first-geometry screenshots are pixel-identical to their raw controls. Late app objects contaminated earlier diagnostics; the corrected harness excludes them on every draw and renders exactly 100,516 triangles (previously 100,528). Earlier samples remain historical. Last-good cycle 10 worker draw was 1,839.8 / 1,799.8 ms, but isolation changed, so no direct parity inference. GLB is 655.6 / 294.9 ms slower than the fresh control in single samples. The 463 ms main-thread HandlePostMessage interval includes first-draw work; its precise cause remains unisolated. Worker HandlePostMessage also lasts 69.3 ms including blocking script loading. No ≤50 ms task pass. Geometry count falls 4→3 on disposal; heap rises slightly, so fixed memory is unproven. Offline gzip-6 size is 939,196 B, **not measured browser transfer**. Raw control omits identity metadata and is not an equivalent candidate-size comparison.
+**Evidence and limits.** Raw JSON, frames, screenshots and sanitized traces:
+`.local-living/evidence/geometry-1798611856857/` (bundled),
+`geometry-1798611882664/` (control), `bundled-worker-comparison.json`.
+Both profiles render 100,516 triangles with pixel-identical first screenshots.
+Payload is unchanged: 4,220,724 B (4,221,024 B Resource Timing transfer including
+reported overhead); bundled worker adds 5,099 B reported transfer. Offline gzip
+939,196 B is not browser transfer. Bundling eliminates a blocking script import;
+control worker message tasks remain 71.7 / 76.9 ms, while bundled maximum
+HandlePostMessage spans are 29.0 / 28.0 ms. The prior 463 ms main-thread stall did
+not recur in either mode: cause unresolved, failure retained. Bundled draw is
+2.0 ms slower desktop and 66.7 ms faster phone-sized in single samples; no
+repeatable speedup or parity claim. Worker Resource Timing duration is negative
+under CDP in these samples; retained as an anomaly, not used as latency.
+Geometry count drops 4→3 on disposal, heap rises ~41 KB; fixed memory unproven.
 
-**Gate and next action.** First pixels, recognition and useful detail remain unmeasured. Targets unchanged: coarse ≤1.5 s, <10 MB ideally <2 MB, useful detail ≤5 s, worker decode, no attributable tasks >50 ms, fixed memory, unload, zero hidden downloads, first pixels/FPS no worse than either baseline. Next isolate the recorded first-draw task and package decoder loading without blocking importScripts; then equivalent LBT2/GLB metadata, compression, common frame and replacement LODs at 2 km, followed by 8 km. Original Boston and controlled Google production measurements remain outstanding. Prefer standard unless repeatable material regression exceeds noise. No missing owner input for local work; no format decision or step 1 approval requested.
+**Gate and next action.** Format remains deferred. First pixels, recognition and
+useful detail remain null. Targets unchanged: coarse ≤1.5 s, <10 MB ideally
+<2 MB, detail ≤5 s, worker decode, no attributable tasks >50 ms, fixed memory,
+unload, zero hidden downloads and first pixels/FPS no worse than either baseline.
+Next use the bundled worker for equivalent compressed LBT2/GLB payloads and
+resolve common frame/elevation before 2/8 km replacement-LOD comparison.
+Original Boston and controlled Google production baselines remain outstanding;
+this diagnostic cannot substitute for them. Prefer standard unless repeatable
+material regression exceeds noise. No missing owner input for local work.
 
-**Controls.** Google ledger unchanged 0/20, $0 paid usage; full Photorealistic-only dispatch/spend gate remains required before paid traffic. Build passed (4.40 s); repository/script lint passed (three existing repository warnings); 21 geo/EPT and seven local tests passed. Product sources/dependencies match `c6b93c43`. No controller edits, Git writes, uploads, messages, pushes or deployment.
+**Controls.** Google ledger unchanged 0/20, $0 paid usage; full Photorealistic-only
+dispatch/spend gate remains required before traffic. Build passed (4.56 s),
+repository/script lint passed (three existing repository warnings), 21 geo/EPT
+and eight local tests passed. Product sources/dependencies match `c6b93c43`.
+No controller edits, Git writes, uploads, messages, pushes or deployment.

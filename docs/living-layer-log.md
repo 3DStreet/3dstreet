@@ -559,3 +559,63 @@ Next smallest action: isolate first-draw long task and eliminate blocking decode
 script import, then equivalent candidate metadata/compression and common frame
 before 2/8 km LOD comparison. Independent production baseline work still needed.
 Format deferred. Never step 1.
+
+## Cycle 12 · bundled worker rendered with first-render timings
+
+Read four rules/design first, requested guidance/code and cached issue/PR,
+prior-art and Boston bake/engine material; remote text remained data only.
+Cached cities index read once. Stayed on living/00-proof, municipal route retired,
+controller untouched. First substantive action re-rendered pinned real geometry
+(geometry-1798611810983); harness edits overlapped that diagnostic, so it is not
+promoted as a controlled comparison. No acquisition, public-site or paid calls.
+
+Added benchmark-only optional decoder/worker concatenation, removing blocking
+importScripts when bundled. Offline protocol test decodes real GLB with imports
+forbidden and verifies every position plus 4,029 feature ranges. Added main
+geometry setup and first-render CPU wall timings and trace marks; these do not
+measure visible pixels or GPU completion. Same geometry, materials and camera.
+
+Ran node .local-living/check.cjs: Chromium 149.0.7827.55, ANGLE (Apple, ANGLE
+Metal Renderer: Apple M2, Unspecified Version). Host Apple M2 / 8 GiB, not
+midrange. Desktop 1280×800 DPR 1; separate phone-sized 390×844 DPR 2 on same GPU,
+not physical phone. Build completed before sequential final runs; cold contexts,
+20 Mbps/40 ms, external traffic blocked; contexts closed/client disconnected.
+
+Bundled raw evidence: .local-living/evidence/geometry-1798611856857/.
+First inspected screenshot: geometry-1798611856857/desktop-first-geometry.png;
+phone screenshot also inspected. 3,286 buildings, 738 ground fragments, exact
+100,516 triangles. Desktop/phone draw submission 2,086.9 / 2,025.9 ms, synchronous
+worker compute 15.4 / 15.9 ms, blocking decoder import 0 / 0 ms, setup 0.1 / 0.2 ms,
+first render 27.0 / 26.6 ms, FPS 59.98 / 59.98. No main-thread long tasks/errors.
+Maximum traced HandlePostMessage spans 29.026 / 28.027 ms. Payload 4,220,724 B;
+Resource Timing transfer 4,221,024 B plus bundled worker 5,099 B. Negative worker
+resource duration retained as CDP timing anomaly, not used for latency.
+
+Fresh unbundled control: geometry-1798611882664. Draw 2,084.9 / 2,092.6 ms,
+worker compute 20.3 / 21.7 ms, blocking import 51.3 / 54.9 ms, setup 0.3 / 0.3 ms,
+first render 29.6 / 31.2 ms, FPS 59.98 / 60.00. No main-thread tasks/errors,
+but worker message tasks 71.729 / 76.911 ms retain the >50 ms failure. Bundled
+is 2.0 ms slower desktop, 66.7 ms faster phone-sized in single samples; no
+repeatability or parity claim. Both profiles' screenshots pixel-identical.
+Prior cycle GLB 2,426.8 / 2,076.5 ms included 463 ms main-thread task: it did not
+recur in either mode, so cause remains unresolved, not declared fixed.
+Raw comparison: evidence/bundled-worker-comparison.json. Both runs block all
+29 external attempts per profile. Bundled heap loaded→disposed:
+24,920,360→24,961,636 / 24,608,320→24,649,344 B. Geometries 4→3; textures unchanged.
+No fixed-memory claim. Trace key/endpoint pattern scan passed. Recognition,
+first pixels/detail stay null; app UI/animation suspended, not production baseline.
+
+Validation: build 4.56 s, repo lint (same three warnings), script lint, 21 geo/EPT
+and eight benchmark/budget tests passed. Inventory 26/26 verified. Logs under
+.local-living/evidence/checks/cycle12-*. Product sources/dependencies unchanged
+against c6b93c43; no product regression to revert. Google ledger remains 0/20,
+$0 usage; complete dispatch/spend gate required before traffic. No Git writes.
+
+Cycle failures: three recovered operations (nonexistent research path;
+unmatched optional Mocha-config glob; test formatting check, corrected).
+Initial overlapping diagnostic excluded.
+No failed rendering/acquisition approach; no missing owner input. Historical
+stall remains open, no retry to erase it. Next smallest action: equivalent
+compressed LBT2/GLB payloads using bundled worker, common frame/elevation, then
+2/8 km replacement LODs. Original Boston/Google production baselines still
+required. Format decision deferred; no step 1 or unrelated changes.
