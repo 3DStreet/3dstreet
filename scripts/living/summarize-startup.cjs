@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const directory = process.argv[2];
 if (!directory) throw Error('Provide a production-startup evidence directory');
+const host = JSON.parse(fs.readFileSync(path.join(directory, 'host.json')));
 const rows = ['desktop', 'phone-sized'].map((profile) => {
   const r = JSON.parse(
     fs.readFileSync(path.join(directory, profile + '.json'))
@@ -81,6 +82,7 @@ const rows = ['desktop', 'phone-sized'].map((profile) => {
         ? ((frames.length - 1) * 1000) / (frames.at(-1).time - frames[0].time)
         : null,
     movingCamera: {
+      actuallyMoving: host.legacyOrbit ?? !host.replacementMode,
       startMs: 6000,
       endMs: 11000,
       renderedFrames: movingFrames.length,

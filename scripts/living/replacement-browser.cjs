@@ -2,7 +2,8 @@
 // Runs only inside the existing production benchmark page; no product adapter.
 module.exports = async function replacement({
   payloadFormat,
-  hideDuringLoad = false
+  hideDuringLoad = false,
+  camera
 }) {
   const scene = document.querySelector('a-scene');
   const T = AFRAME.THREE;
@@ -20,13 +21,13 @@ module.exports = async function replacement({
   light.position.set(-600, 1800, -800);
   group.add(light);
   scene.object3D.add(group);
-  scene.camera.position.set(-6000, 8000, 6000);
-  scene.camera.lookAt(0, 0, 0);
-  scene.camera.far = 50000;
+  scene.camera.position.fromArray(camera.position);
+  scene.camera.lookAt(...camera.target);
+  scene.camera.far = camera.far;
   scene.camera.updateProjectionMatrix();
   const pose = () => {
-    scene.camera.position.set(-6000, 8000, 6000);
-    scene.camera.lookAt(0, 0, 0);
+    scene.camera.position.fromArray(camera.position);
+    scene.camera.lookAt(...camera.target);
   };
   let running = true;
   let parent;

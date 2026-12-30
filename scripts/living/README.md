@@ -980,3 +980,55 @@ claim from single samples. Whole-mesh first draw 3144/3257 ms, +1.5/+99.7 ms;
 maximum tasks 212/214 ms. All slower observations retained. Build 4.44 s,
 repository lint (same three warnings), script lint, 19 benchmark and 21 geo/EPT
 tests pass. Product source/dependencies unchanged versus c6b93c43.
+
+## Cycle 31: shared-camera production controls
+
+The earlier whole-mesh control used a closer, moving camera; its FPS cannot be
+used for parity with replacement. Both now use the same stationary camera
+[-6000,8000,6000], target origin and far 50000. Actual sampled position, quaternion
+and projection matrix must match within each profile across both formats and
+controls. Phone and desktop naturally have different aspect ratios.
+`LIVING_LEGACY_ORBIT=1` retains the earlier whole-mesh orbit option; never mix
+that camera with the fixed-view comparison. The summary flags whether its
+6000–11000 ms window is actually moving. No production camera code changed.
+
+After cycle29's tests, lint and production build finish, run sequentially:
+
+```sh
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/check-camera.cjs REPLACEMENT_GLB_DIR REPLACEMENT_LBT2_DIR WHOLE_GLB_DIR WHOLE_LBT2_DIR
+```
+
+Replace the four directory arguments with printed local paths. Endpoint file
+optional elsewhere, mandatory in this session; never publish its contents.
+Whole-mesh remains the existing Float32 control, not equivalent quantized LODs,
+original Boston or Google. External requests blocked; no acquisition required.
+
+Private PR evidence under `.local-living/evidence`: replacement GLB
+`production-startup-1798617560829`, LBT2 `production-startup-1798617595764`;
+whole GLB `production-startup-1798617632808`, LBT2 `production-startup-1798617664298`.
+Each has desktop/phone-sized JSON, trace JSON and screenshots; replacement keeps
+`*-parent.png`, `*-delayed.png`, `*-children.png`, `*-unloaded.png`; whole adds
+`*-geometry.png`. Capture sidecars record actual before/after bounds.
+All 677 pose/projection samples match within profile, `cycle31-camera.json`.
+Four replacement retention/no-blank checks pass. Eight early geometry captures
+inspected with hashes in `cycle31-screenshot-review.json`: full footprint,
+loading UI overlaps early parent and GLB whole views. Visible-by capture bounds
+are not first-pixel onset, recognizable coverage or useful detail; those remain
+null. No new metric is substituted for a required gate.
+
+Raw `cycle31-replacement-{summary,deltas}.json` preserves slower LBT2 parent
+callbacks (+79/+62 ms versus cycle30) and unchanged transfer. Parent callbacks
+GLB 468/478 ms desktop/phone, LBT2 389/344; children 3102/3132 and 3090/3064 ms.
+FPS 58.95/58.93 and 59.71/59.35; tasks reach 62 ms, attribution unresolved.
+Peak heaps 49.64/49.33 and 56.33/56.26 MB; unload 11→7, not fixed memory proof.
+`cycle31-whole-comparison.json`: fetch-to-draw 701/711 ms GLB, 1183/1192 LBT2;
+FPS 59.22/59.29 and 59.28/59.35. One sample per case is not parity proof.
+Whole GLB navigation-to-draw 3143/3144 ms vs cycle30 3144/3257 ms; changed camera
+and added screenshot preclude causal regression attribution. Full raw results
+remain. Eight traces scanned with zero sensitive-pattern matches. No raw upload
+or PR message. Original Boston and deferred Google remain unmeasured; 8 km,
+accuracy, fixed memory and remaining performance gates still required.

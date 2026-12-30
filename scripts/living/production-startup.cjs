@@ -6,7 +6,14 @@ const http = require('node:http');
 const os = require('node:os');
 const { chromium } = require('playwright');
 const root = process.cwd();
+const legacyOrbit = process.env.LIVING_LEGACY_ORBIT === '1';
+const camera = { position: [-6000, 8000, 6000], target: [0, 0, 0], far: 50000 };
 const replacementMode = process.env.LIVING_REPLACEMENT === '1';
+if (legacyOrbit && replacementMode) {
+  throw Error(
+    'Legacy orbit is only for reproducing the old whole-mesh control'
+  );
+}
 const hideDuringLoad = process.env.LIVING_HIDE_DURING_LOAD === '1';
 if (
   hideDuringLoad &&
@@ -169,7 +176,9 @@ async function main() {
           )
         )
       : null,
-    cameraPolicy: replacementMode
+    camera,
+    legacyOrbit,
+    cameraPolicy: !legacyOrbit
       ? 'ECEF north/up/east; fixed [-6000,8000,6000], target origin, all formats/profiles'
       : 'ECEF north/up/east; initial [-2100,1700,1500], target origin; quarter orbit navigation 6000–11000 ms',
     onboarding: 'fresh context; tutorialGroup=control; locale=en'
@@ -204,47 +213,58 @@ async function main() {
             responses.push({ path: url.pathname, status: response.status() });
           }
         });
-        await page.addInitScript(() => {
-          localStorage.setItem('3dstreet.tutorialGroup', 'control');
-          localStorage.setItem('locale', 'en');
-          window.startupProof = { frames: [], tasks: [], samples: [] };
-          new PerformanceObserver((list) =>
-            startupProof.tasks.push(
-              ...list
-                .getEntries()
-                .map((e) => ({ start: e.startTime, duration: e.duration }))
-            )
-          ).observe({ type: 'longtask', buffered: true });
-          const frame = (t) => {
-            startupProof.frames.push(t);
-            const scene = document.querySelector('a-scene');
-            if (startupProof.geometry?.attached && scene?.camera) {
-              const fraction = Math.max(0, Math.min(1, (t - 6000) / 5000));
-              const angle = Math.atan2(1500, -2100) + (fraction * Math.PI) / 2;
-              const radius = Math.hypot(2100, 1500);
-              scene.camera.position.set(
-                radius * Math.cos(angle),
-                1700,
-                radius * Math.sin(angle)
-              );
-              scene.camera.lookAt(0, 0, 0);
-            }
+        await page.addInitScript(
+          ({ camera, legacyOrbit }) => {
+            localStorage.setItem('3dstreet.tutorialGroup', 'control');
+            localStorage.setItem('locale', 'en');
+            window.startupProof = { frames: [], tasks: [], samples: [] };
+            new PerformanceObserver((list) =>
+              startupProof.tasks.push(
+                ...list
+                  .getEntries()
+                  .map((e) => ({ start: e.startTime, duration: e.duration }))
+              )
+            ).observe({ type: 'longtask', buffered: true });
+            const frame = (t) => {
+              startupProof.frames.push(t);
+              const scene = document.querySelector('a-scene');
+              if (startupProof.geometry && scene?.camera) {
+                if (!legacyOrbit) {
+                  scene.camera.position.fromArray(camera.position);
+                  scene.camera.lookAt(...camera.target);
+                } else {
+                  const fraction = Math.max(0, Math.min(1, (t - 6000) / 5000));
+                  const angle =
+                    Math.atan2(1500, -2100) + (fraction * Math.PI) / 2;
+                  const radius = Math.hypot(2100, 1500);
+                  scene.camera.position.set(
+                    radius * Math.cos(angle),
+                    1700,
+                    radius * Math.sin(angle)
+                  );
+                  scene.camera.lookAt(0, 0, 0);
+                }
+              }
+              requestAnimationFrame(frame);
+            };
             requestAnimationFrame(frame);
-          };
-          requestAnimationFrame(frame);
-          setInterval(() => {
-            const scene = document.querySelector('a-scene');
-            startupProof.samples.push({
-              time: performance.now(),
-              cameraPosition: scene?.camera?.position.toArray() ?? null,
-              cameraQuaternion: scene?.camera?.quaternion.toArray() ?? null,
-              scenePlaying: scene?.isPlaying || false,
-              rendererFrame: scene?.renderer?.info.render.frame ?? null,
-              triangles: scene?.renderer?.info.render.triangles ?? null,
-              heap: performance.memory?.usedJSHeapSize ?? null
-            });
-          }, 100);
-        });
+            setInterval(() => {
+              const scene = document.querySelector('a-scene');
+              startupProof.samples.push({
+                time: performance.now(),
+                cameraPosition: scene?.camera?.position.toArray() ?? null,
+                cameraQuaternion: scene?.camera?.quaternion.toArray() ?? null,
+                cameraProjection:
+                  scene?.camera?.projectionMatrix.toArray() ?? null,
+                scenePlaying: scene?.isPlaying || false,
+                rendererFrame: scene?.renderer?.info.render.frame ?? null,
+                triangles: scene?.renderer?.info.render.triangles ?? null,
+                heap: performance.memory?.usedJSHeapSize ?? null
+              });
+            }, 100);
+          },
+          { camera, legacyOrbit }
+        );
         const cdp = await context.newCDPSession(page);
         await cdp.send('Network.enable');
         await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
@@ -297,7 +317,8 @@ async function main() {
           if (replacementMode) {
             const run = page.evaluate(require('./replacement-browser.cjs'), {
               payloadFormat: format,
-              hideDuringLoad
+              hideDuringLoad,
+              camera
             });
             run.catch(() => {});
             await page.waitForFunction(
@@ -353,82 +374,96 @@ async function main() {
               save(`${profile.name}-unloaded-capture.json`, { before, after });
             }
           } else {
-            await page.evaluate(async (payloadFormat) => {
-              const scene = document.querySelector('a-scene');
-              const T = AFRAME.THREE;
-              startupProof.geometry = {
-                fetchStart: performance.now(),
-                renderedFrames: []
-              };
-              const buffer = await (
-                await fetch(`/bench/surface.${payloadFormat}`)
-              ).arrayBuffer();
-              startupProof.geometry.received = performance.now();
-              const worker = new Worker('/bench/geometry-worker.js');
-              let decoded;
-              try {
-                decoded = await new Promise((resolve, reject) => {
-                  worker.onmessage = ({ data }) =>
-                    data.error
-                      ? reject(Error('Fixture decode failed'))
-                      : resolve(data);
-                  worker.onerror = () => reject(Error('Fixture worker failed'));
-                  worker.postMessage({ format: payloadFormat, buffer }, [
-                    buffer
-                  ]);
-                });
-              } finally {
-                worker.terminate();
-              }
-              const geometry = new T.BufferGeometry();
-              geometry.setAttribute(
-                'position',
-                new T.BufferAttribute(new Float32Array(decoded.positions), 3)
-              );
-              geometry.setAttribute(
-                'normal',
-                new T.BufferAttribute(new Float32Array(decoded.normals), 3)
-              );
-              for (const g of decoded.groups) {
-                geometry.addGroup(g.start, g.count, g.materialIndex);
-              }
-              const materials = decoded.materials.map(
-                (color) =>
-                  new T.MeshStandardMaterial({
-                    color: new T.Color().fromArray(color),
-                    roughness: 1
-                  })
-              );
-              const mesh = new T.Mesh(geometry, materials);
-              const group = new T.Group();
-              group.add(mesh, new T.HemisphereLight(0xd9edff, 0x424b53, 3));
-              const light = new T.DirectionalLight(0xffffff, 3);
-              light.position.set(-600, 1800, -800);
-              group.add(light);
-              scene.object3D.add(group);
-              scene.camera.position.set(-2100, 1700, 1500);
-              scene.camera.lookAt(0, 0, 0);
-              scene.camera.far = 12000;
-              scene.camera.updateProjectionMatrix();
-              startupProof.geometry.attached = performance.now();
-              startupProof.geometry.workerComputeMs = decoded.computeMs;
-              startupProof.geometry.triangles =
-                geometry.attributes.position.count / 3;
-              startupProof.geometry.featureRanges = decoded.featureRanges;
-              mesh.onAfterRender = () => {
-                const frames = startupProof.geometry.renderedFrames;
-                const frame = scene.renderer.info.render.frame;
-                if (frames.at(-1)?.frame !== frame) {
-                  frames.push({ frame, time: performance.now() });
+            await page.evaluate(
+              async ({ payloadFormat, camera, legacyOrbit }) => {
+                const scene = document.querySelector('a-scene');
+                const T = AFRAME.THREE;
+                scene.camera.position.fromArray(
+                  legacyOrbit ? [-2100, 1700, 1500] : camera.position
+                );
+                scene.camera.lookAt(...camera.target);
+                scene.camera.far = legacyOrbit ? 12000 : camera.far;
+                scene.camera.updateProjectionMatrix();
+                startupProof.geometry = {
+                  fetchStart: performance.now(),
+                  renderedFrames: []
+                };
+                const buffer = await (
+                  await fetch(`/bench/surface.${payloadFormat}`)
+                ).arrayBuffer();
+                startupProof.geometry.received = performance.now();
+                const worker = new Worker('/bench/geometry-worker.js');
+                let decoded;
+                try {
+                  decoded = await new Promise((resolve, reject) => {
+                    worker.onmessage = ({ data }) =>
+                      data.error
+                        ? reject(Error('Fixture decode failed'))
+                        : resolve(data);
+                    worker.onerror = () =>
+                      reject(Error('Fixture worker failed'));
+                    worker.postMessage({ format: payloadFormat, buffer }, [
+                      buffer
+                    ]);
+                  });
+                } finally {
+                  worker.terminate();
                 }
-                if (startupProof.geometry.firstDraw === undefined) {
-                  startupProof.geometry.firstDraw = performance.now();
+                const geometry = new T.BufferGeometry();
+                geometry.setAttribute(
+                  'position',
+                  new T.BufferAttribute(new Float32Array(decoded.positions), 3)
+                );
+                geometry.setAttribute(
+                  'normal',
+                  new T.BufferAttribute(new Float32Array(decoded.normals), 3)
+                );
+                for (const g of decoded.groups) {
+                  geometry.addGroup(g.start, g.count, g.materialIndex);
                 }
-                startupProof.geometry.lastDraw = performance.now();
-                startupProof.geometry.drawCalls =
-                  (startupProof.geometry.drawCalls || 0) + 1;
-              };
-            }, format);
+                const materials = decoded.materials.map(
+                  (color) =>
+                    new T.MeshStandardMaterial({
+                      color: new T.Color().fromArray(color),
+                      roughness: 1
+                    })
+                );
+                const mesh = new T.Mesh(geometry, materials);
+                const group = new T.Group();
+                group.add(mesh, new T.HemisphereLight(0xd9edff, 0x424b53, 3));
+                const light = new T.DirectionalLight(0xffffff, 3);
+                light.position.set(-600, 1800, -800);
+                group.add(light);
+                scene.object3D.add(group);
+
+                startupProof.geometry.attached = performance.now();
+                startupProof.geometry.workerComputeMs = decoded.computeMs;
+                startupProof.geometry.triangles =
+                  geometry.attributes.position.count / 3;
+                startupProof.geometry.featureRanges = decoded.featureRanges;
+                mesh.onAfterRender = () => {
+                  const frames = startupProof.geometry.renderedFrames;
+                  const frame = scene.renderer.info.render.frame;
+                  if (frames.at(-1)?.frame !== frame) {
+                    frames.push({ frame, time: performance.now() });
+                  }
+                  if (startupProof.geometry.firstDraw === undefined) {
+                    startupProof.geometry.firstDraw = performance.now();
+                  }
+                  startupProof.geometry.lastDraw = performance.now();
+                  startupProof.geometry.drawCalls =
+                    (startupProof.geometry.drawCalls || 0) + 1;
+                };
+              },
+              { payloadFormat: format, camera, legacyOrbit }
+            );
+            await page.waitForFunction(() => startupProof.geometry?.firstDraw);
+            const before = await page.evaluate(() => performance.now());
+            await page.screenshot({
+              path: path.join(out, `${profile.name}-geometry.png`)
+            });
+            const after = await page.evaluate(() => performance.now());
+            save(`${profile.name}-geometry-capture.json`, { before, after });
           }
         }
         await screenshots;

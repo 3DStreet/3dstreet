@@ -1920,3 +1920,70 @@ Next smallest action: pinned 8 km extension with equivalent licensed data,
 retaining this 2 km control. Original Boston/Google parity, recognition/detail,
 surveyed positioning/heights, full topology and fixed-memory/performance gates
 remain required. CONTINUE, not REVIEW; format approval pending.
+
+## Cycle 31 · whole-mesh and replacement cameras matched in production
+
+Read log/four rules and design first; consulted required repository guidance,
+geospatial code and cached issue/PR, prior-art and Boston bake/engine material
+as data. Cached cities index checked once, no network refresh. Stayed on
+living/00-proof; controller untouched. No acquisition, public visit, paid request
+or interceptor work. Original Boston still lacks bounded runnable original
+app/data and verified common-camera access; failed routes not retried, fixture
+not substituted. Google deferred, ledger preserved 0/20, $0; parity unmeasured.
+
+Substantive milestone: corrected benchmark camera mismatch. Historical whole-mesh
+controls used a closer orbit while replacement used a stationary full footprint.
+Shared fixed configuration now applies to both formats/controls; raw samples add
+projection matrices. check-camera.cjs verifies all 677 sampled poses/projections
+match exactly within desktop and phone profiles across four production runs.
+Legacy orbit remains opt-in for historical reproduction, explicitly labeled.
+Whole-mesh remains Float32, not equivalent to quantized replacement LODs.
+No production camera or other product implementation changed.
+
+Actual check.cjs: Chromium 149.0.7827.55, ANGLE Metal Apple M2; host M2 / 8 GiB,
+not midrange. Desktop 1280×800 DPR1 and separate phone-sized 390×844 DPR2, same
+GPU, not physical phone. Tests/lint/build finished before sequential runs:
+replacement GLB production-startup-1798617560829, LBT2 -1798617595764;
+whole GLB -1798617632808, LBT2 -1798617664298. Cold contexts/caches, 20 Mbps/40 ms,
+normal editor UI/render loop, fixed [-6000,8000,6000], target origin/far 50000;
+fourth child delayed 2500 ms. External traffic blocked, contexts closed/client
+disconnected; endpoint never printed. Raw profiles/traces/PNGs/capture bounds local.
+Eight traces scanned, zero sensitive-pattern matches; cycle31-trace-scan.json.
+
+Replacement parent callbacks GLB 467.7/478.4 ms desktop/phone; LBT2 388.9/343.8 ms.
+All children drawn 3101.6/3131.6 and 3090.2/3064.4 ms. Five payload transfers
+unchanged 1,375,514/1,099,125 B, excluding shell/worker. Parent deltas versus
+cycle30 −30.6/−14.4 and +79.4/+62.0 ms; slower results retained. FPS
+58.946/58.930 and 59.707/59.347; maximum intervals 66.9/70.0 and 78.2/76.8 ms.
+Active tasks GLB 50/54+50 ms, LBT2 62/60 ms; attribution unresolved, >50 ms gate
+not passed. Peak heaps 49.64/49.33 and 56.33/56.26 MB, unload 11→7, no fixture
+requests start in following second. Not fixed memory or CPU reclamation proof.
+Four retention assertions pass; zero blank visibility samples/page errors.
+Raw cycle31-replacement-{summary,deltas}.json.
+
+Whole-mesh fetch-to-first-draw 700.8/711.2 ms GLB, 1182.5/1192.4 ms LBT2;
+transfer 1,099,848/2,265,691 B. FPS 59.215/59.293 and 59.277/59.350. Navigation
+first draw GLB 3143.0/3143.6, LBT2 3617.3/3630.3 ms; startup max tasks
+213/211 and 211/212 ms. GLB navigation first draw changes −0.7/−113.7 ms vs
+cycle30. Changed camera/additional screenshot and single observations preclude
+causal regression or parity claims. cycle31-whole-comparison.json retains raw
+summaries. Historical orbit FPS must not be compared as the same camera.
+
+Inspected all eight parent/whole geometry screenshots and GLB desktop/LBT2 phone
+delayed captures: complete footprint, parent retained; loading UI overlaps early
+parent/GLB whole geometry. cycle31-screenshot-review.json records hashes and
+visible-by capture-completion bounds: replacement GLB 590.4/601.6 ms, LBT2
+528.5/498.6 ms from layer-on. These are not first presented pixel timestamps,
+recognition or useful detail; required fields remain null. No gate substitution.
+
+Build 4.14 s, repository lint passes with same three warnings, script lint,
+19 benchmark plus 21 geo/EPT tests and diff whitespace pass. Raw checks/cycle31-*.
+Product/dependencies unchanged versus c6b93c43; no product regression to revert.
+One operational failure: premature build-log read, corrected after completion.
+No failed benchmark approach or repeated blocker; historical routes not retried.
+No Git writes, messages, PR publication, raw uploads, pushes, merge, deployment,
+saved-scene changes, sandbox bypass or step 1. One-page decision and local PR
+reproduction summary updated. CONTINUE, not REVIEW; format approval pending.
+Next smallest action: pinned 8 km extension retaining this matched 2 km control.
+Original Boston/Google parity, recognition/detail, surveyed positioning/heights,
+full topology and fixed-memory/performance gates remain required.
