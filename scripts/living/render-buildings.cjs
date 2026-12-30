@@ -7,7 +7,9 @@ const os = require('node:os');
 const zlib = require('node:zlib');
 const { chromium } = require('playwright');
 const root = process.cwd();
-const withGlb = process.env.LIVING_FORMAT === 'glb';
+const format = process.env.LIVING_FORMAT || 'raw';
+const withGlb = ['glb', 'lbt2'].includes(format);
+const payloadPath = `/bench/surface.${format}`;
 const withWorker = process.env.LIVING_WORKER === '1';
 const withGround = process.env.LIVING_GROUND === '1';
 const bundledWorker = process.env.LIVING_BUNDLED_WORKER === '1';
@@ -25,6 +27,8 @@ fs.mkdirSync(out, { recursive: true });
 const save = (file, value) =>
   fs.writeFileSync(path.join(out, file), JSON.stringify(value, null, 2));
 const routes = new Map([
+  ['/bench/lbt2-payload.js', 'scripts/living/lbt2-payload.js'],
+  ['/bench/surface.lbt2', '.local-living/fixtures/boston-surface.lbt2'],
   ['/bench/glb-payload.js', 'scripts/living/glb-payload.js'],
   ['/bench/surface.glb', '.local-living/fixtures/boston-surface.glb'],
   ['/bench/geometry-worker.js', 'scripts/living/geometry-worker.js'],
@@ -40,7 +44,7 @@ const mime = {
 };
 // Precompress before serving: request latency must not include bake CPU work.
 const compressedPayload = gzipPayload
-  ? zlib.gzipSync(fs.readFileSync(routes.get('/bench/surface.glb')), {
+  ? zlib.gzipSync(fs.readFileSync(routes.get(payloadPath)), {
       level: 6
     })
   : null;
@@ -67,7 +71,7 @@ const server = http.createServer((req, res) => {
   let body = fs.readFileSync(full);
   if (file === 'scripts/living/geometry-worker.js' && bundledWorker) {
     body = Buffer.concat([
-      fs.readFileSync('scripts/living/glb-payload.js'),
+      fs.readFileSync(`scripts/living/${format}-payload.js`),
       Buffer.from('\n'),
       body
     ]);
@@ -82,7 +86,7 @@ const server = http.createServer((req, res) => {
         )
     );
   }
-  const compressed = gzipPayload && url.pathname === '/bench/surface.glb';
+  const compressed = gzipPayload && url.pathname === payloadPath;
   if (compressed) body = compressedPayload;
   res.writeHead(200, {
     ...(compressed
@@ -228,14 +232,14 @@ async function main() {
         });
         const heapBefore = await cdp.send('Runtime.getHeapUsage');
         const result = await page.evaluate(
-          async ({ meshReport, withWorker, withGlb }) => {
+          async ({ meshReport, withWorker, withGlb, format }) => {
             const { scene } = proof;
             const T = AFRAME.THREE;
             const start = performance.now();
             proof.fetchStart = start;
             const bytes = await (
               await fetch(
-                withGlb ? '/bench/surface.glb' : '/bench/positions.bin'
+                withGlb ? `/bench/surface.${format}` : '/bench/positions.bin'
               )
             ).arrayBuffer();
             const received = performance.now();
@@ -251,7 +255,7 @@ async function main() {
                     data.error ? reject(Error(data.error)) : resolve(data);
                   worker.onerror = () => reject(Error('Worker failed'));
                   worker.postMessage(
-                    withGlb ? { format: 'glb', buffer: bytes } : bytes,
+                    withGlb ? { format, buffer: bytes } : bytes,
                     [bytes]
                   );
                 });
@@ -313,7 +317,7 @@ async function main() {
                 new T.Color(c).toArray()
               ),
               colorManagement: T.ColorManagement.enabled,
-              format: withGlb ? 'glb' : 'raw',
+              format,
               decodedFeatureRanges: workerResult?.featureRanges ?? null,
               worker: withWorker,
               workerPrepareMs: workerResult?.prepareMs ?? null,
@@ -332,7 +336,7 @@ async function main() {
               resources: performance
                 .getEntriesByType('resource')
                 .filter((e) =>
-                  /\/bench\/(positions.bin|surface.glb|geometry-worker.js|glb-payload.js)$/.test(
+                  /\/bench\/(positions.bin|surface.glb|surface.lbt2|geometry-worker.js|glb-payload.js|lbt2-payload.js)$/.test(
                     e.name
                   )
                 )
@@ -351,6 +355,7 @@ async function main() {
           {
             withWorker,
             withGlb,
+            format,
             meshReport: {
               materials: meshReport.materials,
               groups: meshReport.groups,
@@ -441,7 +446,7 @@ async function main() {
             'Only benchmark group drawn; late app objects excluded at every draw',
             'Draw submission is not measured first pixels or recognition',
             withGlb
-              ? 'Restricted GLB payload worker decode; not 3D Tiles or LBT2 comparison'
+              ? 'Restricted lossless payload worker decode; not 3D Tiles or quantized LBT2 mesh/plugin comparison'
               : 'Raw Float32 preparation control',
             'One five-second orbit; no steady-state memory bound claim',
             'Phone-sized viewport is not a physical phone; no mobile hardware emulation'

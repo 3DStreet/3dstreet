@@ -683,3 +683,66 @@ missing owner input. Next smallest action: equivalent LBT2/GLB metadata and
 compression in the same worker/render harness, resolve common elevation/frame,
 then fixed 2/8 km replacement LODs and controlled production baselines. Format
 decision deferred; step 0 remains incomplete. Never step 1.
+
+## Cycle 14 · lossless LBT2/GLB payloads rendered, step 0 remains pending
+
+Read four rules/design first, requested local guidance/code and cached issue/PR,
+prior-art and bake/engine material as data. Cached cities index read once.
+Municipal route retired; stayed on living/00-proof; controller untouched.
+First substantive action rendered pinned real geometry in geometry-1798612139653.
+No new acquisition, public-site calls, paid traffic or product changes.
+
+Added offline LBT2 bake and restricted u1 decoder using four byte lanes of
+unchanged Float32 positions. MIT notice retained. Header preserves equivalent
+frame caveat, attribution, hash, materials, groups and typed IDs/versions/ranges.
+Ten local tests pass, including exact GLB/LBT2 equality and malformed input
+rejection. This is lossless Float32 payload comparison, not upstream int16 mesh
+layout, TilesRenderer plugins, terrain, ECEF, replacement LODs or final format
+comparison. No independent viewer or scene template.
+
+Actual GPU check saved to evidence/checks/cycle14-gpu.log: Chromium 149.0.7827.55,
+ANGLE Metal Apple M2. Host Apple M2 / 8 GiB, not midrange. Desktop 1280×800 DPR 1,
+separate phone-sized 390×844 DPR 2, not physical phone. Final production build
+completed before sequential final runs; fresh contexts/cold cache, 20 Mbps /
+40 ms. Contexts closed and browser client disconnected.
+
+LBT2 evidence: .local-living/evidence/geometry-1798612207042/.
+Inspected desktop-first-geometry.png and phone-sized-first-geometry.png:
+3,286 buildings, 738 real ground fragments, 100,516 triangles, 4,029 ranges.
+Browser encoded body 2,201,129 B; decoded 4,219,348 B; transfer 2,201,429 B.
+Bundled worker transfer 4,233 B. Desktop/phone draw submission 1,283.2 / 1,251.9 ms;
+worker compute 27.9 / 27.5 ms; first render 28.6 / 25.7 ms; FPS 59.959 / 59.976.
+Zero main-thread long tasks/errors. All 29/30 external attempts blocked.
+Heap loaded→disposed 24,795,864→24,837,044 / 25,256,876→25,298,140 B;
+geometries 4→3, no fixed-memory proof.
+
+Fresh GLB control: geometry-1798612231070; encoded body 939,196 B, transfer
+939,496 B, worker transfer 5,322 B. Draw 776.4 / 712.4 ms, compute 14.4 / 14.2 ms,
+first render 23.0 / 26.7 ms, FPS 59.995 / 59.976. One desktop 52 ms long task
+starts before fixture fetch; attribution unresolved, retained. Phone none,
+zero page errors. All 28/30 external attempts blocked. Geometry 2→1 / 4→3;
+heap 24,500,408→24,546,568 / 24,978,668→25,019,932 B. Both profiles' screenshots
+pixel-identical between formats. LBT2 slower by 506.8 / 539.5 ms; single samples,
+no noise/production parity claim. GLB versus cycle 13 last-good +8.6 / +1.8 ms.
+Raw comparison payload-comparison.json and bake hash/bytes lbt2-bake.json retained.
+
+Trace audit payload-trace-audit.json: max HandlePostMessage 32.585 / 27.737 ms
+LBT2, 24.348 / 28.218 ms GLB. Background parsing spans up to 336.191 ms;
+no all-task-budget pass. Historical 463 ms stall still open. Negative worker
+resource duration retained as CDP anomaly. Sensitive-key/endpoint pattern scan
+zero matches. First pixels, recognition/detail null; app UI/animation suspended,
+not a production baseline. Original Boston/Google baselines and 8 km still open.
+
+Validation: production build 6.63 s, repository lint (same three warnings),
+script lint, 21 geo/EPT tests and ten benchmark/budget tests passed. Inventory
+26/26 verified. Logs evidence/checks/cycle14-*. Product sources/dependencies
+unchanged versus c6b93c43; no product regression to revert. Google cumulative
+ledger 0/20, $0; full dispatch/spend gate remains required. No Git writes,
+uploads, messages, pushes, deployment or sandbox bypass.
+
+Cycle failures: one recovered research-path lookup (nonexistent optional path);
+no failed acquisition/render approach. Measured GLB 52 ms task retained as a
+performance failure, not retried away. No unresolved operational failures or
+missing owner input. Next smallest action: resolve common frame/elevation and
+equivalent quantization before 2/8 km LODs; controlled production baseline work
+remains independently required. Format deferred; never step 1.

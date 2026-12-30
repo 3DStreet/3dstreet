@@ -32,8 +32,16 @@ else {
       if (data?.format === 'glb' && !self.decodeGlb) {
         importScripts('/bench/glb-payload.js');
       }
+      if (data?.format === 'lbt2' && !self.decodeLbt2) {
+        importScripts('/bench/lbt2-payload.js');
+      }
       const computeStart = performance.now();
-      const glb = data?.format === 'glb' ? self.decodeGlb(data.buffer) : null;
+      const glb =
+        data?.format === 'glb'
+          ? self.decodeGlb(data.buffer)
+          : data?.format === 'lbt2'
+            ? self.decodeLbt2(data.buffer)
+            : null;
       const positions = new Float32Array(glb ? glb.positions : data);
       const normals = prepare(positions);
       self.postMessage(

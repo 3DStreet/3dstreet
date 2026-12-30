@@ -355,3 +355,29 @@ comparison preserves raw timing deltas, tasks, resources, memory/disposal and
 pixel equality of the first-geometry screenshots. Single samples cannot
 establish repeatability or either production baseline. Recognition/first-pixel
 metrics stay null; do not substitute draw submission for them.
+
+## Cycle 14: lossless LBT2 payload control
+
+```sh
+node scripts/living/bake-glb.cjs
+node scripts/living/bake-lbt2.cjs
+node --test scripts/living/{lbt2-payload,glb-payload,geometry-worker,root-budget}.test.cjs
+npm run dist
+LIVING_GZIP=1 LIVING_FORMAT=lbt2 LIVING_GROUND=1 LIVING_WORKER=1 LIVING_BUNDLED_WORKER=1 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/render-buildings.cjs
+LIVING_GZIP=1 LIVING_FORMAT=glb LIVING_GROUND=1 LIVING_WORKER=1 LIVING_BUNDLED_WORKER=1 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/render-buildings.cjs
+node scripts/living/compare-payloads.cjs <lbt2-run-directory> <glb-run-directory>
+```
+
+The LBT2 control uses the documented `u1` section with four byte lanes to
+preserve Float32 positions exactly. It retains equivalent materials, groups,
+frame caveat, geometry hash, attribution and typed ID/version/fragment ranges.
+Delta byte planes and decoder derive from the pinned Living Boston codec;
+the adjacent MIT notice applies. Both HTTP payloads use gzip level 6. Offline
+tests compare every decoded byte and metadata value against GLB and reject
+truncation/bad magic. This deliberately tests a lossless Float32 layout, **not**
+upstream's quantized int16 mesh layout, a TilesRenderer plugin or completed
+format decision. Quantization must be applied equivalently to both candidates
+in a future experiment. No terrain, source, saved-scene or product changes.
+The comparison records raw deltas and screenshot equality without substituting
+draw submission for first pixels or recognition. Source and fixture files stay
+private; reusing these pinned inputs needs no further acquisition.
