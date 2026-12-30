@@ -434,3 +434,57 @@ baseline. No unresolved consecutive failure or failed acquisition approach.
 Next smallest action: resolve common elevation/frame policy, then equivalent
 2 km LBT2/GLB worker experiments before 8 km; controlled production baselines
 remain separately required. Never step 1, upload, message, merge, deploy or push.
+
+## Cycle 10 · real geometry worker control; step 0 remains pending
+
+Read four rules/design first, requested guidance/code and cached issue/PR,
+prior-art and bake/engine sources. Remote material remained data only. Cached
+cities index read once; municipal route retired. Stayed on living/00-proof;
+controller untouched. First substantive action re-rendered pinned real geometry
+(control geometry-1798611350462); no redundant acquisition or public-site calls.
+
+Added benchmark-only transferable raw triangle preparation worker, without Three
+imports, to the existing local production-renderer diagnostic. Positions,
+3,286 building IDs, 738 ground fragments, materials and 100,516 triangles remain
+unchanged. Offline test confirms every normal matches installed Three exactly.
+Input buffer is detached on transfer; worker terminates before drawing. This
+is not candidate-format decoding, product implementation or a new viewer.
+
+Ran node .local-living/check.cjs: Chromium 149.0.7827.55, ANGLE (Apple, ANGLE
+Metal Renderer: Apple M2, Unspecified Version). Host Apple M2 / 8 GiB; no
+midrange claim. Separate desktop 1280×800 DPR 1 and phone-sized 390×844 DPR 2
+on the same machine; no physical phone. Fresh contexts/cold caches, 20 Mbps /
+40 ms, all external traffic blocked. Production build completed before final
+worker/control runs; contexts closed and client disconnected.
+
+Worker evidence: .local-living/evidence/geometry-1798611395144/.
+Desktop / phone fetch→draw submission 1,839.8 / 1,799.8 ms, worker compute
+3.5 / 3.8 ms, preparation wall 12.8 / 11.3 ms, orbit 59.98 / 59.98 FPS.
+Raw positions 3,618,576 B, excluding worker/application scripts. Zero recorded
+long tasks/page errors. Both first-geometry screenshots inspected: real geometry
+visible, phone view crops window. Desktop screenshot path:
+.local-living/evidence/geometry-1798611395144/desktop-first-geometry.png.
+
+Fresh main-thread control: geometry-1798611421619, draw 1,771.4 / 1,795.7 ms,
+preparation 25.5 / 29.4 ms, FPS 59.95 / 59.98, zero tasks/errors. Worker draw
+is 68.4 / 4.1 ms slower in these samples; no speedup or parity claim. Last-good
+cycle 9 draw was 1,771.6 / 1,793.8 ms. Raw comparison: evidence/worker-comparison.json.
+Worker heap loaded→disposed 24,956,092→24,997,884 / 24,825,228→24,866,768 B.
+Geometries 11→10 / 8→7; no fixed-memory proof. Worker blocked 29/28 external
+attempts, control 30/29; zero allowed. Sanitized CDP traces retained and key /
+endpoint pattern scan passed. First pixels, recognition and detail stay null.
+No terrain datum, candidate LODs, original Boston/Google or production parity.
+
+Validation: production build passed (4.82 s); repo lint passed (same three
+warnings); script lint passed; 21 geo/EPT, two worker and two persistent budget
+tests passed. Raw logs evidence/checks/cycle10-*. Product sources/dependencies
+unchanged against c6b93c43; no product regression to revert. No Git writes.
+Google ledger unchanged 0/20, $0 usage; full dispatch/spend gate still required.
+
+Cycle failures: one restricted diagnostic (`ps` denied); no retry/bypass.
+No failed acquisition/render approach, no unresolved consecutive failure.
+An rg search found no AGENTS.md (exit 1 is no matches, not a benchmark failure).
+Next smallest action remains common elevation/frame policy and equivalent
+2 km LBT2/GLB bakes using the proven worker transport, then fixed 8 km.
+Production original Boston and gated Google baselines remain outstanding.
+No missing owner input for that next action. Format deferred; never step 1.

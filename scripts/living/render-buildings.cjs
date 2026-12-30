@@ -6,6 +6,7 @@ const http = require('node:http');
 const os = require('node:os');
 const { chromium } = require('playwright');
 const root = process.cwd();
+const withWorker = process.env.LIVING_WORKER === '1';
 const withGround = process.env.LIVING_GROUND === '1';
 const fixture = withGround ? 'boston-surface' : 'boston';
 const meshReport = JSON.parse(
@@ -16,6 +17,7 @@ fs.mkdirSync(out, { recursive: true });
 const save = (file, value) =>
   fs.writeFileSync(path.join(out, file), JSON.stringify(value, null, 2));
 const routes = new Map([
+  ['/bench/geometry-worker.js', 'scripts/living/geometry-worker.js'],
   ['/bench/aframe.js', 'node_modules/aframe/dist/aframe-master.min.js'],
   ['/bench/positions.bin', `.local-living/fixtures/${fixture}-positions.bin`]
 ]);
@@ -127,8 +129,13 @@ async function main() {
           scene.renderer.setAnimationLoop(null);
           const canvas = scene.renderer.domElement;
           for (const child of document.body.children) {
-            if (child !== scene && child !== canvas && !child.contains(canvas))
-              {child.style.display = 'none';}
+            if (
+              child !== scene &&
+              child !== canvas &&
+              !child.contains(canvas)
+            ) {
+              child.style.display = 'none';
+            }
           }
           for (const child of scene.children) {
             if (child.tagName !== 'CANVAS') child.style.display = 'none';
@@ -182,7 +189,7 @@ async function main() {
         });
         const heapBefore = await cdp.send('Runtime.getHeapUsage');
         const result = await page.evaluate(
-          async (meshReport) => {
+          async ({ meshReport, withWorker }) => {
             const { scene, camera } = proof;
             const T = AFRAME.THREE;
             const start = performance.now();
@@ -191,19 +198,43 @@ async function main() {
               await fetch('/bench/positions.bin')
             ).arrayBuffer();
             const received = performance.now();
+            let positions = bytes;
+            let workerResult = null;
+            const prepareStart = performance.now();
+            if (withWorker) {
+              const worker = new Worker('/bench/geometry-worker.js');
+              try {
+                workerResult = await new Promise((resolve, reject) => {
+                  worker.onmessage = ({ data }) =>
+                    data.error ? reject(Error(data.error)) : resolve(data);
+                  worker.onerror = () => reject(Error('Worker failed'));
+                  worker.postMessage(bytes, [bytes]);
+                });
+                positions = workerResult.positions;
+              } finally {
+                worker.terminate();
+              }
+            }
             const geometry = new T.BufferGeometry();
             geometry.setAttribute(
               'position',
-              new T.BufferAttribute(new Float32Array(bytes), 3)
+              new T.BufferAttribute(new Float32Array(positions), 3)
             );
-            geometry.computeVertexNormals();
+            if (workerResult) {
+              geometry.setAttribute(
+                'normal',
+                new T.BufferAttribute(new Float32Array(workerResult.normals), 3)
+              );
+            } else geometry.computeVertexNormals();
+            const prepareEnd = performance.now();
             const material = (meshReport.materials || [0xc5b9a4]).map(
               (color) => new T.MeshStandardMaterial({ color, roughness: 1 })
             );
             for (const group of meshReport.groups || [
               { start: 0, count: meshReport.vertices, materialIndex: 0 }
-            ])
-              {geometry.addGroup(group.start, group.count, group.materialIndex);}
+            ]) {
+              geometry.addGroup(group.start, group.count, group.materialIndex);
+            }
             const mesh = new T.Mesh(geometry, material);
             scene.object3D.add(mesh);
             proof.mesh = mesh;
@@ -215,7 +246,13 @@ async function main() {
               fetchStart: start,
               received,
               drawSubmitted: proof.drawSubmitted,
-              bytes: bytes.byteLength,
+              bytes: positions.byteLength,
+              worker: withWorker,
+              workerPrepareMs: workerResult?.prepareMs ?? null,
+              preparationWallMs: prepareEnd - prepareStart,
+              transferredInputDetached: withWorker
+                ? bytes.byteLength === 0
+                : null,
               triangles: scene.renderer.info.render.triangles,
               renderer: gl.getParameter(
                 ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER
@@ -235,9 +272,12 @@ async function main() {
             };
           },
           {
-            materials: meshReport.materials,
-            groups: meshReport.groups,
-            vertices: meshReport.vertices
+            withWorker,
+            meshReport: {
+              materials: meshReport.materials,
+              groups: meshReport.groups,
+              vertices: meshReport.vertices
+            }
           }
         );
         await page.screenshot({
@@ -314,10 +354,11 @@ async function main() {
           heapAfterDispose,
           caveats: [
             withGround
-              ? 'Flat polygon surfaces only; no terrain elevations, datum alignment, LODs or worker decode'
+              ? 'Flat polygon surfaces only; no terrain elevations, datum alignment or LODs'
               : 'No ground, datum alignment, LODs or worker decode',
             'Timings start after app shell; not a production city baseline',
             'Draw submission is not measured first pixels or recognition',
+            'Raw Float32 preparation only; neither LBT2 nor GLB decode',
             'One five-second orbit; no steady-state memory bound claim',
             'Phone-sized viewport is not a physical phone; no mobile hardware emulation'
           ]

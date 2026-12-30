@@ -250,3 +250,25 @@ Omit `LIVING_GROUND` to repeat the unchanged buildings-only input using the same
 harness. Compare raw results without treating the added geometry as an equivalent
 payload. Both runs preserve null first-pixel/recognition/detail metrics. No paid
 traffic, public-site traffic, worker or product implementation is introduced.
+
+## Cycle 10: transferable worker preparation control
+
+Reuse the exact cycle 9 surface fixture; no new source acquisition is needed.
+After `npm run dist`, run sequentially (never overlap builds or browsers):
+
+```sh
+node --test scripts/living/geometry-worker.test.cjs scripts/living/root-budget.test.cjs
+LIVING_GROUND=1 LIVING_WORKER=1 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/render-buildings.cjs
+LIVING_GROUND=1 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/render-buildings.cjs
+```
+
+The optional worker receives the raw Float32 position buffer by transfer,
+computes flat triangle normals without importing Three, transfers both buffers
+back and is terminated before drawing. The input detachment and worker compute
+versus wall time are recorded. The offline test compares every normal against
+the installed Three implementation on the pinned real fixture, byte-for-byte.
+IDs, groups, colors and positions are unchanged. This is preparation of raw
+triangles, **not LBT2/GLB decoding or a candidate format comparison**. Worker
+script loading is included in preparation wall time; the raw payload byte count
+does not include that script or the application shell. No recognition, fixed
+memory, production-baseline or speedup claim follows from these samples.
