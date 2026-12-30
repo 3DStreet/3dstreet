@@ -1,63 +1,63 @@
 # Living base: step 0 decision record
 
-**CONTINUE — sparse identity transport measured; format decision pending.**
+**CONTINUE — delayed-load cancellation measured; format decision pending.**
 Standard 3D Tiles + GLB remains the comparison default, not a measured winner.
 No step 1. Living is one ground/building base; retain parents during refinement,
 keep runtime facts out of saved scenes, create overrides only through edits.
 
-**Experiment.** Existing licensed 2 km fixture, one parent/four 1 km children,
-85,325/102,497 triangles. Optional sparse payload metadata retains nonempty typed
-IDs, versions and fragment ranges with indices into the full offline tile report.
-Parent/children carry 4,027/1,783/1,053/923/391 ranges; all 4,029 original records
-per tile remain offline, including explicit absence indices. Indices are local
-mapping aids, never persistent source IDs. Both formats decode identically;
-geometry hashes equal cycle28. Independent GLTFLoader positions and shared-grid
-seam checks pass. This is not selectable identity or TilesRenderer integration.
-
-Parent grid 1/16 m, children 1/32 m; adaptive triangle preservation retained.
-Exact shared input vertices match, but unmatched tessellation, T-junctions and
-parent-child seams remain unchecked. Ground assumes ellipsoidal zero; missing
-heights are inferred. Surveyed positioning/heights remain unverified. Worker
-expands positions to Float32. MIT notices and source attribution retained.
+**Experiment.** Unchanged licensed 2 km sparse integer fixture: parent/four
+1 km children, 85,325/102,497 triangles, equivalent GLB/LBT2 geometry, materials
+and typed source ranges. Parent grid 1/16 m, children 1/32 m, worker expansion
+to Float32. Independent GLTFLoader and shared-position checks pass. This is not
+TilesRenderer integration, selectable identity or full seam/topology validation.
+Ground assumes ellipsoidal zero; missing heights are inferred. Surveyed
+positioning/heights remain unverified. MIT notices and attribution retained.
 
 **Production measurements.** Cold contexts/caches, 20 Mbps/40 ms, fixed uncropped
 camera [-6000,8000,6000], normal editor UI/render loop, fourth child delayed
-2500 ms. One clean sequential sample per desktop / phone-sized profile:
+2500 ms. One sample per desktop / phone-sized profile, cycle30:
 
 | Measurement | GLB | LBT2 |
 | --- | --- | --- |
-| Layer-on → parent draw callback | 488 / 353 ms | 407 / 414 ms |
-| Layer-on → all children drawn | 3122 / 2989 ms | 3127 / 3119 ms |
-| Stationary rendered FPS | 59.32 / 59.35 | 59.36 / 58.91 |
-| Maximum active long task | 56 / 61 ms | none observed / 63 ms |
-| Peak sampled heap | 50.76 / 50.51 MB | 56.10 / 57.79 MB |
+| Layer-on → parent draw callback | 498 / 493 ms | 310 / 282 ms |
+| Layer-on → all children drawn | 3150 / 3130 ms | 2980 / 2957 ms |
+| Stationary rendered FPS | 58.95 / 58.92 | 59.71 / 59.31 |
+| Maximum active long task | 52 / 53 ms | none observed / 63 ms |
+| Peak sampled heap | 56.10 / 56.65 MB | 55.92 / 50.56 MB |
 
-Five payload transfers **1,375,514 / 1,099,125 B**, excluding shell/worker:
-−247,634 / −244,852 B versus cycle28. Parent gzip **increases** 11,376/12,117 B
-to 572,475/394,196 B. GLB desktop parent callback worsens 69.8 ms; phone −7.4 ms.
-LBT2 deltas −17.7/−15.8 ms. Single samples establish no causal improvement or
-first-pixel/FPS parity. Active task attribution unresolved; >50 ms gate not passed.
+Five payload transfers unchanged at **1,375,514 / 1,099,125 B**, excluding shell
+and worker. Versus cycle29, GLB parent callbacks worsen 9.9/139.8 ms; LBT2
+improves 97.8/131.9 ms. Single samples establish no causal gain/regression or
+first-pixel/FPS parity. Task attribution unresolved; >50 ms gate not passed.
+No blank visibility samples or page errors. Draw callbacks are not presented
+pixels: first visible geometry, recognizable coverage and useful detail remain
+**unmeasured**. Early screenshots retain the normal loading UI over geometry.
 
-Parents retained 154–161 samples, zero blank visibility samples/page errors.
-Inspected delayed/children screenshots show the full footprint; early loading UI
-crosses geometry. Presented first pixels, recognition and useful detail remain
-**unmeasured**. Unload geometry counts 11→7; zero fixture requests start in the
-following second. Fixed memory, CPU reclamation and hidden cancellation unproven.
+**New lifecycle evidence.** Separate runs hide the layer 500 ms after parent
+draw and observe 3501–3503 ms after unload. All four profiles cancel the delayed
+child before server dispatch, with no child draws, post-hide preparation or new
+benchmark request starts. Hide-to-unload 0.9–1.6 ms; geometry counts 8→7;
+210–211 hidden visibility samples. Inspected before/after screenshots confirm
+parent visible, then absent. This does not establish cancellation during active
+transfer/decode, CPU reclamation or fixed memory. No >50 ms task observed in
+these short windows; full replacement still reaches 63 ms.
 
 **Baselines/hardware.** Original Boston lacks bounded runnable original app/data
 and verified common-camera access; original height/shore and far preload/cache
 behavior prevent fixture substitution. Failed routes not retried. Google deferred,
 ledger **0/20, $0**, parity required before approval. Actual check.cjs: Chromium
 149.0.7827.55, ANGLE Metal Apple M2; M2 / 8 GiB, **not midrange**. Desktop
-1280×800 DPR1; separate phone-sized 390×844 DPR2 on same GPU, not a physical phone.
-Unchanged whole-mesh control first draw 3142/3158 ms (−145/+24 ms versus cycle28);
-max tasks 212/210 ms, zero errors. Product/dependencies unchanged.
+1280×800 DPR1; phone-sized 390×844 DPR2 uses the same GPU, not a physical phone.
 
-**Evidence/next.** [Reproduction and private PR evidence](../scripts/living/README.md#cycle-29-sparse-identity-transport).
-Raw results/screenshots/traces: `.local-living/evidence/production-startup-1798616981712`
-(GLB), `1798617018489` (LBT2), `1798617055271` (control); `cycle29-*.json` holds
-hashes, measurements and deltas. One overlapping preliminary sample excluded and
-retained. Build 3.88 s, lint, 19 benchmark and 21 geo/EPT tests pass. Eight traces
-scanned, zero remaining sensitive-pattern matches. Next: pinned 8 km extension,
-recognition, quality, fixed-memory and both-baseline gates. Owner review required;
-no missing evidence marked passed, no product changes or step 1.
+Unchanged whole-mesh control first draw 3144/3257 ms (+1.5/+99.7 ms versus
+cycle29), max tasks 212/214 ms, zero errors. Ten traces scanned, zero remaining
+sensitive-pattern matches; all ten fixture payload hashes unchanged.
+
+**Evidence/next.** [Reproduction and private PR evidence](../scripts/living/README.md#cycle-30-hide-during-delayed-child-loading).
+Raw results, screenshots, traces and capture sidecars stay in
+`.local-living/evidence`; `cycle30-hidden-summary.json` and
+`cycle30-replacement-{summary,deltas}.json` retain measurements and assertions.
+Build 4.44 s, lint, 19 benchmark and 21 geo/EPT tests pass. No product changes,
+paid requests or uploads. Next: pinned 8 km extension, recognition/detail,
+positioning/heights, fixed memory and both-baseline gates. Owner review remains
+required; missing evidence is not passed and no format approval is claimed.

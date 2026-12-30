@@ -927,3 +927,56 @@ with loading UI crossing early views. Draw callbacks are not presented pixels,
 recognition or useful detail. Active tasks reach 63 ms; attribution unresolved.
 Fixed memory, hidden cancellation, 8 km and original Boston/Google parity remain
 unmeasured. Google deferred, no paid requests. No raw upload or PR message sent.
+
+## Cycle 30: hide during delayed child loading
+
+Reuse cycle29's identical sparse integer payloads. After the tests, lint and
+production build above finish, run each format sequentially:
+
+```sh
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_HIDE_DURING_LOAD=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_HIDE_DURING_LOAD=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/check-hidden.cjs .local-living/evidence/production-startup-1798617230015 .local-living/evidence/production-startup-1798617268539
+```
+
+Substitute the printed local run directories when reproducing. Omitting the hide
+flag retains the delayed replacement control. The benchmark hides its group
+500 ms after the parent draw, aborts fetches, terminates pending workers and
+rejects their promises, disposes loaded meshes, and watches for 3500 ms after
+unload. The server records response dispatch/cancellation without URLs containing
+queries or keys. Its delayed response is not sent to a destroyed connection.
+This code is confined to the test harness; no production lifecycle is implemented.
+
+Private PR evidence: `cycle30-hidden-summary.json`; GLB run
+`production-startup-1798617230015`, LBT2 `production-startup-1798617268539` under
+`.local-living/evidence`. Each contains raw desktop/phone JSON, traces,
+`server-transfers.json`, `{desktop,phone-sized}-{parent,delayed,hidden,unloaded}.png`
+and capture-time sidecars. Inspected GLB desktop and LBT2 phone delayed/hidden
+pairs: uncropped parent before hide, absent afterward; early loading UI remains.
+
+Four browser assertions pass: delayed child cancelled before dispatch; no child
+draws, post-hide mesh preparation or new benchmark request starts. Each retains
+210–211 hidden visibility samples and observes 3501–3503 ms after unload.
+Hide-to-unload 0.9–1.6 ms; renderer geometry counts 8→7. Already decoded hidden
+children were never uploaded, so this differs from 11→7 in full replacement.
+No >50 ms tasks observed during these four short active/observation windows;
+this does not override long tasks in the full replacement experiment.
+This is not proof of cancellation during an already-transmitting response,
+worker termination under decode load, CPU reclamation, fixed memory, first
+presented pixels, recognition, or useful detail. Google/Boston parity and 8 km
+remain outstanding. No paid requests, new acquisition or public raw uploads.
+
+Matched unchanged replacement runs: GLB `production-startup-1798617308305`,
+LBT2 `production-startup-1798617339924`; whole-mesh production control
+`production-startup-1798617371426`. Raw `cycle30-replacement-{summary,deltas}.json`,
+`cycle30-last-good.json`, `cycle30-unchanged-payloads.json` and
+`cycle30-trace-scan.json` retain comparisons, hashes and scan results. Ten traces
+have zero remaining sensitive-pattern matches. Four normal replacement retention
+assertions also pass. Parent GLB 498/493 ms, LBT2 310/282 ms; all children
+3150/3130 and 2980/2957 ms. Bytes unchanged at 1,375,514/1,099,125 B. GLB parent
+worsens 9.9/139.8 ms versus cycle29; LBT2 improves 97.8/131.9 ms. FPS
+58.95/58.92 and 59.71/59.31; active tasks reach 63 ms. No first-pixel or FPS parity
+claim from single samples. Whole-mesh first draw 3144/3257 ms, +1.5/+99.7 ms;
+maximum tasks 212/214 ms. All slower observations retained. Build 4.44 s,
+repository lint (same three warnings), script lint, 19 benchmark and 21 geo/EPT
+tests pass. Product source/dependencies unchanged versus c6b93c43.

@@ -1851,3 +1851,72 @@ Next smallest action: extend equivalent licensed data to pinned 8 km bounds;
 retain this 2 km control. Original Boston/Google parity, recognition/detail,
 surveyed alignment/heights, full topology, fixed memory and performance gates
 remain required. CONTINUE, not REVIEW; format approval pending.
+
+## Cycle 30 · hide during delayed loading measured in production
+
+Read log/four rules and design first; consulted required repository guidance,
+geospatial code, cached #2090/#2320 lessons and prior-art/Boston bake/engine
+material as data. Cached cities index read once. Stayed on living/00-proof,
+controller untouched. No acquisition, public visit, paid request or interceptor
+work. Original Boston still lacks bounded runnable original app/data and verified
+common-camera access; no failed route retried or fixture substituted. Google
+owner-deferred, ledger unchanged 0/20, $0; required parity remains unmeasured.
+
+Substantive independent milestone: benchmark-only LIVING_HIDE_DURING_LOAD=1
+hides its group 500 ms after parent draw, aborts fetches, terminates/rejects
+pending worker jobs, disposes loaded meshes and observes 3500 ms after unload.
+Server records response dispatch/cancellation and sends no delayed body after
+connection destruction. check-hidden.cjs verifies four actual browser profiles:
+no child draw, post-hide preparation or new benchmark request; delayed child
+cancelled before dispatch. This is not a product lifecycle implementation.
+Already decoded hidden children were never uploaded: geometry counts 8→7,
+not full replacement's 11→7. Cancellation during active transfer/decode, CPU
+reclamation and fixed memory remain unproven.
+
+Actual check.cjs recorded Chromium 149.0.7827.55, ANGLE Metal Apple M2; host
+M2 / 8 GiB, not midrange. Desktop 1280×800 DPR1; phone-sized 390×844 DPR2 on
+same GPU, not physical phone. Tests/lint/build completed before browser runs.
+Sequential hide runs GLB production-startup-1798617230015, LBT2 -1798617268539;
+matched replacement GLB -1798617308305, LBT2 -1798617339924; unchanged whole-mesh
+control -1798617371426. Cold contexts/caches, 20 Mbps/40 ms, fixed full-footprint
+camera [-6000,8000,6000], normal UI/render loop, fourth child delayed 2500 ms.
+External traffic blocked; contexts closed/client disconnected, endpoint never
+printed. Raw profiles, server transfer logs, traces, PNGs and capture sidecars
+local. Ten traces scanned/redacted, zero remaining sensitive-pattern matches.
+
+Hide runs: GLB parent callbacks 420.1/493.4 ms desktop/phone; LBT2 333.3/280.4 ms.
+Hide-to-unload GLB 1.6/1.5 ms, LBT2 0.9/1.5 ms. Observation after unload
+3501–3503 ms, 210–211 hidden samples. No >50 ms tasks in these short windows,
+zero page errors. Peak sampled heaps 48.48/48.16 and 49.46/48.68 MB. Inspected
+GLB desktop and LBT2 phone delayed/hidden screenshot pairs: complete uncropped
+parent before hide, absent afterward; normal loading UI crosses early geometry.
+Raw cycle30-hidden-summary.json; this finite case does not certify zero hidden
+downloads for every lifecycle, worker cancellation under load or memory limits.
+
+Matched normal replacement: GLB parent 498.3/492.8 ms, all children
+3150.4/3129.7 ms; LBT2 parent 309.5/281.8, children 2980.3/2956.8 ms.
+Payload transfers unchanged 1,375,514/1,099,125 B excluding shell/worker;
+all ten payload hashes and manifest equal cycle29. Parent deltas +9.9/+139.8
+and −97.8/−131.9 ms. Slower results retained. Single samples establish no causal
+improvement/regression or parity. FPS 58.946/58.921 and 59.714/59.306;
+max intervals 68.3/69.2 and 64.0/78.1 ms. Active tasks GLB 52+50/53 ms,
+LBT2 none/63 ms. Attribution unresolved; >50 ms gate not passed. Peak heaps
+56.10/56.65 and 55.92/50.56 MB. Four retention/no-blank assertions pass,
+zero errors, unload counts 11→7. Inspected LBT2 desktop children screenshot:
+complete footprint. First presented pixels, recognition and useful detail
+remain null. Raw cycle30-replacement-{summary,deltas}.json.
+
+Whole-mesh control first draw 3143.7/3257.3 ms, +1.5/+99.7 versus cycle29;
+max tasks 212/214 ms, zero errors. Raw cycle30-last-good.json. Product source/
+dependencies unchanged versus c6b93c43; no product regression to revert.
+Build 4.44 s, repository lint passes with same three warnings; script lint,
+19 benchmark tests, 21 geo/EPT tests and diff whitespace pass. Raw checks/cycle30-*.
+Operational failures 0; failed approaches 0; no new blocker requiring input.
+Historical failed routes not retried. No Git writes, messages, PR publication,
+raw uploads, pushes, merge, deployment, saved-scene changes, sandbox bypass or
+step 1. Decision/reproduction docs updated for owner's PR.
+
+Next smallest action: pinned 8 km extension with equivalent licensed data,
+retaining this 2 km control. Original Boston/Google parity, recognition/detail,
+surveyed positioning/heights, full topology and fixed-memory/performance gates
+remain required. CONTINUE, not REVIEW; format approval pending.

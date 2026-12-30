@@ -1,6 +1,9 @@
 /* global AFRAME, startupProof */
 // Runs only inside the existing production benchmark page; no product adapter.
-module.exports = async function replacement(payloadFormat) {
+module.exports = async function replacement({
+  payloadFormat,
+  hideDuringLoad = false
+}) {
   const scene = document.querySelector('a-scene');
   const T = AFRAME.THREE;
   const proof = (startupProof.replacement = {
@@ -9,6 +12,8 @@ module.exports = async function replacement(payloadFormat) {
     frames: [],
     events: []
   });
+  const abort = new AbortController();
+  const workers = new Map();
   const group = new T.Group();
   group.add(new T.HemisphereLight(0xd9edff, 0x424b53, 3));
   const light = new T.DirectionalLight(0xffffff, 3);
@@ -33,8 +38,10 @@ module.exports = async function replacement(payloadFormat) {
     proof.frames.push({
       time: performance.now(),
       frame: scene.renderer.info.render.frame,
-      parentVisible: !!parent?.visible,
-      childrenVisible: children.filter((m) => m.visible).length,
+      parentVisible: group.visible && !!parent?.visible,
+      childrenVisible: group.visible
+        ? children.filter((m) => m.visible).length
+        : 0,
       geometries: scene.renderer.info.memory.geometries,
       heap: performance.memory?.usedJSHeapSize
     });
@@ -44,7 +51,9 @@ module.exports = async function replacement(payloadFormat) {
   async function load(name) {
     const record = { name, fetchStart: performance.now() };
     proof.tiles.push(record);
-    const response = await fetch('/bench/' + name + '.' + payloadFormat);
+    const response = await fetch('/bench/' + name + '.' + payloadFormat, {
+      signal: abort.signal
+    });
     record.status = response.status;
     if (!response.ok) {
       record.failed = performance.now();
@@ -56,14 +65,17 @@ module.exports = async function replacement(payloadFormat) {
     let decoded;
     try {
       decoded = await new Promise((resolve, reject) => {
+        workers.set(worker, reject);
         worker.onmessage = ({ data }) =>
           data.error ? reject(Error(data.error)) : resolve(data);
         worker.onerror = () => reject(Error('worker failed'));
         worker.postMessage({ format: payloadFormat, buffer }, [buffer]);
       });
     } finally {
+      workers.delete(worker);
       worker.terminate();
     }
+    if (abort.signal.aborted) throw Error('Layer hidden');
     record.workerComputeMs = decoded.computeMs;
     const geometry = new T.BufferGeometry();
     geometry.setAttribute(
@@ -112,17 +124,32 @@ module.exports = async function replacement(payloadFormat) {
   });
   proof.parentDraw = proof.tiles[0].firstDraw;
   // The server delays one child by 2500 ms. Other children remain hidden until all exist.
+  const hideTimer = hideDuringLoad
+    ? setTimeout(() => {
+        proof.hidden = performance.now();
+        group.visible = false;
+        abort.abort();
+        for (const [worker, reject] of workers) {
+          worker.terminate();
+          reject(Error('Layer hidden'));
+        }
+        proof.events.push({ type: 'hide-and-cancel', time: proof.hidden });
+      }, 500)
+    : null;
   const results = await Promise.allSettled(
     [0, 1, 2, 3].map((i) => load('boston-replacement-' + i))
   );
+  clearTimeout(hideTimer);
   children = results
     .filter((r) => r.status === 'fulfilled')
     .map((r) => r.value);
   proof.failedChildren = results.filter((r) => r.status === 'rejected').length;
-  if (proof.failedChildren) {
+  if (proof.hidden || proof.failedChildren) {
     proof.failureObserved = performance.now();
     proof.events.push({
-      type: 'retain-parent-after-child-failure',
+      type: proof.hidden
+        ? 'cancelled-children'
+        : 'retain-parent-after-child-failure',
       time: proof.failureObserved
     });
   } else {
@@ -147,7 +174,7 @@ module.exports = async function replacement(payloadFormat) {
     dispose(parent);
     parent = null;
   }
-  await new Promise((resolve) => setTimeout(resolve, 2500));
+  await new Promise((resolve) => setTimeout(resolve, proof.hidden ? 0 : 2500));
   proof.beforeUnload = {
     time: performance.now(),
     geometries: scene.renderer.info.memory.geometries,
@@ -160,7 +187,9 @@ module.exports = async function replacement(payloadFormat) {
   }
   scene.object3D.remove(group);
   proof.unloaded = performance.now();
-  await new Promise((resolve) => setTimeout(resolve, 1000));
+  await new Promise((resolve) =>
+    setTimeout(resolve, proof.hidden ? 3500 : 1000)
+  );
   running = false;
   proof.afterUnload = {
     time: performance.now(),

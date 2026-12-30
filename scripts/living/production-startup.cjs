@@ -7,6 +7,14 @@ const os = require('node:os');
 const { chromium } = require('playwright');
 const root = process.cwd();
 const replacementMode = process.env.LIVING_REPLACEMENT === '1';
+const hideDuringLoad = process.env.LIVING_HIDE_DURING_LOAD === '1';
+if (
+  hideDuringLoad &&
+  (!replacementMode || process.env.LIVING_FAIL_CHILD === '1')
+) {
+  throw Error('Hide control requires replacement mode without failure control');
+}
+const serverTransfers = [];
 const failChild = process.env.LIVING_FAIL_CHILD === '1';
 if (failChild && !replacementMode) {
   throw Error('Failure control requires replacement mode');
@@ -40,7 +48,17 @@ const server = http.createServer((req, res) => {
       fs.readFileSync('.local-living/fixtures/' + path.basename(pathname)),
       { level: 6 }
     );
+    const transfer = { path: pathname, start: Date.now(), bytes: body.length };
+    serverTransfers.push(transfer);
+    res.on('close', () => {
+      transfer.closed = Date.now();
+    });
     const send = () => {
+      if (res.destroyed) {
+        transfer.cancelledBeforeSend = Date.now();
+        return;
+      }
+      transfer.dispatched = Date.now();
       if (failChild && pathname.includes('replacement-3.')) {
         res.writeHead(503, {
           'Cache-Control': 'no-store',
@@ -141,6 +159,7 @@ async function main() {
     build: 'dist',
     replacementMode,
     failChild,
+    hideDuringLoad,
     format: withGeometry ? format : null,
     payloadContentEncoding: withGeometry ? 'gzip' : null,
     fixture: withGeometry
@@ -276,10 +295,10 @@ async function main() {
             () => !!document.querySelector('a-scene')?.camera
           );
           if (replacementMode) {
-            const run = page.evaluate(
-              require('./replacement-browser.cjs'),
-              format
-            );
+            const run = page.evaluate(require('./replacement-browser.cjs'), {
+              payloadFormat: format,
+              hideDuringLoad
+            });
             run.catch(() => {});
             await page.waitForFunction(
               () => startupProof.replacement?.parentDraw
@@ -315,12 +334,12 @@ async function main() {
               await page.screenshot({
                 path: path.join(
                   out,
-                  `${profile.name}-${failChild ? 'failed' : 'children'}.png`
+                  `${profile.name}-${hideDuringLoad ? 'hidden' : failChild ? 'failed' : 'children'}.png`
                 )
               });
               const after = await page.evaluate(() => performance.now());
               save(
-                `${profile.name}-${failChild ? 'failed' : 'children'}-capture.json`,
+                `${profile.name}-${hideDuringLoad ? 'hidden' : failChild ? 'failed' : 'children'}-capture.json`,
                 { before, after }
               );
             }
@@ -491,6 +510,7 @@ async function main() {
     await browser.close();
     server.close();
   }
+  save('server-transfers.json', serverTransfers);
   console.log(path.relative(root, out));
 }
 main().catch(() => {
