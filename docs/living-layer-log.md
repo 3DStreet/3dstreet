@@ -1785,3 +1785,69 @@ Next smallest action: extend to pinned 8 km bounds with equivalent licensed data
 and sparse identity mapping. Original Boston/Google parity, recognition/detail,
 surveyed alignment/heights, full seam topology, fixed memory and performance gates
 remain required. CONTINUE, not REVIEW; format decision pending.
+
+## Cycle 29 · sparse identity payloads rendered in production
+
+Read log/four rules and design first; consulted required repository guidance/code,
+cached #2090/#2320 lessons and prior-art/Boston bake/engine material as data.
+Cached cities index read once. Stayed on living/00-proof; controller untouched.
+No acquisition, public visit, paid request or interceptor work. Original Boston
+remains blocked by missing bounded runnable original app/data and verified common
+camera; failed routes not retried, fixture not substituted. Google owner-deferred,
+ledger preserved 0/20, $0, required parity unmeasured.
+
+Substantive milestone: optional LIVING_SPARSE=1 integer bake carries nonempty
+ranges with typed IDs/versions/fragments and sourceRangeIndex. Full 4,029-record
+tile reports retain empty records offline; manifest explicitly lists absence
+indices. Parent/children carry 4,027/1,783/1,053/923/391 ranges. Exact nonempty
+range mapping, uniqueness, vertex coverage, both decoder equality, independent
+GLTFLoader world positions and shared-grid seams pass. All decoded geometry
+hashes equal cycle28. Indices are mapping aids, not persistent IDs. Not selectable
+runtime identity, topology, source accuracy or surveyed height proof.
+
+Actual check.cjs: Chromium 149.0.7827.55, ANGLE Metal Apple M2, host M2 / 8 GiB,
+not midrange. Desktop 1280×800 DPR1; separate phone-sized 390×844 DPR2 on same GPU,
+not physical phone. First GLB run production-startup-1798616946693 overlapped
+identity test/lint and GPU check; excluded explicitly, retained raw evidence.
+Clean sequential runs after validation: GLB -1798616981712, LBT2 -1798617018489,
+unchanged whole-mesh control -1798617055271. Cold caches/contexts, 20 Mbps/40 ms,
+same full-footprint camera [-6000,8000,6000], normal production UI/render loop,
+fourth child delayed 2500 ms. External traffic blocked; contexts closed and
+client disconnected. Endpoint never printed. Raw profiles, traces, phase PNGs
+and capture sidecars retained locally. Eight traces scanned/redacted, final zero
+sensitive-pattern matches; screenshots unchanged.
+
+GLB parent callbacks 488.4/353.0 ms desktop/phone, children 3121.7/2988.9 ms;
+LBT2 parent 407.3/413.7 ms, children 3126.8/3119.1 ms. Five payload transfers
+1,375,514/1,099,125 B excluding shell/worker, −247,634/−244,852 versus cycle28.
+Parent gzip grows 11,376/12,117 B to 572,475/394,196 B. Parent callback deltas
++69.8/−7.4 and −17.7/−15.8 ms. Slower sample retained; one sample per profile
+cannot establish causal improvement or parity. Summary, deltas, payload hashes
+and identity comparison in cycle29-*.json.
+
+Rendered FPS GLB 59.323/59.349, LBT2 59.355/58.912; max frame intervals
+73.6/77.7 and 65.1/79.8 ms. Active tasks GLB 56 and 61+50 ms; LBT2 none and
+63+51 ms. Attribution unresolved; >50 ms gate not passed. Peak heaps
+50.76/50.51 and 56.10/57.79 MB. Unload geometries 11→7, no fixture requests
+start during following second. Not fixed-memory/CPU reclamation or hidden
+cancellation proof. Four retention assertions pass, 154–161 parent samples,
+zero blank visibility samples/page errors. Inspected GLB desktop delayed, LBT2
+phone delayed/desktop children: full uncropped footprint; loading UI crosses
+early geometry. Presented pixels, recognition and useful detail remain null.
+
+Whole-mesh control first draw 3142.2/3157.6 ms (−145.1/+24.1 versus cycle28),
+max tasks 212/210 ms, zero errors. Product/dependencies unchanged versus c6b93c43;
+no product regression to revert. Build 3.88 s; repository lint passes with same
+three warnings, script lint passes; 19 benchmark plus 21 geo/EPT tests pass,
+three identity tests rerun after stronger exact-count assertion. Checks/cycle29-*.
+Failures: one overlapping sample excluded/repeated cleanly; one premature log
+read; one overbroad host JSON print; one missing summary.json read corrected by
+reading raw profiles. No repeated failed approach or three consecutive failures.
+No unresolved new operational blocker requiring input. Historical routes not retried.
+
+Decision and local PR reproduction summary updated. No Git writes, raw uploads,
+messages, pushes, merge, deployment, saved-scene changes, sandbox bypass or step 1.
+Next smallest action: extend equivalent licensed data to pinned 8 km bounds;
+retain this 2 km control. Original Boston/Google parity, recognition/detail,
+surveyed alignment/heights, full topology, fixed memory and performance gates
+remain required. CONTINUE, not REVIEW; format approval pending.

@@ -887,3 +887,43 @@ M2 hardware, not midrange; phone-sized is emulation on the same GPU. Original
 Boston lacks bounded runnable app/data and verified common-camera access;
 Google deferred at 0/20, $0. Both remain required and unmeasured. Next: pinned
 8 km extension, with sparse identity and remaining performance/quality gates.
+
+## Cycle 29: sparse identity transport
+
+Reproduce with the existing fixture, without acquisition or paid traffic:
+
+```sh
+LIVING_INTEGER=1 LIVING_SHARED_GRID=1 LIVING_SPARSE=1 node scripts/living/bake-replacement.cjs
+node --test scripts/living/{clip-triangle,geometry-worker,glb-payload,lbt2-payload,integer-payload,scene-frame,audit-seams}.test.cjs
+npm run lint
+npm run dist
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+```
+
+Run browsers sequentially after validation. Endpoint file optional elsewhere,
+required in this session; never publish it. Omit LIVING_SPARSE to reproduce cycle28.
+Sparse mode carries only nonempty ranges, each retaining typed ID/version/fragment
+and sourceRangeIndex into the full offline tile report. The manifest records
+absent indices; empty records remain offline. These indices are not stable IDs
+and must never be serialized as user intent. This is an offline mapping experiment,
+not selectable runtime identity. Both formats have identical metadata/geometry;
+all decoded geometry hashes match cycle28. Independent GLTFLoader checks pass.
+
+Private evidence: `cycle29-replacement-{bake,summary,deltas}.json`,
+`cycle29-identity-comparison.json`, `cycle29-last-good.json`, `cycle29-trace-scan.json`
+under `.local-living/evidence`. Clean GLB run `production-startup-1798616981712`,
+LBT2 `production-startup-1798617018489`, control `production-startup-1798617055271`.
+Each has desktop/phone-sized raw JSON and traces; candidate screenshots are
+`{desktop,phone-sized}-{parent,delayed,children,unloaded}.png` with capture sidecars.
+Preliminary `production-startup-1798616946693` overlaps validation/GPU check;
+excluded with reason in `cycle29-excluded-run.json`, raw evidence retained.
+
+GLB/LBT2 transfer 1,375,514/1,099,125 B, −247,634/−244,852 versus cycle28, excluding
+shell/worker. Parent gzip grows 11,376/12,117 B. Parent draw GLB 488/353 ms,
+LBT2 407/414 ms; GLB desktop worsens 69.8 ms. Children 3122/2989 and 3127/3119 ms.
+No blank visibility samples; screenshots show full footprint and retained parent,
+with loading UI crossing early views. Draw callbacks are not presented pixels,
+recognition or useful detail. Active tasks reach 63 ms; attribution unresolved.
+Fixed memory, hidden cancellation, 8 km and original Boston/Google parity remain
+unmeasured. Google deferred, no paid requests. No raw upload or PR message sent.

@@ -42,7 +42,11 @@ test('integer replacement pairs match independent standard loader world position
       new Float32Array(values),
       new Float32Array(expected.positions)
     );
-    assert.equal(expected.ranges.length, 4029);
+    const report = JSON.parse(fs.readFileSync(base + '-mesh.json'));
+    assert.equal(report.ranges.length, 4029);
+    assert.equal(expected.ranges.length,
+      expected.ranges[0].sourceRangeIndex === undefined ? 4029 :
+        report.ranges.filter((r) => r.vertexCount).length);
   }
 });
 test('integer transport rejects overflow and truncated payloads', () => {
@@ -73,7 +77,16 @@ test('real fixture preserves all nonzero triangle areas and exact feature ranges
     const result = decodeGlb(arrayBuffer(fs.readFileSync(base + '.glb')));
     const decoded = new Float32Array(result.positions);
     assert.equal(decoded.length, source.length);
-    assert.deepEqual(result.ranges, report.ranges);
+    if (result.ranges[0].sourceRangeIndex !== undefined) {
+      const expected = report.ranges.flatMap((r, sourceRangeIndex) =>
+        r.vertexCount ? [{ ...r, sourceRangeIndex }] : []
+      );
+      assert.deepEqual(result.ranges, expected);
+      assert.equal(new Set(result.ranges.map((r) => r.sourceRangeIndex)).size,
+        result.ranges.length);
+    } else {
+      assert.deepEqual(result.ranges, report.ranges);
+    }
     assert.deepEqual(result.groups, report.groups);
     for (let i = 0; i < source.length; i += 9) {
       assert.equal(zeroArea(source, i), false);

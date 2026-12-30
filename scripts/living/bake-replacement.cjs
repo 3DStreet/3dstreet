@@ -10,6 +10,8 @@ const { clipTriangle } = require('./clip-triangle.cjs');
 async function main() {
   const { toScene, framePolicy } = await import('./scene-frame.mjs');
   const integer = process.env.LIVING_INTEGER === '1';
+  const sparse = process.env.LIVING_SPARSE === '1';
+  assert.ok(!sparse || integer, 'Sparse experiment requires integer transport');
   const dir = '.local-living/fixtures/';
   const source = JSON.parse(fs.readFileSync(dir + 'boston-surface-mesh.json'));
   const raw = fs.readFileSync(dir + 'boston-surface-positions.bin');
@@ -124,7 +126,14 @@ async function main() {
     const encoded = integer
       ? encodeInteger(
           new Float32Array(positions),
-          report,
+          sparse
+            ? {
+                ...report,
+                ranges: ranges.flatMap((r, sourceRangeIndex) =>
+                  r.vertexCount ? [{ ...r, sourceRangeIndex }] : []
+                )
+              }
+            : report,
           process.env.LIVING_SHARED_GRID === '1' && tile !== -1 ? 1 / 32 : 1 / 16
         )
       : null;
@@ -158,6 +167,16 @@ async function main() {
     );
     manifest.tiles.push({
       name,
+      sparseIdentity: sparse
+        ? {
+            sourceRangeCount: ranges.length,
+            residentRangeCount: glb.ranges.length,
+            absentSourceRangeIndices: ranges.flatMap((r, i) =>
+              r.vertexCount ? [] : [i]
+            ),
+            policy: 'Payload carries nonempty typed ranges with sourceRangeIndex into the pinned offline tile report; absent records stay in that report. Not a selectable runtime identity implementation.'
+          }
+        : null,
       integerTransport: encoded
         ? {
             translation: encoded.translation,
