@@ -42,6 +42,11 @@ if (deadlineCaptures && !replacementMode) {
 if (closeStart && (!deadlineCaptures || !replacementMode || legacyOrbit || closeView)) {
   throw Error('Close start requires deadline captures and fixed replacement without post-load close view');
 }
+const onsetCaptures = process.env.LIVING_ONSET_CAPTURES === '1';
+if (onsetCaptures && !closeStart) {
+  throw Error('Onset captures require fixed close start');
+}
+const captureTargets = onsetCaptures ? [1500, 3000, 4000, 4700, 5000] : [1500, 5000];
 const hierarchy = replacementMode && cameraScale === 4;
 const perParent = process.env.LIVING_PER_PARENT === '1';
 const demandParent = process.env.LIVING_DEMAND_PARENT === '0' ? 0 : null;
@@ -255,6 +260,8 @@ async function main() {
     build: 'dist',
     replacementMode,
     deadlineCaptures,
+    onsetCaptures,
+    captureTargets,
     closeView,
     closeStart,
     cpuProfile,
@@ -422,7 +429,7 @@ async function main() {
         // Handle capture failures immediately while geometry setup runs.
         screenshots.catch(() => {});
         const layerScreenshots = deadlineCaptures ? (async () => {
-          for (const targetMs of [1500, 5000]) {
+          for (const targetMs of captureTargets) {
             await page.waitForFunction(
               (target) => startupProof.replacement &&
                 performance.now() - startupProof.replacement.layerOn >= target,

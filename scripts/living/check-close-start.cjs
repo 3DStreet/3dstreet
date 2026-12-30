@@ -43,7 +43,7 @@ for (const profile of ['desktop', 'phone-sized']) {
       swapMs:p.swap-p.layerOn,
       childrenWithoutDraw:p.tiles.slice(4).filter(t => !Number.isFinite(t.firstDraw)).length,
       allChildrenDrawMs:null,
-      deadlines:[1500,5000].map(ms => {
+      deadlines:(host.captureTargets || [1500,5000]).map(ms => {
         const c = read(dir, `${profile}-layer-${ms}-capture`);
         return {targetMs:ms, beforeMs:c.beforeLayerMs, afterMs:c.afterLayerMs,
           completedPayloadTransferAtTarget:resources.filter(e => e.end <= p.layerOn+ms).reduce((n,e)=>n+e.transferSize,0)};

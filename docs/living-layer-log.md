@@ -3234,3 +3234,63 @@ visible-detail onset with captures before and around five seconds, retaining ful
 overview and post-load close controls. Original Boston/Google parity, surveyed
 positioning/heights, topology, normal task and fixed-memory gates remain open.
 Never mark missing evidence passed or begin step 1.
+
+## Cycle 49 · bounded close-view appearance
+
+Read log/four rules and design first; consulted requested guidance/code and cached
+issue2090/PR2320 lessons, prior-art and Boston bake/engine sources as data. Cities
+cache checked once, no refresh/acquisition. Stayed living/00-proof; controller
+untouched. Original Boston requires bounded original app/data (height/shore/
+metadata) and common camera; whole-far preload/eviction exclusion still prevents
+an equivalent filtered-site comparison. Retired routes not retried; Overture not
+relabeled. Google deferred, ledger unchanged 0/20, $0; no paid/interceptor work.
+
+Substantive milestone: benchmark-only optional LIVING_ONSET_CAPTURES adds bounded
+1500/3000/4000/4700/5000 ms captures to fixed close-start mode. Default unchanged;
+incompatible option rejected before browser connection. Offline checker validates
+schedule/capture intervals, PNG dimensions/hashes, actual common camera and
+replacement. Old cycle48 captures still pass updated checker. No product change.
+
+check.cjs confirms Chromium 149.0.7827.55 / ANGLE Metal Apple M2. M2 / 8 GiB,
+not midrange; desktop 1280×800 DPR1, phone-sized 390×844 DPR2 same-host emulation,
+not a phone. Sequential cold production GLB production-startup-1798622683513,
+LBT2 -1798622721929: 20 Mbps/40 ms, existing restored 8 km fixture, normal hit
+testing, worker bounds, CPU profiling, delayed child 3. External traffic blocked,
+contexts closed/client disconnected. Raw JSON/PNG/profiles/traces local; eight
+CPU/trace files scan clean. No endpoint/keys logged or uploaded.
+
+Visually inspected all four 1500/3000 pairs: no fixture first; building masses,
+street-shaped gaps, park/water second. Three-second capture intervals GLB
+3002–3172 / 3030–3222 ms, LBT2 3004–3174 / 3010–3219. These establish local
+visible detail before five seconds in these observations, not exact first pixels,
+full coverage, roof/facade accuracy or complete useful-detail gate approval.
+Conservative observation intervals and screenshot hashes retained. Existing
+full overview and post-load close controls remain separate, no cropping.
+
+First geometry callbacks GLB 2411/2290, LBT2 1679/1686 ms; parent complete
+2411/2291 and 1680/1687; swaps 6438/6385 and 5605/5546. Payload transfer
+14,116,296 / 11,571,138 B including headers, excluding shell/worker, unchanged.
+Both exceed total budget. FPS 57.448/57.460 and 57.129/56.413; p95 18.5–18.8 ms,
+max 136.1 ms. Active tasks 4/5 and 4/4, maxima 114/109 and 115/120 ms. Sampled
+heap peaks 145–155 MB, post-unload 130–142 MB. Seven geometries, no later payload
+starts in one second. Four swaps, 68 payloads, zero errors. No task/fixed-memory/
+parity pass. Close-frustum all-child/full-coverage claim remains excluded.
+
+Versus cycle48 paths/bytes match; parents −20.7/−15.7 GLB, −12.8/+14.1 LBT2 ms.
+LBT2 phone FPS 56.413 versus 56.751; slower retained. Extra captures/profiling
+and single sequential samples preclude causality. cycle49 close-start/deadlines/
+last-good/screenshot-review/trace-scan retain evidence. One-page decision and
+local PR reproduction updated. No PR publication or public raw data.
+
+Build 4.56 s, repository lint same three warnings, changed-script lint,
+22 benchmark and 21 geo/EPT tests pass. Product/dependencies unchanged versus
+c6b93c43; no regression to revert. One recovered inspection failure: read check
+logs before sequential test process completed, then waited and read final logs.
+An rg inventory returned 1 for no AGENTS matches, not a benchmark failure.
+Expected invalid-option rejection excluded. No failed benchmark approach or issue
+at two approaches/three consecutive failures. No Git writes, messages, push,
+merge, deployment, saved-scene changes or sandbox bypass. CONTINUE, not REVIEW.
+Next smallest action: isolate navigation ray-intersection cost in benchmark only,
+preserving hit-test results and normal overview controls. Original Boston/Google
+parity, surveyed positioning/heights, topology, task/fixed-memory gates remain
+open. Never mark missing evidence passed or begin step 1.

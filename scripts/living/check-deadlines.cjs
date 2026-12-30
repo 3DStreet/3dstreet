@@ -6,9 +6,12 @@ const assert = require('node:assert/strict');
 const rows = [];
 assert(process.argv.length > 2, 'Supply production evidence directories');
 for (const dir of process.argv.slice(2)) {
+  const host = JSON.parse(fs.readFileSync(path.join(dir, 'host.json')));
+  const targets = host.captureTargets || [1500, 5000];
+  assert.deepEqual(targets, host.onsetCaptures ? [1500, 3000, 4000, 4700, 5000] : [1500, 5000]);
   for (const profile of ['desktop', 'phone-sized']) {
     const raw = JSON.parse(fs.readFileSync(path.join(dir, profile + '.json')));
-    for (const target of [1500, 5000]) {
+    for (const target of targets) {
       const stem = `${profile}-layer-${target}`;
       const capture = JSON.parse(fs.readFileSync(path.join(dir, stem + '-capture.json')));
       assert.equal(capture.targetMs, target);

@@ -2092,3 +2092,57 @@ height/shore/metadata and common camera; whole-far preload prevents an equivalen
 filtered visit. Retired routes not retried. Google deferred 0/20, $0. No format
 approval or step 1. Next: bounded visible-detail onset observations before and
 around five seconds while retaining overview and post-load close controls.
+
+## Cycle 49: bounded close-view appearance
+
+Add `LIVING_ONSET_CAPTURES=1` to each cycle48 production command above. Run GLB,
+then LBT2 sequentially; wait for each process to exit. This optional close-start
+mode captures at 1500, 3000, 4000, 4700 and 5000 ms from layer-on. It rejects
+use without fixed close-start mode. Default schedule remains 1500/5000.
+`check-deadlines.cjs` validates the declared schedule, timestamps, dimensions and
+hashes; `check-close-start.cjs` checks the common actual camera and replacement.
+Previous cycle48 evidence passes the updated offline checker unchanged.
+
+Local PR evidence (not published): `.local-living/evidence/production-startup-1798622683513`
+GLB and `production-startup-1798622721929` LBT2. Each contains raw profile JSON,
+PNG screenshots and capture sidecars, CPU profiles and traces. Screenshot names:
+`{desktop,phone-sized}-layer-{1500,3000,4000,4700,5000}.png`.
+
+```sh
+node scripts/living/check-close-start.cjs .local-living/evidence/production-startup-1798622683513 .local-living/evidence/production-startup-1798622721929
+node scripts/living/check-deadlines.cjs .local-living/evidence/production-startup-1798622683513 .local-living/evidence/production-startup-1798622721929
+```
+
+Actual ANGLE Metal Apple M2, Chromium 149.0.7827.55, M2 / 8 GiB, not midrange.
+Desktop 1280×800 DPR1; phone-sized 390×844 DPR2 is emulation, not physical phone.
+Cold production editor, 20 Mbps/40 ms, existing 8 km restored fixture, normal
+hit testing, worker bounds, delayed child 3, same close camera as cycle48.
+All external traffic blocked, contexts closed and browser client disconnected.
+
+Visually reviewed 1500/3000 captures in all four runs: fixture absent first,
+building masses, street-shaped gaps, park/water visible second. Three-second
+capture intervals GLB 3002–3172 / 3030–3222 ms; LBT2 3004–3174 / 3010–3219 ms.
+This establishes local visible detail before five seconds in these observations,
+not exact first-pixel onset, full coverage, accurate roofs/facades or the complete
+useful-detail acceptance gate. The 8 km overview controls remain separate.
+Capture overhead is included; do not infer that screenshots improve performance.
+
+First geometry callbacks GLB 2411/2290, LBT2 1679/1686 ms; swaps 6438/6385 and
+5605/5546 ms. Payload transfer unchanged 14,116,296 / 11,571,138 B including
+headers, excluding shell/worker. Both still exceed total budget. FPS 57.448/57.460
+and 57.129/56.413; frame p95 18.5–18.8 ms, maximum 136.1 ms. Active tasks 4/5
+and 4/4, maxima 114/109 and 115/120 ms. Peak sampled heap 145–155 MB, post-unload
+130–142 MB. Seven geometries remain, no later payload starts during one second.
+No fixed-memory or task pass. Four swaps, 68 payloads, zero errors per profile.
+
+`cycle49-{close-start,deadlines,screenshot-review,last-good,trace-scan}.json`
+retain measurements and checks. Eight CPU/trace files scan clean. Payload paths
+and transfer match cycle48; parent callback deltas −20.7/−15.7 GLB, −12.8/+14.1
+LBT2 ms. LBT2 phone FPS fell from 56.751 to 56.413; slower retained. Single runs
+and additional captures preclude causal claims. Invalid option rejected before
+browser connection. Build 4.56 s; lint three existing warnings; changed-script
+lint, 22 benchmark and 21 geo/EPT tests pass. Product/dependencies unchanged.
+Original Boston bounded original app/data/common camera missing; Google deferred,
+ledger unchanged 0/20, $0. No format approval, PR publication or step 1.
+Next: isolate remaining navigation ray-intersection cost while preserving hit
+results in benchmark-only experiments; retain normal overview controls.
