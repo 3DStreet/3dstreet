@@ -8,6 +8,7 @@ export const CITY_DEFAULTS = Object.freeze({
   trees: true,
   shadows: true,
   fineShadows: true,
+  occlusion: true,
   lights: true,
   traffic: false
 });

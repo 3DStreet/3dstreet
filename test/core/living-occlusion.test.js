@@ -1,0 +1,62 @@
+/* global describe, it */
+import assert from 'node:assert/strict';
+import { Group, PerspectiveCamera, Vector3 } from 'three';
+import { depthMaterial } from '../../src/living/native/buildings.js';
+import { CityOcclusion } from '../../src/living/occlusion.js';
+
+describe('Living Cities contact shading', () => {
+  it('uses the world pose of a parented editor camera and restores the active target', () => {
+    const parent = new Group();
+    const camera = new PerspectiveCamera(20, 1.6, 0.01, 20000);
+    parent.position.set(10, 0, -25);
+    parent.rotation.y = 0.4;
+    parent.add(camera);
+    camera.position.set(0, 1771, 2427);
+    camera.rotation.x = -Math.PI / 5;
+    parent.updateMatrixWorld(true);
+    const view = camera.matrixWorldInverse.clone();
+    const projection = camera.projectionMatrix.clone();
+    const original = {};
+    let target = original;
+    let passes = 0;
+    const renderer = {
+      domElement: { width: 1440, height: 900 },
+      getRenderTarget: () => target,
+      setRenderTarget: (next) => {
+        target = next;
+      },
+      clear() {},
+      render() {
+        passes++;
+      }
+    };
+    const ao = new CityOcclusion(depthMaterial);
+    ao.update(renderer, camera, [], false, 3000);
+    assert.equal(passes, 3);
+    assert.equal(target, original);
+    assert(ao.camera.matrixWorldInverse.equals(view));
+    assert(camera.projectionMatrix.equals(projection));
+    assert.equal(camera.near, 0.01);
+    assert.equal(ao.filtered.width, 720);
+    ao.update(renderer, camera, [], false, 3000);
+    assert.equal(passes, 3);
+    parent.position.x += 15;
+    parent.updateMatrixWorld(true);
+    ao.update(renderer, camera, [], false, 3000);
+    assert.equal(passes, 6);
+    assert(ao.camera.matrixWorldInverse.equals(camera.matrixWorldInverse));
+    const point = new Vector3().setFromMatrixPosition(ao.camera.matrixWorld);
+    assert.equal(point.x, camera.getWorldPosition(new Vector3()).x);
+    ao.update(renderer, camera, [], true, 3000);
+    assert.equal(passes, 9);
+    renderer.render = () => {
+      throw Error('interrupted pass');
+    };
+    assert.throws(
+      () => ao.update(renderer, camera, [], true, 3000),
+      /interrupted/
+    );
+    assert.equal(target, original);
+    ao.dispose();
+  });
+});

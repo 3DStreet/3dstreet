@@ -283,7 +283,12 @@ export function buildLiving(
       if (!prepared.has(kind)) {
         let root = object;
         while (root.parent) root = root.parent;
-        if (!prepared.size) webgl.compile(plugin.city.sea, camera, root);
+        if (!prepared.size) {
+          webgl.compile(plugin.city.sea, camera, root);
+          if (plugin.settings.display.occlusion && opacity === 1) {
+            plugin.city.prepareOcclusion(webgl);
+          }
+        }
         webgl.compile(scene, camera, root);
         prepared.add(kind);
       }

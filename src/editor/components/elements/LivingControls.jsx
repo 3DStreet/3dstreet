@@ -18,6 +18,7 @@ const labels = defineMessages({
     id: 'living.fineShadows',
     defaultMessage: 'High-resolution shadows'
   },
+  occlusion: { id: 'living.occlusion', defaultMessage: 'Ambient occlusion' },
   lights: { id: 'living.lights', defaultMessage: 'Night lighting' },
   traffic: { id: 'living.traffic', defaultMessage: 'Animated traffic' },
   winter: { id: 'living.winter', defaultMessage: 'Winter' },
