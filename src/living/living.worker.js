@@ -1,5 +1,6 @@
 /* global self */
 import { decodeTile, decodeHeight } from './native/codec.js';
+import { indexGround } from './ground-index.js';
 import { decodeLbt2 } from './decode.js';
 function prepare(positions) {
   if (!(positions instanceof Float32Array) || positions.length % 9) {
@@ -61,6 +62,17 @@ self.onmessage = ({ data: { id, buffer, native } }) => {
         self.postMessage({ id, heights }, [heights.buffer]);
       } else {
         const { s } = decodeTile(buffer);
+        if (native.groundSize) {
+          for (const key of ['b', 'o', 's']) {
+            if (s[key + 'p']) {
+              s[key + 'ground'] = indexGround(
+                s[key + 'p'],
+                s[key + 'i'],
+                native.groundSize
+              );
+            }
+          }
+        }
         self.postMessage(
           { id, s },
           Object.values(s).map((a) => a.buffer)

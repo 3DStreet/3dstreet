@@ -7,10 +7,9 @@
 // scene instead — paying a full triangle scan of the OSM buildings' merged
 // tile meshes on every probe, even though those hits are then rejected by
 // the floor classifier anyway (`classifyHitEntity` → 'scatter'). This
-// service restores the legacy exclusion for the probe paths, with ONE
-// deliberate exception: the Google 3D Tiles subtree stays included, because
-// tiles ARE an accepted collision floor for nav (`classifyHitEntity` →
-// 'tiles') even though mouse-picking ignores them.
+// service restores the legacy exclusion for the probe paths, while
+// keeping Google 3D Tiles and Living Cities. Both supply actual ground
+// for navigation and placement even though mouse-picking ignores them.
 //
 // Shape: `targets()` returns a list of object3D subtree roots to raycast
 // recursively (`raycaster.intersectObjects(targets, true)`). Included roots
@@ -23,7 +22,7 @@
 //
 // Exclusion test: a node is pruned when its owning `.el` (A-Frame stamps
 // `.el` on entity root groups AND on setObject3D'd children) carries
-// `data-ignore-raycaster` and is not the Google 3D Tiles entity. Known
+// `data-ignore-raycaster` and supplies no terrain. Known
 // limitation (accepted): a Mesh that BOTH carries geometry itself AND has an
 // excluded entity descendant would lose its own triangles — A-Frame entity
 // roots are Groups, so this shape does not occur in practice.
@@ -40,8 +39,7 @@
 
 const IGNORE_ATTR = 'data-ignore-raycaster';
 
-// The Google 3D Tiles root entity — the one `data-ignore-raycaster` subtree
-// the probes must KEEP (tiles are a legit nav collision floor). Same
+// The Google 3D Tiles root entity. Same
 // identity test as the tiles branch of `classifyHitEntity`.
 function _isGoogleTilesEl(el) {
   if (!el) return false;
@@ -57,6 +55,9 @@ function _isExcludedRoot(node) {
   const el = node.el;
   if (!el || typeof el.hasAttribute !== 'function') return false;
   if (!el.hasAttribute(IGNORE_ATTR)) return false;
+  // The Living renderer stops recursion at the tileset and returns
+  // indexed ground hits only. Other geo-layers remain excluded.
+  if (el.components?.['geo-layer']?.data?.source === 'living') return false;
   return !_isGoogleTilesEl(el);
 }
 

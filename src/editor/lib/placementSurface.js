@@ -47,12 +47,24 @@ export function placementKindOfMixin(mixinId) {
  * (easyGizmoGround's placement kinds) is placed at, or null when there is
  * none and the caller's ground plane applies.
  *
- * Streets always answer null: they are laid on the ground plane, never raised
- * onto the road, roof or photogrammetry that happens to be under the pointer.
+ * A street can start on Living Cities' bare ground or bridge decks. Keep
+ * the ground plane elsewhere, including under photogrammetry and roofs.
  */
 export function pickPlacementSurface(raycaster, kind = 'furniture') {
   const sceneEl = typeof AFRAME !== 'undefined' && AFRAME.scenes?.[0];
-  if (!sceneEl || kind === 'street') return null;
+  if (!sceneEl) return null;
+  if (kind === 'street') {
+    const geo =
+      sceneEl.querySelector?.('[street-geo]')?.components?.['street-geo'];
+    const terrain = geo?.living?.getObject3D('mesh');
+    if (!terrain) return null;
+    const ground = raycaster
+      .intersectObject(terrain, true)
+      .find(
+        (hit) => hit.livingGround && worldHitNormal(hit).y > MIN_FLOOR_NORMAL_Y
+      );
+    return ground?.point ?? null;
+  }
   const surfaces = probeFor(sceneEl);
   const hits = surfaces.intersect(raycaster);
   const seen = hits.find(

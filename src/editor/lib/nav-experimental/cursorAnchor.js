@@ -210,7 +210,7 @@ export function classifyHitEntity(hit) {
   //     `offsetEl`, carrying neither id nor layer-name) for `#google3d` /
   //     data-layer-name 'Google 3D Tiles'. Walk from `hit.object`: every node
   //     below the owning entity carries no `.el`, so it reaches the same chain.
-  if (_isGoogleTilesDescendant(hit.object)) return 'tiles';
+  if (hit.livingGround || _isGoogleTilesDescendant(hit.object)) return 'tiles';
 
   // (e) Else scatter.
   return 'scatter';

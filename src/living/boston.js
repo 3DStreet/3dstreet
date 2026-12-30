@@ -195,6 +195,7 @@ export class NativeBoston {
       g.setAttribute('pos4', new T.BufferAttribute(s[key + 'p'], 4, true));
       g.setAttribute('attr', new T.BufferAttribute(s[key + 'a'], 4, true));
       g.setIndex(new T.BufferAttribute(s[key + 'i'], 1));
+      if (s[key + 'ground']) g.userData.groundIndex = s[key + 'ground'];
       const material = make();
       if (key === 'o') material.defines.CITY_ROAD = 1;
       add(g, material, cast);

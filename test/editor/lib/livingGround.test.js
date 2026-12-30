@@ -1,0 +1,157 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as T from 'three';
+import { indexGround } from '@/living/ground-index.js';
+import { castGround } from '@/living/ground.js';
+import { pickPlacementSurface } from '@/editor/lib/placementSurface.js';
+import { EasyGizmoProbe } from '@/editor/lib/gizmos/easyGizmoProbe.js';
+import { evaluatePath } from '@/editor/lib/gizmos/easyGizmoGround.js';
+import { worldHitNormal } from '@/editor/lib/nav-experimental/cursorAnchor.js';
+
+let scene, probe, tiles;
+
+function tile(y, { slope = 0, x = 0 } = {}) {
+  // 100 m square. The two big triangles extend well beyond their centroid cell.
+  const vertices = new Int16Array(
+    [
+      -50,
+      y - slope,
+      -50,
+      0,
+      -50,
+      y - slope,
+      50,
+      0,
+      50,
+      y + slope,
+      50,
+      0,
+      50,
+      y + slope,
+      -50,
+      0
+    ].map((v) => v * 16)
+  );
+  const indices = new Uint16Array([0, 1, 2, 0, 2, 3]);
+  const g = new T.BufferGeometry();
+  g.setAttribute('pos4', new T.BufferAttribute(vertices, 4, true));
+  g.setIndex(new T.BufferAttribute(indices, 1));
+  g.boundingSphere = new T.Sphere(new T.Vector3(), 0.5);
+  g.userData.groundIndex = indexGround(vertices, indices, 1000);
+  const mesh = new T.Mesh(g, new T.MeshBasicMaterial());
+  mesh.scale.setScalar(32767 / 16);
+  const group = new T.Group();
+  group.position.x = x;
+  group.add(mesh);
+  tiles.group.add(group);
+  tiles.visibleTiles.add({ engineData: { scene: group } });
+  scene.object3D.updateMatrixWorld(true);
+  return group;
+}
+
+function down(x = 0, z = 1) {
+  return new T.Raycaster(new T.Vector3(x, 100, z), new T.Vector3(0, -1, 0));
+}
+
+beforeEach(() => {
+  scene = document.createElement('div');
+  scene.object3D = new T.Scene();
+  const geo = document.createElement('div');
+  geo.setAttribute('street-geo', '');
+  scene.append(geo);
+  const layer = document.createElement('div');
+  geo.append(layer);
+  layer.setAttribute('data-ignore-raycaster', '');
+  layer.components = { 'geo-layer': { data: { source: 'living' } } };
+  geo.components = { 'street-geo': { living: layer } };
+  tiles = { group: new T.Group(), visibleTiles: new Set() };
+  tiles.group.raycast = (rc, hits) => castGround(tiles, rc, hits);
+  layer.getObject3D = () => tiles.group;
+  tiles.group.el = layer;
+  scene.object3D.add(tiles.group);
+  vi.stubGlobal('AFRAME', { scenes: [scene] });
+  probe = new EasyGizmoProbe(scene);
+});
+afterEach(() => {
+  probe.dispose();
+  vi.unstubAllGlobals();
+});
+
+describe('Living Cities terrain in the editor', () => {
+  it('uses the same sloping surface for drops, streets and the gizmo across a seam', () => {
+    tile(5, { x: -50, slope: 5 });
+    tile(15, { x: 50, slope: 5 });
+    for (const x of [-1, 0, 1]) {
+      for (const kind of ['furniture', 'street', 'building']) {
+        expect(pickPlacementSurface(down(x), kind).y).toBeCloseTo(10 + x * 0.1);
+      }
+      const { above } = probe.probeColumn(x, 1, 0);
+      expect(above.cls).toBe('tiles');
+      expect(above.y).toBeCloseTo(10 + x * 0.1);
+      expect(worldHitNormal(above.hit).x).toBeCloseTo(-0.0995);
+    }
+    const path = evaluatePath({
+      from: { x: -3, z: 1 },
+      to: { x: 3, z: 1 },
+      fromSupportY: 9.7,
+      probeAt: probe.probeColumn.bind(probe),
+      budget: 40
+    });
+    expect(path.continuous).toBe(true);
+    expect(path.supportY).toBeCloseTo(10.3);
+  });
+
+  it('follows the rendered LOD, hidden parents and unloaded coverage', () => {
+    const coarse = tile(7);
+    const detail = tile(8);
+    detail.visible = false;
+    expect(pickPlacementSurface(down()).y).toBeCloseTo(7);
+    coarse.visible = false;
+    detail.visible = true;
+    expect(pickPlacementSurface(down()).y).toBeCloseTo(8);
+    scene.object3D.visible = false;
+    expect(pickPlacementSurface(down())).toBeNull();
+    scene.object3D.visible = true;
+    expect(pickPlacementSurface(down(80), 'street')).toBeNull();
+    tiles.visibleTiles.clear();
+    expect(probe.probeColumn(0, 1, 10).below).toBeNull();
+  });
+
+  it('transforms oblique rays and normals with the scene origin, respecting near and far', () => {
+    tile(10, { slope: 5 });
+    tiles.group.position.set(100, 3, 200);
+    tiles.group.rotation.y = -Math.PI / 2;
+    scene.object3D.updateMatrixWorld(true);
+    const rc = new T.Raycaster(
+      new T.Vector3(99, 24, 220),
+      new T.Vector3(0, -1, -1).normalize()
+    );
+    const hit = rc.intersectObject(tiles.group)[0];
+    expect(hit.point.distanceTo(new T.Vector3(99, 14, 210))).toBeLessThan(
+      0.0001
+    );
+    expect(worldHitNormal(hit).z).toBeCloseTo(-0.0995);
+    rc.far = 14;
+    expect(pickPlacementSurface(rc)).toBeNull();
+    rc.far = Infinity;
+    rc.near = 15;
+    expect(pickPlacementSurface(rc)).toBeNull();
+  });
+
+  it('keeps ground and decks separate and skips non-ground meshes', () => {
+    const base = tile(4);
+    tile(12);
+    const scatter = new T.Mesh(new T.BoxGeometry(10, 10, 10));
+    scatter.raycast = vi.fn();
+    base.add(scatter);
+    const { below, above } = probe.probeColumn(0, 1, 6);
+    expect(below.y).toBeCloseTo(4);
+    expect(above.y).toBeCloseTo(12);
+    expect(scatter.raycast).not.toHaveBeenCalled();
+  });
+
+  it('rejects references outside the packed vertex buffer', () => {
+    expect(() =>
+      indexGround(new Int16Array(8), new Uint16Array([0, 1, 2]), 1000)
+    ).toThrow(/index/);
+  });
+});

@@ -3,6 +3,7 @@ import { TilesRenderer, LRUCache } from '3d-tiles-renderer';
 import { createSceneFrame } from '../tested/geo-reference.js';
 import { sourceCovers } from '../tested/geo-data-sources.js';
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
+import { castGround } from './ground.js';
 import { refine } from './refinement.js';
 import { citySettings, wantsTile } from './settings.js';
 import { NativeBoston, nativeIndex } from './boston.js';
@@ -152,7 +153,9 @@ class LivingPlugin {
   }
   parseToMesh(buffer, tile, extension, url, signal) {
     if (this.city && extension === 'bin') {
-      return this.workerJob(buffer, signal, true).then(({ s }) =>
+      const kind = tile.content.uri[0];
+      const groundSize = kind === 'f' ? 4000 : kind === 'g' ? 1000 : 0;
+      return this.workerJob(buffer, signal, { groundSize }).then(({ s }) =>
         this.city.build(tile.content.uri, s)
       );
     }
@@ -212,7 +215,7 @@ export function buildLiving(
   tiles.lruCache = cache;
   const plugin = new LivingPlugin(geo);
   tiles.registerPlugin(plugin);
-  tiles.group.raycast = () => false;
+  tiles.group.raycast = (raycaster, hits) => castGround(tiles, raycaster, hits);
   tiles.loadSiblings = false;
   let camera;
   const unsubscribe = citySettings.subscribe(onDraw);
@@ -234,7 +237,16 @@ export function buildLiving(
       }
     }
   }
-  tiles.addEventListener('load-model', ({ scene }) => {
+  tiles.addEventListener('load-model', ({ scene, tile }) => {
+    for (const mesh of scene.children) {
+      const index = mesh.geometry?.userData.groundIndex;
+      if (index) {
+        tiles.resourceTracker.track(tile, index, {
+          label: 'groundIndex',
+          bytes: index.byteLength
+        });
+      }
+    }
     if (opacity > 0) style(scene);
     onDraw();
   });
