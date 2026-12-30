@@ -1,13 +1,17 @@
-// Offline step 0 payload experiment; no georeferencing or product integration.
+// Offline step 0 payload experiment; optional common frame, no product integration.
 const fs = require('node:fs');
+const fixture =
+  process.env.LIVING_SCENE_FRAME === '1'
+    ? 'boston-scene-surface'
+    : 'boston-surface';
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const THREE = require('three');
 const report = JSON.parse(
-  fs.readFileSync('.local-living/fixtures/boston-surface-mesh.json')
+  fs.readFileSync(`.local-living/fixtures/${fixture}-mesh.json`)
 );
 const binary = fs.readFileSync(
-  '.local-living/fixtures/boston-surface-positions.bin'
+  `.local-living/fixtures/${fixture}-positions.bin`
 );
 const positions = new Float32Array(
   binary.buffer,
@@ -69,6 +73,7 @@ const document = {
   ],
   extras: {
     frame:
+      report.framePolicy ||
       'Approximate Boston east/up/south; flat diagnostic only; no resolved elevation datum',
     ranges: report.ranges,
     geometrySha256: report.geometrySha256
@@ -87,7 +92,7 @@ const binHeader = Buffer.alloc(8);
 binHeader.writeUInt32LE(binary.length, 0);
 binHeader.writeUInt32LE(0x004e4942, 4);
 const glb = Buffer.concat([header, padded, binHeader, binary]);
-fs.writeFileSync('.local-living/fixtures/boston-surface.glb', glb);
+fs.writeFileSync(`.local-living/fixtures/${fixture}.glb`, glb);
 const evidence = {
   bytes: glb.length,
   gzip6Bytes: zlib.gzipSync(glb, { level: 6 }).length,
@@ -99,7 +104,7 @@ const evidence = {
   caveat: 'GLB payload only, not 3D Tiles, terrain, LOD or LBT2 comparison'
 };
 fs.writeFileSync(
-  '.local-living/evidence/glb-bake.json',
+  `.local-living/evidence/${process.env.LIVING_SCENE_FRAME === '1' ? 'scene-frame-' : ''}glb-bake.json`,
   JSON.stringify(evidence, null, 2)
 );
 console.log(JSON.stringify(evidence));

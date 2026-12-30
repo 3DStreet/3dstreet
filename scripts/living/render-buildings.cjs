@@ -18,7 +18,13 @@ if (gzipPayload && !withGlb) throw Error('Gzip experiment requires GLB');
 if (withGlb && (!withWorker || !withGround)) {
   throw Error('GLB needs ground and worker');
 }
-const fixture = withGround ? 'boston-surface' : 'boston';
+const sceneFrame = process.env.LIVING_SCENE_FRAME === '1';
+if (sceneFrame && !withGround) throw Error('Scene frame requires ground');
+const fixture = sceneFrame
+  ? 'boston-scene-surface'
+  : withGround
+    ? 'boston-surface'
+    : 'boston';
 const meshReport = JSON.parse(
   fs.readFileSync(`.local-living/fixtures/${fixture}-mesh.json`)
 );
@@ -28,9 +34,9 @@ const save = (file, value) =>
   fs.writeFileSync(path.join(out, file), JSON.stringify(value, null, 2));
 const routes = new Map([
   ['/bench/lbt2-payload.js', 'scripts/living/lbt2-payload.js'],
-  ['/bench/surface.lbt2', '.local-living/fixtures/boston-surface.lbt2'],
+  ['/bench/surface.lbt2', `.local-living/fixtures/${fixture}.lbt2`],
   ['/bench/glb-payload.js', 'scripts/living/glb-payload.js'],
-  ['/bench/surface.glb', '.local-living/fixtures/boston-surface.glb'],
+  ['/bench/surface.glb', `.local-living/fixtures/${fixture}.glb`],
   ['/bench/geometry-worker.js', 'scripts/living/geometry-worker.js'],
   ['/bench/aframe.js', 'node_modules/aframe/dist/aframe-master.min.js'],
   ['/bench/positions.bin', `.local-living/fixtures/${fixture}-positions.bin`]
@@ -155,74 +161,82 @@ async function main() {
           null,
           { timeout: 30000 }
         );
-        await page.evaluate((withGround) => {
-          const scene = document.querySelector('a-scene');
-          scene.pause();
-          scene.renderer.setAnimationLoop(null);
-          const canvas = scene.renderer.domElement;
-          for (const child of document.body.children) {
-            if (
-              child !== scene &&
-              child !== canvas &&
-              !child.contains(canvas)
-            ) {
-              child.style.display = 'none';
-            }
-          }
-          for (const child of scene.children) {
-            if (child.tagName !== 'CANVAS') child.style.display = 'none';
-          }
-          for (const child of scene.object3D.children) child.visible = false;
-          canvas.style.cssText =
-            'display:block!important;visibility:visible!important;position:fixed;inset:0;width:100vw;height:100vh;z-index:10000';
-          scene.renderer.setSize(innerWidth, innerHeight);
-          scene.object3D.background = new AFRAME.THREE.Color('#17232f');
-          const label = document.createElement('div');
-          label.style.cssText =
-            'position:fixed;bottom:12px;left:12px;color:white;background:#17232f;padding:8px;font:12px sans-serif;z-index:999999';
-          label.textContent = `Boston 2 km • ${withGround ? 'buildings + polygon surfaces' : 'buildings only'} • © OSM contributors, Overture, Esri Community Maps, Microsoft, USGS • flat base / heights partly inferred`;
-          document.body.append(label);
-          const T = AFRAME.THREE;
-          const camera = new T.PerspectiveCamera(
-            45,
-            innerWidth / innerHeight,
-            1,
-            12000
-          );
-          camera.position.set(1500, 1700, 2100);
-          camera.lookAt(0, 0, 0);
-          const group = new T.Group();
-          scene.object3D.add(group);
-          group.add(new T.HemisphereLight(0xd9edff, 0x424b53, 3));
-          const light = new T.DirectionalLight(0xffffff, 3);
-          light.position.set(-800, 1800, 600);
-          group.add(light);
-          window.proof = {
-            scene,
-            group,
-            camera,
-            render() {
-              for (const child of scene.object3D.children) {
-                child.visible = child === group;
+        await page.evaluate(
+          ({ withGround, sceneFrame }) => {
+            const scene = document.querySelector('a-scene');
+            scene.pause();
+            scene.renderer.setAnimationLoop(null);
+            const canvas = scene.renderer.domElement;
+            for (const child of document.body.children) {
+              if (
+                child !== scene &&
+                child !== canvas &&
+                !child.contains(canvas)
+              ) {
+                child.style.display = 'none';
               }
-              scene.object3D.background.set('#17232f');
-              scene.object3D.environment = null;
-              scene.renderer.render(scene.object3D, camera);
-            },
-            frames: [],
-            tasks: [],
-            start: performance.now()
-          };
-          proof.observer = new PerformanceObserver((list) =>
-            proof.tasks.push(
-              ...list
-                .getEntries()
-                .map((e) => ({ start: e.startTime, duration: e.duration }))
-            )
-          );
-          proof.observer.observe({ type: 'longtask' });
-          proof.render();
-        }, withGround);
+            }
+            for (const child of scene.children) {
+              if (child.tagName !== 'CANVAS') child.style.display = 'none';
+            }
+            for (const child of scene.object3D.children) child.visible = false;
+            canvas.style.cssText =
+              'display:block!important;visibility:visible!important;position:fixed;inset:0;width:100vw;height:100vh;z-index:10000';
+            scene.renderer.setSize(innerWidth, innerHeight);
+            scene.object3D.background = new AFRAME.THREE.Color('#17232f');
+            const label = document.createElement('div');
+            label.style.cssText =
+              'position:fixed;bottom:12px;left:12px;color:white;background:#17232f;padding:8px;font:12px sans-serif;z-index:999999';
+            label.textContent = `Boston 2 km • ${withGround ? 'buildings + polygon surfaces' : 'buildings only'} • © OSM contributors, Overture, Esri Community Maps, Microsoft, USGS • ${sceneFrame ? 'assumed ellipsoid' : 'flat base'} / heights partly inferred`;
+            document.body.append(label);
+            const T = AFRAME.THREE;
+            const camera = new T.PerspectiveCamera(
+              45,
+              innerWidth / innerHeight,
+              1,
+              12000
+            );
+            camera.position.set(
+              ...(sceneFrame ? [-2100, 1700, 1500] : [1500, 1700, 2100])
+            );
+            camera.lookAt(0, 0, 0);
+            const group = new T.Group();
+            scene.object3D.add(group);
+            group.add(new T.HemisphereLight(0xd9edff, 0x424b53, 3));
+            const light = new T.DirectionalLight(0xffffff, 3);
+            light.position.set(
+              ...(sceneFrame ? [-600, 1800, -800] : [-800, 1800, 600])
+            );
+            group.add(light);
+            window.proof = {
+              scene,
+              sceneFrame,
+              group,
+              camera,
+              render() {
+                for (const child of scene.object3D.children) {
+                  child.visible = child === group;
+                }
+                scene.object3D.background.set('#17232f');
+                scene.object3D.environment = null;
+                scene.renderer.render(scene.object3D, camera);
+              },
+              frames: [],
+              tasks: [],
+              start: performance.now()
+            };
+            proof.observer = new PerformanceObserver((list) =>
+              proof.tasks.push(
+                ...list
+                  .getEntries()
+                  .map((e) => ({ start: e.startTime, duration: e.duration }))
+              )
+            );
+            proof.observer.observe({ type: 'longtask' });
+            proof.render();
+          },
+          { withGround, sceneFrame }
+        );
         const traceEvents = [];
         cdp.on('Tracing.dataCollected', (e) => traceEvents.push(...e.value));
         await cdp.send('Tracing.start', {
@@ -377,6 +391,10 @@ async function main() {
                 1700,
                 2100 + 1500 * Math.sin(angle)
               );
+              if (proof.sceneFrame) {
+                const { x, y, z } = proof.camera.position;
+                proof.camera.position.set(-z, y, x);
+              }
               proof.camera.lookAt(0, 0, 0);
               proof.render();
               if (t - start >= 5000) resolve();
@@ -419,9 +437,11 @@ async function main() {
           cleanTrace
         );
         save(`${profile.name}.json`, {
-          kind: withGround
-            ? 'production-renderer-flat-surfaces-intermediate'
-            : 'production-renderer-buildings-only-intermediate',
+          kind: sceneFrame
+            ? 'production-renderer-assumed-ellipsoid-intermediate'
+            : withGround
+              ? 'production-renderer-flat-surfaces-intermediate'
+              : 'production-renderer-buildings-only-intermediate',
           profile,
           network: {
             mbps: 20,
@@ -431,6 +451,7 @@ async function main() {
           },
           ...result,
           bundledWorker,
+          framePolicy: meshReport.framePolicy || null,
           payloadContentEncoding: gzipPayload ? 'gzip' : 'identity',
           gzipLevel: gzipPayload ? 6 : null,
           ...raw,

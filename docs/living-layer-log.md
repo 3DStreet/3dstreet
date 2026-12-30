@@ -746,3 +746,83 @@ performance failure, not retried away. No unresolved operational failures or
 missing owner input. Next smallest action: resolve common frame/elevation and
 equivalent quantization before 2/8 km LODs; controlled production baseline work
 remains independently required. Format deferred; never step 1.
+
+## Cycle 15 · common ECEF scene frame rendered, step 0 remains pending
+
+Read four rules/design first, requested local guidance/code and cached issue/PR,
+prior-art and bake/engine sources as data. Cached cities index read once.
+Stayed on living/00-proof; municipal route retired; controller untouched.
+First substantive action rendered pinned real geometry in geometry-1798612325759,
+before harness edits: 3,286 buildings, 738 ground fragments, 100,516 triangles.
+First inspected screenshot: that directory's desktop-first-geometry.png.
+No acquisition, public-site calls, paid traffic or product implementation.
+
+Added benchmark-only scene-frame.mjs / bake-scene-frame.mjs. Invert the pinned
+Boston approximation from existing Float32 vertices, then use unchanged
+production geo-reference.js through WGS84/ECEF into north/up/east scene axes.
+Both candidate bakes optionally consume the same new fixture and retain its
+explicit frame policy. Original fixtures remain intact. Camera/light bearings
+rotate with axes. Typed IDs, versions, ranges, materials and topology unchanged.
+Independent TilesRenderer ellipsoid/ENU matrix checks sampled real vertices
+and fixed 8 km corners within 1e-7 m; standard GLTFLoader independently reads
+all transformed positions. These are numerical checks, not surveyed controls.
+
+Elevation policy remains ASSUMED ellipsoidal zero plus existing relative
+heights/display offsets; no terrain/geoid values invented. Datum and 1 m
+alignment remain unresolved. Max axis differences from simply rotating the
+old approximation: north 0.07260 m, up 0.15685 m, east 0.14536 m. Max Float32
+rounding 0.00003052 m. Raw report scene-frame-bake.json. No quantization,
+TilesRenderer plugin, LODs, independent viewer, scene template or step 1.
+
+Actual GPU check evidence/checks/cycle15-gpu.log: Chromium 149.0.7827.55,
+ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version). Host Apple
+M2 / 8 GiB; not midrange. Desktop 1280×800 DPR 1; separate phone-sized 390×844
+DPR 2 on same GPU, not physical phone. Production build completed before final
+sequential runs. Fresh contexts/cold caches, 20 Mbps / 40 ms; contexts closed
+and browser client disconnected. All external traffic blocked.
+
+LBT2 evidence geometry-1798612433170: browser encoded body 2,265,391 B,
+decoded 4,219,716 B, transfer 2,265,691 B; worker transfer 4,233 B.
+Desktop/phone draw submission 1,319.2 / 1,268.0 ms; worker compute 28.5 / 26.7 ms;
+first-render CPU wall 24.9 / 23.8 ms; orbit 59.977 / 59.977 FPS. No main-thread
+long tasks/errors. Blocked 29/30 external attempts. Heap loaded→disposed
+26,164,768→26,206,032 / 26,506,988→26,548,248 B. Geometries 4→3, textures 4→4.
+
+GLB evidence geometry-1798612468593: browser encoded body 1,099,548 B,
+decoded 4,221,308 B, transfer 1,099,848 B; worker transfer 5,322 B.
+Draw 766.1 / 782.4 ms; compute 16.5 / 16.4 ms; first render 25.2 / 25.1 ms;
+FPS 59.978 / 59.980. No main-thread long tasks/errors. Blocked 29/29 attempts.
+Heap 26,836,268→26,879,628 / 26,117,472→26,158,736 B. Geometries 4→3, textures 4→4.
+Exact 100,516 triangles and pixel-identical format screenshots in both profiles.
+Inspected new-frame desktop and phone screenshots; phone crops the window.
+LBT2 slower by 553.1 / 485.6 ms. Single paired samples, no parity claim.
+Raw scene-frame-comparison.json. Initial unchanged GLB 684.5 / 729.9 ms versus
+last-good cycle 14 776.4 / 712.4 ms. New-frame GLB −10.3 / +70.0 ms versus
+cycle 14; geometry changed, not a direct regression comparison. Raw
+scene-frame-last-good.json retains these distinctions.
+
+Trace audit scene-frame-trace-audit.json: maximum HandlePostMessage
+28.914 / 26.909 ms LBT2 and 26.746 / 26.659 ms GLB. Background streaming/parsing
+spans up to 369.955 ms remain unresolved, no all-task-budget pass. Historical
+463 ms stall remains open. Negative worker Resource Timing retained as anomaly.
+Sensitive-key/endpoint pattern scan zero matches. First pixels, recognition
+and detail remain null. UI/animation suspended; not a production baseline.
+No fixed-memory, hidden-download or unload pass from single-mesh disposal.
+
+Validation: build passed 5.00 s; repo lint passed (same three warnings), final
+script lint passed; 21 geo/EPT tests and 13 local frame/GLB/LBT2/worker/budget
+tests passed. Inventory verifies 26/26 pinned upstream blobs. Logs checks/cycle15-*.
+Product sources/dependencies unchanged versus c6b93c43; no product regression
+to revert. Google ledger unchanged 0/20, $0; no traffic enabled. No Git writes,
+uploads, messages, deployment, pushes or sandbox bypass.
+
+Cycle failures: four diagnostic lookup operations (wrong research directory,
+wrong dependency subdirectory, unmatched optional Mocha-config glob, reading
+lint output before it existed); one duplicate variable broke LBT2 bake and its
+dependent test; one lint run required braces. Seven failed operations including
+the dependent test, six root causes; all recovered by local inspection/fixes.
+No three consecutive failures on one operation, failed acquisition/render
+approach or missing owner input. Next smallest action: pin measured elevation
+and datum for the existing footprint, then equivalent quantized 2/8 km tiles.
+Controlled original Boston/Google baselines remain independently required.
+Format deferred; never step 1.

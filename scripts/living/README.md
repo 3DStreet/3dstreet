@@ -381,3 +381,38 @@ in a future experiment. No terrain, source, saved-scene or product changes.
 The comparison records raw deltas and screenshot equality without substituting
 draw submission for first pixels or recognition. Source and fixture files stay
 private; reusing these pinned inputs needs no further acquisition.
+
+## Cycle 15: shared WGS84/ECEF scene frame
+
+Requires Node 22 (native ES-module detection). Reuse the same pinned inputs;
+no network acquisition or paid request is involved. Keep the old fixtures as
+controls. The new files use the `boston-scene-surface` prefix:
+
+```sh
+node scripts/living/bake-scene-frame.mjs
+LIVING_SCENE_FRAME=1 node scripts/living/bake-glb.cjs
+LIVING_SCENE_FRAME=1 node scripts/living/bake-lbt2.cjs
+node --test scripts/living/{scene-frame,lbt2-payload,glb-payload,geometry-worker,root-budget}.test.cjs
+npm run dist
+LIVING_SCENE_FRAME=1 LIVING_GZIP=1 LIVING_FORMAT=lbt2 LIVING_GROUND=1 LIVING_WORKER=1 LIVING_BUNDLED_WORKER=1 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/render-buildings.cjs
+LIVING_SCENE_FRAME=1 LIVING_GZIP=1 LIVING_FORMAT=glb LIVING_GROUND=1 LIVING_WORKER=1 LIVING_BUNDLED_WORKER=1 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/render-buildings.cjs
+node scripts/living/compare-payloads.cjs <scene-frame-lbt2-directory> <scene-frame-glb-directory>
+```
+
+The offline conversion inverts the pinned Boston approximation from each
+existing Float32 vertex, then calls the unchanged production `geo-reference.js`
+WGS84/ECEF scene conversion. Output axes are north/up/east. Camera path and
+light bearings rotate with the axes; materials and source identity ranges are
+unchanged. The old Float32 geometry and canonical source remain intact.
+Both payloads retain an explicit identical frame policy. Independent
+TilesRenderer ellipsoid/ENU tests check sampled real vertices and the 8 km
+corners; GLTFLoader separately reads the resulting GLB. These are functional
+coordinate checks, **not surveyed control points or a 1 m alignment pass**.
+
+Elevation is explicitly **assumed ellipsoidal zero plus existing relative
+building heights and display offsets**. This introduces Earth curvature but
+no measured terrain, geoid correction or resolved source vertical datum. It
+must not be advertised as a terrain bake or matching Google's elevations.
+The browser label states the assumption. The diagnostic still suspends app
+UI/animation, so it is not either controlled production baseline. No change
+to product code, serialized scenes, source bounds, quantization or LOD.
