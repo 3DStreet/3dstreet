@@ -1110,3 +1110,80 @@ Final negative controls also passed: invalid payload format rejected before
 browser access and reversed comparison format labels rejected. Expected
 rejections recorded in checks/cycle19-negative-controls.json; not operational
 failures. Final script lint and git diff --check passed.
+
+## Cycle 20 · Google request gate and measured transport rejection
+
+Read four rules/design first, requested guidance/geospatial code and cached
+issue/PR, prior-art and Boston engine/bake sources as data. Cached cities index
+read once. Stayed on living/00-proof; controller untouched; municipal route
+retired. First substantive action rendered existing pinned real geometry:
+geometry-1798613738334, 3,286 buildings, 738 ground fragments, 100,516 triangles.
+Inspected desktop-first-geometry.png. GLB fetch→draw 744.7/779.8 ms desktop/phone,
+versus cycle 19 −0.7/−16.9 ms; both first-geometry screenshots pixel-identical.
+Raw comparison cycle20-last-good-geometry.json. No new source acquisitions.
+
+Added benchmark-only google-request-gate.cjs with narrow Photorealistic GET
+allowlist, root-success prerequisite for session-bearing dataset children,
+existing persistent root reservations/fsync before dispatch, no refunds,
+transport retry/redirect suppression, non-2xx abort and aggregate-only counters.
+Conservative $0.25/root authorization envelope makes 20 roots at most $5 reserved.
+Official pricing and usage pages observed: $6/1000 roots; renderer children
+uncharged. Raw observation checks/cycle20-price-observation.json. No free-tier
+assumption, invoice or account-billing verification. Existing real ledger remains
+byte-identical at 0/20; $0 spent. Module is not enabled by production harness.
+Trusted local passthrough server must not redirect; enforce at live integration.
+Unknown child paths block; live API shape not yet verified. No other paid APIs.
+
+Unit tests prove persisted pre-dispatch order, restart ceiling, failed/retried
+root consumption, no automatic retries/redirects, service/path/method rejection
+and missing ledger failure. Real isolated-browser check uses only loopback mock
+transport and an evidence-local MOCK ledger. Final raw evidence:
+google-gate-1798613925331/result.json and gate.png. Server received exactly 20
+mock roots with reservation 1–20 already persisted, including 302/503 failures;
+21st blocked. Children before success and other services blocked. Redirect target
+never reached. Earlier successful controls google-gate-1798613850457 and
+1798613873834 retained. No Google keys read, requests sent or tiles downloaded.
+
+Substantive finding: measured calibration rejects this routing approach for
+controlled timing. Direct/gated/gated/direct 1,000,000-byte downloads at configured
+20 Mbps/40 ms took 446.2/19.9/17.2/447.0 ms. route.fetch/fulfill bypasses browser
+throttling. This is local transport evidence, never a city metric. Do not enable
+paid baseline traffic through this adapter or relabel its timings. Next approach:
+browser-native request interception preserving throttle, with redirect/worker
+coverage and the same cumulative ledger. One failed baseline-transport approach;
+no second approach attempted and no missing owner input. No repeat loop.
+
+Actual check.cjs GPU in checks/cycle20-gpu.log: Chromium 149.0.7827.55,
+ANGLE Metal Apple M2. Host Apple M2 / 8 GiB, not midrange; separate desktop
+1280×800 DPR 1 and phone-sized 390×844 DPR 2, not physical phone. Production
+build/tests/lint finished before production-startup-1798613874779. Fresh contexts,
+cold caches, 20 Mbps/40 ms, fixed onboarding/common camera. All contexts closed
+and browser clients disconnected. No launch bypass, endpoints or keys logged.
+
+Normal-app GLB desktop/phone FCP 2240/2188 ms, first draw 3295.5/3259.1 ms,
+fetch→draw 603.3/590.1 ms, worker compute 13.7/14.6 ms. Moving rendered FPS
+60.0467/60.0437, geometry 100,516 triangles/4,029 ranges. Tasks 102/239/63 ms
+desktop, 89/215 ms phone, zero page errors. Resources 6,804,581 B + 10,029 B
+navigation each; GLB encoded 1,099,548 B. Final used heap 35,846,228/28,664,888 B;
+backing storage 14,007,074/14,006,385 B. All 33/32 external attempts blocked.
+First-draw deltas vs last good GLB +136.5/+101.9 ms; single samples do not show
+product regression. Raw cycle20-last-good-production.json. Inspected both 5 s
+screenshots; coverage still cropped. Requested 1500 captures actually bracket
+2211.4–2907.6 / 2157.7–2745.5 ms. No precise 1.5 s capture or recognition/detail/
+first-pixel claim. Historical 408 ms stall remains open; no budget/parity pass.
+Four geometry/production traces: zero sensitive patterns in cycle20-trace-scan.json.
+
+Validation: production build 4.13 s; repository lint passed (same three warnings),
+new script lint passed; 21 geo/EPT and 17 benchmark/budget/gate tests passed.
+Inventory 26/26. Raw logs checks/cycle20-*. Product sources/dependencies unchanged
+against c6b93c43; no regression to revert. No Git writes, checkpoints, uploads,
+messages, pushes, deployment, scene changes, viewer deliverable or step 1.
+
+Cycle failures: three recovered operations (two research/module path lookups,
+corrected by enumeration; smoke-script lint missing braces, fixed). No three
+consecutive failures. One measured approach failure: route.fetch transport timing,
+retained and rejected, not retried away. Latest smoke extends earlier passing
+checks with calibration and real-ledger identity assertion. Next action is the
+browser-native interception alternative, then controlled Google/original Boston
+baselines. Equivalent quantized 2/8 km LODs, terrain/datum and format decision
+remain outstanding. Step 0 only.

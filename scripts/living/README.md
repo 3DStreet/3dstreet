@@ -533,3 +533,56 @@ inequality alone does not establish different geometry. Inspect actual captures.
 Two samples per format/profile expose order sensitivity, not statistical
 confidence or original-site/Google parity. These remain lossless Float32
 whole-mesh controls, not equivalent quantized 3D Tiles/LBT2 replacement LODs.
+
+## Cycle 20: Google dispatcher tested without paid traffic
+
+`google-request-gate.cjs` provides a benchmark-only Playwright route handler.
+It defaults to the existing cumulative root ledger, fsyncs each reservation
+before dispatch (including retries after failures), allows only GET requests
+to the exact Photorealistic root and narrowly matched session-bearing dataset
+JSON/GLB paths, and blocks other external services. Child paths are deliberately
+conservative and not yet verified against a live response; unknown paths block.
+It disables transport retries and redirects, aborts non-2xx responses, and keeps
+only aggregate counters. It never reads or logs credentials. Local passthrough
+is restricted to one trusted 127.0.0.1 server origin that must not redirect.
+Install on a fresh context with service workers blocked, before navigation.
+No benchmark currently enables this handler for live Google traffic.
+
+The USD 5 authorization is conservatively divided into USD 0.25 per root,
+so the unchanged cumulative 20-root ceiling also bounds reservations at USD 5.
+This is an authorization envelope, not the actual charge: the observed
+[global price](https://developers.google.com/maps/billing-and-pricing/pricing)
+is USD 6/1000 roots; [billing documentation](https://developers.google.com/maps/documentation/tile/usage-and-billing)
+says renderer child tiles are uncharged. At the published price 20 roots cost
+USD 0.12 before discounts; no free tier assumed. Reverify price before live use.
+Raw source observation: `.local-living/evidence/checks/cycle20-price-observation.json`.
+
+```sh
+node --test scripts/living/{root-budget,google-request-gate}.test.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/check-google-gate.cjs
+```
+
+The real-browser check rewrites every allowed remote dispatch to a local mock;
+no Google credentials or data are used. Its evidence-local MOCK ledger exercises
+20 reservations, failure/retry consumption, redirect suppression, rejection of
+request 21 and other services, and child gating. Server receipts prove the
+reservation existed before receipt. It verifies the actual Google ledger is
+byte-identical afterward. Raw receipts, counters and screenshot remain private.
+Contexts close and the client disconnects; optional endpoint/local launch remains
+portable. This is a network-budget test, not a Google geometry or latency sample.
+
+**Still blocked for a valid Google baseline:** integrate with normal production
+base activation/camera/attribution and verify that routing does not invalidate
+20 Mbps / 40 ms throttling. `route.fetch` uses a different transport from normal
+page fetch, so CDP throttling cannot be assumed. Do not label a routed sample
+as controlled timing without measuring transport or changing the interception
+approach. The trusted localhost redirect precondition also needs enforcement
+when integrating. No other paid APIs, root-ledger reset or step 1 authorized.
+
+Calibration result (cycle 20): the browser check now downloads the same 1 MB
+local body direct/gated/gated/direct with CDP 20 Mbps/40 ms. Actual times were
+446.2/19.9/17.2/447.0 ms (`google-gate-1798613925331/result.json`). Thus the
+route.fetch approach is rejected for baseline timing, not merely unverified.
+Retain its allowlist/budget tests while switching interception strategy. Do not
+run a paid comparison with this transport. Calibration payloads are test bytes,
+not synthetic city geometry; all displayed Boston geometry remains real data.
