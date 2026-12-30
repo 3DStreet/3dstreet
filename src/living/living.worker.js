@@ -1,4 +1,5 @@
 /* global self */
+import { decodeTile, decodeHeight } from './native/codec.js';
 import { decodeLbt2 } from './decode.js';
 function prepare(positions) {
   if (!(positions instanceof Float32Array) || positions.length % 9) {
@@ -45,8 +46,28 @@ function bounds(positions) {
   }
   return { center, radius: Math.sqrt(radiusSquared), min, max };
 }
-self.onmessage = ({ data: { id, buffer } }) => {
+self.onmessage = ({ data: { id, buffer, native } }) => {
   try {
+    if (native) {
+      if (native.gw) {
+        const { gw, gh } = native;
+        const h = decodeHeight(buffer, gw, gh);
+        const heights = new Float32Array(gw * gh);
+        for (let row = 0; row < gh; row++) {
+          for (let col = 0; col < gw; col++) {
+            heights[(gh - row - 1) * gw + col] = h[row * gw + col] / 16;
+          }
+        }
+        self.postMessage({ id, heights }, [heights.buffer]);
+      } else {
+        const { s } = decodeTile(buffer);
+        self.postMessage(
+          { id, s },
+          Object.values(s).map((a) => a.buffer)
+        );
+      }
+      return;
+    }
     const decoded = decodeLbt2(buffer);
     const positions = new Float32Array(decoded.positions);
     const normals = prepare(positions);

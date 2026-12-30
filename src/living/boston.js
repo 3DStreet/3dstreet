@@ -1,0 +1,315 @@
+import * as T from 'three';
+import { makeUniforms, makeNoise } from './native/env.js';
+import { buildingMaterial, depthMaterial } from './native/buildings.js';
+import { groundMaterial } from './native/ground.js';
+import { waterMaterial } from './native/water.js';
+import { treeGeometry, treeMaterial, treeDepth } from './native/trees.js';
+import { grade } from './native/grade.js';
+
+// Native grids are indexed east/north. Keep the original 8 km review area.
+// Ground and buildings have independent coarse coverage and refinement.
+export function nativeIndex(meta) {
+  const tiles = [];
+  for (const kind of ['f', 'l', 'g', 'b', 't']) {
+    const coarse = kind === 'f' || kind === 'l';
+    const size = coarse ? 4000 : 1000;
+    for (const [x, y] of meta.tiles[kind]) {
+      if (
+        !Number.isInteger(x) ||
+        !Number.isInteger(y) ||
+        Math.abs(x + 0.5) * size > 4000 ||
+        Math.abs(y + 0.5) * size > 4000
+      ) {
+        continue;
+      }
+      tiles.push({
+        uri: kind + '/' + x + '_' + y + '.bin',
+        coarse,
+        parent: coarse
+          ? null
+          : (kind === 'b' ? 'l' : 'f') +
+            '/' +
+            Math.floor(x / 4) +
+            '_' +
+            Math.floor(y / 4) +
+            '.bin',
+        boundsEastSouthM: [x * size, -(y + 1) * size, (x + 1) * size, -y * size]
+      });
+    }
+  }
+  return {
+    tiles,
+    extentKm: 8,
+    framePolicy: {
+      axes: 'north,up,east',
+      origin: {
+        longitude: meta.lon0,
+        latitude: meta.lat0,
+        ellipsoidalHeight: 0
+      }
+    }
+  };
+}
+
+const scale = 32767 / 16;
+function texture(data, w, h, type) {
+  const map = new T.DataTexture(data, w, h, T.RedFormat, type);
+  map.minFilter = map.magFilter = T.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
+// Keep the native lighting, terrain sampling and facade coordinates in
+// east/up/south. Only projection and depth belong to the A-Frame camera.
+function adapt(material, uniforms) {
+  Object.assign(material.uniforms, uniforms);
+  material.vertexShader =
+    '#include <common>\n#include <logdepthbuf_pars_vertex>\nuniform mat4 toCity;\n' +
+    material.vertexShader
+      .replace('vW=w.xyz;', 'vW=(toCity*w).xyz;')
+      .replace(/}\s*$/, '\n#include <logdepthbuf_vertex>\n}');
+  material.fragmentShader =
+    '#include <logdepthbuf_pars_fragment>\nuniform mat4 toCity; uniform float cityOpacity;\n' +
+    grade +
+    material.fragmentShader
+      .replaceAll('cameraPosition', '(toCity*vec4(cameraPosition,1.)).xyz')
+      .replace(
+        /}\s*$/,
+        `
+ #include <logdepthbuf_fragment>
+ // Fragment depth replaces polygonOffset under A-Frame's logarithmic depth.
+ #if defined(USE_LOGARITHMIC_DEPTH_BUFFER) && defined(CITY_ROAD)
+ gl_FragDepth -= 0.000017;
+ #endif
+ gl_FragColor.rgb=agx(gl_FragColor.rgb*1.24)*vec3(1.025,1.,.965)+vec3(0.,.002,.005);
+ gl_FragColor.a*=cityOpacity;
+ }`
+      );
+  return material;
+}
+
+export class NativeBoston {
+  constructor(tiles) {
+    this.tiles = tiles;
+    this.u = makeUniforms();
+    const u = this.u;
+    u.toCity = { value: new T.Matrix4() };
+    u.cityOpacity = { value: 1 };
+    u.uNoise.value = makeNoise();
+    // Native sky.ts daylight and phenology at the matched review time,
+    // 12:52 EST on Dec 30. Avoid changing the editor environment.
+    u.uSunDir.value.set(-0.25791, 0.38769, 0.88497).normalize();
+    u.uSunCol.value.set(3.128, 2.47, 1.8);
+    u.uSkyCol.value.set(0.357, 0.431, 0.528);
+    u.uGndCol.value.set(0.254, 0.227, 0.2);
+    u.uFogCol.value.set(0.628, 0.691, 0.753);
+    u.uFogDen.value = 0.000016;
+    u.uCloud.value = 0.3;
+    u.uLeaf.value = 0;
+    u.uAutumn.value = 1;
+    u.uGrass.value = 0.15;
+    u.uTrafficOn.value = 0;
+    this.depth = depthMaterial.clone();
+    this.treeDepth = treeDepth.clone();
+    Object.assign(this.treeDepth.uniforms, u);
+    this.shadow = new T.WebGLRenderTarget(2048, 2048);
+    const d = new T.DepthTexture(2048, 2048, T.UnsignedIntType);
+    d.compareFunction = T.LessEqualCompare;
+    d.minFilter = d.magFilter = T.LinearFilter;
+    this.shadow.depthTexture = d;
+    u.uShadowMap.value = d;
+    u.uShadowTexel.value = 1 / 2048;
+  }
+  async init(meta, signal, decode) {
+    const { gw, gh, gx0, gn0, cell } = meta;
+    if (
+      !Number.isInteger(gw) ||
+      !Number.isInteger(gh) ||
+      gw <= 0 ||
+      gh <= 0 ||
+      gw * gh > 16000000
+    ) {
+      throw Error('Invalid terrain dimensions');
+    }
+    const read = async (file) => {
+      const r = await fetch(new URL(file, this.tiles.rootURL), { signal });
+      if (!r.ok) throw Error('Missing ' + file);
+      return r.arrayBuffer();
+    };
+    const [{ heights }, shore] = await Promise.all([
+      read('height.bin').then((buffer) => decode(buffer, signal, { gw, gh })),
+      read('shore.bin')
+    ]);
+    signal.throwIfAborted();
+    const u = this.u;
+    u.uHeight.value = texture(heights, gw, gh, T.FloatType);
+    u.uHeightBox.value.set(
+      gx0 - cell / 2,
+      -gn0 - (gh - 0.5) * cell,
+      gw * cell,
+      gh * cell
+    );
+    const [x, z, w, h, n, m] = new Float32Array(shore, 0, 6);
+    if (
+      !Number.isInteger(n) ||
+      !Number.isInteger(m) ||
+      n <= 0 ||
+      m <= 0 ||
+      n * m !== shore.byteLength - 24
+    ) {
+      throw Error('Invalid shoreline payload');
+    }
+    u.uShore = {
+      value: texture(new Uint8Array(shore, 24), n, m, T.UnsignedByteType)
+    };
+    u.uShoreBox = { value: new T.Vector4(x, z, w, h) };
+    const sea = new T.BufferGeometry();
+    sea.setAttribute(
+      'pos4',
+      new T.BufferAttribute(
+        new Float32Array([
+          -4000, 0, -4000, 0, -4000, 0, 4000, 0, 4000, 0, 4000, 0, 4000, 0,
+          -4000, 0
+        ]),
+        4
+      )
+    );
+    sea.setIndex([0, 1, 2, 0, 2, 3]);
+    sea.boundingSphere = new T.Sphere(new T.Vector3(), 6000);
+    this.sea = new T.Mesh(sea, adapt(waterMaterial('sea'), u));
+    this.tiles.group.add(this.sea);
+  }
+  build(uri, s) {
+    const [, kind, x, y] = uri.match(/([flgbt])\/(-?\d+)_(-?\d+)\.bin$/);
+    const far = kind === 'f' || kind === 'l';
+    const size = far ? 4000 : 1000;
+    const group = new T.Group();
+    group.position.set((Number(y) + 0.5) * size, 0, (Number(x) + 0.5) * size);
+    group.rotation.y = -Math.PI / 2;
+    const add = (geometry, material, cast = false, tree = false) => {
+      const mesh = new T.Mesh(geometry, adapt(material, this.u));
+      if (!tree) mesh.scale.setScalar(scale);
+      geometry.boundingSphere = new T.Sphere(
+        new T.Vector3(),
+        (size * 0.75 + 300) / (tree ? 1 : scale)
+      );
+      if (cast) mesh.userData.cityCaster = tree ? 'tree' : 'mesh';
+      group.add(mesh);
+    };
+    const part = (key, make, cast = false) => {
+      if (!s[key + 'p']) return;
+      const g = new T.BufferGeometry();
+      g.setAttribute('pos4', new T.BufferAttribute(s[key + 'p'], 4, true));
+      g.setAttribute('attr', new T.BufferAttribute(s[key + 'a'], 4, true));
+      g.setIndex(new T.BufferAttribute(s[key + 'i'], 1));
+      const material = make();
+      if (key === 'o') material.defines.CITY_ROAD = 1;
+      add(g, material, cast);
+    };
+    if (kind === 't' && s.t) {
+      const trees = new T.InstancedBufferGeometry();
+      trees.setAttribute('position', treeGeometry(1).getAttribute('position'));
+      trees.setAttribute('inst', new T.InstancedBufferAttribute(s.t, 4, true));
+      trees.instanceCount = s.t.length / 4;
+      add(trees, treeMaterial.clone(), true, true);
+    } else if (kind === 'b' || kind === 'l') {
+      part('', () => buildingMaterial(far), true);
+    } else {
+      part('b', () => groundMaterial(far ? 'far' : 'base'));
+      part('o', () => groundMaterial(far ? 'faroverlay' : 'overlay'));
+      part('s', () => groundMaterial('structure'), true);
+      part('w', () => waterMaterial(far ? 'far' : 'inland'));
+    }
+    return group;
+  }
+  update(camera, renderer, opacity) {
+    const u = this.u;
+    u.cityOpacity.value = opacity;
+    this.sea.visible = opacity === 1;
+    const toCity = u.toCity.value
+      .makeRotationY(Math.PI / 2)
+      .multiply(new T.Matrix4().copy(this.tiles.group.matrixWorld).invert());
+    const eye = new T.Vector3()
+      .setFromMatrixPosition(camera.matrixWorld)
+      .applyMatrix4(toCity);
+    const dir = camera
+      .getWorldDirection(new T.Vector3())
+      .transformDirection(toCity);
+    const distance = Math.min(
+      9000,
+      Math.max(100, -eye.y / Math.min(-0.05, dir.y))
+    );
+    u.uFocusDist.value = distance;
+    const focus = eye.addScaledVector(dir, distance);
+    const radius = Math.max(
+      420,
+      distance * 0.44 * Math.max(1, camera.aspect * 0.62)
+    );
+    const visible = [...this.tiles.visibleTiles]
+      .map((t) => t.engineData.scene)
+      .filter((g) => g?.visible);
+    const key = [
+      Math.round(focus.x / 25),
+      Math.round(focus.z / 25),
+      Math.round(radius / 20),
+      ...visible.map((o) => o.id)
+    ].join(',');
+    if (key === this.key) return;
+    this.key = key;
+    const light = new T.OrthographicCamera(
+      -radius,
+      radius,
+      radius,
+      -radius,
+      10,
+      radius * 6 + 4000
+    );
+    light.position
+      .copy(focus)
+      .addScaledVector(u.uSunDir.value, radius * 3 + 1000);
+    light.lookAt(focus);
+    light.updateMatrixWorld();
+    u.uShadowMat.value.multiplyMatrices(
+      light.projectionMatrix,
+      light.matrixWorldInverse
+    );
+    u.uShadowWorld.value = (2 * radius) / this.shadow.width;
+    // Draw only tile casters into our depth texture. Never change editor lights,
+    // scene membership, shadow settings or materials of unrelated objects.
+    const casters = new T.Scene();
+    for (const group of visible) {
+      group.updateWorldMatrix(true, true);
+      for (const mesh of group.children) {
+        if (!mesh.userData.cityCaster) continue;
+        const caster = new T.Mesh(
+          mesh.geometry,
+          mesh.userData.cityCaster === 'tree' ? this.treeDepth : this.depth
+        );
+        caster.matrixAutoUpdate = false;
+        caster.matrix.multiplyMatrices(toCity, mesh.matrixWorld);
+        casters.add(caster);
+      }
+    }
+    const target = renderer.getRenderTarget();
+    try {
+      renderer.setRenderTarget(this.shadow);
+      renderer.clear();
+      renderer.render(casters, light);
+    } finally {
+      renderer.setRenderTarget(target);
+    }
+  }
+  dispose() {
+    this.shadow.dispose();
+    this.depth.dispose();
+    this.treeDepth.dispose();
+    this.u.uNoise.value.dispose();
+    this.u.uHeight.value?.dispose();
+    this.u.uShore?.value.dispose();
+    if (this.sea) {
+      this.sea.removeFromParent();
+      this.sea.geometry.dispose();
+      this.sea.material.dispose();
+    }
+  }
+}

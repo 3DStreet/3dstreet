@@ -337,8 +337,26 @@ GeoHero.propTypes = {
   onUpgrade: PropTypes.func.isRequired
 };
 
-const goToLocation = () => {
+// Native Boston view: 3 km east of the target along the view ray,
+// looking west at 36 degrees down with a 20 degree vertical field of view.
+function frameBoston() {
+  const tilt = Math.PI / 5;
+  const distance = 3000;
+  const ground = 8.375; // Native terrain at the pinned origin, not surveyed.
+  AFRAME.INSPECTOR.controls.focusCameraState({
+    position: {
+      x: 0,
+      y: ground + distance * Math.sin(tilt),
+      z: distance * Math.cos(tilt)
+    },
+    rotation: { x: -tilt, y: 0, z: 0 },
+    zoom: 20
+  });
+}
+
+const goToLocation = (geo) => {
   captureNavDiscovery('reset_view', { source: 'geo_panel' });
+  if (geo.maps === 'living') return frameBoston();
   AFRAME.INSPECTOR.controls.flyToDefaultView();
 };
 
@@ -374,7 +392,7 @@ export const LocationCard = ({
     <Button
       variant="toolbtn"
       leadingIcon={<CameraReset24Icon />}
-      onClick={goToLocation}
+      onClick={() => goToLocation(geoData)}
       title={intl.formatMessage(commonMessages.resetCameraView)}
     >
       <FormattedMessage
@@ -713,11 +731,7 @@ const GeoSidebar = ({ entity }) => {
                   ellipsoidalHeight: 0,
                   maps: 'none'
                 });
-                AFRAME.INSPECTOR.controls.focusCameraState({
-                  position: { x: 0, y: 620, z: 850 },
-                  rotation: { x: -0.62, y: 0, z: 0 },
-                  zoom: 55
-                });
+                frameBoston();
               }}
             >
               Set Boston · assumed height 0 m (dev)

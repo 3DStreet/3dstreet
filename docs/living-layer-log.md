@@ -17,3 +17,24 @@
 - Local screenshots in .living-dev/evidence include cold-1500.png, cold-5000.png, moved.png, coarse.png, failed-child.png and outside.png. The last four are earlier integration checks. No data or screenshots published.
 - 57 focused Mocha tests (living, geo-reference, EPT, terrain-grid, transparent-layering), 35 Vitest tests (GeoSidebar location, SceneGraph world rows, GeoLayerSidebar), changed-file ESLint and npm run dist passed. Dev file watching hit EMFILE, so the local server uses polling with static watching disabled.
 - Next review items are smaller coarse payloads, task attribution, sustained memory, terrain and surveyed 1 m control, and comparison with original Boston and Google. No comparison work performed. The existing serializer omits assumed zero height in the blank scene. Reload activation is unverified. No serializer or format changes.
+
+## Native Boston visual comparison
+
+The original int16-local fixture omitted native Boston's municipal building meshes, roads, sidewalks and tree geometry. The native path now reads the official Living Boston city release **35e694572c**. The existing adapted research index remains supported.
+
+### Run the editor
+
+1. Use the locally extracted [Living Boston release](https://github.com/RealMithrandir/living-boston/releases/tag/city). The tested tar archive had SHA-256 `6b3c38f9b165e5ecd8c4075188e9a3e17652448a6e0d37a4854a88ff1e99f398`. Keep data outside tracked and published paths.
+2. Set `LIVING_CITY_DIR` to the extracted `city` directory containing `meta.json.gz` and run `npx rspack serve --config rspack.config.js --host 127.0.0.1`. The dev middleware serves only the map files with gzip headers. No second tile server is needed. An absolute `LIVING_INDEX` URL also works when no directory is configured.
+3. New Blank Scene → Geospatial → Set Boston → Living Cities. Go to Location restores the comparison view. No production endpoint or saved-format change.
+
+### Visual and streaming checks
+
+- Matched native camera hash `#0,0,3000,270,36` at 42.3554, −71.0605 with 8.375 m native target height, 20° vertical FOV and 1440 × 900 drawing buffer. The native reference was rendered locally with live feeds offline. New editor captures used headless Chromium on Apple M2 Metal. The default lighting approximates native winter midday, Dec 30 at 12:52 EST.
+- Native east/up/south geometry is rotated once into the editor frame. Ground and buildings refine separately, trees with ground. Terrain and shoreline rasters are shared within the layer. The city renders into the editor with a private shadow map. The first shader trial needed Three's common chunk for logarithmic depth. Roads needed explicit depth bias. The matched crops now show the same roof profiles, park paths, pond, trees and long shadows. Labels, live traffic, weather, reflections and full-screen effects such as ambient occlusion, bloom, blur and sharpening remain different. Partial opacity shows through buildings.
+- Local evidence in `.living-dev/evidence` includes native-boston.png, previous-editor.png, editor-boston.png, street-detail.png, native-5s.png and native-cold.json. The browser check returned to No Map with zero workers and identical serialized data. Only the map selection changed during use.
+- One new cold-cache run at 20 Mbps and 40 ms observed coarse coverage at 3.055 s (6.66 MB), first refinement at 3.441 s and all visible quadrants refined at 4.697 s. The renderer reported 41.4 MB of cached tiles, excluding shared textures and shadow buffers. Two long tasks of 92 and 63 ms occurred in the interval, attribution unknown. External font and Stripe requests from the editor were blocked. No Google maps or billable APIs used. Initial latency and long tasks still need work. Prior timing for the adapted fixture does not apply to the native path.
+
+### Notices
+
+The decoder and material code adapt [Living Boston](https://github.com/RealMithrandir/living-boston) under MIT (see src/living/LIVING-BOSTON-LICENSE.txt). The city package is licensed separately under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [upstream data notices](https://github.com/RealMithrandir/living-boston/blob/main/DATA_LICENSES.md). © OpenStreetMap contributors and Overture Maps Foundation (ODbL), City of Boston Planning Department (PDDL), City of Cambridge GIS, USGS 3DEP, Terrain Tiles (Mapzen and AWS Open Data), MBTA and MassDOT (MassDOT developers license). No city files are committed.

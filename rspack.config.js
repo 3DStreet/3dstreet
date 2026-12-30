@@ -4,6 +4,8 @@ const net = require('net');
 const { execSync } = require('child_process');
 const Dotenv = require('dotenv-webpack');
 
+// Optional unpacked Living Boston release. Expose only rendering assets.
+const cityDir = process.env.LIVING_CITY_DIR;
 const DEFAULT_PORT = 3333;
 
 // Don't watch dotfiles/dot-directories or node_modules in the static dirs.
@@ -55,6 +57,39 @@ const config = {
   mode: 'development',
   devServer: {
     liveReload: false,
+    setupMiddlewares(middlewares) {
+      if (cityDir) {
+        middlewares.unshift({
+          name: 'living-city',
+          path: '/living-city',
+          middleware(req, res, next) {
+            const file = req.url.split('?')[0].slice(1);
+            if (
+              !/^(?:meta\.json|(?:height|shore|[bglft]\/-?\d+_-?\d+)\.bin)$/.test(
+                file
+              )
+            ) {
+              return next();
+            }
+            const stream = require('fs').createReadStream(
+              path.join(cityDir, file + '.gz')
+            );
+            stream.on('error', () => res.sendStatus(404));
+            stream.on('open', () => {
+              res.setHeader(
+                'Content-Type',
+                file === 'meta.json'
+                  ? 'application/json'
+                  : 'application/octet-stream'
+              );
+              res.setHeader('Content-Encoding', 'gzip');
+              stream.pipe(res);
+            });
+          }
+        });
+      }
+      return middlewares;
+    },
     allowedHosts: 'all',
     // Serve index.html for path-form scene URLs (/scenes/UUID, #1970) —
     // mirrors the `** → /index.html` rewrite in public/firebase.json.
@@ -119,7 +154,9 @@ const config = {
     }),
     new rspack.DefinePlugin({
       VERSION: JSON.stringify(buildVersion()),
-      LIVING_INDEX: JSON.stringify(process.env.LIVING_INDEX || ''),
+      LIVING_INDEX: JSON.stringify(
+        cityDir ? '/living-city/meta.json' : process.env.LIVING_INDEX || ''
+      ),
       // Local emulator mode (dev only, never in the prod config): set by
       // `npm run start:emulators`, see src/shared/utils/emulators.js.
       'process.env.FIREBASE_EMULATORS': JSON.stringify(

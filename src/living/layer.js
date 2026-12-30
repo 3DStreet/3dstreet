@@ -4,6 +4,7 @@ import { createSceneFrame } from '../tested/geo-reference.js';
 import { sourceCovers } from '../tested/geo-data-sources.js';
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
 import { refine } from './refinement.js';
+import { NativeBoston, nativeIndex } from './boston.js';
 const T = AFRAME.THREE;
 
 // Columns of the local north/up/east basis in ECEF.
@@ -85,6 +86,7 @@ class LivingPlugin {
   dispose() {
     this.controller.abort();
     this.worker.terminate();
+    this.city?.dispose();
     this.cancel('Layer removed');
   }
   async loadRootTileset() {
@@ -93,11 +95,17 @@ class LivingPlugin {
       signal: this.controller.signal
     });
     if (!response.ok) throw Error('Living Cities index unavailable');
-    const { tiles: entries, framePolicy, extentKm } = await response.json();
+    const index = await response.json();
+    const native = index.tile === 1000 && index.tiles?.g;
+    const {
+      tiles: entries,
+      framePolicy,
+      extentKm
+    } = native ? nativeIndex(index) : index;
     if (
       framePolicy.axes !== 'north,up,east' ||
       !entries.some((t) => t.coarse) ||
-      entries.some((t) => !/^[-a-zA-Z0-9_]+\.lbt2$/.test(t.uri))
+      (!native && entries.some((t) => !/^[-a-zA-Z0-9_]+\.lbt2$/.test(t.uri)))
     ) {
       throw Error('Unsupported Living Cities manifest');
     }
@@ -110,6 +118,14 @@ class LivingPlugin {
       basis(this.geo).transpose().multiply(basis(origin))
     );
     tiles.group.updateMatrixWorld(true);
+    if (native) {
+      this.city = new NativeBoston(tiles);
+      await this.city.init(
+        index,
+        this.controller.signal,
+        (buffer, signal, options) => this.workerJob(buffer, signal, options)
+      );
+    }
     const r = extentKm * 500;
     const root = {
       boundingVolume: volume([-r, -r, r, r]),
@@ -127,10 +143,15 @@ class LivingPlugin {
     return set;
   }
   parseToMesh(buffer, tile, extension, url, signal) {
+    if (this.city && extension === 'bin') {
+      return this.workerJob(buffer, signal, true).then(({ s }) =>
+        this.city.build(tile.content.uri, s)
+      );
+    }
     if (extension !== 'lbt2') return null;
     return this.decode(buffer, signal);
   }
-  async decode(buffer, signal) {
+  async workerJob(buffer, signal, native) {
     if (this.failed) throw new Error('Living worker failed');
     signal.throwIfAborted();
     const id = ++this.sequence;
@@ -138,11 +159,14 @@ class LivingPlugin {
       this.pending.get(id)?.reject(signal.reason);
       this.pending.delete(id);
     };
-    const data = await new Promise((resolve, reject) => {
+    return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
       signal.addEventListener('abort', abort, { once: true });
-      this.worker.postMessage({ id, buffer }, [buffer]);
+      this.worker.postMessage({ id, buffer, native }, [buffer]);
     }).finally(() => signal.removeEventListener('abort', abort));
+  }
+  async decode(buffer, signal) {
+    const data = await this.workerJob(buffer, signal);
     const geometry = new T.BufferGeometry();
     geometry.setAttribute(
       'position',
@@ -173,15 +197,25 @@ export function buildLiving(source, geo, options, { onDraw, onStreaming }) {
   cache.maxBytesSize = 192 * 1024 * 1024;
   cache.minBytesSize = 128 * 1024 * 1024;
   tiles.lruCache = cache;
-  tiles.registerPlugin(new LivingPlugin(geo));
+  const plugin = new LivingPlugin(geo);
+  tiles.registerPlugin(plugin);
   tiles.group.raycast = () => false;
   tiles.loadSiblings = false;
   let camera;
   let opacity = options.opacity / 100;
   tiles.addEventListener('tiles-load-start', () => onStreaming(true));
   tiles.addEventListener('tiles-load-end', () => onStreaming(false));
+  function style(scene) {
+    applyReferenceLayerOpacity(scene, opacity);
+    if (plugin.city && opacity === 1) {
+      // Draw sidewalks, road markings and paths after the base they sit on.
+      for (const child of scene.children) {
+        if (child.material?.defines?.CITY_ROAD) child.renderOrder = 1;
+      }
+    }
+  }
   tiles.addEventListener('load-model', ({ scene }) => {
-    if (opacity > 0) applyReferenceLayerOpacity(scene, opacity);
+    if (opacity > 0) style(scene);
     onDraw();
   });
   tiles.addEventListener('dispose-model', ({ tile }) => {
@@ -229,7 +263,7 @@ export function buildLiving(source, geo, options, { onDraw, onStreaming }) {
         for (const parent of needed) {
           if (!parent.geometricError) {
             // Approximate coarse building error in metres for screen-space selection.
-            parent.geometricError = 18;
+            parent.geometricError = plugin.city ? 32 : 18;
             onDraw();
           }
         }
@@ -237,12 +271,11 @@ export function buildLiving(source, geo, options, { onDraw, onStreaming }) {
       for (const parent of parents) {
         refine(parent, tiles.visibleTiles, tiles.frameCount);
       }
+      if (tiles.group.visible) plugin.city?.update(camera, renderer, opacity);
     },
     applyOpacity(value) {
       opacity = value;
-      tiles.forEachLoadedModel((scene) =>
-        applyReferenceLayerOpacity(scene, value)
-      );
+      tiles.forEachLoadedModel(style);
     },
     dispose() {
       tiles.dispose();
