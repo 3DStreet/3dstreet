@@ -2214,3 +2214,58 @@ both false/absent and still compares actual sampled poses. No assertions on
 performance relaxed. Product/dependencies unchanged versus c6b93c43. No Git
 writes, PR publication, raw uploads or step 1. Next: audit coarse payload
 contributions against budgets without removing feature coverage.
+
+## Cycle 51: coarse payload budget audit
+
+`audit-payload-budget.cjs FIXTURE_DIR GLB_RUN LBT2_RUN` reads existing files
+only. It compares every coarse response's compressed and decoded length against
+the local payload, requires identical GLB/LBT2 feature ranges, and records hashes,
+raw metadata/geometry sizes, standalone gzip sizes and per-parent browser stages.
+Standalone gzip components are not additive contributions to a combined stream.
+No feature IDs, geometry, fixture, decoder or product behavior is changed.
+
+Use the cycle50 sequential browser commands above for fresh controls, then:
+
+```sh
+node scripts/living/audit-payload-budget.cjs .local-living/fixtures/8km-restored GLB_RUN LBT2_RUN > .local-living/evidence/cycle51-budget.json
+node scripts/living/summarize-replacement.cjs GLB_RUN LBT2_RUN > .local-living/evidence/cycle51-summary.json
+```
+
+Four parents: GLB 4,955,727 B gzip, LBT2 3,399,836 B. Their raw geometry is
+17,182,848 B in each format, metadata 11,227,232 / 11,219,896 B. Separately
+gzipped geometry totals 3,394,646 / 1,842,556 B; separately gzipped feature
+ranges total 1,548,758 B in either format. Those identities must be retained.
+The shared-link 20 Mbps serialization calculation is 1982 / 1360 ms for parent
+bodies alone; it excludes latency, headers, decoding and rendering and is not
+proof of CDP aggregate shaping or recognizable coverage. No metric is substituted.
+A one-byte response mismatch is rejected by the audit. Raw retained control
+accounting: `.local-living/evidence/cycle51-budget-control.json`.
+
+Fresh local PR evidence (not published): GLB
+`.local-living/evidence/production-startup-1798623101339`, LBT2
+`.local-living/evidence/production-startup-1798623146466`. Raw profile JSON,
+`{desktop,phone-sized}-{delayed,unloaded}.png`, CPU profiles and traces retained.
+Same full overview camera, 20 Mbps/40 ms, workers, normal hit testing, boxes and
+child 3 delayed 2500 ms as cycle50; exact host settings, sampled poses and payload
+paths/bytes match. Browser ANGLE Metal Apple M2 / 8 GiB, not midrange; desktop
+1280×800 DPR1 and phone-sized 390×844 DPR2 same-host emulation, not phone.
+
+Parents GLB 2296/2362 ms, LBT2 1783/1747; children 6371/6374 and 5526/5623.
+FPS 58.399/58.029 and 57.684/57.900; p95 18.5–19.2 ms, maximum 120.8 ms.
+Active >50 ms tasks 3/3 and 4/3, maxima 97/97 and 104/99 ms. Full payload
+transfer unchanged 14,116,296 / 11,571,138 B including timing headers, excluding
+shell/worker. Peak sampled heap 151–179 MB, post-unload 131–177 MB. Seven
+geometries, zero later payload starts in one second. Four swaps, 68 payloads,
+zero errors/blank regional samples per profile. No fixed-memory/task/parity pass.
+Inspected GLB desktop delayed/unloaded and LBT2 phone delayed PNGs: full footprint
+under delay, absent after unload. No first-pixel/recognition onset inferred.
+
+Versus cycle50 parents −153/+22.3 ms GLB, +92.1/+55.7 LBT2; slower retained.
+Single sequential profiled observations do not establish causality. Raw summary,
+budget, last-good, screenshot-review, trace-scan and negative-check JSON files
+use `cycle51-` prefix. Eight CPU/trace files scan clean. Build 4.43 s, repository
+lint three existing warnings, new script lint, 22 benchmark and 21 geo/EPT tests
+pass. Product/dependencies unchanged versus c6b93c43. Original Boston original
+bounded app/data/common camera missing; Google deferred 0/20, $0. No product
+change, publication, Git writes or step 1. Next: lossless feature-range metadata
+compaction experiment, preserving all identities and equivalent geometry.

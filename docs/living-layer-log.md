@@ -3350,3 +3350,61 @@ public raw uploads, sandbox bypass or step 1. CONTINUE, format approval pending.
 Next smallest action: audit coarse payload contributions against timing/transfer
 budgets without removing feature coverage. Original Boston/Google parity,
 surveyed positioning/heights, topology, task/fixed-memory gates remain open.
+
+## Cycle 51 · coarse payload accounting and fresh production controls
+
+Read log/four rules then design; consulted requested local guidance/code, cached
+issue2090/PR2320 lessons, prior-art and Boston bake/engine sources as data. Cached
+cities checked once, no refresh/acquisition. Stayed living/00-proof; controller
+untouched. Original Boston needs bounded original app/data (height/shore/metadata)
+and common camera; whole-far preload/eviction exclusion prevents an equivalent
+filtered visit. Retired approaches not retried, fixture not relabeled. Google
+deferred, ledger unchanged 0/20, $0, no paid traffic/interceptor work.
+
+Substantive milestone: offline audit-payload-budget.cjs verifies every coarse
+browser response's compressed/decoded size against local payloads, equivalent
+feature ranges and hashes; records metadata/geometry accounting and browser
+fetch/worker/prepared/draw intervals. No fixture, IDs, geometry or runtime change.
+Four parent bodies GLB 4,955,727 B / LBT2 3,399,836 B gzip. Raw geometry
+17,182,848 B each, metadata 11,227,232 / 11,219,896 B. Separately gzipped geometry
+3,394,646 / 1,842,556 B; ranges 1,548,758 B each. Separate gzip components are
+not additive attribution. Shared 20 Mbps serialization calculation 1982/1360 ms
+excludes latency/headers/decode/render, not measured onset or CDP aggregate proof.
+One-byte response mismatch correctly rejected; no assertions relaxed.
+
+check.cjs confirms Chromium 149.0.7827.55 / ANGLE Metal Apple M2. M2 / 8 GiB,
+not midrange; desktop 1280×800 DPR1, phone-sized 390×844 DPR2 emulation, not phone.
+Sequential fresh production GLB production-startup-1798623101339, LBT2
+-1798623146466, 20 Mbps/40 ms, restored 8 km fixture, full overview, workers,
+normal hit testing, worker boxes/profiler, delayed child 3. External blocked,
+contexts closed/client disconnected. Eight CPU/trace files scan clean; raw
+JSON/PNG/profiles/traces local, no endpoint/key printed or uploaded.
+
+Parents GLB 2295.8/2362.2 ms, LBT2 1782.9/1747.3; all child callbacks
+6371/6374.3 and 5525.5/5622.9. Transfer 14,116,296 / 11,571,138 B includes
+payload timing headers, excludes shell/worker. FPS 58.399/58.029 and 57.684/57.900,
+p95 18.5–19.2 ms, max 120.8 ms. Active >50 ms tasks 3/3 and 4/3, maxima
+97/97 and 104/99 ms. Sampled heap peaks 151–179 MB, post-unload 131–177 MB.
+Seven geometries, no later payload starts in one second. No timing/transfer/
+task/fixed-memory/parity pass. Four swaps, 68 payloads, zero errors/blank samples.
+Inspected GLB desktop delayed/unloaded and LBT2 phone delayed: full footprint
+under delay, absent after unload. No presented first-pixel or recognition onset.
+
+Exact host settings, actual sampled camera poses and payload paths/bytes match
+cycle50. Parent deltas −153/+22.3 ms GLB, +92.1/+55.7 LBT2; slower retained.
+Single sequential profiled observations preclude causal interpretation.
+cycle51 summary/budget/budget-control/last-good/screenshot-review/trace-scan/
+negative-check/GPU files preserve evidence. Decision and local PR reproduction
+updated, not published. Standard remains default, not an approved format winner.
+
+Build 4.43 s, repository lint three existing warnings, new script lint,
+22 benchmark and 21 geo/EPT tests pass. Product/dependencies unchanged versus
+c6b93c43, no product regressions to revert. One recovered inspection failure:
+initial research directory absent; used the existing evidence/research cache.
+No failed benchmark approaches or issue reaching two approaches/three consecutive
+failures. Negative rejection expected. No Git writes, messages, pushes, merge,
+deployment, public raw uploads, saved-scene changes or sandbox bypass.
+CONTINUE. Next smallest action: lossless feature-range metadata compaction in
+local equivalent bakes, preserving all IDs and geometry. Boston/Google parity,
+surveyed positioning/heights, topology, task/fixed-memory gates remain open.
+Never mark missing evidence passed or begin step 1.
