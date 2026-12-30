@@ -1498,3 +1498,76 @@ with explicit transforms and sparse identity mappings, then extend pinned 8 km
 licensed bounds. Preserve this slower bounded control. Original Boston/Google
 parity, surveyed positioning/heights, recognition/detail, stable selectable LOD
 features and memory/performance gates remain required before owner review.
+
+## Cycle 25 · failed-child retention rendered in production
+
+Read log/four rules and design first, required local guidance/geospatial code,
+cached issue/PR lessons and prior-art/engine/bake material as data. Cached
+cities index read once. Stayed on living/00-proof; controller untouched.
+Original Boston still lacks bounded runnable original app/data and verified
+common-camera access; its far preload/eviction caveats persist. No new public
+visit, acquisition, inventory cycle or failed baseline approach. Google remains
+owner-deferred, ledger 0/20, $0, no paid requests or interceptor work.
+
+Smallest substantive milestone: benchmark-only failed-child lifecycle using
+unchanged cycle24 clipped 2 km GLB/LBT2 payloads. LIVING_FAIL_CHILD=1 returns
+HTTP 503 for fourth child after 2500 ms. Loader checks HTTP status; all settled
+results preserve three prepared hidden children and retain parent another
+2500 ms, then dispose all geometry/materials. No retries. Existing success mode
+still swaps when all four children are ready. No product or saved-scene changes.
+
+Actual check.cjs: Chromium 149.0.7827.55, ANGLE Metal Apple M2; Apple M2 / 8 GiB,
+not midrange. Desktop 1280x800 DPR1 and separate phone-sized 390x844 DPR2 on
+same GPU, not physical phone. Production normal UI/render loop, cold caches,
+20 Mbps/40 ms, same full-footprint camera [-6000,8000,6000]. Failure evidence:
+production-startup-1798615853093 GLB and -1798615890658 LBT2. LBT2 navigation
+overlapped brief local summary/lint work; excluded from controlled startup
+comparisons, retained for lifecycle observations. Contexts closed and browser
+client disconnected. All external requests blocked; no endpoint printed.
+
+Four browser assertions pass: exactly five unique payload requests, one 503,
+three prepared children, no child draw, parent draws >=2 s after failure,
+zero blank visibility samples (300–303 retained-parent samples). Not proof of
+every presented frame. Inspected GLB desktop/phone failed screenshots, LBT2
+phone failed, successful GLB desktop children and GLB unloaded screenshot:
+full footprint retained then absent on unload. Screenshots/capture-time sidecars,
+raw profile JSON and traces are local. Summary: cycle25-failure-summary.json.
+Layer-on parent draw GLB 485.8/510.3 ms, LBT2 1002.5/1000.9 ms desktop/phone.
+Failure observed GLB 3091.2/3074.7 ms, LBT2 3595.3/3595.4 ms. Failure-scenario
+payload transfer 2,111,985 / 3,990,048 B; not successful-detail transfer.
+Rendered FPS GLB 59.138/59.142; LBT2 59.348/59.333. GLB active tasks 57/50/51 ms
+and 58 ms; LBT2 none observed. Attribution unresolved, no >50 ms gate pass.
+Peak sampled heaps 49.08/56.15 MB and 49.43/58.74 MB. Renderer geometries 8→7:
+only parent uploaded; hidden children never allocated GPU buffers. CPU disposal
+is not proven heap reclamation or fixed memory. No fixture requests in 1 s
+post-unload; no hidden cancellation/timeout/retry gate claim. Zero page errors.
+Recognition, first visible pixels and useful detail remain null, not substituted.
+
+Sequential successful GLB replacement control -1798615930571: parent draw
+611.7/596.3 ms, children 3332.4/3304.7 ms, FPS 59.375/59.290, unchanged transfer.
+Versus cycle24: parent -38.4/+87.7 ms, children -22.3/+94.0 ms; zero blanks/errors,
+58 ms active task both. Single samples establish no regression/parity. Summary
+and raw deltas: cycle25-success-summary.json, cycle25-success-deltas.json.
+Whole-mesh production control after replacement -1798615969005: first draw
+3152.9/3156.3 ms, +2.4/-90.1 ms vs cycle24, tasks max 210/209 ms, zero errors.
+Raw cycle25-last-good.json. Product/dependencies unchanged versus c6b93c43;
+no product regression to revert. Eight traces scanned; one case-insensitive
+key-like pattern conservatively redacted without printing its value. Final
+sensitive-pattern count zero; standalone PNGs unchanged. cycle25-trace-scan.json.
+
+Validation: production build 4.75 s; lint passes with same three warnings;
+script lint and diff whitespace checks pass; 14 benchmark tests and 21 geo/EPT
+tests pass. Raw logs checks/cycle25-*. Six profile lifecycle assertions pass
+(four failure, two success). Cycle failures: one recovered lint brace error,
+one premature test-log read, one overlapping LBT2 navigation sample excluded
+from controlled startup claims, one conservative trace-pattern redaction.
+No repeated failed approach or unresolved consecutive failure; independent
+work can continue without owner input. No Git writes, messages, PR publication,
+uploads, merge, pushes, deployment, sandbox bypass or step 1.
+
+Decision/reproduction docs updated with private evidence paths for owner's PR.
+Next: equivalent tile-local integer transport with explicit transforms/sparse
+identity mappings, then pinned 8 km extension. This cycle closes an independent
+failed-child control only; it does not replace that priority. Original Boston/
+Google parity, measured terrain/alignment, recognition/detail, selectable feature
+identity and memory/performance gates remain outstanding. CONTINUE, not REVIEW.

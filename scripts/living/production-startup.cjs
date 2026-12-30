@@ -7,6 +7,10 @@ const os = require('node:os');
 const { chromium } = require('playwright');
 const root = process.cwd();
 const replacementMode = process.env.LIVING_REPLACEMENT === '1';
+const failChild = process.env.LIVING_FAIL_CHILD === '1';
+if (failChild && !replacementMode) {
+  throw Error('Failure control requires replacement mode');
+}
 const withGeometry = process.env.LIVING_STARTUP_GEOMETRY === '1';
 const format = process.env.LIVING_FORMAT || 'glb';
 if (!['glb', 'lbt2'].includes(format)) {
@@ -37,6 +41,14 @@ const server = http.createServer((req, res) => {
       { level: 6 }
     );
     const send = () => {
+      if (failChild && pathname.includes('replacement-3.')) {
+        res.writeHead(503, {
+          'Cache-Control': 'no-store',
+          'Content-Length': 0
+        });
+        res.end();
+        return;
+      }
       res.writeHead(200, {
         'Content-Type': 'application/octet-stream',
         'Content-Encoding': 'gzip',
@@ -128,6 +140,7 @@ async function main() {
     hardwareTier: 'not classified',
     build: 'dist',
     replacementMode,
+    failChild,
     format: withGeometry ? format : null,
     payloadContentEncoding: withGeometry ? 'gzip' : null,
     fixture: withGeometry
@@ -292,14 +305,24 @@ async function main() {
               const after = await page.evaluate(() => performance.now());
               save(`${profile.name}-delayed-capture.json`, { before, after });
             }
-            await page.waitForFunction(() => startupProof.replacement?.swap);
+            await page.waitForFunction(
+              () =>
+                startupProof.replacement?.swap ||
+                startupProof.replacement?.failureObserved
+            );
             {
               const before = await page.evaluate(() => performance.now());
               await page.screenshot({
-                path: path.join(out, `${profile.name}-children.png`)
+                path: path.join(
+                  out,
+                  `${profile.name}-${failChild ? 'failed' : 'children'}.png`
+                )
               });
               const after = await page.evaluate(() => performance.now());
-              save(`${profile.name}-children-capture.json`, { before, after });
+              save(
+                `${profile.name}-${failChild ? 'failed' : 'children'}-capture.json`,
+                { before, after }
+              );
             }
             await run;
             {

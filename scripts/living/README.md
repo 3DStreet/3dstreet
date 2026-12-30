@@ -717,3 +717,40 @@ private. Summary: `cycle24-replacement-summary.json`; pinned bake evidence:
 overlapped validation and is excluded from controlled timing. No product changes,
 original-Boston substitution, paid requests or public raw data. Preserve MIT
 notice and source-lock attribution. The 8 km extension is still outstanding.
+
+## Cycle 25: failed child retains the coarse parent
+
+The smallest additional lifecycle experiment uses the exact cycle 24 payloads,
+without acquisition or bake changes. Add `LIVING_FAIL_CHILD=1` to either
+replacement reproduction command above. The fourth child responds HTTP 503
+instead of 200 after the same 2500 ms delay. All settled results are collected;
+three prepared children remain hidden, the parent stays visible for another
+2500 ms, and all meshes/materials are disposed at unload. No retry is attempted.
+Omit the flag for the unchanged successful replacement experiment.
+
+Failure evidence: `.local-living/evidence/production-startup-1798615853093`
+(GLB) and `production-startup-1798615890658` (LBT2). Each includes
+`{desktop,phone-sized}-{parent,delayed,failed,unloaded}.png`, capture-time
+sidecars, raw profiles and sanitized traces. `cycle25-failure-summary.json`
+asserts exactly five unique requests, one 503, three prepared children, no
+child draw, parent draws at least 2 s after failure, and no blank visibility
+samples. It reports failure/detail as separate outcomes; failed children never
+receive a fabricated completion time. This is an HTTP-failure control, not
+cancellation, timeout, automatic retry, fixed memory or hidden-layer proof.
+Renderer counts 8→7 reflect the rendered parent only: the three hidden children
+never uploaded GPU buffers. Disposing CPU-side objects does not prove heap release.
+
+GLB parent draw from layer-on: 486/510 ms desktop/phone-sized; LBT2 1003/1001 ms.
+Failure detected: 3091/3075 and 3595/3595 ms. Payload transfer with one empty
+503: 2,111,985 B GLB / 3,990,048 B LBT2, excluding shell/worker. These are
+failure-scenario observations, not successful-detail performance or format parity.
+LBT2 navigation overlapped a short local summary/lint operation and is excluded
+from controlled startup comparisons. Original Boston remains unmeasured; the
+fixture is not that baseline. Google remains owner-deferred at 0/20, $0.
+
+Successful GLB regression control: `production-startup-1798615930571`, summary
+`cycle25-success-summary.json` and `cycle25-success-deltas.json`. Whole-mesh
+production control: `production-startup-1798615969005`, `cycle25-last-good.json`.
+Eight sanitized traces scanned in `cycle25-trace-scan.json`; one conservative
+pattern redaction after capture, final zero matches. Standalone screenshots
+remain unchanged. No public evidence upload or PR message was sent.

@@ -44,9 +44,13 @@ module.exports = async function replacement(payloadFormat) {
   async function load(name) {
     const record = { name, fetchStart: performance.now() };
     proof.tiles.push(record);
-    const buffer = await (
-      await fetch('/bench/' + name + '.' + payloadFormat)
-    ).arrayBuffer();
+    const response = await fetch('/bench/' + name + '.' + payloadFormat);
+    record.status = response.status;
+    if (!response.ok) {
+      record.failed = performance.now();
+      throw Error('Tile response ' + response.status);
+    }
+    const buffer = await response.arrayBuffer();
     record.received = performance.now();
     const worker = new Worker('/bench/geometry-worker.js');
     let decoded;
@@ -108,27 +112,41 @@ module.exports = async function replacement(payloadFormat) {
   });
   proof.parentDraw = proof.tiles[0].firstDraw;
   // The server delays one child by 2500 ms. Other children remain hidden until all exist.
-  children = await Promise.all(
+  const results = await Promise.allSettled(
     [0, 1, 2, 3].map((i) => load('boston-replacement-' + i))
   );
-  await new Promise((resolve) =>
-    requestAnimationFrame(() => {
-      children.forEach((m) => {
-        m.visible = true;
-      });
-      parent.visible = false;
-      swapped = true;
-      proof.swap = performance.now();
-      resolve();
-    })
-  );
+  children = results
+    .filter((r) => r.status === 'fulfilled')
+    .map((r) => r.value);
+  proof.failedChildren = results.filter((r) => r.status === 'rejected').length;
+  if (proof.failedChildren) {
+    proof.failureObserved = performance.now();
+    proof.events.push({
+      type: 'retain-parent-after-child-failure',
+      time: proof.failureObserved
+    });
+  } else {
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => {
+        children.forEach((m) => {
+          m.visible = true;
+        });
+        parent.visible = false;
+        swapped = true;
+        proof.swap = performance.now();
+        resolve();
+      })
+    );
+  }
   const dispose = (mesh) => {
     group.remove(mesh);
     mesh.geometry.dispose();
     mesh.material.forEach((m) => m.dispose());
   };
-  dispose(parent);
-  parent = null;
+  if (swapped) {
+    dispose(parent);
+    parent = null;
+  }
   await new Promise((resolve) => setTimeout(resolve, 2500));
   proof.beforeUnload = {
     time: performance.now(),
@@ -136,6 +154,10 @@ module.exports = async function replacement(payloadFormat) {
     heap: performance.memory?.usedJSHeapSize
   };
   children.forEach(dispose);
+  if (parent) {
+    dispose(parent);
+    parent = null;
+  }
   scene.object3D.remove(group);
   proof.unloaded = performance.now();
   await new Promise((resolve) => setTimeout(resolve, 1000));

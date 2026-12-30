@@ -8,7 +8,20 @@ for (const dir of process.argv.slice(2)) {
     const read = (name) => JSON.parse(fs.readFileSync(path.join(dir, name)));
     const r = read(profile + '.json');
     const p = r.replacement;
-    assert.ok(p.swapped);
+    const failed = p.failedChildren > 0;
+    assert.equal(p.swapped, !failed);
+    if (failed) {
+      assert.equal(p.failedChildren, 1);
+      assert.equal(p.tiles.filter((t) => t.status === 503).length, 1);
+      assert.ok(p.tiles.slice(1).every((t) => t.firstDraw === undefined));
+      assert.ok(p.tiles[0].lastDraw - p.failureObserved >= 2000);
+      assert.equal(p.tiles.slice(1).filter((t) => t.prepared).length, 3);
+      const requests = r.resources.filter((e) =>
+        e.path.includes('/boston-replacement-')
+      );
+      assert.equal(requests.length, 5);
+      assert.equal(new Set(requests.map((e) => e.path)).size, 5);
+    }
     assert.equal(p.tiles.length, 5);
     const active = p.frames.filter(
       (f) => f.time >= p.parentDraw && f.time < p.unloaded
@@ -16,7 +29,7 @@ for (const dir of process.argv.slice(2)) {
     const blanks = active.filter((f) => !f.parentVisible && !f.childrenVisible);
     assert.equal(blanks.length, 0);
     const during = p.frames.filter(
-      (f) => f.time >= p.parentDraw && f.time < p.swap
+      (f) => f.time >= p.parentDraw && f.time < (p.swap || p.unloaded)
     );
     assert.ok(during.every((f) => f.parentVisible && f.childrenVisible === 0));
     const frames = [
@@ -49,9 +62,12 @@ for (const dir of process.argv.slice(2)) {
       errors: r.errors,
       layerOn: p.layerOn,
       parentDrawFromLayerOn: p.parentDraw - p.layerOn,
-      allChildrenDrawFromLayerOn:
-        Math.max(...p.tiles.slice(1).map((t) => t.firstDraw)) - p.layerOn,
-      swapFromLayerOn: p.swap - p.layerOn,
+      failedChildren: p.failedChildren || 0,
+      failureFromLayerOn: failed ? p.failureObserved - p.layerOn : null,
+      allChildrenDrawFromLayerOn: failed
+        ? null
+        : Math.max(...p.tiles.slice(1).map((t) => t.firstDraw)) - p.layerOn,
+      swapFromLayerOn: failed ? null : p.swap - p.layerOn,
       parentCapture: read(profile + '-parent-capture.json'),
       delayedCapture: read(profile + '-delayed-capture.json'),
       blankVisibilitySamples: blanks.length,
@@ -75,7 +91,7 @@ for (const dir of process.argv.slice(2)) {
       recognizableCoverageMs: null,
       usefulDetailMs: null,
       caveat:
-        'Single delayed-response control. Visibility samples and first draw callbacks do not prove every presented frame or recognition; finite sampled heap is not a fixed memory bound.',
+        'Single delayed-response/failure control. Visibility samples and first draw callbacks do not prove every presented frame or recognition; finite sampled heap is not a fixed memory bound.',
       callbackTimeSamples: frames.length
     });
   }
