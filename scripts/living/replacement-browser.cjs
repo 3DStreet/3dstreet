@@ -9,6 +9,11 @@ module.exports = async function replacement({
   const T = AFRAME.THREE;
   const proof = (startupProof.replacement = {
     layerOn: performance.now(),
+    beforeLoad: {
+      heap: performance.memory?.usedJSHeapSize,
+      geometries: scene.renderer.info.memory.geometries,
+      textures: scene.renderer.info.memory.textures
+    },
     tiles: [],
     frames: [],
     events: []
@@ -178,6 +183,7 @@ module.exports = async function replacement({
   await new Promise((resolve) => setTimeout(resolve, proof.hidden ? 0 : 2500));
   proof.beforeUnload = {
     time: performance.now(),
+    textures: scene.renderer.info.memory.textures,
     geometries: scene.renderer.info.memory.geometries,
     heap: performance.memory?.usedJSHeapSize
   };
@@ -194,6 +200,7 @@ module.exports = async function replacement({
   running = false;
   proof.afterUnload = {
     time: performance.now(),
+    textures: scene.renderer.info.memory.textures,
     geometries: scene.renderer.info.memory.geometries,
     heap: performance.memory?.usedJSHeapSize
   };

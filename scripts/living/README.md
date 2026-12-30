@@ -1032,3 +1032,46 @@ and added screenshot preclude causal regression attribution. Full raw results
 remain. Eight traces scanned with zero sensitive-pattern matches. No raw upload
 or PR message. Original Boston and deferred Google remain unmeasured; 8 km,
 accuracy, fixed memory and remaining performance gates still required.
+
+## Cycle 32: repeated load/unload memory experiment
+
+Use the unchanged cycle29 sparse integer 2 km fixture and cycle31 fixed camera.
+After the benchmark/core tests, lint and `npm run dist`, run sequentially:
+
+```sh
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_REPEAT=3 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_REPEAT=3 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/check-repeated.cjs GLB_DIR LBT2_DIR
+```
+
+Substitute printed local directories. The optional endpoint file remains required
+in this session. Three sequential rounds per desktop/phone-sized context are
+bounded local experiments, never requests to a Living site. The first round has
+a cold app context; later rounds reuse the app but payloads remain no-store with
+HTTP cache disabled. All external traffic remains blocked. `LIVING_REPEAT=1`
+(default) retains the previous control. No product implementation changes.
+
+Each round records heap and renderer counts before loading, before disposal and
+one second after disposal, with frame/task/transfer records. Earlier detailed
+proofs are retained in Node rather than accumulated in the measured page.
+Application-wide frame/sample instrumentation still accumulates; no GC is forced.
+The checker verifies three successful swaps, retained-parent/no-blank samples,
+five payload requests per round, no new payload request after unload, and stable
+post-unload geometry counts. It does not assert a heap threshold or certify fixed
+memory. `*-repeat-{2,3}-unloaded.png` and capture bounds supplement the first
+round's parent/delayed/children/unloaded PNGs. Raw traces and JSON remain private.
+
+Private PR evidence: GLB `production-startup-1798617889928`, LBT2
+`production-startup-1798617941443`, whole GLB control `production-startup-1798617995468`.
+All are under `.local-living/evidence`; `cycle32-repeated-summary.json`,
+`cycle32-first-round-deltas.json`, `cycle32-last-good.json`, `cycle32-camera.json`,
+`cycle32-screenshot-review.json` and `cycle32-trace-scan.json` retain measurements.
+Twelve round assertions pass. Heap after unload grows from round 1 to 3 by
+32.00/25.99 MB GLB desktop/phone and 29.40/35.64 MB LBT2. Geometry counts return
+to 7 each time; stable counts do not certify CPU reclamation or fixed memory.
+Active tasks reach 62 ms. First-round parent callbacks 421/355 ms GLB, 428/475 ms
+LBT2; transfers unchanged at 1,375,514/1,099,125 B per round, excluding shell/worker.
+A short summary formatter/lint overlapped LBT2; no causal performance inference.
+Whole GLB navigation first draw 3153/3205 ms, +10/+61 ms versus cycle31.
+Six traces scanned, zero remaining sensitive-pattern matches. No raw upload or
+PR message. 8 km, original Boston/Google parity and remaining gates still open.

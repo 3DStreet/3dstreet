@@ -1987,3 +1987,72 @@ reproduction summary updated. CONTINUE, not REVIEW; format approval pending.
 Next smallest action: pinned 8 km extension retaining this matched 2 km control.
 Original Boston/Google parity, recognition/detail, surveyed positioning/heights,
 full topology and fixed-memory/performance gates remain required.
+
+## Cycle 32 · repeated production load/unload exposes heap growth
+
+Read log/four rules and design first; consulted required guidance/geospatial code,
+cached #2090/#2320 lessons, prior-art notes and Boston bake/engine sources as data.
+Cached cities index checked once. Stayed on living/00-proof; controller untouched.
+No acquisition or public visit. Original Boston still lacks bounded runnable
+original app/data plus verified common camera; failed routes not retried or fixture
+relabeled. Google deferred, ledger unchanged 0/20, $0, parity still required.
+
+Substantive independent milestone: benchmark-only LIVING_REPEAT=3 runs three
+sequential load/refine/unload rounds in each production-editor context, using the
+unchanged sparse integer 2 km payloads. Records before-load/after-unload heap and
+geometry/texture counts; detailed prior proofs retained in Node, not accumulated
+in the measured page. Global measurement arrays still accumulate. No forced GC.
+check-repeated.cjs validates 12 actual rounds: successful swaps, parent retained,
+no blank visibility samples/errors, five payload requests each, none starting in
+the following one-second unload observation, stable post-unload geometry counts.
+No product lifecycle implementation, memory threshold or fixed-bound claim.
+
+Actual check.cjs: Chromium 149.0.7827.55, ANGLE Metal Apple M2; M2 / 8 GiB, not
+midrange. Desktop 1280×800 DPR1, separate phone-sized 390×844 DPR2 on same GPU,
+not physical phone. Build/tests/lint finished before browser experiments. GLB
+production-startup-1798617889928, LBT2 -1798617941443, unchanged whole-mesh GLB
+-1798617995468. Sequential browser runs; cold context first round, warm app later
+rounds, no-store payloads/cache disabled, 20 Mbps/40 ms, fixed full camera,
+2500 ms fourth-child delay. External traffic blocked; contexts closed and browser
+client disconnected. Endpoint never printed. Summary-only formatter/lint briefly
+overlapped LBT2: retained caveat, no causal speed/parity claim or excluded data.
+
+Heap after unload rounds 1/2/3, decimal MB:
+GLB desktop 44.52/60.43/76.52; phone 47.62/59.93/73.61.
+LBT2 desktop 44.29/60.07/73.69; phone 48.79/68.71/84.44.
+Growth 32.00/25.99 MB GLB and 29.40/35.64 MB LBT2. Fixed memory NOT passed;
+this does not distinguish retained objects, instrumentation and pending GC.
+All return to 7 renderer geometries; textures stable at 5 or 6 per profile.
+Peak sampled heaps reach 88.65 MB. Active tasks reach 62 ms; attribution unresolved.
+
+First-round parent callbacks GLB 420.8/355.3 ms desktop/phone, LBT2 428.1/474.9;
+all children 3087.5/2992.4 and 3130.7/3161.3 ms. Every round transfers unchanged
+1,375,514/1,099,125 B GLB/LBT2 excluding shell/worker. First-round rendered FPS
+59.51/59.53 and 59.34/58.95 (raw values retained); later-round FPS spans
+58.92–59.75. Versus cycle31 parent changes −46.9/−123.1 and +39.2/+131.1 ms;
+slower results retained. No first-pixel, recognition, useful-detail or parity pass.
+Raw cycle32-repeated-summary.json and cycle32-first-round-deltas.json.
+
+Inspected GLB desktop and LBT2 phone delayed/final-unload pairs: full parent
+retained, absent after third unload; early loading UI crosses geometry. Hashes
+and observations cycle32-screenshot-review.json. Every run includes raw profiles,
+traces, PNGs and capture bounds; repeat-{2,3}-unloaded captures added. Six traces
+scanned/redacted, zero remaining sensitive-pattern matches, cycle32-trace-scan.json.
+Camera check passes against new GLB whole control and retained cycle31 LBT2 whole
+control; cycle32-camera.json. Whole GLB navigation first draw 3153.0/3204.7 ms,
++10.0/+61.1 vs cycle31; max startup tasks 212/197 ms, zero errors. Raw
+cycle32-last-good.json. Single observations do not establish causal regression.
+
+Build 4.07 s, repository lint same three warnings, changed-script lint,
+19 benchmark and 21 geo/EPT tests pass. Raw checks/cycle32-*. Product/dependencies
+unchanged versus c6b93c43; no product regression to revert. Two recovered operational
+failures: wrong Mocha directory, premature script-lint log read. No repeated failed
+approach or unresolved new blocker. No Git writes, uploads, PR publication/messages,
+pushes, merge, deployment, saved-scene changes, sandbox bypass or step 1.
+One-page decision and local PR reproduction summary updated. CONTINUE, not REVIEW.
+
+Next smallest action: extend to pinned 8 km licensed data while retaining the
+2 km control. Separately distinguish heap retention from pending GC with explicit
+instrumentation controls. Original Boston/Google parity, first pixels/recognition,
+useful detail, accuracy, full topology and fixed-memory/performance gates remain
+required; never mark missing evidence passed.

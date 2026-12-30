@@ -21,6 +21,15 @@ if (
 ) {
   throw Error('Hide control requires replacement mode without failure control');
 }
+const repeatCount = Number(process.env.LIVING_REPEAT || 1);
+if (
+  !Number.isInteger(repeatCount) ||
+  repeatCount < 1 ||
+  repeatCount > 3 ||
+  (repeatCount > 1 && (!replacementMode || hideDuringLoad))
+) {
+  throw Error('LIVING_REPEAT must be 1–3; repeats require normal replacement');
+}
 const serverTransfers = [];
 const failChild = process.env.LIVING_FAIL_CHILD === '1';
 if (failChild && !replacementMode) {
@@ -165,6 +174,7 @@ async function main() {
     hardwareTier: 'not classified',
     build: 'dist',
     replacementMode,
+    repeatCount,
     failChild,
     hideDuringLoad,
     format: withGeometry ? format : null,
@@ -307,6 +317,7 @@ async function main() {
         })();
         // Handle capture failures immediately while geometry setup runs.
         screenshots.catch(() => {});
+        const repetitions = [];
         if (withGeometry) {
           await page
             .getByRole('button', { name: 'New Blank Scene', exact: true })
@@ -372,6 +383,34 @@ async function main() {
               });
               const after = await page.evaluate(() => performance.now());
               save(`${profile.name}-unloaded-capture.json`, { before, after });
+            }
+            if (repeatCount > 1) {
+              repetitions.push(
+                await page.evaluate(() => startupProof.replacement)
+              );
+              // Keep detailed previous proofs in Node, not in the measured page.
+              for (let iteration = 2; iteration <= repeatCount; iteration++) {
+                await page.evaluate(require('./replacement-browser.cjs'), {
+                  payloadFormat: format,
+                  hideDuringLoad: false,
+                  camera
+                });
+                repetitions.push(
+                  await page.evaluate(() => startupProof.replacement)
+                );
+                const before = await page.evaluate(() => performance.now());
+                await page.screenshot({
+                  path: path.join(
+                    out,
+                    `${profile.name}-repeat-${iteration}-unloaded.png`
+                  )
+                });
+                const after = await page.evaluate(() => performance.now());
+                save(`${profile.name}-repeat-${iteration}-capture.json`, {
+                  before,
+                  after
+                });
+              }
             }
           } else {
             await page.evaluate(
@@ -499,6 +538,10 @@ async function main() {
               : null
           };
         });
+        if (repetitions.length) {
+          result.replacement = repetitions[0];
+          result.repetitions = repetitions;
+        }
         // Navigation entries can contain URLs. Persist no query strings or keys.
         for (const entry of result.navigation) entry.name = '/';
         const heap = await cdp.send('Runtime.getHeapUsage');
