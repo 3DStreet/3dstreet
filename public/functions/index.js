@@ -22,7 +22,7 @@ const { reconcileGenerationJobs, triggerReconcileGenerationJobs } = require('./s
 const { checkTeamRenewals, triggerTeamRenewals } = require('./scheduled/team-renewals.js');
 const { onSplatAssetCreated, onTeamSplatAssetCreated } = require('./rad-dispatch.js');
 const { generateEditorChat } = require('./ai-chat-proxy.js');
-const { setSceneVisibility, setSceneRemix, createRestrictedSceneCallable, canReadScene, readSceneAccess, uidFromAuthorizationHeader } = require('./scene-visibility.js');
+const { setSceneVisibility, setSceneRemix, createRestrictedSceneCallable, onSceneCreated, canReadScene, readSceneAccess, uidFromAuthorizationHeader } = require('./scene-visibility.js');
 const {
   orgCreate,
   orgUpdate,
@@ -135,6 +135,7 @@ exports.generateEditorChat = generateEditorChat;
 exports.setSceneVisibility = setSceneVisibility;
 exports.setSceneRemix = setSceneRemix;
 exports.createRestrictedScene = createRestrictedSceneCallable;
+exports.onSceneCreated = onSceneCreated;
 
 // Organizations (#1267 Phase 1, docs/orgs.md). orgCreate / orgUpdate are
 // staff-only (admin claim); the rest check the caller's org role.

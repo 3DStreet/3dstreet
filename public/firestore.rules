@@ -147,12 +147,12 @@ service cloud.firestore {
       // or unlisted only by managers unless the team lets members publish,
       // membersCanPublish), in an existing project of that org (or none),
       // optionally holding the lock.
-      // Both visibility and orgId are required: the list queries filter on
-      // them, so a scene missing either would never be listed.
+      // A personal scene may leave out visibility and orgId (installed
+      // versions of the Bollard Buddy iOS app do): it is public and personal,
+      // and the onSceneCreated trigger writes the fields, which the list
+      // queries filter on.
       allow create: if request.auth != null
         && request.resource.data.author == request.auth.uid
-        && 'visibility' in request.resource.data
-        && 'orgId' in request.resource.data
         && sceneAllowsRemix(request.resource.data) == true
         && (
           (sceneOrgId(request.resource.data) == null

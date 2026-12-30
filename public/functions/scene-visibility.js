@@ -328,6 +328,46 @@ async function uidFromAuthorizationHeader(req) {
   }
 }
 
+/**
+ * The list fields a scene document lacks. Missing means public and personal
+ * everywhere, but the community feed and My scenes query the fields, and a
+ * query can't match one that isn't there.
+ */
+function missingSceneFields(scene) {
+  const patch = {};
+  if (scene.visibility === undefined) patch.visibility = 'public';
+  if (scene.orgId === undefined) patch.orgId = null;
+  return patch;
+}
+
+/**
+ * Write the list fields a new scene lacks. Reads the scene again in a
+ * transaction: it may have been made private or moved to a team since it was
+ * created. updateTimestamp, the lists' sort key, is left alone.
+ */
+async function fillSceneFields(sceneId) {
+  const db = admin.firestore();
+  const ref = db.collection('scenes').doc(sceneId);
+  await db.runTransaction(async (tx) => {
+    const snapshot = await tx.get(ref);
+    if (!snapshot.exists) return;
+    const patch = missingSceneFields(snapshot.data());
+    if (Object.keys(patch).length) tx.update(ref, patch);
+  });
+}
+
+/**
+ * Firestore trigger: complete scenes created without visibility or orgId.
+ * Installed versions of the Bollard Buddy iOS app send neither.
+ */
+const onSceneCreated = functions.firestore
+  .document('scenes/{sceneId}')
+  .onCreate(async (snap, context) => {
+    if (!Object.keys(missingSceneFields(snap.data() || {})).length) return null;
+    await fillSceneFields(context.params.sceneId);
+    return null;
+  });
+
 module.exports = {
   SCENE_VISIBILITIES,
   sceneVisibility,
@@ -344,5 +384,7 @@ module.exports = {
   createRestrictedSceneCallable,
   setSceneVisibility,
   setSceneRemix,
+  fillSceneFields,
+  onSceneCreated,
   uidFromAuthorizationHeader
 };

@@ -18,6 +18,7 @@ import {
   getDocs,
   orderBy,
   query,
+  serverTimestamp,
   setDoc,
   updateDoc,
   where,
@@ -152,17 +153,83 @@ describe('firestore.rules — scenes visibility', () => {
       );
     });
 
-    it('requires visibility and orgId (the list queries filter on them)', async () => {
-      await assertFails(setDoc(sceneRef(otherDb(), 'n1'), { author: OTHER }));
-      await assertFails(
-        setDoc(sceneRef(otherDb(), 'n1'), { author: OTHER, orgId: null })
+    // What the Bollard Buddy iOS app (SceneExportService.swift) sends: its
+    // installed versions leave out visibility and orgId.
+    const iosScene = (extra = {}) => ({
+      author: OTHER,
+      createTimestamp: serverTimestamp(),
+      updateTimestamp: serverTimestamp(),
+      data: [
+        {
+          id: 'street-container',
+          'data-layer-name': 'User Layers',
+          components: {},
+          children: [
+            { id: 'default-street', components: {} },
+            {
+              id: 'bollard-buddy-1234ABCD',
+              class: ['user-group'],
+              'data-layer-name': 'Bollard Buddy: 1 bollard',
+              components: { position: '0 0 0' },
+              children: [
+                {
+                  id: 'object-1',
+                  mixin: 'bollard',
+                  'data-layer-name': 'Bollard',
+                  components: { position: '1 0 2', rotation: '0 -90 0' }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      imagePath: '',
+      memory: { projectInfo: { description: '' } },
+      title: 'Bollard Buddy Session',
+      version: '0.5.6',
+      latitude: 37.77,
+      longitude: -122.42,
+      ...extra
+    });
+
+    it('accepts the iOS app document, with and without visibility and orgId', async () => {
+      await assertSucceeds(setDoc(sceneRef(otherDb(), 'n1'), iosScene()));
+      await assertSucceeds(
+        setDoc(
+          sceneRef(otherDb(), 'n1b'),
+          iosScene({ visibility: 'public', orgId: null })
+        )
       );
-      await assertFails(
-        setDoc(sceneRef(otherDb(), 'n1'), {
-          author: OTHER,
-          visibility: 'public'
-        })
+    });
+
+    it('the iOS app updates its scene, whatever its visibility, without changing it', async () => {
+      await assertSucceeds(setDoc(sceneRef(otherDb(), 'n1'), iosScene()));
+      await assertSucceeds(
+        updateDoc(sceneRef(otherDb(), 'n1'), { imagePath: 'https://x/y.jpg' })
       );
+      for (const visibility of ['public', 'unlisted', 'private']) {
+        await seed('mine', iosScene({ visibility, orgId: null }));
+        await assertSucceeds(
+          setDoc(sceneRef(otherDb(), 'mine'), iosScene(), { merge: true })
+        );
+        const saved = (await getDoc(sceneRef(otherDb(), 'mine'))).data();
+        if (saved.visibility !== visibility || saved.orgId !== null) {
+          throw new Error(`got ${saved.visibility}, ${saved.orgId}`);
+        }
+      }
+    });
+
+    it('leaving out a field is no way around the visibility checks', async () => {
+      for (const visibility of ['unlisted', 'private', null]) {
+        await assertFails(
+          setDoc(sceneRef(otherDb(), 'n1'), { author: OTHER, visibility })
+        );
+      }
+      await assertFails(
+        setDoc(sceneRef(otherDb(), 'n1'), { author: OTHER, orgId: 'some-org' })
+      );
+      await assertFails(setDoc(sceneRef(otherDb(), 'n1'), { author: AUTHOR }));
+      await assertFails(setDoc(sceneRef(anonDb(), 'n1'), { author: AUTHOR }));
     });
 
     it('cannot create an unlisted scene directly (Pro, through the callable)', async () => {

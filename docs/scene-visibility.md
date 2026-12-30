@@ -28,7 +28,9 @@ restricted, so one whose Pro ended keeps what they have and can lower it.
     (`where('visibility', '==', 'public')`, the community feed) or to the
     caller's own (`where('author', '==', uid)`, My scenes); anything else is
     refused.
-  - `create`: the author must be the caller; visibility `public` only.
+  - `create`: the author must be the caller; visibility `public` only. A
+    personal scene may leave out `visibility` and `orgId` (see
+    `onSceneCreated`).
   - `update`: author only, `author` immutable, visibility unchanged or less
     restricted.
   - Clients can never raise the visibility: the Pro entitlement includes team
@@ -43,6 +45,11 @@ restricted, so one whose Pro ended keeps what they have and can lower it.
   Pro. On a team scene, whoever may edit it in an active team controls it
   (docs/team-scenes.md). Firestore rules
   prevent clients from setting `allowRemix: false` directly.
+- **`onSceneCreated` trigger** (`public/functions/scene-visibility.js`):
+  writes `visibility: 'public'` and `orgId: null` on a new scene that lacks
+  them, so it appears in My scenes and the community feed. Installed versions
+  of the Bollard Buddy iOS app send neither. Deploy it before rules that
+  accept such scenes.
 - **`createRestrictedScene` callable**: creates an empty scene that is
   unlisted or private from the start (Pro), for copying one without it ever
   being public; the client then saves the content into it.

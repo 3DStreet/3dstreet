@@ -486,6 +486,56 @@ describe('team scenes (emulator)', () => {
     });
   });
 
+  describe('onSceneCreated', () => {
+    // Runs the trigger with the scene as created, then `now` applied.
+    const created = async (data, now = {}) => {
+      const id = await scene(data);
+      const ref = db.doc(`scenes/${id}`);
+      const snapshot = await ref.get();
+      if (Object.keys(now).length) await ref.update(now);
+      await visibility.onSceneCreated.run(snapshot, {
+        params: { sceneId: id }
+      });
+      return sceneDoc(id);
+    };
+
+    it('fills in visibility and orgId, so My scenes and the feed list the scene', async () => {
+      const author = `author-${uniq()}`;
+      const saved = await created({ author });
+      expect(saved).toMatchObject({ visibility: 'public', orgId: null });
+      // The lists' sort key is untouched.
+      expect(saved.updateTimestamp.toDate()).toEqual(new Date('2026-11-01'));
+      const mine = await db
+        .collection('scenes')
+        .where('author', '==', author)
+        .where('orgId', '==', null)
+        .get();
+      expect(mine.size).toBe(1);
+    });
+
+    it('never changes a visibility or team the scene already has', async () => {
+      const author = `author-${uniq()}`;
+      const team = { visibility: 'private', orgId: 'some-org' };
+      expect(await created({ author, ...team })).toMatchObject(team);
+      // Set after the scene was created, before the trigger ran.
+      expect(await created({ author }, team)).toMatchObject(team);
+      expect(
+        await created({ author }, { visibility: 'unlisted' })
+      ).toMatchObject({ visibility: 'unlisted', orgId: null });
+    });
+
+    it('leaves a scene deleted in the meantime deleted', async () => {
+      const id = await scene({ author: 'a' });
+      const ref = db.doc(`scenes/${id}`);
+      const snapshot = await ref.get();
+      await ref.delete();
+      await visibility.onSceneCreated.run(snapshot, {
+        params: { sceneId: id }
+      });
+      expect((await ref.get()).exists).toBe(false);
+    });
+  });
+
   describe('createRestrictedScene', () => {
     it('creates an empty personal scene, restricted from the start', async () => {
       for (const value of ['unlisted', 'private']) {

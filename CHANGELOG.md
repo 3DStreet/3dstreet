@@ -9,6 +9,9 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Bollard Buddy captures save to 3DStreet again.** Photos taken in the iOS app
+  with objects placed in them were refused. They save as scenes again, without
+  updating the app.
 - **Start designing before you sign in.** Picking a template, or opening a
   Streetmix or StreetPlan link, now takes you straight to your street. Without
   an account your work stays in the tab, and 3DStreet asks you to sign in when
