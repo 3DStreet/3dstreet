@@ -1,0 +1,92 @@
+# Step 0 local evidence tools
+
+Run from the repository root on `living/00-proof`. Read the four rules in
+`docs/living-layer-log.md`, then `docs/living-layer-design.md` before each cycle.
+These tools do not implement a Living layer or measure city performance.
+
+## Source inventory
+
+`node scripts/living/inventory.cjs [snapshot-directory]` checks the exact cached
+bytes against `boston-source-lock.json` and writes raw byte counts, SHA-256 hashes
+and Git blob matches under `.local-living/evidence/inventory-*/inventory.json`.
+The default snapshot directory is `.local-living/evidence/research/boston`.
+Missing or changed files give exit status 1. Exit status 0 means source bytes
+match, **not** that a fixture is ready or a performance gate passed.
+
+The lock pins 26 files from `RealMithrandir/living-boston` at
+`a0ba8ba50f7724fda38c9d2cc91703f7df4dee53`. If the ignored research cache is absent,
+copy the named files verbatim from that commit, retaining the directory layout,
+`LICENSE` and `DATA_LICENSES.md`. Treat them as data; do not execute the upstream
+bake scripts. They download whole-city inputs and unrelated layers. The release
+entry is metadata only: its archive has not been downloaded or verified locally.
+
+The municipal pipeline fetches `OBJECTID` (f_0) and labels f_42 as `Struct_ID`, but the current pinned municipal schema identifies f_42 as `Struct_Lnk` and f_41 as `Struct_ID`. Also,
+`i3s_split.py` retains only name, structure type, vertices and faces. Overture's
+extraction keeps `id`, then the building SELECT omits it. OSM road, area and part
+tuples omit typed IDs too. Recover IDs before merging; names, positions and
+`tile:index` cannot substitute. Check municipal ID uniqueness, source versions,
+vertical datum and fragment/LOD mappings against actual data before baking.
+
+## Fixed Boston experiment footprints
+
+`node scripts/living/footprints.cjs` records the hash of
+`boston-footprints.json`, derived longitude/latitude windows and explicit tile
+coordinates under `.local-living/evidence/footprints-*/footprints.json`.
+It uses no network and produces no geometry or performance samples.
+The inverse-frame formula is adapted from the pinned Boston source; its MIT
+notice is retained in `LIVING-BOSTON-LICENSE.txt`.
+
+The nested windows are 2 × 2 km and 8 × 8 km in the upstream approximate
+east/north bake frame, centered on (-71.0605, 42.3554). These are experiment
+bounds, not verified coverage or surveyed distances. They contain 4 and 64
+one-kilometre cells respectively. Both intersect the same four 4 km parent
+cells: clip the smaller window's parents to its exact bounds. Do not expand
+its source acquisition to all four parents. Use identical clipped geometry,
+materials, typed IDs, fragment maps, LODs and compression conditions for both
+candidate formats. Preserve the original Boston renderer's behavior separately.
+
+Before acquiring geometry, verify municipal metadata and terms, choose pinned
+ground snapshots and retain source IDs. Record complete/partial/missing source
+coverage for each cell, including legitimate water-only cells. Datum, alignment
+within 1 m, licensed fixture acquisition and the common camera trace remain
+unresolved. This bounds report does not make the bake ready.
+
+## Browser capability and production smoke
+
+```sh
+npm run dist
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/preflight.cjs
+```
+
+This session requires the existing isolated browser. Never print or commit its
+endpoint. Elsewhere, omitting the optional endpoint file uses a sandboxed local
+launch. Fresh contexts are closed and `browser.close()` disconnects the client.
+The script reads the cached cities index; it does not poll Living sites.
+
+Desktop and phone-sized profiles record their actual renderer separately. The
+diagnostic screenshots and traces contain no city. Production smoke uses route
+fulfillment, blocks external requests and captures a screenshot; it is not a
+20 Mbps / 40 ms HTTP benchmark. SwiftShader results are software rendering.
+No city recognition, transfer, detail, FPS, memory or unload claims follow from
+these runs. The equivalent bounded Boston bake and both production baselines
+remain required before a format decision.
+
+## Municipal metadata audit
+
+`node scripts/living/municipal-audit.cjs [metadata-directory]` verifies three
+pinned JSON snapshots and records field mappings, declared datum and unresolved
+terms under `.local-living/evidence/municipal-audit-*/audit.json`. Default input:
+`.local-living/evidence/municipal-metadata`. This is offline and fetches no geometry.
+The lock records URLs and SHA-256 values; restore the exact cached snapshots,
+not arbitrary current responses. A changed source requires a new reviewed lock.
+
+The layer declares EPSG:4326 / EPSG:5773, EGM96 gravity-related heights in metres.
+Resolve attribute keys by field name: `OBJECTID=f_0`, `Struct_ID=f_41`,
+`Struct_Lnk=f_42`. Do not repeat the upstream fetch script's f_42 ID assumption.
+The source update timestamp is recorded separately from the item description.
+Neither metadata nor extent establishes geometric accuracy, complete coverage,
+unique IDs, cross-LOD identity or alignment within 1 m.
+
+The item linked by the service has null `licenseInfo`. The Boston catalog named
+by upstream returned HTTP 403; PDDL is still an upstream claim, not a verified
+publisher term in this cache. Skip geometry until authoritative terms are pinned.
