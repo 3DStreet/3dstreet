@@ -21,17 +21,6 @@ export function useHasPlayable() {
   return usePlayableCheck((modeManager) => modeManager.hasPlayable());
 }
 
-/**
- * True when the scene has a buildable area for Visitor Build
- * (build-area registered as a playable capability). Same watchers as
- * useHasPlayable.
- */
-export function useHasBuildArea() {
-  return usePlayableCheck((modeManager) =>
-    modeManager.getPlayableCapabilities().includes('build-area')
-  );
-}
-
 /** True when the scene has traffic, simulated or replayed. */
 export function useHasTraffic() {
   return usePlayableCheck((modeManager) => modeManager.hasTraffic());

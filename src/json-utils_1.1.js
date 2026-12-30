@@ -1046,8 +1046,8 @@ AFRAME.registerComponent('set-loader-from-hash', {
       ) {
         return;
       }
-      // Deflated scene JSON (Visitor Build's "Open in 3DStreet" handoff,
-      // src/editor/lib/sceneHandoff.js): same result as the crushed form
+      // Deflated scene JSON (links made by the retired Visitor
+      // Build's "Open in 3DStreet", which people may have kept): same result as the crushed form
       // below, loaded as an unsaved draft, but fast to produce. Async: the
       // native decompression stream is.
       if (streetURL.startsWith(DEFLATE_HASH_PREFIX)) {

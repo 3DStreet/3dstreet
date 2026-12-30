@@ -12,7 +12,6 @@ import EntityLoadSheen from './EntityLoadSheen';
 import VisibilityToggle from './VisibilityToggle';
 import { isContainer, isUserGroup } from '../../lib/groups/groupModel.js';
 import { LEVEL_INDENT_PX } from './dropLevels.js';
-import { revealSection } from '../../lib/panelPrefs';
 import {
   faCaretDown,
   faCaretRight,
@@ -55,11 +54,6 @@ const BADGE_TITLES = defineMessages({
     id: 'entity.badge.focusHotspot',
     defaultMessage:
       'Focus hotspot: clickable in view mode. Click to fly the camera to it.'
-  },
-  'build-area': {
-    id: 'entity.badge.buildArea',
-    defaultMessage:
-      'Build area: visitors can place objects on this shape while playing. Click to open its settings.'
   }
 });
 
@@ -137,17 +131,9 @@ class Entity extends React.Component {
   onDoubleClick = () => this.props.onRowDoubleClick(this.props.entity);
 
   // Badge click (the badge lives inside the clickable row, so the row's own
-  // click is stopped). A hotspot badge focuses the camera on the layer; a
-  // build-area badge selects it and opens its Build Area section in the
-  // properties panel instead (#2069). The reveal waits a frame so the panel
-  // has re-rendered for the new selection.
-  onBadgeClick = (event, badgeKey) => {
+  // click is stopped): focus the camera on the layer.
+  onBadgeClick = (event) => {
     event.stopPropagation();
-    if (badgeKey === 'build-area') {
-      if (!this.props.isSelected) this.props.selectEntity(this.props.entity);
-      requestAnimationFrame(() => revealSection('build-area'));
-      return;
-    }
     Events.emit('objectfocus', this.props.entity.object3D);
   };
 
@@ -387,7 +373,7 @@ class Entity extends React.Component {
             type="button"
             className="entityBadge"
             title={intl.formatMessage(BADGE_TITLES[badge.key])}
-            onClick={(event) => this.onBadgeClick(event, badge.key)}
+            onClick={(event) => this.onBadgeClick(event)}
             onDoubleClick={(event) => event.stopPropagation()}
           >
             <AwesomeIcon icon={badge.icon} size={12} />

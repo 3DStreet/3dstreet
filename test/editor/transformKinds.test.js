@@ -203,13 +203,12 @@ describe('conformToKindLimits on streets, intersections and shapes', () => {
     ['readable', () => ({ scale: { x: 3, y: 3, z: 3 } })],
     ['unreadable', () => null]
   ])(
-    'leaves a visitor-build object, which carries markers but is no kind, exactly as defined, with its mixins %s (fails if bare markers are read as a kind)',
+    'leaves a model that carries markers but is no kind exactly as defined, with its mixins %s (fails if bare markers are read as a kind)',
     (_, mixinPose) => {
       const definition = {
-        parentEl: { id: 'build-area' },
+        parentEl: { id: 'host' },
         mixin: 'palm-tree',
         'data-layer-name': 'Palm Tree',
-        'data-viewer-added': '',
         'data-transform-no-scale': '',
         'data-transform-no-reparent': '',
         components: {

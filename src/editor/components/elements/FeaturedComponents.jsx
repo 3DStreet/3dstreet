@@ -3,14 +3,13 @@ import { defineMessages, useIntl } from 'react-intl';
 import Component from './Component';
 import MaterialControls from './MaterialControls';
 import { FocusHotspotSectionControls } from './FocusHotspotSidebar';
-import { BuildAreaSectionControls } from './BuildAreaSidebar';
 import { ShapeStyleSectionControls } from './ShapeStyleSectionControls';
 import {
   GeometrySectionControls,
   geometryPropertyRenderers
 } from './GeometrySizeRows';
 import { AwesomeIcon } from './AwesomeIcon';
-import { faBullseye, faCubes } from '@fortawesome/free-solid-svg-icons';
+import { faBullseye } from '@fortawesome/free-solid-svg-icons';
 import { getFeaturedComponentNames } from '../../lib/featuredComponents';
 
 // Low-level geometry props that are too advanced for the first-class section.
@@ -38,8 +37,8 @@ function getHiddenProps(name, component) {
     return ['mode'];
   }
   // The shape component's Style section (#2069) renders its rows through
-  // ShapeStyleSectionControls, as the hotspot and build-area sections do, so a
-  // new shape property does not appear here by itself — add its row
+  // ShapeStyleSectionControls, as the hotspot section does, so a new
+  // shape property does not appear here by itself — add its row
   // deliberately. Every property stays reachable under Advanced Components.
   if (name === 'shape') {
     return Object.keys(component?.schema || {});
@@ -48,10 +47,6 @@ function getHiddenProps(name, component) {
   // controls (labelled rows, a real textarea for the description, the
   // focus-view buttons), so the generic rows are all hidden.
   if (name === 'focus-hotspot') {
-    return Object.keys(component?.schema || {});
-  }
-  // Same for the build area: labelled rows plus the palette picker.
-  if (name === 'build-area') {
     return Object.keys(component?.schema || {});
   }
   return undefined;
@@ -63,9 +58,6 @@ function getSectionChildren(name, entity) {
   }
   if (name === 'focus-hotspot') {
     return <FocusHotspotSectionControls entity={entity} />;
-  }
-  if (name === 'build-area') {
-    return <BuildAreaSectionControls entity={entity} />;
   }
   if (name === 'shape') {
     return <ShapeStyleSectionControls entity={entity} />;
@@ -84,16 +76,6 @@ const ROLE_SECTIONS = {
         id: 'focusHotspot.removeConfirm',
         defaultMessage:
           'Remove the focus hotspot from this entity? It will no longer be clickable in view mode.'
-      }
-    }).m
-  },
-  'build-area': {
-    icon: faCubes,
-    removeConfirmMessage: defineMessages({
-      m: {
-        id: 'buildArea.removeConfirm',
-        defaultMessage:
-          'Remove the build area from this shape? Visitors will no longer be able to place objects on it.'
       }
     }).m
   }

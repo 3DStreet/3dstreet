@@ -62,11 +62,29 @@ AI and MCP tools go through `assertToolAllowed`
 still be running when a manager takes the scene over. A tool that edits is
 refused unless it is listed there.
 
-Commands are not refused in the viewer: playing and Visitor Build change the live
+Commands are not refused in the viewer: playing changes the live
 scene of anybody, never the saved one. For the same reason, anything that copies
 or exports the scene from the viewer calls `endPlay()` first
 (`src/editor/lib/copyScene.js`). Saves run in `SceneSaver`, mounted in both modes;
 the `Save` button only shows the state. Autosave runs in the editor only.
+
+## Embedding
+
+`?embed=true` is the viewer for an `<iframe>` on another site. It implies
+`?viewer=true` and hides the app switcher, byline, Share, Edit and the account
+menu; the play controls and Snapshot stay. Escape backs out of a hotspot and
+stops play, but never opens the editor. Hosting sends no `X-Frame-Options` or
+`frame-ancestors` header (`public/firebase.json`); adding one would break the
+sites that frame a scene.
+
+```html
+<iframe
+  src="https://3dstreet.app/scenes/SCENE_ID?embed=true"
+  width="100%"
+  height="600"
+  allow="fullscreen; clipboard-write"
+></iframe>
+```
 
 ## Tests
 

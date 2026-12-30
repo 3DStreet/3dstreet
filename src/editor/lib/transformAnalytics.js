@@ -7,7 +7,6 @@
 // volume and unique-user reach, as with `street_segment_changed`.
 
 import posthog from 'posthog-js';
-import useStore from '@/store';
 import { entityTypeOf } from './entityType.js';
 
 /**
@@ -22,8 +21,6 @@ export function captureObjectTransformed(entity, { action, gizmo }) {
     action,
     gizmo,
     object_type: entityTypeOf(entity),
-    // A visitor placing objects in a shared scene, not someone editing.
-    visitor_build: !!useStore.getState().buildSessionActive,
     scene_id: window.STREET?.utils?.getCurrentSceneId?.() || null
   });
 }
