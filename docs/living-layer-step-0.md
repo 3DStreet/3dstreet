@@ -1,6 +1,6 @@
 # Living base: step 0 decision record
 
-**CONTINUE — 8 km quantized replacement measured; format approval pending.**
+**CONTINUE — 8 km camera evidence complete; format approval pending.**
 Standard 3D Tiles + GLB remains the comparison default, not an approved winner.
 These benchmark payloads do not implement a TilesRenderer plugin. No step 1.
 Living is one ground/building base; retain parents during refinement, keep runtime
@@ -36,8 +36,15 @@ LBT2 phone delayed screenshots show full footprints, then removal for GLB.
 All unload to seven geometries, no requests start in the following second.
 Sampled peak heaps 194–198 MB; post-unload 181–190 MB. Fixed memory and task
 attribution remain unresolved. Single observations and differing windows prove
-neither FPS nor baseline parity. Available camera samples match, but the existing
-40-sample check **fails** for the retained whole LBT2 control (26/28 samples).
+neither FPS nor baseline parity. Cycle36 extends whole-control observation to six
+seconds after draw: the unchanged 40-sample check now passes, with 515 matching
+pose/projection samples across replacement and whole controls.
+
+Fresh whole-mesh layer-on draw callbacks: GLB 5363/5263 ms, LBT2 9803/9766 ms;
+gzip bodies remain 12,021,168/22,956,273 B. Equal five-second post-draw windows
+measure 52.34/52.53 FPS GLB and 52.65/52.42 LBT2, with maximum frame intervals
+178/178 and 175/176 ms. Active tasks reach 173 ms; attribution unresolved.
+Four full-footprint screenshots inspected; first pixels and recognition still null.
 
 **Limits/baselines.** Coarse quantization removes detail, not enough triangles.
 Surveyed alignment, vertical datum, full topology/seams and selectable identity
@@ -46,12 +53,12 @@ Original Boston needs a bounded original app/data package and verified common
 camera: cached initialization requires height/shore/metadata and preloads all far
 tiles, excluded from eviction. Filtering its visit would alter behavior. No retry
 or substitution. Google owner-deferred, ledger **0/20, $0**; parity required before
-approval. Unchanged 2 km GLB parent callbacks 490/491 ms, −48/−9 ms versus cycle33;
+approval. Unchanged 2 km GLB parent callbacks 365/492 ms, −126/+1 ms versus cycle35;
 no causal improvement claim. Product sources/dependencies unchanged.
 
-**Evidence/next.** [Reproduction and local PR evidence](../scripts/living/README.md#cycle-35-8-km-quantized-replacement).
+**Evidence/next.** [Reproduction and local PR evidence](../scripts/living/README.md#cycle-36-extended-production-observation).
 Raw measurements, screenshots and traces remain in `.local-living/evidence`.
-Build 4.67 s, lint, 19 benchmark and 21 geo/EPT tests pass; six traces scan clean.
+Build 4.05 s, lint, 19 benchmark and 21 geo/EPT tests pass; six traces scan clean.
 Next: benchmark per-parent replacement and demand-limited residency against this
 full-window control; preserve camera, data and timing definitions. Baseline parity,
 presented-pixel/recognition evidence and owner review remain required.

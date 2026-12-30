@@ -2301,3 +2301,73 @@ Extend whole-control observation to meet the existing camera evidence minimum.
 Coarse simplification, first pixels/recognition/detail, original Boston/Google
 parity, surveyed accuracy, full topology and fixed-memory/task gates remain open.
 Never mark missing evidence passed.
+
+## Cycle 36 · extended 8 km production controls close camera evidence gap
+
+Read log/four rules and design first; consulted requested local guidance/code,
+cached #2090/#2320 lessons, prior-art and Boston bake/engine sources as data.
+Cached cities index checked once. Stayed on living/00-proof; controller untouched.
+No acquisition, Living-site visits, paid requests or interceptor work. Google
+ledger preserved at 0/20, $0; parity remains required before approval. Original
+Boston still lacks bounded runnable original app/data (including height/shore/
+metadata) and a verified common camera; whole far preload and eviction exclusion
+prevent treating a filtered visit as the original baseline. Retired approaches
+not retried. Specific missing input remains that bounded original package/camera.
+
+Substantive milestone: fresh real 8 km whole-mesh production measurements with
+six seconds of post-draw observation close cycle35's camera sample shortfall.
+Benchmark-only LIVING_POST_DRAW_MS=6000 option; default 0 retains old controls.
+No camera/data/renderer changes and no lowered check. check-camera now passes
+515 actual pose/projection samples across retained cycle35 replacement and new
+whole GLB/LBT2 controls. New offline check-observation verifies equal inputs and
+uses identical five-second post-draw windows, retaining raw intervals/tasks.
+This is camera/observation evidence only, not original Boston or Google parity.
+
+Actual check.cjs: Chromium 149.0.7827.55, ANGLE Metal Renderer Apple M2. Host
+M2 / 8 GiB, not midrange; desktop 1280x800 DPR1, phone-sized 390x844 DPR2 on
+same GPU, not a physical phone. Cold contexts/cache disabled, 20 Mbps/40 ms,
+normal production editor loop, worker decode, full 8 km camera unchanged.
+GLB production-startup-1798619143855; LBT2 -1798619183793. External traffic
+blocked, contexts closed/browser client disconnected. No endpoint/key printed.
+
+Layer-on to whole-mesh draw callbacks GLB 5363.4/5263.0 ms desktop/phone,
+LBT2 9803.0/9765.5. Navigation draw 8075.8/7963.9 and 12491.8/12463.6 ms.
+Gzip bodies unchanged 12,021,168/22,956,273 B, plus 300 B overhead each transfer,
+excluding shell/worker. Both exceed 10 MB and 5 s even for draw callbacks.
+Fixed five-second post-draw FPS 52.339/52.533 and 52.652/52.424; maximum
+intervals 178.0/177.6 and 175.2/175.7 ms; p95 19.0/18.8 and 18.9/18.8 ms.
+Active task maxima 167/161 and 173/173 ms, attribution unresolved; no task pass.
+Peak sampled performance heaps 111.23/121.43 and 122.49/114.06 MB. Whole-control
+unload/fixed-memory remain unmeasured. First presented pixels, recognizable
+coverage and useful detail remain null. No causal parity from single observations.
+
+Inspected all four new geometry PNGs: full diamond footprint, building masses
+and water visible without edge cropping. Capture bounds/hashes in
+cycle36-screenshot-review.json. Raw JSON/PNGs/traces in run directories;
+cycle36-{camera,observation,scale-summary,whole-deltas}.json retain results.
+Versus cycle34 layer-on draw deltas GLB -7.3/-186.1 ms, LBT2 +76.7/+21.2;
+slower results retained. Longer observation changes full-run FPS windows; use
+the explicit five-second report without relabeling it as baseline parity.
+
+Unchanged 2 km GLB replacement control production-startup-1798619233860:
+parent callbacks 364.5/492.0 ms, -125.8/+1.4 versus cycle35; zero errors,
+unload to seven geometries. Replacement summary assertions pass; no fixed-memory
+inference. cycle36-control-summary.json and cycle36-last-good.json. All six new
+traces scanned: zero sensitive-pattern matches, cycle36-trace-scan.json.
+Product sources/dependencies unchanged versus c6b93c43; no regression to revert.
+
+Build passes in 4.05 s; repository lint same three warnings, changed-script lint,
+19 benchmark tests and 21 geo/EPT tests pass. Raw checks/cycle36-*. git diff
+--check passes. One recovered operational failure: read build log before the
+running check sequence created it; subsequently read completed log. No failed
+benchmark approaches, repeated issue failures or new blocker. Historical blocked
+routes not retried. No Git writes, messages, PR publication/raw uploads, pushes,
+merge, deployment, saved-scene changes, sandbox bypass or step 1. One-page
+decision and local PR reproduction summary updated. CONTINUE, not REVIEW;
+format approval pending, standard 3D Tiles + GLB still comparison default.
+
+Next smallest action: per-parent replacement/demand-limited residency benchmark
+against retained full-window control, same data/camera and timing definitions.
+Coarse simplification, first pixels/recognition/detail, original Boston/Google
+parity, surveyed alignment/height accuracy, full topology and fixed-memory/task
+gates remain open. Never substitute completed camera evidence for those gates.

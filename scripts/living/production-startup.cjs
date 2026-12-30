@@ -9,6 +9,10 @@ const root = process.cwd();
 const fixtureDirectory =
   process.env.LIVING_FIXTURE_DIR || '.local-living/fixtures';
 const cameraScale = Number(process.env.LIVING_CAMERA_SCALE || 1);
+const postDrawObservationMs = Number(process.env.LIVING_POST_DRAW_MS || 0);
+if (![0, 6000].includes(postDrawObservationMs)) {
+  throw Error('LIVING_POST_DRAW_MS must be 0 (legacy) or 6000');
+}
 if (![1, 4].includes(cameraScale)) throw Error('Camera scale must be 1 or 4');
 const legacyOrbit = process.env.LIVING_LEGACY_ORBIT === '1';
 const camera = {
@@ -202,6 +206,7 @@ async function main() {
       : null,
     camera,
     cameraScale,
+    postDrawObservationMs,
     fixtureDirectory,
     legacyOrbit,
     cameraPolicy: !legacyOrbit
@@ -530,6 +535,14 @@ async function main() {
             });
             const after = await page.evaluate(() => performance.now());
             save(`${profile.name}-geometry-capture.json`, { before, after });
+            if (postDrawObservationMs) {
+              await page.waitForFunction(
+                (duration) =>
+                  performance.now() >=
+                  startupProof.geometry.firstDraw + duration,
+                postDrawObservationMs
+              );
+            }
           }
         }
         await screenshots;

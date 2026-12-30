@@ -1294,3 +1294,58 @@ reported separately without treating that as a pass. Unchanged 2 km GLB parent
 callbacks 490/491 ms, −48/−9 ms versus cycle33's first round. No causal performance
 claim. Original Boston bounded app/data/common camera and deferred Google parity
 remain required. Ledger unchanged 0/20, $0. No product implementation or step 1.
+
+## Cycle 36: extended production observation
+
+The existing camera checker required 40 post-draw samples; the old slow 8 km
+whole-LBT2 run had only 26/28. Keep that criterion. The optional
+`LIVING_POST_DRAW_MS=6000` waits until six seconds after the whole-mesh callback;
+its default zero preserves prior controls. Navigation screenshots still target
+1500/5000/15000 ms. No camera, payload, network, renderer or product change.
+
+```sh
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km LIVING_CAMERA_SCALE=4 LIVING_POST_DRAW_MS=6000 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km LIVING_CAMERA_SCALE=4 LIVING_POST_DRAW_MS=6000 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/check-camera.cjs .local-living/evidence/production-startup-1798618875554 .local-living/evidence/production-startup-1798618919676 GLB_DIR LBT2_DIR
+node scripts/living/check-observation.cjs GLB_DIR LBT2_DIR
+node scripts/living/summarize-scale.cjs GLB_DIR LBT2_DIR
+```
+
+Use the printed directories. The endpoint option is required in this session;
+elsewhere omission retains local launch. Run the cycle35 tests/lint/build before
+browser commands. `check-observation` verifies equivalent fixture, hardware,
+camera declaration, profile and network, and requires six seconds observed plus
+at least 40 samples in its fixed five-second post-draw window. `check-camera`
+checks actual matrices, including the retained replacement controls.
+
+Local PR evidence: GLB `production-startup-1798619143855`, LBT2
+`production-startup-1798619183793`, under `.local-living/evidence`. Raw profile
+JSON, frame/task samples, PNGs, capture sidecars and sanitized traces remain local.
+All four `desktop-geometry.png` / `phone-sized-geometry.png` captures inspected:
+full diamond footprint, building masses and water visible without edge cropping.
+`cycle36-{camera,observation,scale-summary,screenshot-review,whole-deltas}.json`
+retain checks, raw intervals, capture bounds and comparisons. No PR publication.
+
+515 matching camera samples now pass the unchanged criterion. Layer-on draw
+callbacks GLB 5363/5263 ms and LBT2 9803/9766 ms desktop/phone-sized; navigation
+draw 8076/7964 and 12492/12464 ms. Gzip bodies unchanged 12,021,168/22,956,273 B,
+plus 300 B each transfer overhead, excluding shell/worker. Equal five-second
+post-draw FPS 52.34/52.53 and 52.65/52.42; max intervals 178/178 and 175/176 ms.
+Active task maxima 167/161 and 173/173 ms, attribution unresolved. Peak sampled
+heaps 111/121 and 122/114 MB; no unload or fixed-memory pass for whole controls.
+GLB layer-on callback deltas versus cycle34 −7/−186 ms; LBT2 +77/+21 ms.
+Slower results retained; one observation per case establishes no causal parity.
+
+ANGLE Metal Apple M2, host M2 / 8 GiB, Chromium 149.0.7827.55; not midrange.
+Desktop 1280×800 DPR1; phone-sized 390×844 DPR2 on the same GPU, not a phone.
+First presented pixels, recognition/detail and baseline parity remain unmeasured.
+No original Boston substitution, Google traffic, fixture acquisition or step 1.
+Next independent experiment: per-parent replacement and bounded residency with
+these exact inputs/camera; do not infer acceptance from completing camera evidence.
+
+Unchanged 2 km GLB replacement control: `production-startup-1798619233860`,
+parent callbacks 364.5/492.0 ms, −125.8/+1.4 versus cycle35, zero page errors,
+unload to seven geometries. `cycle36-control-summary.json` / `cycle36-last-good.json`
+retain results. Six new traces scan clean in `cycle36-trace-scan.json`.
+Build 4.05 s, lint (same three warnings), 19 benchmark and 21 geo/EPT tests pass.
+Product/dependencies unchanged; no causal regression or fixed-memory claim.
