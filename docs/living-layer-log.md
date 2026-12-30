@@ -287,3 +287,77 @@ Next action: owner supplies the requested bounded fixture/documentation; verify
 and render actual geometry locally, then controlled production measurements.
 No step 1, product implementation, independent viewer deliverable, template,
 transit, city expansion, upload, message, merge, deployment or push.
+
+## Cycle 8 · real bounded Boston geometry rendered; step 0 remains pending
+
+Read the four rules and design first, requested repository guidance/code and
+cached issue/PR, prior-art and bake/engine sources. Remote material remained data
+only. Stayed on living/00-proof; controller untouched. Owner's resolution retires
+the municipal OBJ/I3S route: no retry or request for ZIPs. Read cities.json once
+from cache; no Living-site requests or paid traffic.
+
+First substantive action was global-source acquisition in an ignored local venv.
+Overture 2.2.1, release 2026-12-16.0, exact fixed 2 km window: 3,290 unique IDs,
+3,026,775 bytes. Source SHA-256 is pinned in boston-overture-lock.json; dependencies
+in overture-requirements.txt. Offline preparation validates geometry/IDs, clips
+137 polygons, discards four outside bbox-query results, preserves source records,
+versions, typed IDs and fragments. 3,286 buildings yield 3,291 fragments,
+258,900 vertices / 86,300 triangles. Source heights: 3,119; explicitly inferred
+8 m: 167. Actual height range 0.280–210.5 m, not corrected by guesses. ODbL theme;
+OSM/Microsoft, Esri CC BY 4.0, USGS public-domain attribution retained. Geometry
+still has zero base elevation and the approximate Boston frame, no ground,
+building parts, datum alignment or municipal model equivalence. MIT notice for
+adapted frame math retained. Raw audit: evidence/geometry-first/source-audit.json
+under .local-living. No upstream bake code executed.
+
+Ran node .local-living/check.cjs: Chromium 149.0.7827.55, ANGLE Metal Apple M2.
+Host Apple M2 / 8 GiB; no midrange claim. Added portable benchmark-only local
+HTTP production-renderer diagnostic, optional endpoint file/local launch fallback.
+All external browser traffic blocked; fresh contexts, cold cache, 20 Mbps/40 ms.
+App animation/UI suspended, ephemeral mesh/camera only; not a product layer,
+scene template or independent viewer deliverable. Separate desktop 1280×800 DPR 1
+and phone-sized 390×844 DPR 2 (same GPU, not physical phone). Contexts closed and
+browser client disconnected.
+
+First run geometry-1798610932715 submitted triangles but screenshot was blank:
+UI-hiding code hid A-Frame's canvas. Retained as failed evidence, not a render.
+Corrected canvas exclusion/visibility. First inspected real geometry screenshot:
+.local-living/evidence/geometry-1798610972206/desktop-first-geometry.png.
+Both profiles visibly render Boston. This intermediate run measured fetch-to-draw
+submission 1,615.2 / 1,541.6 ms, five-second orbit 59.98 / 59.98 FPS.
+
+Final production rebuild and repeated browser run:
+.local-living/evidence/geometry-1798611037445/ (raw JSON, screenshots, CDP traces).
+Desktop/phone-sized fetch: 1,577.6 / 1,529.1 ms; fetch-to-draw submission:
+1,631.6 / 1,584.4 ms; 3,106,800 raw position bytes each; orbit 59.99 / 59.98 FPS.
+Zero recorded long-task entries and page errors. Renderer geometry count 11→10
+on explicit mesh disposal, textures 6→6. JS heap 26,156,136→26,197,124 B desktop,
+27,096,372→27,137,456 B phone-sized: no immediate heap release or fixed-memory
+claim. Total renderer submission includes 12 pre-existing app triangles besides
+86,300 fixture triangles. External blocked attempts 30/29, zero allowed.
+Screenshots inspected; trace query strings removed and key/endpoint pattern
+scan passed. No first-pixel, recognition, detail or bytes-to-recognition metric
+substituted: these remain null. No worker, ground, LODs, candidates, baseline
+parity, hidden lifecycle or fixed cache result. Buildings-only remains intermediate.
+
+Validation: production build passed (4.09 s), repo lint passed with the same
+three warnings, script lint passed, 21 geo-reference/EPT and two budget tests
+passed. Offline geometry validation confirms finite vertices, contiguous typed
+ID ranges, triangle counts, exact ±1 km bounds and expected height range. Raw
+logs in .local-living/evidence/checks/cycle8-*. Production sources/dependencies
+match c6b93c43; no product regression to revert. No Git writes attempted.
+Google cumulative ledger remains 0/20, $0 spent. Full Photorealistic-only
+allowlist/spend gate still required before any paid dispatch.
+
+Cycle failures: 3 recovered operations (missing browser-global lint declarations;
+formatting exposed required braces, fixed using eslint; hidden-canvas render).
+No operation reached three consecutive failures. One render approach corrected
+successfully, no unresolved acquisition approach. No outstanding owner input
+needed for next ground work. Prior municipal failures stay retired.
+
+Next smallest action: acquire licensed real ground/water/land-use in the same
+window and resolve elevation/frame policy, then common canonical geometry for
+both equivalent formats. Widen to fixed 8 km only after equivalence. Complete
+original Boston and gated Google baselines separately; never label this fixture
+as either. Format decision deferred; no step 1, product implementation, transit,
+city expansion, upload, message, merge, deployment or push.

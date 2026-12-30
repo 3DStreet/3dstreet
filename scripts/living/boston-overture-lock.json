@@ -1,0 +1,19 @@
+{
+  "release": "2026-12-16.0",
+  "client": "2.2.1",
+  "sourceSha256": "9b4c3e47d493a56db217e90ba5eee29fb262142813a9b6734e87a2395d6272c5",
+  "sourceBytes": 3026775,
+  "inputFeatures": 3290,
+  "uniqueIds": 3290,
+  "fragments": 3291,
+  "bounds": [
+    -71.07263767276037,
+    42.3463974949324,
+    -71.04836232723964,
+    42.36440250506761
+  ],
+  "attribution": "\u00a9 OpenStreetMap contributors, Overture Maps Foundation; Microsoft Global ML Building Footprints; Esri Community Maps contributors (CC BY 4.0); USGS 3DEP (public domain)",
+  "license": "ODbL-1.0",
+  "licenseUrl": "https://docs.overturemaps.org/attribution/",
+  "acquisition": "overturemaps download --bbox=-71.07263767276037,42.3463974949324,-71.04836232723964,42.36440250506761 -r 2026-12-16.0 -f geojson --type=building -o .local-living/fixtures/boston-buildings.geojson"
+}

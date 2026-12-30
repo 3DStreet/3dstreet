@@ -1,0 +1,9 @@
+click==8.5.1
+colorama==0.4.6
+msgspec==0.23.0
+numpy==2.6.0
+overturemaps==2.2.1
+pyarrow==27.0.0
+pyfiglet==1.0.4
+shapely==2.2.0
+tqdm==4.70.2

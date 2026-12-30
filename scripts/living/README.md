@@ -149,3 +149,64 @@ into the sole dispatch path, allow only Photorealistic 3D Tiles, block all
 other billable services, verify the USD 5 total budget, and avoid URLs/tokens
 in traces and logs. Existing preflight continues to block every external
 request. Do not run Google until that complete gate is enforced.
+
+## Cycle 8: authorized global-source fixture (municipal route retired)
+
+The owner's resolution supersedes the municipal acquisition prerequisites above:
+skip the inaccessible OBJ/I3S inputs without retry. This fixture compares formats
+using global public sources; it is **not** Boston's municipal models or the
+original-site baseline. Buildings are an intermediate milestone, not a complete
+Living base. No independent viewer or product feature is shipped.
+
+From repo root, acquire only the pinned 2 km window (do not rerun if the exact
+cached file is present):
+
+```sh
+mkdir -p .local-living/fixtures
+python3 -m venv .local-living/ovenv
+PIP_CACHE_DIR=.local-living/pip-cache .local-living/ovenv/bin/python -m pip install -r scripts/living/overture-requirements.txt
+.local-living/ovenv/bin/overturemaps download --bbox=-71.07263767276037,42.3463974949324,-71.04836232723964,42.36440250506761 -r 2026-12-16.0 -f geojson --type=building -o .local-living/fixtures/boston-buildings.geojson
+.local-living/ovenv/bin/python scripts/living/prepare-buildings.py
+node scripts/living/bake-buildings.cjs
+npm run dist
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/render-buildings.cjs
+```
+
+`boston-overture-lock.json` pins release, client and exact GeoJSON SHA-256;
+preparation refuses changed bytes. The local venv's dependency versions are
+pinned separately. Preparation validates unique IDs, valid polygons, positive
+finite source heights and exact query bounds; intersects actual polygons with
+the fixed window, preserves holes, typed IDs, versions, fragment mappings and
+per-property source attribution. Four bbox-query false positives are discarded.
+Missing heights are **inferred 8 m**, explicitly flagged, never called measured.
+Source heights are used verbatim, even implausibly short ones. Parts, roof shape,
+terrain elevations and datum alignment are unresolved. Geometry uses the pinned
+approximate Boston bake frame (MIT notice retained) and a zero elevation base.
+This is intentionally not yet the geo-reference/ECEF candidate bake.
+
+Attribution: © OpenStreetMap contributors; Overture Maps Foundation; Microsoft
+Global ML Building Footprints; Esri Community Maps contributors (CC BY 4.0);
+USGS 3DEP (public domain). Overture buildings theme: ODbL 1.0. Provider licenses
+and source records remain in the private canonical fixture. Official references:
+[acquisition](https://docs.overturemaps.org/getting-data/) and
+[terms](https://docs.overturemaps.org/attribution/).
+
+The diagnostic serves production files over loopback HTTP, supplies installed
+A-Frame locally, blocks every external browser request and disables service
+workers/cache. CDP applies 20 Mbps / 40 ms to each fresh context. It uses the
+production renderer with a benchmark-only camera and mesh; app UI and normal
+animation are suspended, so **this is not a production baseline**. A five-second
+camera orbit records raw frame timestamps, tasks, JS heap snapshots, renderer
+geometry/texture counts before/after mesh disposal, actual GPU, screenshots and
+sanitized CDP traces. Phone-sized means viewport/DPR only. No hardware class is
+inferred. Trace URLs have queries removed; keys and connection endpoints are
+never logged. Omitting the optional endpoint environment variable enables a
+sandboxed local browser launch on other machines. Contexts close and the client
+disconnects after each run.
+
+Draw-submission latency starts at fixture fetch, after app initialization. It is
+**not** first pixels, recognition, useful detail, bytes to recognition or a worker
+decode result. The raw float mesh is neither LBT2 nor GLB and is not a format
+comparison. No fixed-memory or hidden-layer lifecycle claim follows from one
+mesh disposal. Complete licensed ground, ECEF/datum checks, both equivalent
+candidate payloads at 2/8 km, and original Boston/Google baselines remain next.
