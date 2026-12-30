@@ -6,8 +6,12 @@ const http = require('node:http');
 const os = require('node:os');
 const { chromium } = require('playwright');
 const root = process.cwd();
+const withGlb = process.env.LIVING_FORMAT === 'glb';
 const withWorker = process.env.LIVING_WORKER === '1';
 const withGround = process.env.LIVING_GROUND === '1';
+if (withGlb && (!withWorker || !withGround)) {
+  throw Error('GLB needs ground and worker');
+}
 const fixture = withGround ? 'boston-surface' : 'boston';
 const meshReport = JSON.parse(
   fs.readFileSync(`.local-living/fixtures/${fixture}-mesh.json`)
@@ -17,6 +21,8 @@ fs.mkdirSync(out, { recursive: true });
 const save = (file, value) =>
   fs.writeFileSync(path.join(out, file), JSON.stringify(value, null, 2));
 const routes = new Map([
+  ['/bench/glb-payload.js', 'scripts/living/glb-payload.js'],
+  ['/bench/surface.glb', '.local-living/fixtures/boston-surface.glb'],
   ['/bench/geometry-worker.js', 'scripts/living/geometry-worker.js'],
   ['/bench/aframe.js', 'node_modules/aframe/dist/aframe-master.min.js'],
   ['/bench/positions.bin', `.local-living/fixtures/${fixture}-positions.bin`]
@@ -159,13 +165,24 @@ async function main() {
           );
           camera.position.set(1500, 1700, 2100);
           camera.lookAt(0, 0, 0);
-          scene.object3D.add(new T.HemisphereLight(0xd9edff, 0x424b53, 3));
+          const group = new T.Group();
+          scene.object3D.add(group);
+          group.add(new T.HemisphereLight(0xd9edff, 0x424b53, 3));
           const light = new T.DirectionalLight(0xffffff, 3);
           light.position.set(-800, 1800, 600);
-          scene.object3D.add(light);
+          group.add(light);
           window.proof = {
             scene,
+            group,
             camera,
+            render() {
+              for (const child of scene.object3D.children) {
+                child.visible = child === group;
+              }
+              scene.object3D.background.set('#17232f');
+              scene.object3D.environment = null;
+              scene.renderer.render(scene.object3D, camera);
+            },
             frames: [],
             tasks: [],
             start: performance.now()
@@ -178,7 +195,7 @@ async function main() {
             )
           );
           proof.observer.observe({ type: 'longtask' });
-          scene.renderer.render(scene.object3D, camera);
+          proof.render();
         }, withGround);
         const traceEvents = [];
         cdp.on('Tracing.dataCollected', (e) => traceEvents.push(...e.value));
@@ -189,15 +206,18 @@ async function main() {
         });
         const heapBefore = await cdp.send('Runtime.getHeapUsage');
         const result = await page.evaluate(
-          async ({ meshReport, withWorker }) => {
-            const { scene, camera } = proof;
+          async ({ meshReport, withWorker, withGlb }) => {
+            const { scene } = proof;
             const T = AFRAME.THREE;
             const start = performance.now();
             proof.fetchStart = start;
             const bytes = await (
-              await fetch('/bench/positions.bin')
+              await fetch(
+                withGlb ? '/bench/surface.glb' : '/bench/positions.bin'
+              )
             ).arrayBuffer();
             const received = performance.now();
+            const payloadBytes = bytes.byteLength;
             let positions = bytes;
             let workerResult = null;
             const prepareStart = performance.now();
@@ -208,7 +228,10 @@ async function main() {
                   worker.onmessage = ({ data }) =>
                     data.error ? reject(Error(data.error)) : resolve(data);
                   worker.onerror = () => reject(Error('Worker failed'));
-                  worker.postMessage(bytes, [bytes]);
+                  worker.postMessage(
+                    withGlb ? { format: 'glb', buffer: bytes } : bytes,
+                    [bytes]
+                  );
                 });
                 positions = workerResult.positions;
               } finally {
@@ -227,18 +250,28 @@ async function main() {
               );
             } else geometry.computeVertexNormals();
             const prepareEnd = performance.now();
-            const material = (meshReport.materials || [0xc5b9a4]).map(
-              (color) => new T.MeshStandardMaterial({ color, roughness: 1 })
+            const material = (
+              workerResult?.materials ||
+              meshReport.materials || [0xc5b9a4]
+            ).map(
+              (color) =>
+                new T.MeshStandardMaterial({
+                  color: Array.isArray(color)
+                    ? new T.Color().fromArray(color)
+                    : color,
+                  roughness: 1
+                })
             );
-            for (const group of meshReport.groups || [
-              { start: 0, count: meshReport.vertices, materialIndex: 0 }
-            ]) {
+            for (const group of workerResult?.groups ||
+              meshReport.groups || [
+                { start: 0, count: meshReport.vertices, materialIndex: 0 }
+              ]) {
               geometry.addGroup(group.start, group.count, group.materialIndex);
             }
             const mesh = new T.Mesh(geometry, material);
-            scene.object3D.add(mesh);
+            proof.group.add(mesh);
             proof.mesh = mesh;
-            scene.renderer.render(scene.object3D, camera);
+            proof.render();
             proof.drawSubmitted = performance.now();
             const gl = scene.renderer.getContext();
             const ext = gl.getExtension('WEBGL_debug_renderer_info');
@@ -247,8 +280,18 @@ async function main() {
               received,
               drawSubmitted: proof.drawSubmitted,
               bytes: positions.byteLength,
+              payloadBytes,
+              materialColors: material.map((m) => m.color.toArray()),
+              expectedMaterialColors: meshReport.materials.map((c) =>
+                new T.Color(c).toArray()
+              ),
+              colorManagement: T.ColorManagement.enabled,
+              format: withGlb ? 'glb' : 'raw',
+              decodedFeatureRanges: workerResult?.featureRanges ?? null,
               worker: withWorker,
               workerPrepareMs: workerResult?.prepareMs ?? null,
+              workerComputeMs: workerResult?.computeMs ?? null,
+              workerDecoderLoadMs: workerResult?.decoderLoadMs ?? null,
               preparationWallMs: prepareEnd - prepareStart,
               transferredInputDetached: withWorker
                 ? bytes.byteLength === 0
@@ -259,7 +302,11 @@ async function main() {
               ),
               resources: performance
                 .getEntriesByType('resource')
-                .filter((e) => e.name.endsWith('/bench/positions.bin'))
+                .filter((e) =>
+                  /\/bench\/(positions.bin|surface.glb|geometry-worker.js|glb-payload.js)$/.test(
+                    e.name
+                  )
+                )
                 .map((e) => ({
                   startTime: e.startTime,
                   duration: e.duration,
@@ -273,6 +320,7 @@ async function main() {
           },
           {
             withWorker,
+            withGlb,
             meshReport: {
               materials: meshReport.materials,
               groups: meshReport.groups,
@@ -295,7 +343,7 @@ async function main() {
                 2100 + 1500 * Math.sin(angle)
               );
               proof.camera.lookAt(0, 0, 0);
-              proof.scene.renderer.render(proof.scene.object3D, proof.camera);
+              proof.render();
               if (t - start >= 5000) resolve();
               else requestAnimationFrame(frame);
             }
@@ -313,11 +361,11 @@ async function main() {
             tasks: proof.tasks,
             memoryLoaded: { ...proof.scene.renderer.info.memory }
           };
-          proof.scene.object3D.remove(proof.mesh);
+          proof.group.remove(proof.mesh);
           proof.mesh.geometry.dispose();
           for (const material of proof.mesh.material) material.dispose();
           proof.mesh = null;
-          proof.scene.renderer.render(proof.scene.object3D, proof.camera);
+          proof.render();
           data.memoryAfterDispose = { ...proof.scene.renderer.info.memory };
           return data;
         });
@@ -357,8 +405,11 @@ async function main() {
               ? 'Flat polygon surfaces only; no terrain elevations, datum alignment or LODs'
               : 'No ground, datum alignment, LODs or worker decode',
             'Timings start after app shell; not a production city baseline',
+            'Only benchmark group drawn; late app objects excluded at every draw',
             'Draw submission is not measured first pixels or recognition',
-            'Raw Float32 preparation only; neither LBT2 nor GLB decode',
+            withGlb
+              ? 'Restricted GLB payload worker decode; not 3D Tiles or LBT2 comparison'
+              : 'Raw Float32 preparation control',
             'One five-second orbit; no steady-state memory bound claim',
             'Phone-sized viewport is not a physical phone; no mobile hardware emulation'
           ]

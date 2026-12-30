@@ -488,3 +488,74 @@ Next smallest action remains common elevation/frame policy and equivalent
 2 km LBT2/GLB bakes using the proven worker transport, then fixed 8 km.
 Production original Boston and gated Google baselines remain outstanding.
 No missing owner input for that next action. Format deferred; never step 1.
+
+## Cycle 11 · GLB worker payload rendered; slow task retained
+
+Read four rules/design first, requested guidance/code and cached issue/PR,
+prior-art and bake/engine material; remote text remained data. Cached cities
+index read once. Municipal route stayed retired. First substantive action
+re-rendered existing pinned real geometry (geometry-1798611496159), without
+new acquisition. Stayed on living/00-proof; controller untouched; no step 1.
+
+Added offline bake-glb.cjs and restricted glb-payload.js worker decoder for the
+unchanged 2 km real surface fixture. Exact 100,516 triangles, four materials,
+4,029 typed ID/version/fragment ranges. Installed standard GLTFLoader independently
+verifies every position, material and range; malformed/truncated headers reject.
+Payload 4,220,724 B; offline gzip-6 939,196 B, not browser transfer. Raw positions
+3,618,576 B omit identity metadata: not a candidate-format byte comparison.
+GLB payload only; no TilesRenderer plugin, LBT2, terrain datum, ECEF or LOD yet.
+No product implementation, viewer deliverable, template or source expansion.
+
+Ran node .local-living/check.cjs: Chromium 149.0.7827.55, actual ANGLE Metal
+Apple M2. Host Apple M2 / 8 GiB, not midrange. Separate desktop 1280×800 DPR 1
+and phone-sized 390×844 DPR 2; not physical phone. Production build completed
+before new-format runs. Fresh contexts, cold cache, 20 Mbps / 40 ms, external
+traffic blocked; contexts closed and client disconnected.
+
+Screenshot comparison found late app objects entering the diagnostic render
+(previous triangle count 100,528 versus fixture 100,516). Materials themselves
+match. Corrected harness to exclude all nonbenchmark objects every draw, fixed
+background/no environment. Earlier GLB runs geometry-1798611584971 and
+geometry-1798611640876 and raw geometry-1798611613126 retained but not promoted
+as visual-parity controls. This correction still suspends normal app/UI, so it
+is not a controlled production baseline. Worker timing now distinguishes
+script-load wall time from synchronous decode/normals, not calling both CPU time.
+
+Final GLB: .local-living/evidence/geometry-1798611681346/.
+First rendered screenshot: geometry-1798611681346/desktop-first-geometry.png.
+Desktop / phone fetch→draw 2,426.8 / 2,076.5 ms; worker compute 19.2 / 19.9 ms;
+decoder script load 50.0 / 52.2 ms; orbit 60.00 / 60.00 FPS. **Desktop one
+463 ms main-thread task**, phone none. Trace shows HandlePostMessage 463.763 ms
+on main thread and 69.345 ms on worker (includes importScripts). First-draw
+continuation is implicated; exact slow call not isolated. No task-budget pass.
+Renderer reports exact 100,516 triangles. Zero page errors. All 29/29 external
+attempts blocked. Heap loaded→disposed 25,204,156→25,248,212 /
+24,995,536→25,036,584 B; geometries 4→3. No fixed-memory claim.
+
+Fresh corrected raw worker control: geometry-1798611713275, draw
+1,771.2 / 1,781.6 ms; compute 3.7 / 3.9 ms; FPS 59.98 / 59.98; no long tasks
+or errors. Blocked external attempts 30/29. GLB slower by 655.6 / 294.9 ms.
+Both profiles' first screenshots pixel-identical across these two final modes;
+GLB desktop and phone inspected. Prior cycle worker draw 1,839.8 / 1,799.8 ms,
+but changed isolation prevents a direct parity claim. Raw comparison:
+evidence/glb-comparison.json; bake hash/bytes evidence/glb-bake.json. First pixels,
+recognition/detail remain null. Compression, LBT2/3D Tiles parity, original-site
+and Google production baselines, terrain alignment and 8 km remain outstanding.
+
+Validation: build passed (4.40 s), repo lint passed (same three warnings), script
+lint passed; 21 geo/EPT tests and seven GLB/worker/persistent-budget tests passed.
+Inventory verifies 26/26 pinned blobs. Raw check logs evidence/checks/cycle11-*.
+Product sources/dependencies unchanged versus c6b93c43; no product regression
+to revert. Google persistent ledger 0/20, $0 paid usage; no paid traffic.
+No Git writes, bypass, messages, uploads, pushes or deployment. Traces sanitized;
+key/endpoint pattern scan found zero matches in checked runs.
+
+Cycle failures: two recovered lint operations (required braces; later loop
+braces/unused camera), one recovered test invocation (unavailable @babel/register;
+corrected to repository Mocha invocation), one corrected diagnostic isolation
+failure. Slow task is an actual measured failure, retained, not retried away.
+No acquisition failure, no two failed approaches and no missing owner input.
+Next smallest action: isolate first-draw long task and eliminate blocking decoder
+script import, then equivalent candidate metadata/compression and common frame
+before 2/8 km LOD comparison. Independent production baseline work still needed.
+Format deferred. Never step 1.

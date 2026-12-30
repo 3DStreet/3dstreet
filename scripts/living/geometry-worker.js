@@ -1,5 +1,5 @@
-/* global self */
-// Benchmark-only flat triangle preparation; no product imports or network access.
+/* global self, importScripts */
+// Benchmark-only flat triangle preparation; optional local GLB decoder import.
 function prepare(positions) {
   if (!(positions instanceof Float32Array) || positions.length % 9) {
     throw Error('Expected complete Float32 triangles');
@@ -29,13 +29,21 @@ else {
   self.onmessage = ({ data }) => {
     const start = performance.now();
     try {
-      const positions = new Float32Array(data);
+      if (data?.format === 'glb') importScripts('/bench/glb-payload.js');
+      const computeStart = performance.now();
+      const glb = data?.format === 'glb' ? self.decodeGlb(data.buffer) : null;
+      const positions = new Float32Array(glb ? glb.positions : data);
       const normals = prepare(positions);
       self.postMessage(
         {
           positions: positions.buffer,
           normals: normals.buffer,
-          prepareMs: performance.now() - start
+          prepareMs: performance.now() - start,
+          computeMs: performance.now() - computeStart,
+          decoderLoadMs: computeStart - start,
+          groups: glb?.groups,
+          materials: glb?.materials,
+          featureRanges: glb?.ranges.length
         },
         [positions.buffer, normals.buffer]
       );

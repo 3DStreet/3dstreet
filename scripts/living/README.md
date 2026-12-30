@@ -272,3 +272,46 @@ triangles, **not LBT2/GLB decoding or a candidate format comparison**. Worker
 script loading is included in preparation wall time; the raw payload byte count
 does not include that script or the application shell. No recognition, fixed
 memory, production-baseline or speedup claim follows from these samples.
+
+## Cycle 11: equivalent GLB payload, restricted worker decoder
+
+```sh
+node scripts/living/bake-glb.cjs
+node --test scripts/living/{glb-payload,geometry-worker,root-budget}.test.cjs
+npm run dist
+LIVING_FORMAT=glb LIVING_GROUND=1 LIVING_WORKER=1 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/render-buildings.cjs
+LIVING_GROUND=1 LIVING_WORKER=1 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/render-buildings.cjs
+```
+
+Uses the unchanged pinned surface positions, four material groups and 4,029
+feature-fragment ranges. GLB JSON extras retain IDs/versions/ranges and declare
+the unresolved flat approximate frame. Standard linear material factors match
+the control's sRGB input colors. The installed Three GLTFLoader independently
+checks exact positions, ranges, material factors and groups. The worker decoder
+supports only this position-only GLB layout and rejects unsupported resources;
+it is not a general GLTFLoader or a TilesRenderer plugin. No production code,
+saved-scene format or public source files change. See the
+[Khronos GLB specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#glb-file-format-specification).
+
+The GLB is 4,220,724 bytes including identity metadata. The offline gzip-level-6
+size is 939,196 bytes; browser runs currently transfer uncompressed GLB. Never
+report the gzip size as measured transfer or recognition bytes. Raw positions
+are 3,618,576 bytes and omit this metadata, so the raw control is not a fair
+candidate-format size comparison. Preserve equivalent metadata/compression when
+adding LBT2. No quantization, terrain, ECEF transform, tile hierarchy or LOD is
+introduced here; the elevation/alignment gate remains open.
+
+Worker measurements now separate decoder-script loading from synchronous decode
+and normals computation. The earlier `workerPrepareMs` field is elapsed worker
+handler time, including importScripts network delay for GLB, not CPU task time.
+Main-thread Long Tasks entries cannot certify worker task duration. All requests
+remain local and cold/throttled; external services stay blocked. Trace and JSON
+results remain private under `.local-living/evidence`.
+
+Screenshot comparison exposed late application objects entering the diagnostic
+scene after the initial hide. The harness now excludes all but its benchmark
+light/mesh group at every draw, with fixed background and no environment map.
+This changes diagnostic isolation, not the production app. Earlier samples
+remain historical, not visual-parity controls. This still suspends app animation
+and UI and therefore is not a production baseline. Inspect both screenshots and
+raw triangle counts when comparing subsequent runs.
