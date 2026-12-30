@@ -1893,3 +1893,73 @@ geometries after unload, zero later payload starts in one second. Actual Metal
 Apple M2 / 8 GiB, not midrange; phone-sized is emulation, not physical phone.
 Google deferred 0/20, $0; original Boston data/common camera still missing.
 Build 4.87 s, lint with existing warnings, 21 benchmark and 21 geo tests pass.
+
+## Cycle 46: worker bounding spheres
+
+Benchmark-only `LIVING_WORKER_BOUNDS=1` computes Three's box-center sphere in
+its existing decode worker and supplies it to the fixture BufferGeometry. Default
+off; geometry bytes, materials, camera and feature ranges unchanged. The test
+compares exact center/radius against installed Three for all 68 restored tiles,
+and checks the bundled worker reply. This does not modify product code.
+
+```sh
+node .local-living/check.cjs
+npm run dist
+npm run lint
+node --test scripts/living/{clip-triangle,geometry-worker,glb-payload,lbt2-payload,integer-payload,scene-frame,audit-seams,attribute-tasks}.test.cjs
+npx mocha test/core/geo-reference.test.js test/core/ept*.test.js
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_SKIP_FIXTURE_RAYCASTS=1 LIVING_WORKER_BOUNDS=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_SKIP_FIXTURE_RAYCASTS=1 LIVING_WORKER_BOUNDS=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+```
+
+Repeat both commands with `LIVING_SKIP_FIXTURE_RAYCASTS=0` to retain navigation
+hit testing. All runs sequential. Use printed directories in:
+
+```sh
+node scripts/living/summarize-replacement.cjs RUN_DIR
+node scripts/living/attribute-tasks.cjs RUN_DIR
+node scripts/living/compare-bounds.cjs WORKER_GLB WORKER_LBT2 CONTROL_GLB CONTROL_LBT2
+```
+
+Controls must have identical raycast/profiling/camera/fixture settings and bounds
+off; cycle45 retained controls qualify. Checker asserts payload transfer/path
+equality and zero page errors. Reversed intervention order is rejected. Endpoint
+file required here, optional elsewhere with local launch fallback. All external
+traffic blocked; contexts closed and browser disconnected. No raw public upload.
+
+Local PR evidence: diagnostic GLB `production-startup-1798621909971`, LBT2
+`production-startup-1798621949685` under `.local-living/evidence`, with raw JSON,
+PNG screenshots, CPU profiles and traces. GLB parent callbacks 2375/2293 ms,
+LBT2 1669/1748; children 6385/6320 and 5316/5423 desktop/phone-sized. No active
+>50 ms tasks in these four diagnostic observations; FPS 60.21–60.23. Hit testing
+is omitted, so this does not pass production task/navigation gates. Peak sampled
+heap 145–165 MB, post-unload 114–122 MB; no fixed-memory proof. Full payload
+transfer unchanged 14,116,296 / 11,571,138 B, excluding shell/worker. Both still
+miss timing/transfer targets. Single sequential observations with CPU overhead,
+not causal timing or parity proof. Screenshot review retains full footprint under
+delayed children and absence after unload; no onset/recognition inferred.
+
+Actual GPU ANGLE Metal Apple M2, Chromium 149.0.7827.55, M2 / 8 GiB, not midrange.
+Desktop 1280×800 DPR1, phone-sized 390×844 DPR2 is same-host emulation, not phone.
+Original Boston bounded app/data/common camera missing; Google deferred 0/20,
+$0. No acquisition, original Boston substitution, product implementation or step 1.
+
+Normal-hit-test worker-bounds GLB `production-startup-1798622002382`, LBT2
+`production-startup-1798622043413`: parents 2292/2345 and 1686/1835 ms, children
+6302/6340 and 5531/5545. FPS 58.048/58.040 and 57.854/57.830. Three >50 ms
+tasks/profile, maxima 96/98 and 103/102 ms; LBT2 desktop also reports a 50 ms
+entry. Remaining sampled stacks include navigation triangle intersection.
+Normal peak sampled heaps 147–156 MB; after unload 116–145 MB. All eight
+profiles: 68 payloads, four swaps, zero errors/blank regional samples, seven
+geometries after unload, no subsequent payload starts in one second. No fixed
+memory, task, recognition/detail or baseline parity pass.
+
+Versus cycle45 normal controls, parent deltas −33/+21 ms GLB, −96/+76 LBT2;
+FPS +0.768/+0.483 and +0.674/+0.549. Slower observations retained. No causal
+interpretation. `cycle46-{summary,control-summary,bounds-comparison,normal-comparison,
+camera,control-camera,last-good,screenshot-review,trace-scan}.json` record checks;
+`cycle46-negative-check.txt` records expected wrong-order rejection. Sixteen
+CPU/trace files scan clean. Build 4.11 s, lint with three existing warnings,
+22 benchmark and 21 geo/EPT tests pass. Product/dependencies unchanged versus
+c6b93c43. Next: declare a shared close-view path for useful-detail observations,
+retaining the overview control. No PR publication, Git writes, paid usage or step 1.

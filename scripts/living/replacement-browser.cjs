@@ -3,6 +3,7 @@
 module.exports = async function replacement({
   payloadFormat,
   skipFixtureRaycasts = false,
+  workerBounds = false,
   hideDuringLoad = false,
   camera,
   hierarchy = false,
@@ -14,6 +15,7 @@ module.exports = async function replacement({
   const T = AFRAME.THREE;
   const proof = (startupProof.replacement = {
     layerOn: performance.now(),
+    workerBounds,
     raycastDiagnostic: { skipped: skipFixtureRaycasts, calls: 0 },
     beforeLoad: {
       heap: performance.memory?.usedJSHeapSize,
@@ -108,7 +110,7 @@ module.exports = async function replacement({
         worker.onmessage = ({ data }) =>
           data.error ? reject(Error(data.error)) : resolve(data);
         worker.onerror = () => reject(Error('worker failed'));
-        worker.postMessage({ format: payloadFormat, buffer }, [buffer]);
+        worker.postMessage({ format: payloadFormat, workerBounds, buffer }, [buffer]);
       });
     } finally {
       workers.delete(worker);
@@ -135,6 +137,11 @@ module.exports = async function replacement({
           roughness: 1
         })
     );
+    if (workerBounds) {
+      geometry.boundingSphere = new T.Sphere(
+        new T.Vector3(...decoded.bounds.center), decoded.bounds.radius
+      );
+    }
     const mesh = new T.Mesh(geometry, materials);
     // Diagnostic only: leaves rendering intact but removes fixture hit testing.
     // This run cannot establish navigation correctness or production task parity.

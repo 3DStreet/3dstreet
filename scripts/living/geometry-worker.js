@@ -24,7 +24,26 @@ function prepare(positions) {
   }
   return normals;
 }
-if (typeof module !== 'undefined') module.exports = { prepare };
+// Match Three's box-center sphere using decoded Float32 coordinates.
+function bounds(positions) {
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < positions.length; i++) {
+    const axis = i % 3;
+    min[axis] = Math.min(min[axis], positions[i]);
+    max[axis] = Math.max(max[axis], positions[i]);
+  }
+  const center = min.map((v, i) => (v + max[i]) / 2);
+  let radiusSquared = 0;
+  for (let i = 0; i < positions.length; i += 3) {
+    radiusSquared = Math.max(radiusSquared,
+      (positions[i] - center[0]) ** 2 +
+      (positions[i + 1] - center[1]) ** 2 +
+      (positions[i + 2] - center[2]) ** 2);
+  }
+  return { center, radius: Math.sqrt(radiusSquared) };
+}
+if (typeof module !== 'undefined') module.exports = { prepare, bounds };
 else {
   self.onmessage = ({ data }) => {
     const start = performance.now();
@@ -46,6 +65,7 @@ else {
       const normals = prepare(positions);
       self.postMessage(
         {
+          bounds: data?.workerBounds ? bounds(positions) : null,
           positions: positions.buffer,
           normals: normals.buffer,
           prepareMs: performance.now() - start,

@@ -25,6 +25,10 @@ const skipFixtureRaycasts = process.env.LIVING_SKIP_FIXTURE_RAYCASTS === '1';
 if (skipFixtureRaycasts && !replacementMode) {
   throw Error('Raycast diagnostic requires replacement mode');
 }
+const workerBounds = process.env.LIVING_WORKER_BOUNDS === '1';
+if (workerBounds && !replacementMode) {
+  throw Error('Worker bounds diagnostic requires replacement mode');
+}
 const cpuProfile = process.env.LIVING_CPU_PROFILE === '1';
 const deadlineCaptures = process.env.LIVING_DEADLINE_CAPTURES === '1';
 if (deadlineCaptures && !replacementMode) {
@@ -245,6 +249,7 @@ async function main() {
     deadlineCaptures,
     cpuProfile,
     skipFixtureRaycasts,
+    workerBounds,
     perParent,
     demandParent,
     evictReenter,
@@ -450,6 +455,7 @@ async function main() {
             const run = page.evaluate(require('./replacement-browser.cjs'), {
               payloadFormat: format,
               skipFixtureRaycasts,
+              workerBounds,
               hideDuringLoad,
               hierarchy,
               parentChildren,
@@ -548,7 +554,8 @@ async function main() {
               for (let iteration = 2; iteration <= repeatCount; iteration++) {
                 await page.evaluate(require('./replacement-browser.cjs'), {
                   payloadFormat: format,
-              skipFixtureRaycasts,
+                  skipFixtureRaycasts,
+                  workerBounds,
                   hideDuringLoad: false,
                   hierarchy,
                   parentChildren,
