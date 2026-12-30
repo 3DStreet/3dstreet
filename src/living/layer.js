@@ -202,7 +202,7 @@ export function buildLiving(
   source,
   geo,
   options,
-  { getEnvironment, onDraw, onStreaming }
+  { getEnvironment, getFlatteners, onDraw, onStreaming }
 ) {
   if (!sourceCovers(source, geo.longitude, geo.latitude)) {
     return { object: null, info: { status: 'outside' } };
@@ -215,7 +215,8 @@ export function buildLiving(
   tiles.lruCache = cache;
   const plugin = new LivingPlugin(geo);
   tiles.registerPlugin(plugin);
-  tiles.group.raycast = (raycaster, hits) => castGround(tiles, raycaster, hits);
+  tiles.group.raycast = (raycaster, hits) =>
+    castGround(tiles, raycaster, hits, plugin.city?.streets.patches);
   tiles.loadSiblings = false;
   let camera;
   const unsubscribe = citySettings.subscribe(onDraw);
@@ -314,6 +315,7 @@ export function buildLiving(
           opacity,
           env,
           plugin.settings,
+          getFlatteners(),
           onDraw
         );
       }

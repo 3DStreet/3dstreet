@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as T from 'three';
 import { indexGround } from '@/living/ground-index.js';
 import { castGround } from '@/living/ground.js';
-import { pickPlacementSurface } from '@/editor/lib/placementSurface.js';
+import { StreetGround } from '@/living/street-ground.js';
+import {
+  pickPlacementSurface,
+  managedStreetOrigin
+} from '@/editor/lib/placementSurface.js';
 import { EasyGizmoProbe } from '@/editor/lib/gizmos/easyGizmoProbe.js';
 import { evaluatePath } from '@/editor/lib/gizmos/easyGizmoGround.js';
 import { worldHitNormal } from '@/editor/lib/nav-experimental/cursorAnchor.js';
@@ -34,6 +38,7 @@ function tile(y, { slope = 0, x = 0 } = {}) {
   const indices = new Uint16Array([0, 1, 2, 0, 2, 3]);
   const g = new T.BufferGeometry();
   g.setAttribute('pos4', new T.BufferAttribute(vertices, 4, true));
+  g.setAttribute('attr', new T.BufferAttribute(new Uint8Array(16), 4, true));
   g.setIndex(new T.BufferAttribute(indices, 1));
   g.boundingSphere = new T.Sphere(new T.Vector3(), 0.5);
   g.userData.groundIndex = indexGround(vertices, indices, 1000);
@@ -64,7 +69,9 @@ beforeEach(() => {
   layer.components = { 'geo-layer': { data: { source: 'living' } } };
   geo.components = { 'street-geo': { living: layer } };
   tiles = { group: new T.Group(), visibleTiles: new Set() };
-  tiles.group.raycast = (rc, hits) => castGround(tiles, rc, hits);
+  tiles.streets = new StreetGround();
+  tiles.group.raycast = (rc, hits) =>
+    castGround(tiles, rc, hits, tiles.streets.patches);
   layer.getObject3D = () => tiles.group;
   tiles.group.el = layer;
   scene.object3D.add(tiles.group);
@@ -72,6 +79,7 @@ beforeEach(() => {
   probe = new EasyGizmoProbe(scene);
 });
 afterEach(() => {
+  tiles.streets.clear();
   probe.dispose();
   vi.unstubAllGlobals();
 });
@@ -153,5 +161,75 @@ describe('Living Cities terrain in the editor', () => {
     expect(() =>
       indexGround(new Int16Array(8), new Uint16Array([0, 1, 2]), 1000)
     ).toThrow(/index/);
+  });
+});
+
+function streetAt(y) {
+  const el = document.createElement('div');
+  el.setAttribute('managed-street', '');
+  el.object3D = new T.Group();
+  const mesh = new T.Mesh(new T.PlaneGeometry(1, 1));
+  mesh.scale.set(10, 1, 60);
+  mesh.position.y = y;
+  return {
+    el,
+    data: { mode: 'auto' },
+    mesh,
+    getFlattenMesh() {
+      mesh.updateMatrixWorld();
+      return mesh;
+    }
+  };
+}
+
+describe('managed street grade on Living terrain', () => {
+  it('aligns the road with the cursor without affecting the fallback plane or deliberate offsets', () => {
+    tile(9);
+    const cursor = pickPlacementSurface(down(), 'street');
+    expect(managedStreetOrigin(cursor).y).toBeCloseTo(8.85);
+    expect(cursor.y).toBeCloseTo(9);
+    const custom = new T.Vector3(10, 20, 10);
+    expect(managedStreetOrigin(custom)).toBe(custom);
+    const outside = new T.Vector3(65, 0, 0);
+    expect(managedStreetOrigin(outside)).toBe(outside);
+  });
+
+  it('cuts through large faces with no vertex inside, restores on suspension, and excludes its own cut', () => {
+    const group = tile(10, { slope: 5 });
+    const road = streetAt(8);
+    const original = group.children[0].geometry.index.array.slice();
+    const update = (components) => tiles.streets.update([group], components);
+    expect(update([road])).toBe(true);
+    expect(update([road])).toBe(false);
+    for (const z of [-29, 0, 29]) {
+      for (const x of [-4, 0, 4]) {
+        expect(pickPlacementSurface(down(x, z)).y).toBeCloseTo(8, 4);
+      }
+    }
+    expect(pickPlacementSurface(down(10)).y).toBeCloseTo(11, 4);
+    probe.excludeEl = road.el;
+    expect(probe.probeColumn(2, 1, 20).below.y).toBeCloseTo(10.2, 4);
+    expect(update([])).toBe(true);
+    expect(group.children[0].geometry.index.array).toEqual(original);
+    expect(group.children[0].children).toHaveLength(0);
+    expect(pickPlacementSurface(down(2)).y).toBeCloseTo(10.2, 4);
+  });
+
+  it('updates rotated footprints, replacing coarse cuts on refinement', () => {
+    const road = streetAt(7);
+    const group = tile(4);
+    tiles.streets.update([group], [road]);
+    expect(pickPlacementSurface(down(20)).y).toBeCloseTo(4, 4);
+    road.mesh.rotation.y = Math.PI / 2;
+    road.mesh.position.y = 6;
+    tiles.streets.update([group], [road]);
+    expect(pickPlacementSurface(down(20)).y).toBeCloseTo(6, 4);
+    expect(pickPlacementSurface(down(1, 20)).y).toBeCloseTo(4, 4);
+    const detail = tile(5);
+    group.visible = false;
+    tiles.streets.update([detail], [road]);
+    expect(group.children[0].children).toHaveLength(0);
+    expect(pickPlacementSurface(down(20)).y).toBeCloseTo(6, 4);
+    expect(pickPlacementSurface(down(1, 20)).y).toBeCloseTo(5, 4);
   });
 });

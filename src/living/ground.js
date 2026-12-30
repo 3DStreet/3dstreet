@@ -10,12 +10,21 @@ const c = new T.Vector3();
 
 // pos4 is a normalized signed short. Work in the worker's integer units,
 // applying the same model transform as the shader (including a moved origin).
-function castMesh(mesh, blocks, raycaster, hits) {
+function castMesh(mesh, blocks, raycaster, hits, entry) {
   const geometry = mesh.geometry;
   const positions = geometry.attributes.pos4.array;
   const indices = geometry.index.array;
   ray.copy(raycaster.ray).applyMatrix4(inverse.copy(mesh.matrixWorld).invert());
   if (!ray.intersectsSphere(geometry.boundingSphere)) return;
+  // A selected street must see the original ground under its own cut,
+  // including at pointer-down before the next render has restored it.
+  const exclude = raycaster.excludeGroundOwner;
+  const natural = exclude && entry?.pads.some((p) => p.owner === exclude);
+  if (entry && !natural) {
+    const start = hits.length;
+    entry.patch.raycast(raycaster, hits);
+    for (let i = start; i < hits.length; i++) hits[i].livingGround = true;
+  }
   ray.origin.multiplyScalar(32767);
   for (let i = 0; i < blocks.length; ) {
     box.min.fromArray(blocks, i);
@@ -25,7 +34,10 @@ function castMesh(mesh, blocks, raycaster, hits) {
       for (let j = i + 7; j < end; j++) {
         const k = blocks[j];
         a.fromArray(positions, 4 * indices[k]);
-        b.fromArray(positions, 4 * indices[k + 1]);
+        const second = natural
+          ? (entry.removed.get(k) ?? indices[k + 1])
+          : indices[k + 1];
+        b.fromArray(positions, 4 * second);
         c.fromArray(positions, 4 * indices[k + 2]);
         // Only the top of a deck supports placement, never its underside.
         if (!ray.intersectTriangle(a, b, c, true, point)) continue;
@@ -50,7 +62,7 @@ function castMesh(mesh, blocks, raycaster, hits) {
 
 // The tileset owns recursion. Restrict it to the current rendered LOD, never
 // to cached tiles, buildings, foliage, lamp sprites or water.
-export function castGround(tiles, raycaster, hits) {
+export function castGround(tiles, raycaster, hits, patches) {
   for (let node = tiles.group; node; node = node.parent) {
     if (!node.visible) return false;
   }
@@ -65,7 +77,7 @@ export function castGround(tiles, raycaster, hits) {
         mesh.material.visible &&
         mesh.layers.test(raycaster.layers)
       ) {
-        castMesh(mesh, blocks, raycaster, hits);
+        castMesh(mesh, blocks, raycaster, hits, patches?.get(mesh));
       }
     }
   }

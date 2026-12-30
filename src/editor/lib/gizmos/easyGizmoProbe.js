@@ -166,7 +166,11 @@ export class EasyGizmoProbe {
     }
     this._origin.set(x, baseY + PROBE_UP_MARGIN_METRES, z);
     this.raycaster.set(this._origin, this._direction);
+    // An indexed terrain provider can recover the natural grade before
+    // the renderer has had a chance to undo the selected item's flattening.
+    this.raycaster.excludeGroundOwner = this.excludeEl;
     const hits = this.intersect(this.raycaster);
+    this.raycaster.excludeGroundOwner = null;
 
     const qualifying = this._qualifying;
     qualifying.length = 0;

@@ -10,6 +10,7 @@ import {
   treeDepth
 } from './native/trees.js';
 import { syncEnvironment } from './environment.js';
+import { StreetGround } from './street-ground.js';
 import { grade } from './native/grade.js';
 
 // Native grids are indexed east/north. Keep the original 8 km review area.
@@ -97,6 +98,7 @@ function adapt(material, uniforms) {
 export class NativeBoston {
   constructor(tiles) {
     this.tiles = tiles;
+    this.streets = new StreetGround();
     this.u = makeUniforms();
     const u = this.u;
     u.toCity = { value: new T.Matrix4() };
@@ -227,7 +229,7 @@ export class NativeBoston {
     }
     return group;
   }
-  update(camera, renderer, opacity, env, settings, onDraw) {
+  update(camera, renderer, opacity, env, settings, flatteners, onDraw) {
     const u = this.u;
     u.cityOpacity.value = opacity;
     this.sea.visible = opacity === 1;
@@ -258,6 +260,7 @@ export class NativeBoston {
     const visible = [...this.tiles.visibleTiles]
       .map((t) => t.engineData.scene)
       .filter((g) => g?.visible);
+    if (this.streets.update(visible, flatteners)) onDraw();
     u.uPx.value =
       2 / (camera.projectionMatrix.elements[5] * renderer.domElement.height);
     for (const group of visible) {
@@ -337,6 +340,7 @@ export class NativeBoston {
     }
   }
   dispose() {
+    this.streets.clear();
     this.shadow.dispose();
     this.depth.dispose();
     this.treeDepth.dispose();

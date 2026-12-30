@@ -1,3 +1,4 @@
+import { managedStreetOrigin } from '../../../lib/placementSurface.js';
 import { PRIMARY_COLORS } from '@/editor/lib/colorPalette.js';
 import { createUniqueId } from '../../../lib/entity.jsx';
 import * as defaultStreetObjects from './defaultStreets.js';
@@ -147,7 +148,7 @@ export async function createManagedStreetFromStreetmixURLPrompt(
     const definition = {
       id: createUniqueId(),
       components: {
-        position: position ?? '0 0 0',
+        position: managedStreetOrigin(position) ?? '0 0 0',
         'managed-street': {
           sourceType: 'streetmix-url',
           sourceValue: streetmixURL,
@@ -175,7 +176,7 @@ export async function createManagedStreetFromStreetplanURLPrompt(position) {
     const definition = {
       id: createUniqueId(),
       components: {
-        position: position ?? '0 0 0',
+        position: managedStreetOrigin(position) ?? '0 0 0',
         'managed-street': {
           sourceType: 'streetplan-url',
           sourceValue: streetplanURL,
@@ -196,7 +197,7 @@ export function createManagedStreetFromStreetObject(position, streetObject) {
     const definition = {
       id: createUniqueId(),
       components: {
-        position: position ?? '0 0 0',
+        position: managedStreetOrigin(position) ?? '0 0 0',
         'managed-street': {
           sourceType: 'json-blob',
           sourceValue: JSON.stringify(streetObject),
@@ -597,7 +598,7 @@ export function createManagedIntersection(position) {
   const definition = {
     'data-layer-name': 'Managed Intersection',
     components: {
-      position: position ?? '0 0 0',
+      position: managedStreetOrigin(position) ?? '0 0 0',
       'managed-intersection': ''
     }
   };

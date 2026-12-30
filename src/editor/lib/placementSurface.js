@@ -1,4 +1,4 @@
-/* global AFRAME, STREET */
+/* global AFRAME, STREET, THREE */
 // The surface a NEW item is placed on (#2331): what the pointer (or the view
 // centre) shows, by the easy gizmo's definition of ground (#2128), so an added
 // item lands where the gizmo would rest it and is not offered a correction the
@@ -11,6 +11,7 @@ import {
   isGizmoGroundHit,
   isLevelImportedImageHit
 } from './gizmos/easyGizmoGround.js';
+import { BASE_SURFACE_DEPTH } from '../../tested/street-segment-utils.js';
 import { EasyGizmoProbe } from './gizmos/easyGizmoProbe.js';
 
 // Steeper than this is a wall: look past it, as the shape tools do.
@@ -34,6 +35,37 @@ const isShown = (object) => {
   return true;
 };
 
+function livingTerrain(sceneEl) {
+  const geo =
+    sceneEl?.querySelector?.('[street-geo]')?.components?.['street-geo'];
+  return geo?.living?.getObject3D('mesh');
+}
+
+// The catalog cursor and the easy gizmo both mark the top of the roadway.
+// Move only the street's dirt origin down, and only on an actual terrain hit.
+// A miss, a URL import without a cursor, and other base maps keep their pose.
+export function managedStreetOrigin(position) {
+  if (!position?.isVector3 || typeof AFRAME === 'undefined') return position;
+  const terrain = livingTerrain(AFRAME.scenes?.[0]);
+  if (!terrain) return position;
+  const start = position.clone();
+  start.y += 0.01;
+  const raycaster = new THREE.Raycaster(
+    start,
+    new THREE.Vector3(0, -1, 0),
+    0,
+    0.02
+  );
+  if (
+    !raycaster.intersectObject(terrain, true).some((hit) => hit.livingGround)
+  ) {
+    return position;
+  }
+  const origin = position.clone();
+  origin.y -= BASE_SURFACE_DEPTH;
+  return origin;
+}
+
 /** Placement kind of a catalog mixin: buildings do not rest on buildings. */
 export function placementKindOfMixin(mixinId) {
   const entry =
@@ -54,9 +86,7 @@ export function pickPlacementSurface(raycaster, kind = 'furniture') {
   const sceneEl = typeof AFRAME !== 'undefined' && AFRAME.scenes?.[0];
   if (!sceneEl) return null;
   if (kind === 'street') {
-    const geo =
-      sceneEl.querySelector?.('[street-geo]')?.components?.['street-geo'];
-    const terrain = geo?.living?.getObject3D('mesh');
+    const terrain = livingTerrain(sceneEl);
     if (!terrain) return null;
     const ground = raycaster
       .intersectObject(terrain, true)

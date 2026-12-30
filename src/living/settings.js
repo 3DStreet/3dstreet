@@ -47,3 +47,13 @@ export function wantsTile(uri, { display }, night) {
   if (uri?.startsWith('t/')) return display.trees || (night && display.lights);
   return true;
 }
+
+// Living uses the same auto footprints as the street inspector. Arbitrary
+// flattening solids and polygon outlines still require the Google renderer.
+export function isStreetFootprint(component) {
+  return (
+    component?.data.mode === 'auto' &&
+    (component.el.hasAttribute('managed-street') ||
+      component.el.hasAttribute('managed-intersection'))
+  );
+}

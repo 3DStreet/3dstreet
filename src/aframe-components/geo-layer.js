@@ -375,6 +375,10 @@ AFRAME.registerComponent('geo-layer', {
           el.emit(active ? 'stream-active' : 'stream-idle', {
             kind: 'geo-layer'
           }),
+        getFlatteners: () =>
+          this.geoEl?.components['street-geo']?.data.enableFlattening
+            ? (el.sceneEl.systems['geo-flatten']?.getActiveComponents() ?? [])
+            : [],
         getEnvironment: () => el.sceneEl.systems['street-environment']?.env,
         onDraw: () => el.sceneEl.systems['render-on-demand']?.requestFrame()
       });
