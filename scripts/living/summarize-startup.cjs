@@ -60,6 +60,10 @@ const rows = ['desktop', 'phone-sized'].map((profile) => {
     profile,
     filmstripBrackets,
     kind: r.kind,
+    format: r.format ?? null,
+    payloadContentEncoding: r.payloadContentEncoding ?? null,
+    fixtureResource:
+      r.resources.find((e) => /^\/bench\/surface\./.test(e.path)) ?? null,
     renderer: r.renderer,
     firstContentfulPaintMs:
       r.paints.find((e) => e.name === 'first-contentful-paint')?.startTime ??

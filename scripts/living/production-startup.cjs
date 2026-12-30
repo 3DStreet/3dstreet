@@ -7,10 +7,14 @@ const os = require('node:os');
 const { chromium } = require('playwright');
 const root = process.cwd();
 const withGeometry = process.env.LIVING_STARTUP_GEOMETRY === '1';
+const format = process.env.LIVING_FORMAT || 'glb';
+if (!['glb', 'lbt2'].includes(format)) {
+  throw Error('LIVING_FORMAT must be glb or lbt2');
+}
 const zlib = require('node:zlib');
 const fixturePayload = withGeometry
   ? zlib.gzipSync(
-      fs.readFileSync('.local-living/fixtures/boston-scene-surface.glb'),
+      fs.readFileSync(`.local-living/fixtures/boston-scene-surface.${format}`),
       { level: 6 }
     )
   : null;
@@ -23,7 +27,7 @@ const save = (name, value) =>
   fs.writeFileSync(path.join(out, name), JSON.stringify(value, null, 2));
 const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
-  if (withGeometry && pathname === '/bench/surface.glb') {
+  if (withGeometry && pathname === `/bench/surface.${format}`) {
     res.writeHead(200, {
       'Content-Type': 'application/octet-stream',
       'Content-Encoding': 'gzip',
@@ -39,7 +43,7 @@ const server = http.createServer((req, res) => {
       'Cache-Control': 'no-store'
     });
     res.end(
-      fs.readFileSync('scripts/living/glb-payload.js', 'utf8') +
+      fs.readFileSync(`scripts/living/${format}-payload.js`, 'utf8') +
         '\n' +
         fs.readFileSync('scripts/living/geometry-worker.js', 'utf8')
     );
@@ -101,6 +105,8 @@ async function main() {
     browser: browser.version(),
     hardwareTier: 'not classified',
     build: 'dist',
+    format: withGeometry ? format : null,
+    payloadContentEncoding: withGeometry ? 'gzip' : null,
     fixture: withGeometry
       ? JSON.parse(
           fs.readFileSync(
@@ -232,7 +238,7 @@ async function main() {
           await page.waitForFunction(
             () => !!document.querySelector('a-scene')?.camera
           );
-          await page.evaluate(async () => {
+          await page.evaluate(async (payloadFormat) => {
             const scene = document.querySelector('a-scene');
             const T = AFRAME.THREE;
             startupProof.geometry = {
@@ -240,7 +246,7 @@ async function main() {
               renderedFrames: []
             };
             const buffer = await (
-              await fetch('/bench/surface.glb')
+              await fetch(`/bench/surface.${payloadFormat}`)
             ).arrayBuffer();
             startupProof.geometry.received = performance.now();
             const worker = new Worker('/bench/geometry-worker.js');
@@ -252,7 +258,7 @@ async function main() {
                     ? reject(Error('Fixture decode failed'))
                     : resolve(data);
                 worker.onerror = () => reject(Error('Fixture worker failed'));
-                worker.postMessage({ format: 'glb', buffer }, [buffer]);
+                worker.postMessage({ format: payloadFormat, buffer }, [buffer]);
               });
             } finally {
               worker.terminate();
@@ -305,7 +311,7 @@ async function main() {
               startupProof.geometry.drawCalls =
                 (startupProof.geometry.drawCalls || 0) + 1;
             };
-          });
+          }, format);
         }
         await screenshots;
         const result = await page.evaluate(() => {
@@ -358,6 +364,8 @@ async function main() {
             ? 'normal-app-real-geometry-control'
             : 'offline-production-shell-control',
           profile,
+          format: withGeometry ? format : null,
+          payloadContentEncoding: withGeometry ? 'gzip' : null,
           network: { mbps: 20, latencyMs: 40, coldCache: true, blocked },
           errors,
           responses,

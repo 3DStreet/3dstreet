@@ -1032,3 +1032,81 @@ pass. Next smallest action: controlled original Boston baseline with bounded
 requests/common camera, independently finish Google dispatch/spend gate before
 traffic. Measured datum/alignment and equivalent quantized 2/8 km replacement
 LODs remain required; format deferred, never step 1.
+
+## Cycle 19 · paired payloads in the normal production lifecycle
+
+Read four rules/design first, requested guidance/code and cached issue/PR,
+prior-art and Boston engine/bake sources as data. Cached cities index read once.
+Stayed on living/00-proof; municipal acquisition retired; controller untouched.
+First substantive action rendered pinned real geometry before editing:
+geometry-1798613381206, 3,286 buildings, 738 ground fragments, 100,516 triangles.
+Inspected desktop-first-geometry.png. GLB fetch→draw 745.4/796.7 ms;
+cycle18 deltas −40.6/+21.2 ms, both screenshots pixel-identical.
+No new acquisition, public-site requests or paid calls.
+
+Smallest change: production-startup accepts validated glb/lbt2 selection,
+serves matching gzip payload and bundled decoder, retains normal UI/animation,
+onboarding and camera path. Added offline compare-startup with equivalence
+checks for fixture metadata, host/browser, camera/onboarding, profile/GPU,
+network settings, formats and geometry counts. Summary retains payload Resource
+Timing. Benchmark-only files; no product adapter, viewer, saved scene or step 1.
+
+Actual check.cjs GPU in checks/cycle19-gpu.log: Chromium 149.0.7827.55,
+ANGLE Metal Apple M2. Apple M2 / 8 GiB host, not midrange. Desktop 1280×800
+DPR 1 and phone-sized 390×844 DPR 2 on same GPU, not physical phone.
+Build/tests/lint finished before sequential GLB/LBT2/LBT2/GLB runs; each
+uses fresh contexts, cold caches, 20 Mbps / 40 ms. Contexts closed/client
+disconnected. Raw production-startup directories, in order:
+1798613461615, 1798613500328, 1798613549658, 1798613588906.
+
+First pair desktop/phone: GLB first draw 3392.2/3356.9 ms, LBT2
+3785.6/3754.7 ms. Reverse pair GLB 3159.0/3157.2, LBT2 3611.2/3624.9.
+LBT2 deltas +393.4/+397.8 and +452.2/+467.7 ms. Worker compute GLB
+14.2/14.0 then 14.9/14.1 ms; LBT2 27.6/27.4 then 27.1/21.6 ms.
+Moving rendered FPS all 60.013–60.064. All drew 100,516 triangles/4,029 ranges.
+Gzip GLB/LBT2 bodies 1,099,548/2,265,391 B; resource transfers
+6,804,581/7,969,335 B plus 10,029 B navigation. No recognition-byte claim.
+Lossless LBT2 slower in both orders; not a quantized tiled format verdict.
+Raw comparisons cycle19-production-pair1.json and pair2.json.
+
+Zero page errors. Startup tasks exceed 50 ms (maxima 211–233 ms across runs).
+GLB first phone sample has 51 ms task at 3306.1 ms overlapping first draw;
+trace FireAnimationFrame 50.851 ms / FunctionCall 50.842 ms. Exact cause
+unresolved; retained phone-first-draw-spans.json. Historical 408 ms stall
+still open. FCP 2188–2336 ms. Final heap 27,603,720–36,281,476 B, not a bound.
+All 32–35 external attempts/profile blocked. Recognition/detail/first pixels
+remain null; no fixed-memory/unload/hidden-download or baseline parity pass.
+Requested 1500 ms screenshots actually bracket 2160.9–3043.0 ms across runs;
+retain filmstrip and sidecars without claiming exact early capture.
+
+Inspected normal GLB desktop and LBT2 desktop/phone 5 s screenshots.
+First pair desktop images differ (tooltip UI); phone matches. Reverse pair
+5/15 s pixels identical for both profiles. UI stays active. Initial geometry
+control unchanged; last-good GLB production deltas vs cycle18 +242.7/+122.5 ms
+first sample, +9.5/−77.2 second. Single differences do not establish regression.
+cycle19-last-good.json preserves deltas; cycle19-trace-scan.json found zero
+sensitive-key/endpoint pattern matches in eight production traces.
+
+Validation: production build 4.13 s; repository lint (same three warnings),
+final script lints, 21 geo/EPT and 13 benchmark/budget tests passed. Inventory
+26/26 in inventory-1798613445699. Logs checks/cycle19-*. Product sources and
+dependencies unchanged against c6b93c43; no product regression to revert.
+Google persistent ledger unchanged 0/20, $0; external traffic disabled pending
+full dispatch/spend enforcement. No Git writes, uploads, messages, pushes,
+deployment, sandbox bypass, controller edits or unrelated changes.
+
+Cycle failures: three recovered operations: research-path lookup (corrected
+by listing existing evidence/research), comparison-script lint braces, ad hoc
+summary printer syntax (read JSON with Python instead). No three consecutive
+operation failures, failed acquisition/render approach or missing owner input.
+Performance failures retained, not retried away; reverse-order pair was an
+order-sensitivity control. Next smallest action remains controlled original
+Boston baseline with bounded traffic/common camera, and full Google gate before
+paid traffic. Terrain/datum and equivalent quantized 2/8 km replacement LODs
+remain required. No further whole-mesh microbenchmarks needed for this control.
+Format decision deferred; never step 1.
+
+Final negative controls also passed: invalid payload format rejected before
+browser access and reversed comparison format labels rejected. Expected
+rejections recorded in checks/cycle19-negative-controls.json; not operational
+failures. Final script lint and git diff --check passed.

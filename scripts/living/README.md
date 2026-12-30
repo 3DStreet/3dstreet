@@ -506,3 +506,30 @@ The initial 2 km fixture, worker decoder, gzip payload and attribution remain
 unchanged. Moving-camera FPS is not baseline parity, and a 15-second run is
 not a fixed-memory test. Preserve the historical static-camera results and
 report the changed onboarding/capture/path when comparing against them.
+
+## Cycle 19: both payloads in the normal production lifecycle
+
+`production-startup.cjs` now accepts `LIVING_FORMAT=glb|lbt2` (default GLB),
+rejecting any other value before browser access. The matching gzip payload and
+bundled worker decoder are the only changed inputs. Both use the pinned 2 km
+scene-frame fixture, normal application UI/render loop and identical camera
+policy. No product adapter or independent viewer is created.
+
+After the build and tests finish, run sequentially in GLB, LBT2, LBT2, GLB order:
+
+```sh
+LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=glb LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/production-startup.cjs
+LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=lbt2 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/production-startup.cjs
+# Repeat the preceding two commands in reverse order, then for each directory:
+node scripts/living/summarize-startup.cjs <run-directory>
+node scripts/living/compare-startup.cjs <lbt2-directory> <glb-directory> .local-living/evidence/<pair-name>.json
+```
+
+Comparison rejects mismatched fixture metadata, host/browser, camera policy,
+onboarding, profiles, renderer, network settings, geometry counts or formats.
+It retains raw summaries, signed deltas and screenshot pixel comparisons.
+Desktop tooltip state can differ because normal UI remains active; screenshot
+inequality alone does not establish different geometry. Inspect actual captures.
+Two samples per format/profile expose order sensitivity, not statistical
+confidence or original-site/Google parity. These remain lossless Float32
+whole-mesh controls, not equivalent quantized 3D Tiles/LBT2 replacement LODs.
