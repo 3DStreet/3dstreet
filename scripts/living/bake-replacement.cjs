@@ -5,136 +5,171 @@ const { execFileSync } = require('node:child_process');
 const { decodeGlb } = require('./glb-payload.js');
 const { decodeLbt2 } = require('./lbt2-payload.js');
 const assert = require('node:assert/strict');
-const dir = '.local-living/fixtures/';
-const source = JSON.parse(
-  fs.readFileSync(dir + 'boston-scene-surface-mesh.json')
-);
-const raw = fs.readFileSync(dir + 'boston-scene-surface-positions.bin');
-const input = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4);
-const manifest = {
-  sourceHash: source.geometrySha256,
-  framePolicy: source.framePolicy,
-  policy:
-    '2 km parent; four triangle-centroid partitions with overlapping geometric bounds; atomic whole-parent replacement. Not the planned clipped 1 km tile grid. Coordinates quantized, Float32 transport retained.',
-  tiles: []
-};
-for (let tile = -1; tile < 4; tile++) {
-  const positions = [];
-  const ranges = [];
-  const groups = [];
-  const step = tile === -1 ? 2 : 1 / 16;
-  let removed = 0;
-  let maxError = 0;
-  for (const range of source.ranges) {
-    const first = positions.length / 3;
-    const materialIndex = source.groups.find(
-      (g) =>
-        range.firstVertex >= g.start && range.firstVertex < g.start + g.count
-    ).materialIndex;
-    for (
-      let v = range.firstVertex;
-      v < range.firstVertex + range.vertexCount;
-      v += 3
-    ) {
-      const triangle = Array.from(input.subarray(v * 3, v * 3 + 9));
-      const child =
-        (triangle[0] + triangle[3] + triangle[6] >= 0 ? 2 : 0) +
-        (triangle[2] + triangle[5] + triangle[8] >= 0 ? 1 : 0);
-      if (tile !== -1 && child !== tile) continue;
-      // Keep thin ground display offsets and roof elevations at fine precision.
-      const q = triangle.map(
-        (x, i) =>
-          Math.round(x / (i % 3 === 1 ? 1 / 16 : step)) *
-          (i % 3 === 1 ? 1 / 16 : step)
-      );
-      for (let i = 0; i < 9; i++) {
-        maxError = Math.max(maxError, Math.abs(q[i] - triangle[i]));
-      }
-      const a = [q[3] - q[0], q[4] - q[1], q[5] - q[2]];
-      const b = [q[6] - q[0], q[7] - q[1], q[8] - q[2]];
-      if (
-        Math.hypot(
-          a[1] * b[2] - a[2] * b[1],
-          a[2] * b[0] - a[0] * b[2],
-          a[0] * b[1] - a[1] * b[0]
-        ) === 0
+const { clipTriangle } = require('./clip-triangle.cjs');
+async function main() {
+  const { toScene, framePolicy } = await import('./scene-frame.mjs');
+  const dir = '.local-living/fixtures/';
+  const source = JSON.parse(fs.readFileSync(dir + 'boston-surface-mesh.json'));
+  const raw = fs.readFileSync(dir + 'boston-surface-positions.bin');
+  assert.equal(crypto.createHash('sha256').update(raw).digest('hex'), source.geometrySha256);
+  const input = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4);
+  const manifest = {
+    sourceHash: source.geometrySha256,
+    framePolicy,
+    policy:
+      'Pinned Boston 2 km parent and four clipped 1 km children; quantize in source frame then transform through WGS84/ECEF to scene. Float32 transport retained. Zero-vertex identity ranges preserved.',
+    tiles: []
+  };
+  for (let tile = -1; tile < 4; tile++) {
+    const bounds =
+      tile === -1
+        ? [-1000, -1000, 1000, 1000]
+        : [
+            tile >= 2 ? 0 : -1000,
+            tile % 2 ? 0 : -1000,
+            tile >= 2 ? 1000 : 0,
+            tile % 2 ? 1000 : 0
+          ];
+    const positions = [];
+    const ranges = [];
+    const groups = [];
+    const step = tile === -1 ? 2 : 1 / 16;
+    let removed = 0;
+    let maxError = 0;
+    for (const range of source.ranges) {
+      const first = positions.length / 3;
+      const materialIndex = source.groups.find(
+        (g) =>
+          range.firstVertex >= g.start && range.firstVertex < g.start + g.count
+      ).materialIndex;
+      for (
+        let v = range.firstVertex;
+        v < range.firstVertex + range.vertexCount;
+        v += 3
       ) {
-        removed++;
-        continue;
+        const triangle = Array.from(input.subarray(v * 3, v * 3 + 9));
+        for (const clipped of clipTriangle(triangle, bounds)) {
+          // Keep thin ground display offsets and roof elevations at fine precision.
+          const q = clipped.map(
+            (x, i) =>
+              Math.round(x / (i % 3 === 1 ? 1 / 16 : step)) *
+              (i % 3 === 1 ? 1 / 16 : step)
+          );
+          for (let i = 0; i < 9; i++) {
+            maxError = Math.max(maxError, Math.abs(q[i] - clipped[i]));
+          }
+          const a = [q[3] - q[0], q[4] - q[1], q[5] - q[2]];
+          const b = [q[6] - q[0], q[7] - q[1], q[8] - q[2]];
+          if (
+            Math.hypot(
+              a[1] * b[2] - a[2] * b[1],
+              a[2] * b[0] - a[0] * b[2],
+              a[0] * b[1] - a[1] * b[0]
+            ) === 0
+          ) {
+            removed++;
+            continue;
+          }
+          for (let i = 0; i < 9; i += 3) {
+            assert.ok(q[i] >= bounds[0] && q[i] <= bounds[2]);
+            assert.ok(q[i + 2] >= bounds[1] && q[i + 2] <= bounds[3]);
+            positions.push(...toScene(q[i], q[i + 1], q[i + 2]));
+          }
+        }
       }
-      positions.push(...q);
+      const count = positions.length / 3 - first;
+      ranges.push({
+        ...range,
+        firstVertex: first,
+        vertexCount: count,
+        partition: tile,
+        representation: count
+          ? 'geometry'
+          : 'empty-after-clipping-or-quantization'
+      });
+      if (!count) continue;
+      const last = groups.at(-1);
+      if (last?.materialIndex === materialIndex) last.count += count;
+      else groups.push({ start: first, count, materialIndex });
     }
-    const count = positions.length / 3 - first;
-    if (!count) continue;
-    ranges.push({
-      ...range,
-      firstVertex: first,
-      vertexCount: count,
-      partition: tile
+    assert.equal(ranges.length, source.ranges.length);
+    for (let i = 0; i < ranges.length; i++) {
+      for (const key of Object.keys(source.ranges[i])) {
+        if (!['firstVertex', 'vertexCount'].includes(key)) {
+          assert.deepEqual(ranges[i][key], source.ranges[i][key]);
+        }
+      }
+    }
+    const binary = Buffer.from(new Float32Array(positions).buffer);
+    const geometrySha256 = crypto
+      .createHash('sha256')
+      .update(binary)
+      .digest('hex');
+    const name = 'boston-replacement-' + (tile === -1 ? 'parent' : tile);
+    const report = {
+      materials: source.materials,
+      groups,
+      ranges,
+      framePolicy,
+      geometrySha256,
+      triangles: positions.length / 9
+    };
+    fs.writeFileSync(dir + name + '-positions.bin', binary);
+    fs.writeFileSync(dir + name + '-mesh.json', JSON.stringify(report));
+    for (const format of ['glb', 'lbt2']) {
+      execFileSync(
+        process.execPath,
+        ['scripts/living/bake-' + format + '.cjs'],
+        {
+          env: { ...process.env, LIVING_FIXTURE: name },
+          stdio: 'pipe'
+        }
+      );
+    }
+    const decode = (format, fn) => {
+      const b = fs.readFileSync(dir + name + '.' + format);
+      return fn(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+    };
+    const glb = decode('glb', decodeGlb);
+    const lbt = decode('lbt2', decodeLbt2);
+    assert.deepEqual(glb, lbt);
+    assert.deepEqual(Buffer.from(glb.positions), binary);
+    assert.equal(
+      ranges.reduce((n, r) => n + r.vertexCount, 0),
+      positions.length / 3
+    );
+    manifest.tiles.push({
+      name,
+      boundsEastSouthM: bounds,
+      emptyRanges: ranges.filter((r) => !r.vertexCount).length,
+      stepXZ: step,
+      stepY: 1 / 16,
+      triangles: report.triangles,
+      ranges: ranges.length,
+      removedDegenerateTriangles: removed,
+      maxCoordinateErrorM: maxError,
+      geometrySha256,
+      gzipBytes: Object.fromEntries(
+        ['glb', 'lbt2'].map((f) => [
+          f,
+          require('node:zlib').gzipSync(fs.readFileSync(dir + name + '.' + f), {
+            level: 6
+          }).length
+        ])
+      )
     });
-    const last = groups.at(-1);
-    if (last?.materialIndex === materialIndex) last.count += count;
-    else groups.push({ start: first, count, materialIndex });
   }
-  const binary = Buffer.from(new Float32Array(positions).buffer);
-  const geometrySha256 = crypto
-    .createHash('sha256')
-    .update(binary)
-    .digest('hex');
-  const name = 'boston-replacement-' + (tile === -1 ? 'parent' : tile);
-  const report = {
-    materials: source.materials,
-    groups,
-    ranges,
-    framePolicy: source.framePolicy,
-    geometrySha256,
-    triangles: positions.length / 9
-  };
-  fs.writeFileSync(dir + name + '-positions.bin', binary);
-  fs.writeFileSync(dir + name + '-mesh.json', JSON.stringify(report));
-  for (const format of ['glb', 'lbt2']) {
-    execFileSync(process.execPath, ['scripts/living/bake-' + format + '.cjs'], {
-      env: { ...process.env, LIVING_FIXTURE: name },
-      stdio: 'pipe'
-    });
-  }
-  const decode = (format, fn) => {
-    const b = fs.readFileSync(dir + name + '.' + format);
-    return fn(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
-  };
-  const glb = decode('glb', decodeGlb);
-  const lbt = decode('lbt2', decodeLbt2);
-  assert.deepEqual(glb, lbt);
-  assert.deepEqual(Buffer.from(glb.positions), binary);
-  assert.equal(
-    ranges.reduce((n, r) => n + r.vertexCount, 0),
-    positions.length / 3
+  fs.writeFileSync(
+    dir + 'boston-replacement.json',
+    JSON.stringify(manifest, null, 2)
   );
-  manifest.tiles.push({
-    name,
-    stepXZ: step,
-    stepY: 1 / 16,
-    triangles: report.triangles,
-    ranges: ranges.length,
-    removedDegenerateTriangles: removed,
-    maxCoordinateErrorM: maxError,
-    geometrySha256,
-    gzipBytes: Object.fromEntries(
-      ['glb', 'lbt2'].map((f) => [
-        f,
-        require('node:zlib').gzipSync(fs.readFileSync(dir + name + '.' + f), {
-          level: 6
-        }).length
-      ])
-    )
-  });
+  fs.writeFileSync(
+    '.local-living/evidence/replacement-bake.json',
+    JSON.stringify(manifest, null, 2)
+  );
+  console.log(JSON.stringify(manifest, null, 2));
 }
-fs.writeFileSync(
-  dir + 'boston-replacement.json',
-  JSON.stringify(manifest, null, 2)
-);
-fs.writeFileSync(
-  '.local-living/evidence/replacement-bake.json',
-  JSON.stringify(manifest, null, 2)
-);
-console.log(JSON.stringify(manifest, null, 2));
+main().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

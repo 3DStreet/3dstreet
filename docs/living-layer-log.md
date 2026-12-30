@@ -1408,3 +1408,93 @@ surveyed positioning/heights, recognition/detail and memory gates remain require
 One-page decision updated; CONTINUE, not REVIEW, never step 1. No Git writes,
 PR messages, uploads, pushes, merge, deployment, paid usage or unrelated changes.
 Reproduction/evidence summary is in README for owner's PR; no PR published.
+
+## Cycle 24 · clipped nested cells rendered; increased costs retained
+
+Read log/four rules and design first, required local guidance/geospatial code,
+cached #2090/#2320 (lessons only), prior-art and Boston bake/engine material
+as data. Cached cities index read once; no source reacquisition or public-site
+requests. Stayed on living/00-proof; controller untouched. Google remains
+owner-deferred, persistent ledger 0/20, $0; no gate work or paid dispatch.
+Original Boston remains blocked by missing bounded runnable original app/data
+and verified common-camera access. Cached init needs original height/shore;
+update preloads all far tiles at quality >=0.7 and exempts far tiles from
+cache eviction. No filtered/unrestricted visit or bulk archive request; no
+substitution of our fixture for that baseline. No new failed baseline approach.
+
+Substantive milestone: benchmark-only triangle clipping of the existing real
+2 km source into a parent and four nested 1 km cells. Clip and quantize in the
+pinned Boston east/up/south frame, then WGS84/ECEF transform to scene. This
+replaces overlapping centroid partitions. Parent 85,325 triangles, children
+102,497 total. Half-open internal-edge ownership avoids duplicated coplanar
+walls; tests cover area conservation, interpolated elevations, edge ownership
+and outside rejection. Bounds asserted for every snapped output vertex in the
+source frame. Source hash verified; all original identity/provenance fields
+asserted unchanged. All 4,029 range records remain in every payload; zero-vertex
+records explicitly identify clipping/quantization absence (two in parent).
+This preserves metadata, not selectable geometry or a complete edits gate.
+GLB/LBT2 byte equality of decoded positions/materials/ranges passes for all five
+pairs. Parent grid 2 m horizontal/6.25 cm vertical; fine 6.25 cm. Maximum source
+coordinate snap errors 0.999969/0.03125 m, not surveyed alignment. Float32
+transport remains; tile-local integer codec and TilesRenderer still outstanding.
+
+Actual check.cjs recorded checks/cycle24-gpu.log: Chromium 149.0.7827.55,
+ANGLE Metal Apple M2. Host Apple M2 / 8 GiB, not midrange. Desktop 1280x800 DPR1;
+phone-sized 390x844 DPR2 on same host/GPU, not a physical phone. Build 4.85 s;
+repository lint passes (same three warnings); script lint, 14 benchmark tests
+and 21 geo/EPT tests pass. Bake source/range/bounds/equivalence assertions pass.
+Raw logs checks/cycle24-*. No product/dependency diff versus c6b93c43.
+
+First GLB run production-startup-1798615583918 overlapped the tail of validation;
+retained and excluded from controlled timings. Sequential controlled GLB/LBT2:
+production-startup-1798615625525 / production-startup-1798615662003. Same existing
+production harness, camera [-6000,8000,6000] toward origin, cold contexts/caches,
+20 Mbps/40 ms, normal UI/render loop, fourth child delayed 2500 ms. Browser
+contexts closed and client disconnected. External requests blocked; endpoint
+not logged. Raw profiles, traces, parent/delayed/children/unloaded screenshots
+and actual capture-time sidecars retained. Inspected GLB desktop delayed/phone
+children and LBT2 desktop children/phone delayed: full footprint, no cropping.
+
+Layer-on -> parent draw GLB 650.1/508.6 ms desktop/phone; LBT2 861.7/871.2 ms.
+All children first drawn GLB 3354.7/3210.7 ms; LBT2 3664.7/3678.5 ms. Worker
+parent compute 12.5/14.1 and 25.4/25.7 ms. Gzip parent bodies GLB 926,737 B;
+LBT2 1,781,084 B. All five payload transfers 2,337,166 / 4,368,914 B excluding
+shell/worker, exceeding ideal 2 MB. Float32 transformation loses exact grid
+byte patterns; repeated empty child metadata also costs bytes. Larger/slower
+results retained as evidence, not hidden or reverted to overlapping geometry.
+Compared with cycle23, parent draw +264.3/+131.3 ms GLB, +319.9/+443.4 LBT2;
+transfer +966,491/+2,443,613 B. Changed geometry/quantization frame/metadata
+means these are descriptive deltas, not matched regression proof. Raw deltas:
+cycle24-replacement-deltas.json; bake pinned cycle24-replacement-bake.json.
+
+Stationary rendered FPS GLB 59.352/59.347, LBT2 59.360/59.169; maximum intervals
+75.4/68.0 and 67.4/67.3 ms. Overlapping active long tasks GLB 58/53 ms, LBT2
+53/52 ms, attribution unresolved; no >50 ms pass. Zero page errors. Parent
+retained 159–166 sampled frames; zero blank visibility samples, not proof of
+every presented frame. Peak sampled heaps GLB 55.91/56.05 MB, LBT2 48.44/48.26 MB.
+All unload geometry counts 11->7; zero fixture requests start in following 1 s.
+Not fixed memory, cancellation, failed-child or hidden-layer proof. First visible
+pixels, recognizable coverage and useful detail remain unmeasured; draw times
+are not substituted. Summary/assertions: cycle24-replacement-summary.json.
+
+Unchanged whole-mesh production control run after both candidates:
+production-startup-1798615696746. First draw 3150.5/3246.4 ms desktop/phone,
+0/+93.6 ms vs cycle23; max tasks 214/211 ms, zero errors. Single samples do not
+establish a regression. Raw cycle24-last-good.json. Six controlled traces scanned:
+zero sensitive patterns, cycle24-trace-scan.json. No product regression to revert.
+
+Cycle failures: four recovered operations: initial nonexistent optional research
+path; premature check-log reads; overlapping first browser sample; Python summary
+used len() on integer error count. Research path corrected, completed checks
+read, sequential browser run retained, summary type corrected. No three
+consecutive failures or two new failed approaches; no new owner input required
+for independent work. Historical blocked routes not retried. No Git writes,
+uploads, PR messages, pushes, merge, deployment, saved-scene changes, sandbox
+bypass, controller edits or step 1. Reproduction/PR evidence summary in README;
+one-page decision updated. CONTINUE, format decision pending, not REVIEW.
+
+Next smallest action: encode equivalent tile-local integer quantized payloads
+with explicit transforms and sparse identity mappings, then extend pinned 8 km
+licensed bounds. Preserve this slower bounded control. Original Boston/Google
+parity, surveyed positioning/heights, recognition/detail, stable selectable LOD
+features and memory/performance gates remain required before owner review.

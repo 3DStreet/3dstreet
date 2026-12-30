@@ -686,3 +686,34 @@ app loading bar. First draw is not first presented pixels or recognition.
 The summary asserts parent retention and no blank visibility samples, not every
 presented frame. No fixed memory, camera-motion FPS, hidden cancellation,
 failed-child, 8 km, surveyed alignment or external parity pass is implied.
+
+## Cycle 24: clipped nested bounds and explicit empty identities
+
+Use the cycle 23 reproduction commands unchanged. `bake-replacement.cjs` now
+reads the existing `boston-surface` canonical mesh, checks its SHA-256, clips
+triangles in the pinned Boston east/up/south frame, snaps there, then transforms
+through the existing inverse Boston/WGS84/ECEF scene path. The parent bounds
+are [-1000,-1000,1000,1000]; four child bounds split at zero. These are bounded
+nested cells, not triangle-centroid assignments. Triangulation retains winding
+and interpolated elevations. Internal-boundary coplanar surfaces have one owner.
+Run `node --test scripts/living/clip-triangle.test.cjs` for area conservation,
+sloped-height interpolation, boundary-wall ownership and outside rejection.
+
+Each payload retains all 4,029 source records, including zero-vertex records
+marked `empty-after-clipping-or-quantization`. Original source fields are asserted
+unchanged; both decoded formats must be byte-identical. Empty records do not
+make collapsed features selectable. Keeping all empty child records is deliberately
+unoptimized and adds metadata. Transforming snapped coordinates into scene
+Float32 also loses the compressibility of exact grid values: integer transport
+with tile-local transforms remains necessary to evaluate the planned candidates.
+Do not interpret this as the final standard 3D Tiles versus LBT2 comparison.
+
+Controlled sequential runs: `.local-living/evidence/production-startup-1798615625525`
+(GLB), `production-startup-1798615662003` (LBT2). Screenshots in each directory:
+`{desktop,phone-sized}-{parent,delayed,children,unloaded}.png`; capture sidecars
+contain actual navigation-relative brackets. Raw traces and profile JSON remain
+private. Summary: `cycle24-replacement-summary.json`; pinned bake evidence:
+`cycle24-replacement-bake.json`. An earlier run `production-startup-1798615583918`
+overlapped validation and is excluded from controlled timing. No product changes,
+original-Boston substitution, paid requests or public raw data. Preserve MIT
+notice and source-lock attribution. The 8 km extension is still outstanding.
