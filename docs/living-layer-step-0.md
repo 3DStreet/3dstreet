@@ -1,6 +1,6 @@
 # Living base: step 0 decision record
 
-**CONTINUE — full-resolution deadline captures reviewed; format approval pending.**
+**CONTINUE — CPU sampling identifies navigation-probe cost; format approval pending.**
 Standard 3D Tiles + GLB remains the comparison default, not an approved winner.
 These payload tests do not implement a TilesRenderer plugin. No step 1. Living
 remains one ground/building base; parents cover refinement; runtime facts stay
@@ -21,7 +21,7 @@ Production editor, cold contexts/cache disabled, 20 Mbps/40 ms, fixed camera
 Chromium 149.0.7827.55; M2 / 8 GiB, **not midrange**. Desktop 1280×800 DPR1;
 phone-sized 390×844 DPR2 is same-host emulation, not a physical phone.
 
-| Restored-parent experiment (desktop / phone-sized) | GLB | LBT2 |
+| Retained cycle43 deadline experiment (desktop / phone-sized) | GLB | LBT2 |
 | --- | --- | --- |
 | Layer-on → complete parent draw callback | 2445 / 2463 ms | 1736 / 1781 ms |
 | Layer-on → all child draw callbacks | 6500 / 6566 ms | 5599 / 5531 ms |
@@ -47,7 +47,10 @@ causality or parity. Slower observations retained.
 
 Peak sampled heaps 144–146 MB; post-unload 133–145 MB. Seven editor geometries
 remain; zero subsequent payload starts in one second. **No fixed-memory pass.**
-Task attribution remains unresolved. Both formats miss coarse/detail callback
+New cycle44 CPU diagnostics associate 18/22 active long tasks with the navigation
+situation sensor (84–96% of samples beneath its update path), including triangle
+intersection work. Four other tasks have rendering stacks. This is statistical
+attribution, not isolation of causal cost; no task gate passes. Both formats miss coarse/detail callback
 and full-load transfer targets. Presented first pixels, recognizable coverage,
 bytes to recognition and useful detail remain unmeasured; callbacks do not pass
 those gates. Transfer includes payload timing headers, excludes shell/worker.
@@ -60,9 +63,13 @@ verified common camera; whole-far preload and eviction exclusion prevent an
 equivalent filtered-site measurement. Retired routes not retried; this fixture
 is not original Boston. Google deferred, ledger **0/20, $0**; parity required.
 
-**Reproduce/next.** [Commands and local PR evidence](../scripts/living/README.md#cycle-43-layer-relative-deadline-captures).
-Raw JSON/PNGs/traces stay in `.local-living/evidence`. Build 4.68 s, lint,
-19 benchmark and 21 geo/EPT tests pass. Next: attribute retained >50 ms tasks
-before changing geometry again. Recognition/detail needs a separately declared
-common close-view camera path; retain this overview control. No paid traffic,
-publication, product change or step 1.
+**Reproduce/next.** [Commands and local PR evidence](../scripts/living/README.md#cycle-44-cpu-sampling-of-active-long-tasks).
+Cycle44 CPU sampling runs retain exact cameras and fixtures: parent callbacks
+2330/2373 ms GLB, 1761/1754 ms LBT2; all children 6581/6351 and 5638/5669 ms.
+Profiler overhead included; do not pool with deadline controls. Peak sampled heap
+145–179 MB; post-unload 137–176 MB. Raw profiles, traces and PNGs remain local.
+Unchanged 2 km control is slower: 455/475 ms, +108/+121 versus cycle43.
+Build 4.87 s, lint, 21 benchmark and 21 geo/EPT tests pass. Next: bounded
+benchmark-only probe-cost isolation retaining normal-editor controls, without
+changing product behavior or claiming parity. Recognition/detail still needs a
+common close-view path. No paid traffic, publication, product change or step 1.

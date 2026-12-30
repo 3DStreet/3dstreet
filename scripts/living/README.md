@@ -1765,3 +1765,69 @@ Original Boston requires bounded original app/data and common camera; retired
 approaches not retried. Google deferred, ledger unchanged 0/20, $0. No public
 raw upload or PR publication. Next: attribute retained long tasks; recognition
 and nearby detail need a separately declared common close-view camera path.
+
+## Cycle 44: CPU sampling of active long tasks
+
+Optional `LIVING_CPU_PROFILE=1` records main-thread 1 ms statistical CPU samples.
+Default benchmark behavior is unchanged. Profiler overhead is included; these are
+attribution diagnostics, not replacement timing controls. Local URL paths only
+are retained in CPU call frames. No external traffic, acquisition or paid requests.
+
+```sh
+node .local-living/check.cjs
+npm run dist
+npm run lint
+node --test scripts/living/attribute-tasks.test.cjs
+npx eslint scripts/living/{production-startup,attribute-tasks,attribute-tasks.test}.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/attribute-tasks.cjs GLB_DIR
+node scripts/living/attribute-tasks.cjs LBT2_DIR
+node scripts/living/summarize-replacement.cjs GLB_DIR LBT2_DIR
+node scripts/living/check-camera.cjs GLB_DIR LBT2_DIR .local-living/evidence/production-startup-1798619143855 .local-living/evidence/production-startup-1798619183793
+```
+
+Use the printed directories, sequential runs. Endpoint file required here,
+optional elsewhere with local launch fallback. Contexts closed/client disconnected.
+The offline analyzer joins CPU sample timestamps to the explicit trace layer-on
+anchor and observed tasks starting during layer activity. It rejects ambiguous or
+mismatched anchors and profiles that do not bracket the anchor. Inclusive counts
+are overlapping stack samples, never summed as elapsed time. Full stacks and all
+inclusive counts remain in `task-attribution.json`; sampled work is not causal proof.
+
+Local PR evidence: `.local-living/evidence/production-startup-1798621424599` GLB,
+`production-startup-1798621464613` LBT2, with `{desktop,phone-sized}-cpu.json`,
+raw profiles, traces, screenshots and attribution reports. In 18 of 22 active
+long tasks, 84–96% of samples descend through `_updateLegitSnapshotAndCue` →
+SituationSensor.update, with triangle-intersection work. Current-build source-map
+positions/hashes are retained in `cycle44-source-attribution.json`; the update
+maps to `src/editor/lib/nav-experimental/situationSensor.js:119`, delegated from
+`ExperimentalControls.js:1483`. Four other tasks have rendering stacks. Sensor
+work remains enabled. No product modification or claim that every millisecond
+is explained. Worker decode does not eliminate main-thread rendering/probe costs.
+
+Parent callbacks GLB 2330/2373 ms, LBT2 1761/1754 desktop/phone-sized; all children
+6581/6351 and 5638/5669 ms. Payload bytes 14,116,296 / 11,571,138 unchanged.
+FPS 57.250/57.595 and 57.130/56.977; tasks to 122 ms. Peak sampled heap
+145–179 MB, post-unload 137–176 MB; seven geometries and zero later payload starts
+in one second. Both timing/transfer budgets still missed; recognition, detail,
+fixed memory, task and baseline parity gates remain open. Profiler overhead and
+single observations prevent causal timing comparisons. Slower values retained.
+
+Inspected GLB `desktop-delayed.png`, `desktop-unloaded.png` and LBT2
+`phone-sized-delayed.png`: full uncropped footprint during delayed replacement,
+absent after GLB unload. Camera/replacement checks pass, 68 payloads/profile,
+four swaps, zero page errors/blank regional samples. Raw checks in cycle44 summary,
+camera, deltas, screenshot-review and trace-scan JSON. Eight CPU/trace files scan
+clean. Actual Metal M2 / 8 GiB, Chromium 149.0.7827.55, not midrange; phone-sized
+390×844 DPR2 emulation, not a physical phone. Desktop 1280×800 DPR1.
+
+Uninstrumented unchanged 2 km GLB control `production-startup-1798621513901`:
+455.2/475.1 ms parent callbacks, +107.9/+120.6 versus cycle43. Assertions pass;
+zero errors, seven geometries after unload, no later payload starts. See
+cycle44-control-summary/last-good. Build 4.87 s, repository lint (same three
+warnings), script lint, 21 benchmark and 21 geo/EPT tests pass. Product/dependencies
+unchanged versus c6b93c43. Original Boston bounded app/data/common camera still
+missing, Google deferred (0/20, $0); neither parity is passed. No public raw data,
+PR publication, Git writes or step 1. Next: isolate probe cost in a benchmark-only
+diagnostic while retaining normal-editor controls; keep task gate open.

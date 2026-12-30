@@ -2910,3 +2910,71 @@ Next smallest action: attribute >50 ms tasks in retained traces before further
 geometry changes. Recognition/nearby detail needs a separately declared common
 close-view path, retaining this overview control. Original Boston/Google parity,
 surveyed heights/alignment, topology, memory and task gates remain open.
+
+## Cycle 44 · navigation-probe samples explain recurring long tasks
+
+Read log/four rules and design first, consulted requested guidance/code and cached
+issue2090/PR2320, prior-art and Boston engine/bake sources as data. Cached cities
+read once, no refresh/acquisition. Stayed on living/00-proof, controller untouched.
+Original Boston bounded original app/data including height/shore/metadata and a
+common camera remain missing; whole-far preload/eviction exclusion prevents an
+equivalent filtered-site baseline. Retired approaches not retried, Overture not
+relabeled. Google deferred, ledger unchanged 0/20, $0; no interceptor work or paid
+requests. No product change or step 1.
+
+Substantive milestone: opt-in 1 ms CPU sampling in production benchmark, default
+unchanged. Offline attribute-tasks joins explicit layer clock, main-thread trace
+intervals and CPU samples; preserves full hottest stacks and inclusive counts.
+Two tests verify thread/active-window filtering and self/inclusive distinction,
+reject missing/ambiguous/mismatched anchors and unaligned profiles. CPU URLs
+reduced to local paths. Statistical samples are not causal millisecond accounting.
+
+check.cjs confirms Chromium 149.0.7827.55 / ANGLE Metal Apple M2, M2 / 8 GiB,
+not midrange. Desktop 1280×800 DPR1; phone-sized 390×844 DPR2 same-host emulation,
+not physical phone. Existing restored 8 km fixture, cold production editor,
+20 Mbps/40 ms, exact retained overview camera, workers and 2500 ms child delay.
+GLB production-startup-1798621424599, LBT2 -1798621464613. Eight CPU/trace files
+scan clean; all raw profiles, tasks/frames, PNGs and reports stay local. Contexts
+closed/client disconnected. All external traffic blocked; no hidden paid requests.
+
+18/22 active long tasks have 84–96% of CPU samples beneath navigation sensor
+update, with triangle-intersection work prominent. Source map maps update to
+situationSensor.js:119 and delegator ExperimentalControls.js:1483. Four other
+tasks have rendering stacks. Full sampled stacks, source-map/bundle hashes and
+counts in cycle44-source-attribution.json and per-run task-attribution.json.
+Sensor remains enabled; no product edits or task gate pass. Old traces identified
+long animation frames but lacked sampled JS stacks; new diagnostics add evidence.
+
+Parent callbacks GLB 2329.8/2373.0 ms, LBT2 1760.8/1753.8 desktop/phone; all
+children 6580.6/6350.6 and 5637.5/5668.6. Transfer 14,116,296 / 11,571,138 B
+includes payload timing headers, excludes shell/worker. FPS 57.250/57.595 and
+57.130/56.977; active tasks to 122 ms. Peak sampled heap 145–179 MB, after unload
+137–176 MB; seven geometries and zero later payload starts during one second.
+Profiler overhead included; not pooled with retained deadline controls. Both
+formats miss timing/transfer budgets; no fixed memory, recognition/detail or
+baseline parity pass. Versus cycle43 parent deltas −115.6/−90.2 GLB, +24.6/−26.7
+LBT2; FPS −0.302/+0.143 and +0.016/−0.034. Slower samples retained, no causality.
+
+Replacement/camera assertions pass: four swaps, 68 payloads/profile, zero page
+errors/blank regional samples. Inspected GLB desktop delayed/unloaded and LBT2
+phone delayed PNGs: full uncropped footprint during delay; GLB absent after unload.
+No onset/recognition inferred. cycle44 summary/camera/deltas/screenshot-review
+retain checks. Unchanged uninstrumented 2 km GLB production-startup-1798621513901:
+455.2/475.1 ms parent callbacks, +107.9/+120.6 versus cycle43; slower retained.
+Assertions pass, zero errors, seven geometries, no later payload starts.
+
+Build 4.87 s; repository lint same three warnings, script lint, 21 benchmark
+(19 existing + 2 attribution) and 21 geo/EPT tests pass. Product/dependencies
+unchanged versus c6b93c43; no regression to revert. One recovered operational
+failure: unmatched optional research glob in a search, corrected to exact file.
+Inclusive ranking expanded before final reporting to avoid hiding deeper sensor
+stacks; no failed benchmark approach, no issue reached two failed approaches or
+three consecutive failures. Decision/local PR reproduction evidence updated;
+no PR publication, Git writes, messages, pushes, merge, deployment, public raw
+uploads, saved-scene changes or sandbox bypass. CONTINUE, not REVIEW.
+
+Next smallest action: bounded benchmark-only probe-cost isolation retaining
+normal-editor controls, without changing product behavior or claiming task parity.
+Recognition/nearby detail needs a separately declared common close-view path.
+Original Boston/Google parity, surveyed heights/alignment, topology, task and
+fixed-memory gates remain open. Never mark missing evidence passed or start step 1.

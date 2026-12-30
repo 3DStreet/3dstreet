@@ -21,6 +21,7 @@ const camera = {
   far: 50000 * cameraScale
 };
 const replacementMode = process.env.LIVING_REPLACEMENT === '1';
+const cpuProfile = process.env.LIVING_CPU_PROFILE === '1';
 const deadlineCaptures = process.env.LIVING_DEADLINE_CAPTURES === '1';
 if (deadlineCaptures && !replacementMode) {
   throw Error('Deadline captures require replacement mode');
@@ -238,6 +239,7 @@ async function main() {
     build: 'dist',
     replacementMode,
     deadlineCaptures,
+    cpuProfile,
     perParent,
     demandParent,
     evictReenter,
@@ -368,6 +370,11 @@ async function main() {
             'devtools.timeline,blink.user_timing,disabled-by-default-devtools.screenshot',
           transferMode: 'ReportEvents'
         });
+        if (cpuProfile) {
+          await cdp.send('Profiler.enable');
+          await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
+          await cdp.send('Profiler.start');
+        }
         await page.goto(origin, {
           waitUntil: 'commit',
           timeout: 60000
@@ -701,6 +708,17 @@ async function main() {
         }
         // Navigation entries can contain URLs. Persist no query strings or keys.
         for (const entry of result.navigation) entry.name = '/';
+        if (cpuProfile) {
+          const { profile: sampled } = await cdp.send('Profiler.stop');
+          // Keep only local paths; never persist query strings or remote URLs.
+          for (const node of sampled.nodes) {
+            const url = node.callFrame.url;
+            node.callFrame.url = url.startsWith(origin + '/')
+              ? new URL(url).pathname : '';
+          }
+          save(`${profile.name}-cpu.json`, sampled);
+          await cdp.send('Profiler.disable');
+        }
         const heap = await cdp.send('Runtime.getHeapUsage');
         const done = new Promise((resolve) =>
           cdp.once('Tracing.tracingComplete', resolve)
