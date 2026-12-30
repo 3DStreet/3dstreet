@@ -24,6 +24,13 @@ const replacementMode = process.env.LIVING_REPLACEMENT === '1';
 const hierarchy = replacementMode && cameraScale === 4;
 const perParent = process.env.LIVING_PER_PARENT === '1';
 const demandParent = process.env.LIVING_DEMAND_PARENT === '0' ? 0 : null;
+const evictReenter = process.env.LIVING_EVICT_REENTER === '1';
+if (
+  evictReenter &&
+  (demandParent !== 0 || process.env.LIVING_FAIL_CHILD === '1')
+) {
+  throw Error('Eviction control requires parent-0 demand without failure');
+}
 if (
   process.env.LIVING_DEMAND_PARENT !== undefined &&
   (demandParent !== 0 || !perParent)
@@ -228,6 +235,7 @@ async function main() {
     replacementMode,
     perParent,
     demandParent,
+    evictReenter,
     parentChildren,
     repeatCount,
     gcDiagnostic,
@@ -281,10 +289,17 @@ async function main() {
           }
         });
         await page.addInitScript(
-          ({ camera, legacyOrbit }) => {
+          ({ camera, legacyOrbit, evictReenter }) => {
             localStorage.setItem('3dstreet.tutorialGroup', 'control');
             localStorage.setItem('locale', 'en');
             window.startupProof = { frames: [], tasks: [], samples: [] };
+            if (evictReenter) {
+              performance.setResourceTimingBufferSize(2000);
+              startupProof.resourceTimingBufferFull = 0;
+              performance.addEventListener('resourcetimingbufferfull', () => {
+                startupProof.resourceTimingBufferFull++;
+              });
+            }
             new PerformanceObserver((list) =>
               startupProof.tasks.push(
                 ...list
@@ -330,7 +345,7 @@ async function main() {
               });
             }, 100);
           },
-          { camera, legacyOrbit }
+          { camera, legacyOrbit, evictReenter }
         );
         const cdp = await context.newCDPSession(page);
         await cdp.send('Network.enable');
@@ -396,6 +411,7 @@ async function main() {
               hierarchy,
               parentChildren,
               demandParent,
+              evictReenter,
               camera
             });
             run.catch(() => {});
@@ -454,6 +470,23 @@ async function main() {
                 { before, after }
               );
             }
+            if (evictReenter) {
+              for (const stage of ['evicted', 'reentered']) {
+                await page.waitForFunction(
+                  (key) => !!startupProof.replacement?.[key],
+                  stage
+                );
+                const before = await page.evaluate(() => performance.now());
+                await page.screenshot({
+                  path: path.join(out, `${profile.name}-${stage}.png`)
+                });
+                const after = await page.evaluate(() => performance.now());
+                save(`${profile.name}-${stage}-capture.json`, {
+                  before,
+                  after
+                });
+              }
+            }
             await run;
             {
               const before = await page.evaluate(() => performance.now());
@@ -476,6 +509,7 @@ async function main() {
                   hierarchy,
                   parentChildren,
                   demandParent,
+                  evictReenter,
                   camera
                 });
                 repetitions.push(

@@ -1469,3 +1469,79 @@ full-control-summary,full-control-deltas,trace-scan}.json` retain results; eight
 traces scan clean. Build 4.01 s, lint (same three warnings), 19 benchmark and
 21 geo/EPT tests pass. No causal parity claim or product regression observed.
 Next: bounded demand change, eviction/re-entry and repeated natural memory samples.
+
+## Cycle 39: explicit eviction and re-entry
+
+Benchmark only: add `LIVING_EVICT_REENTER=1` to parent-0 demand. After initial
+refinement, request its coarse parent again while keeping children visible. At
+one animation callback, show the prepared parent and dispose/remove all sixteen
+children and their owned references. Hold coarse coverage for 1500 ms, request
+those same sixteen children again with concurrency four (child 3 still delayed
+2500 ms), then replace the parent atomically and release it. Hold 2500 ms before
+unload. Other three parents remain visible throughout. This is a scripted demand
+transition, not camera scheduling, an LRU cache or a fixed-memory certification.
+
+From repo root, after the cycle35 tests/lint/build:
+
+```sh
+node .local-living/check.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_DEMAND_PARENT=0 LIVING_EVICT_REENTER=1 LIVING_REPEAT=3 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_DEMAND_PARENT=0 LIVING_EVICT_REENTER=1 LIVING_REPEAT=3 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/check-reentry.cjs GLB_DIR LBT2_DIR
+node scripts/living/check-camera.cjs GLB_DIR LBT2_DIR .local-living/evidence/production-startup-1798619143855 .local-living/evidence/production-startup-1798619183793
+```
+
+Run sequentially, use printed directories. The private endpoint file is required
+in this session; omission elsewhere retains local-launch fallback. No forced GC.
+Each profile has three finite local lifecycle rounds: first is cold app, later
+rounds are warm app with cache disabled/no-store payloads. No Living-site traffic
+or load test. Each round requests 37 payloads: original four parents/sixteen
+children, then one parent/sixteen children again. Transfer includes reloading;
+it is not equivalent to a single-load transfer metric. Fine coverage remains 25%.
+`check-reentry` verifies exact reload membership, stable triangle/source ranges,
+coverage during eviction/re-entry, draw ordering, unload counts and no later
+payload starts. Existing replacement checks still apply to unchanged controls.
+First-round `*-evicted.png` and `*-reentered.png` have capture-time sidecars;
+callbacks and visibility samples do not prove presented onset or recognition.
+Raw data stays local; no public PR publication, product changes or step 1.
+
+Local PR evidence: complete GLB `production-startup-1798620047287`, LBT2
+`production-startup-1798620169756` under `.local-living/evidence`; twelve rounds.
+Raw profile JSON, interval/task samples, PNGs, capture bounds and sanitized traces
+remain local. `cycle39-{summary,camera,deltas,negative-check,screenshot-review}.json`
+record checks and observations. All 111 payload requests/profile captured, zero
+resource-timing overflows/page errors; all regions covered through all rounds.
+774 actual camera samples match retained whole controls. Delayed captures precede
+child-3 receipt; eviction captures precede re-entry requests. Missing coverage,
+missing requests and overflow mutations rejected. No metric gate relaxed.
+
+Cold parent callbacks GLB 3384/3344 ms, LBT2 2282/2324 ms desktop/phone-sized;
+initial requested-detail 6238/6156 and 5020/5181 ms. Re-entry detail callbacks
+2843/2854 and 2743/2725 ms. Each round transfers 15,786,161 / 11,746,278 B including
+reloads and headers, excluding shell/worker. These are not single-load totals.
+Across rounds active FPS GLB 53.31–53.92, LBT2 53.32–53.87; tasks reach 177 ms,
+attribution unresolved, maximum frame interval 194 ms. No performance parity.
+
+Peak sampled heaps 146–169 MB. Post-unload first → third GLB desktop 134.32 →
+150.27 MB, phone 134.81 → 149.46; LBT2 desktop 130.54 → 146.18, phone 131.28 →
+131.62. No forced GC; seven editor geometries each unload and zero later payload
+starts in one-second observations. No fixed-memory acceptance. Fine-detail area
+remains 25%; presented pixels, recognizable coverage and useful detail remain null.
+M2 / 8 GiB, actual Metal Apple M2, not midrange; phone-sized is same-host emulation.
+
+Inspected GLB desktop delayed/unloaded, phone eviction/re-entry; LBT2 desktop/phone
+eviction/re-entry PNGs: full uncropped footprint retained, then GLB absent after
+unload. Hashes/capture bounds recorded; no onset inference. Original incomplete
+GLB `production-startup-1798619922942` retained/excluded: default 250-entry timing
+buffer stored only 96/111 payloads. Eviction option now reserves a bounded 2000
+entries with overflow monitoring; unchanged controls retain existing behavior.
+`cycle39-incomplete-timing.json` records the failure. Never use its partial totals.
+
+Unchanged 2 km GLB `production-startup-1798620286337` passes existing assertions:
+parent callbacks 345.8/356.4 ms (-0.3/+3.2 versus cycle38), no errors, seven editor
+geometries after unload and zero later payload starts. `cycle39-{control-summary,
+last-good,trace-scan}.json`; all eight traces scan clean, including incomplete run.
+Build 4.03 s; lint same three existing warnings; 19 benchmark/21 geo/EPT tests pass.
+No product/dependency changes, acquisition, public raw upload or step 1. Original
+Boston bounded app/data/common camera and deferred Google parity remain required;
+ledger unchanged 0/20, $0. Next: equivalent coarse simplification on existing inputs.

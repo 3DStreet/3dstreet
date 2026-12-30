@@ -2543,3 +2543,104 @@ memory observations without forced GC, preserving exact camera/full-window
 controls. Coarse simplification, first pixels/recognition/detail, original Boston/
 Google parity, surveyed alignment/heights, full topology and memory/task gates
 remain open. Never mark missing evidence passed or begin step 1.
+
+## Cycle 39 · eviction/re-entry measured in production
+
+Read log/four rules and design first; consulted requested guidance/code and cached
+#2090/#2320, prior-art and Boston bake/engine material as data. Cached cities index
+checked once without refresh. Stayed on living/00-proof; controller untouched.
+No acquisition, Living-site visit, paid traffic or interceptor work. Google remains
+deferred 0/20, $0, required before approval. Original Boston still needs bounded
+original app/data including height/shore/metadata and verified common camera;
+whole-far preload/eviction exclusion prevents equivalent filtered-site measurement.
+Retired approaches not retried. No fixture relabeling, product change or step 1.
+
+Benchmark-only optional eviction/re-entry added in scripts/living: after parent-0
+fine demand, reload its parent while keeping children, atomically restore coarse
+coverage and release children, hold 1500 ms, re-fetch sixteen children with four
+workers/fetches in flight and child-3 delay, then atomically refine again. Same
+camera/data, three finite local lifecycle rounds without forced GC per profile.
+This is scripted 25% → 0% → 25% fine-detail demand, not camera scheduling or cache.
+
+Actual check.cjs confirms Chromium 149.0.7827.55, ANGLE Metal Apple M2; host M2 /
+8 GiB, not midrange, phone-sized emulation is not a physical phone. Build passed
+4.03 s, repository lint same three warnings, 19 benchmark and 21 geo/EPT tests pass.
+New checker validates source ranges, draw order, regional coverage and unload.
+Invalid eviction configuration rejected before server/browser setup.
+
+Initial GLB production-startup-1798619922942 retained: zero page errors, but both
+profiles exhausted the default 250-entry resource timing buffer (96 of 111 payload
+entries retained). Transfer evidence incomplete, excluded from comparison. First
+approach instrumentation failure, not a geometry/acquisition failure. Added bounded
+2000-entry capacity only for eviction control, explicit overflow counter and exact
+37-payload/round checker. Complete-capture rerun completed below; no metric loosened.
+Inspected initial desktop eviction/re-entry PNGs: full uncropped footprint retained.
+Two earlier operational failures: missing braces corrected by lint; premature read
+of build log before it existed, completed build subsequently checked. Three failures
+so far across different operations; none reached three consecutive failures or two
+failed approaches. No Git writes, sandbox bypass, uploads, messages or deployment.
+
+Completed milestone: GLB production-startup-1798620047287, LBT2
+-1798620169756. Desktop 1280×800 DPR1 and phone-sized 390×844 DPR2; cold contexts,
+20 Mbps/40 ms, normal production editor, unchanged full 8 km camera, worker decode.
+Both capture all 111 payload requests/profile, zero timing overflows/page errors.
+Every one of twelve rounds has exactly 37 payloads, stable triangle/source ranges,
+all four regions covered, four parents/zero children while evicted and three
+parents/sixteen children after re-entry. Checker passes; missing-region,
+missing-request and overflow mutations rejected. Actual camera checker passes
+774 pose/projection samples against retained cycle36 whole controls. Raw
+cycle39-{summary,camera,negative-check,invalid-config,deltas}.json retained.
+
+Cold first-round complete-parent callbacks GLB 3384.1/3343.9 ms desktop/phone,
+LBT2 2282.4/2324.0; initial requested detail 6238.2/6155.6 and 5019.8/5180.8 ms.
+Re-entry-request to requested-detail callbacks 2842.5/2854.4 and 2742.7/2724.6 ms.
+Later warm-app parent callbacks GLB 3103–3134 ms, LBT2 2134–2138 ms, separately
+retained, not pooled as cold runs. All miss coarse timing even for callbacks.
+First presented pixels, recognizable coverage, bytes to recognition and useful
+detail remain null. Full-window fine detail remains unrequested/unmeasured.
+
+Per-round payload transfer including reloads/headers, excluding shell/worker:
+GLB 15,786,161 B, LBT2 11,746,278 B in every round. These are 25% → 0% → 25%
+demand totals, not equal to single-load or full-detail totals. Active FPS ranges
+53.308–53.918 GLB, 53.321–53.869 LBT2; p95 intervals 18.8–19.1 / 18.6–19.0 ms;
+maximum intervals 194 / 188.9 ms. Active task maxima 177 / 175 ms, attribution
+unresolved, no task pass. Differing intervals/preload states prevent baseline
+FPS parity or causal conclusions. Slower observations preserved.
+
+Peak sampled heaps 146.45–168.64 MB across twelve rounds. Post-unload first →
+third GLB desktop 134.32 → 150.27 MB, phone 134.81 → 149.46; LBT2 desktop
+130.54 → 146.18, phone 131.28 → 131.62. No forced GC. Seven editor geometries
+after every unload and zero payload starts in the following second. No natural
+memory bound proved; owned-array cleanup and finite observations are insufficient.
+Instrumentation/editor allocations remain included. Initial callback deltas versus
+cycle38: GLB parents +59.1/+20.3 ms, detail +195.0/+121.0; LBT2 parents -15.4/+45.4,
+detail -24.4/+185.7. Single cold observations, no causal regression inference.
+
+Inspected complete-run GLB desktop delayed/unloaded, phone eviction/re-entry,
+and LBT2 desktop/phone eviction/re-entry PNGs. Full uncropped footprint remains
+through transitions; GLB disappears on unload. Eight capture hashes, bounds and
+observations in cycle39-screenshot-review.json. Checker verifies delayed capture
+precedes child-3 receipt and eviction capture precedes re-entry request. This is
+not a first-pixel/recognition timestamp. Raw profile JSON, frame/task intervals,
+PNGs and traces remain local. Eight traces including incomplete capture/control
+scan clean in cycle39-trace-scan.json. Browser contexts closed/client disconnected.
+
+Unchanged 2 km GLB control production-startup-1798620286337 passes existing
+replacement assertions: parent callbacks 345.8/356.4 ms, -0.3/+3.2 versus cycle38;
+zero errors, seven geometries after unload, zero later payload starts. Raw
+cycle39-{control-summary,last-good}.json. Product/dependencies still match
+c6b93c43; no product regression to revert. Final script lint and git diff --check
+pass. One-page decision and local PR reproduction/evidence updated; no publication.
+
+Final cycle failures: three recovered operations (lint braces, premature log read,
+resource timing buffer exhaustion). One failed instrumentation approach resolved
+by capacity/overflow monitoring; no issue reached two failed approaches or three
+consecutive failures. No Git writes, endpoint/key logs, public raw uploads,
+messages, pushes, merge, deployment, saved-scene changes, sandbox bypass or step 1.
+CONTINUE, not REVIEW; format approval and original Boston/Google parity pending.
+
+Next smallest action: coarse simplification from the existing licensed fixture,
+keeping equivalent GLB/LBT2 geometry/materials/source ranges and exact camera.
+Measure timing and coverage against these retained controls. Presented pixels,
+recognition/detail, surveyed alignment/heights, full topology and memory/task gates
+remain open. Never mark missing evidence passed or begin step 1.

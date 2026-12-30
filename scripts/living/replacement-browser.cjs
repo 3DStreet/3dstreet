@@ -6,7 +6,8 @@ module.exports = async function replacement({
   camera,
   hierarchy = false,
   parentChildren = null,
-  demandParent = null
+  demandParent = null,
+  evictReenter = false
 }) {
   const scene = document.querySelector('a-scene');
   const T = AFRAME.THREE;
@@ -270,6 +271,51 @@ module.exports = async function replacement({
     }
   }
   await new Promise((resolve) => setTimeout(resolve, proof.hidden ? 0 : 2500));
+  if (evictReenter) {
+    // Explicit local demand transition, not a camera scheduler or cache policy.
+    proof.evictionRequested = performance.now();
+    parents[demandParent] = await load(parentNames[demandParent]);
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => {
+        parents[demandParent].visible = true;
+        children.forEach(dispose);
+        children = [];
+        results.length = 0;
+        proof.evicted = performance.now();
+        resolve();
+      })
+    );
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    proof.afterEviction = {
+      time: performance.now(),
+      heap: performance.memory?.usedJSHeapSize,
+      geometries: scene.renderer.info.memory.geometries
+    };
+    proof.reentryRequested = performance.now();
+    next = 0;
+    await Promise.all(
+      Array.from({ length: 4 }, async () => {
+        while (next < requestedChildren.length) {
+          const index = requestedChildren[next++];
+          const mesh = await load('boston-replacement-' + index);
+          mesh.userData.childIndex = index;
+          children.push(mesh);
+        }
+      })
+    );
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => {
+        children.forEach((m) => {
+          m.visible = true;
+        });
+        dispose(parents[demandParent]);
+        parents[demandParent] = null;
+        proof.reentered = performance.now();
+        resolve();
+      })
+    );
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+  }
   proof.beforeUnload = {
     time: performance.now(),
     textures: scene.renderer.info.memory.textures,
