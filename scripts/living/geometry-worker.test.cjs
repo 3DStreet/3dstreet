@@ -67,7 +67,7 @@ test('bundled GLB worker decodes real fixture without a blocking import', () => 
   );
 });
 
-test('worker sphere exactly matches Three for every restored parent and child', () => {
+test('worker bounds match Three and preserve sampled ray hits for all 68 tiles', () => {
   const { decodeGlb } = require('./glb-payload.js');
   const dir = '.local-living/fixtures/8km-restored';
   const files = fs.readdirSync(dir).filter((f) => /^boston-replacement-(parent-[0-3]|[0-9]+)\.glb$/.test(f));
@@ -79,10 +79,32 @@ test('worker sphere exactly matches Three for every restored parent and child', 
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geometry.computeBoundingSphere();
+    geometry.computeBoundingBox();
     assert.deepEqual(bounds(positions), {
       center: geometry.boundingSphere.center.toArray(),
-      radius: geometry.boundingSphere.radius
+      radius: geometry.boundingSphere.radius,
+      min: geometry.boundingBox.min.toArray(),
+      max: geometry.boundingBox.max.toArray()
     }, file);
+    const box = geometry.boundingBox.clone();
+    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(17, -3, 29);
+    mesh.updateMatrixWorld(true);
+    const center = box.getCenter(new THREE.Vector3());
+    const origins = [center.clone(), box.min.clone(), box.max.clone(),
+      center.clone().add(new THREE.Vector3(10000, 0, 10000))];
+    for (const origin of origins) {
+      origin.y = box.max.y + 1000;
+      origin.applyMatrix4(mesh.matrixWorld);
+      const ray = new THREE.Raycaster(origin, new THREE.Vector3(0, -1, 0));
+      geometry.boundingBox = null;
+      const plain = ray.intersectObject(mesh).map((h) => [h.distance, h.faceIndex, h.point.toArray()]);
+      geometry.boundingBox = box;
+      const boxed = ray.intersectObject(mesh).map((h) => [h.distance, h.faceIndex, h.point.toArray()]);
+      assert.deepEqual(boxed, plain, file);
+    }
+    material.dispose();
     geometry.dispose();
   }
 });

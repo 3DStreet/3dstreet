@@ -4,6 +4,7 @@ module.exports = async function replacement({
   payloadFormat,
   skipFixtureRaycasts = false,
   workerBounds = false,
+  workerBoxes = false,
   closeView = false,
   hideDuringLoad = false,
   camera,
@@ -17,6 +18,7 @@ module.exports = async function replacement({
   const proof = (startupProof.replacement = {
     layerOn: performance.now(),
     workerBounds,
+    workerBoxes,
     raycastDiagnostic: { skipped: skipFixtureRaycasts, calls: 0 },
     beforeLoad: {
       heap: performance.memory?.usedJSHeapSize,
@@ -142,6 +144,11 @@ module.exports = async function replacement({
     if (workerBounds) {
       geometry.boundingSphere = new T.Sphere(
         new T.Vector3(...decoded.bounds.center), decoded.bounds.radius
+      );
+    }
+    if (workerBoxes) {
+      geometry.boundingBox = new T.Box3(
+        new T.Vector3(...decoded.bounds.min), new T.Vector3(...decoded.bounds.max)
       );
     }
     const mesh = new T.Mesh(geometry, materials);

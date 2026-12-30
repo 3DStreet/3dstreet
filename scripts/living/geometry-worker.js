@@ -41,7 +41,7 @@ function bounds(positions) {
       (positions[i + 1] - center[1]) ** 2 +
       (positions[i + 2] - center[2]) ** 2);
   }
-  return { center, radius: Math.sqrt(radiusSquared) };
+  return { center, radius: Math.sqrt(radiusSquared), min, max };
 }
 if (typeof module !== 'undefined') module.exports = { prepare, bounds };
 else {

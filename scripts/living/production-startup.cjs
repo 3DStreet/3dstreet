@@ -30,6 +30,10 @@ const workerBounds = process.env.LIVING_WORKER_BOUNDS === '1';
 if (workerBounds && !replacementMode) {
   throw Error('Worker bounds diagnostic requires replacement mode');
 }
+const workerBoxes = process.env.LIVING_WORKER_BOXES === '1';
+if (workerBoxes && (!workerBounds || skipFixtureRaycasts)) {
+  throw Error('Worker boxes require worker bounds and normal hit testing');
+}
 const closeView = process.env.LIVING_CLOSE_VIEW === '1';
 if (closeView && (!replacementMode || legacyOrbit)) {
   throw Error('Close view requires fixed-camera replacement');
@@ -267,6 +271,7 @@ async function main() {
     cpuProfile,
     skipFixtureRaycasts,
     workerBounds,
+    workerBoxes,
     perParent,
     demandParent,
     evictReenter,
@@ -473,6 +478,7 @@ async function main() {
               payloadFormat: format,
               skipFixtureRaycasts,
               workerBounds,
+              workerBoxes,
               closeView,
               hideDuringLoad,
               hierarchy,
@@ -586,6 +592,7 @@ async function main() {
                   payloadFormat: format,
                   skipFixtureRaycasts,
                   workerBounds,
+                  workerBoxes,
                   hideDuringLoad: false,
                   hierarchy,
                   parentChildren,

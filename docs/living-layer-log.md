@@ -3294,3 +3294,59 @@ Next smallest action: isolate navigation ray-intersection cost in benchmark only
 preserving hit-test results and normal overview controls. Original Boston/Google
 parity, surveyed positioning/heights, topology, task/fixed-memory gates remain
 open. Never mark missing evidence passed or begin step 1.
+
+## Cycle 50 · worker boxes retain hits but do not clear task gate
+
+Read log/four rules and design first; consulted requested guidance/code and cached
+issue2090/PR2320 lessons, prior-art and Boston bake/engine material as data.
+Cities cache checked once, no refresh/acquisition. Stayed living/00-proof;
+controller untouched. Original Boston requires bounded original app/data including
+height/shore/metadata and common camera; whole-far preload/eviction exclusion
+prevents an equivalent filtered visit. Retired routes not retried; Overture not
+relabeled. Google deferred, ledger unchanged 0/20, $0, no paid/interceptor work.
+
+Substantive milestone: optional benchmark-only worker boxes supply Three's normal
+Mesh.raycast broad phase; no skipped/custom raycast. Default off, requires worker
+bounds and normal hit testing. Exact boxes/spheres match installed Three on all
+68 tiles; 272 sampled rays preserve distance/face/point results including misses
+and translated meshes. Finite tests are not exhaustive navigation proof.
+No payload, geometry, material, feature range, product or saved-scene change.
+
+check.cjs confirms Chromium 149.0.7827.55 / ANGLE Metal Apple M2. M2 / 8 GiB,
+not midrange; desktop 1280×800 DPR1, phone-sized 390×844 DPR2 emulation, not phone.
+Sequential production GLB production-startup-1798622888823, LBT2 -1798622927229:
+cold 20 Mbps/40 ms, restored 8 km fixture, identical full overview camera,
+normal hit testing, worker bounds, profiler, child 3 delayed 2500 ms. External
+traffic blocked, contexts closed and client disconnected. Eight CPU/trace files
+scan clean; raw JSON/PNG/profiles/traces local, no endpoint/key logged/uploaded.
+
+Parents GLB 2448.8/2339.9 ms, LBT2 1690.8/1691.6; all child callbacks
+6520.8/6351.0 and 5469.3/5586.5. Transfer unchanged 14,116,296 / 11,571,138 B
+including payload timing headers, excluding shell/worker. Both exceed budgets.
+FPS 57.959/58.358 and 57.647/58.024; p95 18.7–19.1 ms, max 119.9 ms. Three
+>50 ms tasks/profile, maxima 99/94 and 103/98 ms; GLB desktop also 50 ms.
+Boxes do not clear task gate. Peak sampled heaps 145–152 MB, after unload
+125–145 MB; seven geometries, no subsequent payload starts in one second.
+No fixed-memory, first-pixel, recognition/detail or baseline parity pass.
+
+All profiles: 68 payloads, four swaps, zero errors/blank region samples.
+Inspected GLB desktop delayed/unloaded and LBT2 phone delayed screenshots:
+full footprint retained under delay, absent after unload. No onset inferred.
+Comparison checks actual sampled poses, payload paths/transfer and intervention
+flags. Versus cycle46 normal controls parent deltas +157.1/−5.1 GLB,
++5.2/−143.6 LBT2 ms; FPS −0.089/+0.318 and −0.207/+0.194. Slower retained;
+single sequential profiled samples preclude causal claims. cycle50 summary,
+comparison, last-good, screenshot-review, trace-scan and negative-check retain
+checks. One-page decision and local PR reproduction updated, not published.
+
+Build 3.99 s; repository lint three existing warnings; changed-script lint,
+22 benchmark and 21 geo/EPT tests pass. Product/dependencies unchanged versus
+c6b93c43; no product regression to revert. Two recovered inspection/check failures:
+wrong research directory (correct cache read), older control missing default-off
+close flags (explicit false/absent checked plus actual poses). No failed benchmark
+approach or issue reaching two approaches/three consecutive failures. Expected
+negative rejection excluded. No Git writes, messages, pushes, merge, deployment,
+public raw uploads, sandbox bypass or step 1. CONTINUE, format approval pending.
+Next smallest action: audit coarse payload contributions against timing/transfer
+budgets without removing feature coverage. Original Boston/Google parity,
+surveyed positioning/heights, topology, task/fixed-memory gates remain open.

@@ -2146,3 +2146,71 @@ Original Boston bounded original app/data/common camera missing; Google deferred
 ledger unchanged 0/20, $0. No format approval, PR publication or step 1.
 Next: isolate remaining navigation ray-intersection cost while preserving hit
 results in benchmark-only experiments; retain normal overview controls.
+
+## Cycle 50: worker boxes with normal hit testing
+
+Benchmark-only `LIVING_WORKER_BOXES=1` supplies the decoded geometry's exact
+axis-aligned box to Three's existing Mesh.raycast broad phase. Requires worker
+bounds and normal hit testing; default off. No custom raycast, omitted hit tests,
+geometry change or product code. Tests compare exact bounds on all 68 restored
+tiles and identical distance/face/point results for 272 deterministic rays,
+including misses and translated meshes. These finite samples are not exhaustive
+navigation correctness proof.
+
+Run sequentially from repository root, waiting for each process to exit:
+
+```sh
+node .local-living/check.cjs
+npm run dist
+npm run lint
+node --test scripts/living/{clip-triangle,geometry-worker,glb-payload,lbt2-payload,integer-payload,scene-frame,audit-seams,attribute-tasks}.test.cjs
+npx mocha test/core/geo-reference.test.js test/core/ept*.test.js
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_WORKER_BOUNDS=1 LIVING_WORKER_BOXES=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_WORKER_BOUNDS=1 LIVING_WORKER_BOXES=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/summarize-replacement.cjs GLB_DIR LBT2_DIR
+node scripts/living/compare-boxes.cjs GLB_DIR LBT2_DIR .local-living/evidence/production-startup-1798622002382 .local-living/evidence/production-startup-1798622043413
+```
+
+Endpoint optional elsewhere with local launch fallback; this session uses only
+the supplied isolated browser. All external traffic blocked; contexts closed and
+client disconnected. Controls are retained cycle46 normal-hit-test runs with
+worker spheres, identical full overview camera and profiler settings. Comparison
+checks actual poses, identical payload paths/transfer, zero page errors and the
+intervention flags. Reversed/absent intervention rejected. No paid traffic.
+
+Local PR evidence (not published): GLB
+`.local-living/evidence/production-startup-1798622888823`, LBT2
+`.local-living/evidence/production-startup-1798622927229`. Each retains raw
+profile JSON, PNG screenshots, CPU profiles and traces. Inspected GLB
+`desktop-delayed.png`, `desktop-unloaded.png` and LBT2 `phone-sized-delayed.png`:
+full footprint during delay, absent after unload. Hashes/dimensions in
+`cycle50-screenshot-review.json`; eight CPU/trace files scan clean.
+`cycle50-{summary,comparison,last-good,trace-scan}.json` retain measurements.
+
+Actual ANGLE Metal Apple M2, Chromium 149.0.7827.55; M2 / 8 GiB, not midrange.
+Desktop 1280×800 DPR1; phone-sized 390×844 DPR2 same-host emulation, not phone.
+Cold production editor, 20 Mbps/40 ms, same full 8 km camera, delayed child 3,
+normal hit testing, worker bounds and CPU profiling. Parents GLB 2449/2340 ms,
+LBT2 1691/1692; child callbacks 6521/6351 and 5469/5587. Transfer unchanged
+14,116,296 / 11,571,138 B including payload timing headers, excluding shell/worker.
+FPS 57.959/58.358 and 57.647/58.024; p95 18.7–19.1 ms, maximum 119.9 ms.
+Three >50 ms tasks/profile, maxima 99/94 and 103/98 ms, plus GLB desktop 50 ms.
+No task pass. Peak sampled heaps 145–152 MB, post-unload 125–145 MB: no fixed
+memory proof. Four swaps, 68 payloads/profile, zero errors/blank region samples,
+seven geometries after unload, no later payload starts in one second.
+
+Compared to cycle46 normal controls, parent deltas +157.1/−5.1 ms GLB,
++5.2/−143.6 LBT2; FPS deltas −0.089/+0.318 and −0.207/+0.194. Slower retained.
+Single sequential profiled runs are not causal evidence. No first-pixel,
+recognition/detail onset or original Boston/Google parity pass. Original Boston
+still needs bounded original app/data (height/shore/metadata) and a common camera;
+whole-far preload/eviction exclusion prevents an equivalent filtered visit.
+Retired routes not retried. Google deferred, ledger unchanged 0/20, $0.
+
+Build 3.99 s, repository lint three existing warnings, changed-script lint,
+22 benchmark and 21 geo/EPT tests pass. One comparison failure corrected:
+cycle46 predates default-off close-camera flags; checker explicitly requires
+both false/absent and still compares actual sampled poses. No assertions on
+performance relaxed. Product/dependencies unchanged versus c6b93c43. No Git
+writes, PR publication, raw uploads or step 1. Next: audit coarse payload
+contributions against budgets without removing feature coverage.
