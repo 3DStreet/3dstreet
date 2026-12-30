@@ -1,0 +1,12 @@
+{
+  "source": "https://tiles.arcgis.com/tiles/sFnw0xNflSi8J0uh/arcgis/rest/services/Bos3d_Existing_MP/SceneServer",
+  "files": {
+    "layer.json": "b7b5c7b2a5c669edf2e635a286435e0384f29b9ca826548a5f15bb5ce1b01102",
+    "service.json": "b0cb86bef6d8ab04c7fbc54cbf87f43d02f3cb274220f7f64b828d6a01af5235",
+    "item.json": "be58ec6f8f3d6e6a9bbee0c619269f8987bac75e054b1bc7834122445193ed20"
+  },
+  "catalog": "https://data.boston.gov/dataset/boston-3d-buildings-existing",
+  "catalogStatus": 403,
+  "termsStatus": "unverified: upstream reports PDDL; authoritative item licenseInfo is null; catalog returned 403",
+  "geometryAcquired": false
+}

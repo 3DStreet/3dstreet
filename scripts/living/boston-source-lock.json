@@ -1,0 +1,118 @@
+{
+  "repository": "RealMithrandir/living-boston",
+  "commit": "a0ba8ba50f7724fda38c9d2cc91703f7df4dee53",
+  "files": [
+    {
+      "path": "tools/bake/bake.py",
+      "sha": "305a4a12748a9ff64b6def2e0f0f6c7c7d7e12c1"
+    },
+    {
+      "path": "tools/bake/codec.py",
+      "sha": "29ea6e06538c6ff5d9f9b2957979ffd6f051e08d"
+    },
+    {
+      "path": "tools/bake/fetch_overture.py",
+      "sha": "0f5ffc71abace5503afbd63df188e717b465dd2d"
+    },
+    {
+      "path": "tools/bake/fill_dtm.py",
+      "sha": "b022f6c62e22dd96f80e5b7d103620c25b011e85"
+    },
+    {
+      "path": "tools/bake/geo.py",
+      "sha": "fc52b8b83ccd2d0a3966a2de3ee9e9c24f64cd31"
+    },
+    {
+      "path": "tools/bake/osm_extract.py",
+      "sha": "5d064c286aaf375fa01ccbe189c7b374809d9c61"
+    },
+    {
+      "path": "tools/bake/requirements.txt",
+      "sha": "96f11975e87ca12e13a9d997d107e89d88144235"
+    },
+    {
+      "path": "tools/bake/shapes.py",
+      "sha": "9364e1ce2d913fb654520c07f76fea66fd44dcd6"
+    },
+    {
+      "path": "tools/bake/shore.py",
+      "sha": "7fb4c41d8e4a3cd9bff1b213942a638fc178c098"
+    },
+    {
+      "path": "tools/bake/world.sh",
+      "sha": "c41903cbae5d46535e39157bf07cb632e720d166"
+    },
+    {
+      "path": "web/src/engine/codec.ts",
+      "sha": "060078f45447a4b109e1835b84b62aa689c0523a"
+    },
+    {
+      "path": "web/src/engine/tiles.ts",
+      "sha": "0c1c8d71011c9c66020221e9f593f5c52824634b"
+    },
+    {
+      "path": "web/src/engine/buildings.ts",
+      "sha": "d82ad40d2cd6d1f91b90dcf044738151ccb73989"
+    },
+    {
+      "path": "web/src/engine/ground.ts",
+      "sha": "18a6d1b54b6adb0a05086252e6c5e7e163ff2a5e"
+    },
+    {
+      "path": "LICENSE",
+      "sha": "829a52c8cab961bb7f90dba300a67c3d34796a56"
+    },
+    {
+      "path": "DATA_LICENSES.md",
+      "sha": "e43d94e3fc78c02dc82c9bd378ff3cc2238b2ab5"
+    },
+    {
+      "path": "cities/boston/bake/fetch_i3s.py",
+      "sha": "12b701dbcd65b12b8061d1b3d39337cb317e885c"
+    },
+    {
+      "path": "cities/boston/bake/i3s_split.py",
+      "sha": "0875edf09575e827da18b38fb8677b368d105803"
+    },
+    {
+      "path": "cities/boston/bake.sh",
+      "sha": "89d6efa65e3901bee60432afa8672f5d2d7b6111"
+    },
+    {
+      "path": "cities/boston/city.json",
+      "sha": "4c40cd3e39cf4baa9bd6a32c1cc0ba4c0e1a95c7"
+    },
+    {
+      "path": "cities/boston/tiles.env",
+      "sha": "490112ae483c0d71ac062bd613ef32bf8d4344dc"
+    },
+    {
+      "path": "cities/boston/bake/bake.py",
+      "sha": "714da60a7fc502de2d29b3264efb1540a606910e"
+    },
+    {
+      "path": "cities/boston/bake/fetch_overture.py",
+      "sha": "526680431809043e1a439ac5c957400844771fae"
+    },
+    {
+      "path": "cities/boston/bake/fetch_hag.py",
+      "sha": "ca2d64632974e83c144a643f2de77eda8ade19e2"
+    },
+    {
+      "path": "cities/boston/bake/rasters.py",
+      "sha": "7bfb6ba31c4b5f1f5c8c6bec82395ca2ddd07a4d"
+    },
+    {
+      "path": "cities/boston/bake/osm_extract.py",
+      "sha": "eed211a077da607528a5eb6bac88c50e4c240b32"
+    }
+  ],
+  "release": {
+    "name": "living-boston-city-35e694572c.tar",
+    "bytes": 204677120,
+    "sha256": "6b3c38f9b165e5ecd8c4075188e9a3e17652448a6e0d37a4854a88ff1e99f398",
+    "url": "https://github.com/RealMithrandir/living-boston/releases/download/city/living-boston-city-35e694572c.tar",
+    "downloaded": false
+  },
+  "geometryFixture": null
+}

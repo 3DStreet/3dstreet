@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "kind": "benchmark-footprints-not-source-coverage",
+  "sourceCommit": "a0ba8ba50f7724fda38c9d2cc91703f7df4dee53",
+  "frame": {
+    "originLongitude": -71.0605,
+    "originLatitude": 42.3554,
+    "axes": "east,north; metres in the pinned Boston bake frame",
+    "definition": "tools/bake/geo.py",
+    "verticalDatum": null
+  },
+  "footprints": [
+    { "id": "boston-2km", "boundsEastNorthM": [-1000, -1000, 1000, 1000] },
+    { "id": "boston-8km", "boundsEastNorthM": [-4000, -4000, 4000, 4000] }
+  ],
+  "fineTileM": 1000,
+  "coarseTileM": 4000,
+  "boundaryPolicy": "Half-open tile ownership; intersect geometry against the footprint, preserving typed source IDs and fragment mappings. Clip coarse parents to the same footprint; never acquire their out-of-footprint geometry implicitly.",
+  "equivalence": "Both candidates consume the same clipped canonical geometry, IDs, materials and LODs, with the same compression conditions. Original Boston keeps its original renderer behavior and is labeled separately from the equivalent candidate comparison.",
+  "sourceCoverageVerified": false,
+  "geometryAcquired": false
+}

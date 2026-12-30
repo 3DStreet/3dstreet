@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "kind": "publisher-tile-index-not-geometry",
+  "publisherPage": "https://www.bostonplans.org/3d-data-maps/3d-smart-model/3d-data-download",
+  "licenseScope": "PDDL for linked downloads; live I3S equivalence unverified",
+  "files": [
+    {
+      "path": "experience-data.json",
+      "url": "https://www.arcgis.com/sharing/rest/content/items/d8f824291f294fddbb8d211047563c47/data?f=json",
+      "status": 200,
+      "bytes": 35350,
+      "sha256": "42fce06a583376814b0017078edbf8f6ef8f7b9e8696a764deeb354d6351edb3",
+      "time": "2026-12-30T05:47:25.039616+00:00"
+    },
+    {
+      "path": "download-map.json",
+      "url": "https://www.arcgis.com/sharing/rest/content/items/cc79d1bd7bdd448c8cb891d344d015d9/data?f=json",
+      "bytes": 8616,
+      "sha256": "aaf8fe18a6900d4afd1ee16d82760b27e42411fbe087542ff35e285c5b4b049c"
+    },
+    {
+      "path": "tile-layer.json",
+      "url": "https://services.arcgis.com/sFnw0xNflSi8J0uh/arcgis/rest/services/Bos3D_TileGrid_PopUps_20260624/FeatureServer/70?f=json",
+      "bytes": 10934,
+      "sha256": "f6156b1673f67150df8e4e92231d903b94bfb02c23468d24dec796631a788f39"
+    },
+    {
+      "path": "boston-2km-index.json",
+      "url": "https://services.arcgis.com/sFnw0xNflSi8J0uh/arcgis/rest/services/Bos3D_TileGrid_PopUps_20260624/FeatureServer/70/query?f=json&geometry=-71.07263767276037%2C42.3463974949324%2C-71.04836232723964%2C42.36440250506761&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=%2A&returnGeometry=true&outSR=4326&resultRecordCount=200&orderByFields=tile_id",
+      "bytes": 5293,
+      "sha256": "9743ba388d01242ee8a3a5232a2db21b445aa67cfb363709259be4c110998790"
+    },
+    {
+      "path": "boston-8km-index.json",
+      "url": "https://services.arcgis.com/sFnw0xNflSi8J0uh/arcgis/rest/services/Bos3D_TileGrid_PopUps_20260624/FeatureServer/70/query?f=json&geometry=-71.10905069104142%2C42.319389979729564%2C-71.01194930895859%2C42.39141002027044&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=%2A&returnGeometry=true&outSR=4326&resultRecordCount=200&orderByFields=tile_id",
+      "bytes": 19760,
+      "sha256": "c52a9010e7c4d55a4e6a9fff77428466bc4f8ac4b481b3d4fb6c14b4a7062802"
+    }
+  ],
+  "documentationStatus": "PDF inaccessible: web tool error and direct HTTP 403; do not infer CRS or ID lineage",
+  "geometryAcquired": false,
+  "candidateTileCounts": {
+    "boston-2km": 6,
+    "boston-8km": 34
+  },
+  "caveat": "Index intersection is not source coverage. No archive fetched; do not use hidden 2025 popup URLs for the active 2026 layer."
+}
