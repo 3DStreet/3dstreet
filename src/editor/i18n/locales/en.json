@@ -1781,6 +1781,12 @@
   "geoSidebar.goToLocation": {
     "defaultMessage": "Go to Location"
   },
+  "geoSidebar.living": {
+    "defaultMessage": "Living Cities"
+  },
+  "geoSidebar.livingHint": {
+    "defaultMessage": "Boston · assumed elevation"
+  },
   "geoSidebar.locationSet": {
     "defaultMessage": "Location Set"
   },

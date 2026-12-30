@@ -593,6 +593,8 @@
   "geoSidebar.flatteningObjects": "Objetos de aplanado",
   "geoSidebar.geoTokenAlt": "Geotoken",
   "geoSidebar.goToLocation": "Ir a la ubicación",
+  "geoSidebar.living": "Living Cities",
+  "geoSidebar.livingHint": "Boston · altitud supuesta",
   "geoSidebar.locationSet": "Ubicación establecida",
   "geoSidebar.mapGoogle3d": "Mosaicos de mapa Google 3D",
   "geoSidebar.mapGoogle3dAlt": "Google 3D",
