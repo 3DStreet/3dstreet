@@ -22,6 +22,10 @@ if (
   throw Error('Hide control requires replacement mode without failure control');
 }
 const repeatCount = Number(process.env.LIVING_REPEAT || 1);
+const gcDiagnostic = process.env.LIVING_GC_DIAGNOSTIC === '1';
+if (gcDiagnostic && (repeatCount !== 3 || !replacementMode || hideDuringLoad)) {
+  throw Error('GC diagnostic requires three normal replacement rounds');
+}
 if (
   !Number.isInteger(repeatCount) ||
   repeatCount < 1 ||
@@ -175,6 +179,7 @@ async function main() {
     build: 'dist',
     replacementMode,
     repeatCount,
+    gcDiagnostic,
     failChild,
     hideDuringLoad,
     format: withGeometry ? format : null,
@@ -318,6 +323,13 @@ async function main() {
         // Handle capture failures immediately while geometry setup runs.
         screenshots.catch(() => {});
         const repetitions = [];
+        const gcDiagnostics = [];
+        const collectDiagnostic = async (iteration) => {
+          if (!gcDiagnostic) return;
+          gcDiagnostics.push(
+            await require('./gc-diagnostic.cjs')({ page, cdp, iteration })
+          );
+        };
         if (withGeometry) {
           await page
             .getByRole('button', { name: 'New Blank Scene', exact: true })
@@ -388,6 +400,7 @@ async function main() {
               repetitions.push(
                 await page.evaluate(() => startupProof.replacement)
               );
+              await collectDiagnostic(1);
               // Keep detailed previous proofs in Node, not in the measured page.
               for (let iteration = 2; iteration <= repeatCount; iteration++) {
                 await page.evaluate(require('./replacement-browser.cjs'), {
@@ -398,6 +411,7 @@ async function main() {
                 repetitions.push(
                   await page.evaluate(() => startupProof.replacement)
                 );
+                await collectDiagnostic(iteration);
                 const before = await page.evaluate(() => performance.now());
                 await page.screenshot({
                   path: path.join(
@@ -568,6 +582,7 @@ async function main() {
           errors,
           responses,
           ...result,
+          gcDiagnostics,
           heap,
           firstCityPixelsMs: null,
           recognizableCoverageMs: null,

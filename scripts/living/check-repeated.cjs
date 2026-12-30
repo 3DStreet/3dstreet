@@ -29,8 +29,9 @@ for (const dir of process.argv.slice(2)) {
         p.afterUnload.geometries,
         r.repetitions[0].afterUnload.geometries
       );
-      if (i > 0)
+      if (i > 0) {
         assert.equal(p.beforeLoad.geometries, p.afterUnload.geometries);
+      }
       const times = [
         ...new Map(
           p.tiles.flatMap((t) => t.renderedFrames).map((f) => [f.frame, f.time])
@@ -63,8 +64,9 @@ for (const dir of process.argv.slice(2)) {
       unloadedHeapChangeBytes:
         rounds.at(-1).afterUnload.heap - rounds[0].afterUnload.heap,
       fixedMemoryPassed: null,
+      gcDiagnostic: !!r.gcDiagnostics?.length,
       caveat:
-        'Three sequential local loads, not a load test or memory bound. No forced GC. Heap includes app, instrumentation and pending GC; textures may include late app assets. First round cold context; later rounds warm app with no-store payloads. First pixels, recognition, detail and baseline parity remain unmeasured.'
+        'Three sequential local loads, not a load test or memory bound. Check gcDiagnostic before comparing: intervention runs force collection between rounds. Heap includes app, instrumentation and pending GC; textures may include late app assets. First round cold context; later rounds warm app with no-store payloads. First pixels, recognition, detail and baseline parity remain unmeasured.'
     });
   }
 }

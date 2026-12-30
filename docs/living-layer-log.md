@@ -2056,3 +2056,75 @@ Next smallest action: extend to pinned 8 km licensed data while retaining the
 instrumentation controls. Original Boston/Google parity, first pixels/recognition,
 useful detail, accuracy, full topology and fixed-memory/performance gates remain
 required; never mark missing evidence passed.
+
+## Cycle 33 · forced collection distinguishes reclaimable heap
+
+Read log/four rules and design first; consulted required repository guidance/code,
+cached #2090/#2320 lessons, prior-art notes and Boston bake/engine sources as data.
+Cached cities index read once. Stayed on living/00-proof; controller untouched.
+No acquisition/public visit. Original Boston still lacks bounded runnable original
+app/data and verified common-camera access; failed routes not retried, fixture
+not relabeled. Google deferred, ledger unchanged 0/20, $0; parity still required.
+
+Substantive independent milestone: benchmark-only LIVING_GC_DIAGNOSTIC=1 performs
+three normal replacement rounds, collecting CDP heap after each completed round,
+forcing collection with proof retained, then dropping that proof (already copied
+to Node) and collecting again. Global instrumentation/app remain. Timestamps and
+used/total/embedder/backing storage bytes retained. check-gc validates ordering
+outside active rounds; check-repeated validates all 12 swaps, parent retention,
+no blank visibility samples, five payload requests per round, none starting in
+the following second and stable unload geometry counts. No threshold invented;
+forced GC is a diagnostic intervention, not a product solution or acceptance gate.
+
+Actual check.cjs: Chromium 149.0.7827.55, ANGLE Metal Apple M2, host M2 / 8 GiB,
+not midrange. Desktop 1280×800 DPR1; separate phone-sized 390×844 DPR2 on same
+GPU, not physical phone. Tests/lint/build completed before sequential browser
+runs: GLB production-startup-1798618169524, LBT2 -1798618222607, unchanged whole
+GLB -1798618278623. Cold contexts, no-store/cache-disabled payloads, 20 Mbps/40 ms,
+fixed full-footprint camera and 2500 ms fourth-child delay. External requests
+blocked; contexts closed and client disconnected. Endpoint never printed.
+Six traces scanned: zero sensitive-pattern matches, cycle33-trace-scan.json.
+
+Post-GC CDP heap after dropping proof rounds 1/2/3, decimal MB:
+GLB desktop 20.265/20.482/20.576; phone 20.237/20.480/20.568.
+LBT2 desktop 20.244/20.496/20.568; phone 20.221/20.465/20.548.
+Growth 0.311/0.331 and 0.325/0.327 MB; backing storage stays near 6.49 MB.
+Proof removal alone frees 0.05–0.64 MB. CDP usedSize differs from performance.memory;
+natural GC may occur between samples. Results are consistent with reclaimable
+allocation but cannot attribute cycle32's 26–36 MB growth or establish a natural
+runtime bound. Fixed-memory gate remains NOT passed. Raw cycle33-gc-summary.json.
+
+First-round parent callbacks GLB 538.3/499.1 ms desktop/phone, LBT2 404.3/286.0;
+all children 3172.2/3135.5 and 3138.8/2960.1 ms. Parent deltas versus cycle32
++117.5/+143.8 and −23.8/−188.9 ms. Slower samples retained; single observations
+establish no causal speed or parity claim. Every round transfers unchanged
+1,375,514/1,099,125 B, excluding shell/worker. First-round FPS 59.343/58.935 and
+59.151/59.508; max intervals 66.0/67.6 and 77.0/77.5 ms. Active tasks reach
+61 ms across rounds, attribution unresolved; >50 ms gate not passed. All rounds
+unload to 7 geometries. Later rounds include intervention and are not natural-GC
+performance controls. cycle33-repeated-summary.json and first-round-deltas.json.
+
+Inspected GLB desktop/LBT2 phone delayed and final-unload screenshot pairs:
+complete parent retained, absent after third unload; loading UI overlaps early
+geometry. Hashes/observations in cycle33-screenshot-review.json. Raw profiles,
+PNG capture bounds and traces retained locally. Camera checker verifies 675
+pose/projection samples against new whole GLB and retained cycle31 whole LBT2.
+First pixels, recognizable coverage and useful detail remain null.
+Whole GLB navigation first draw 3171.6/3274.4 ms, +18.6/+69.7 versus cycle32;
+max startup tasks 218/212 ms, zero errors. cycle33-last-good.json.
+
+Build 4.89 s, repository lint passes with same three warnings; changed-script
+lint, 19 benchmark tests and 21 geo/EPT tests pass. Raw checks/cycle33-*.
+Product/dependencies unchanged versus c6b93c43; no product regression to revert.
+Three recovered operational failures: nonexistent eslint.config.js read (actual
+.mjs located), checker lint braces fixed, nonexistent prior summary.json read
+(corrected by comparing raw profiles). No repeated failed approach or new
+unresolved blocker; historical blocked routes not retried. No Git writes,
+messages, PR publication, raw uploads, pushes, merge, deployment, saved-scene
+changes, sandbox bypass or step 1. Decision/local PR reproduction summary updated.
+CONTINUE, not REVIEW; format approval pending.
+
+Next smallest action: pinned 8 km extension using equivalent licensed data,
+retaining the 2 km control. No local 8 km fixture is present; source extension
+remains undone. Original Boston/Google parity, first pixels/recognition/detail,
+accuracy, full topology and fixed-memory/performance gates remain required.

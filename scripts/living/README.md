@@ -1075,3 +1075,62 @@ A short summary formatter/lint overlapped LBT2; no causal performance inference.
 Whole GLB navigation first draw 3153/3205 ms, +10/+61 ms versus cycle31.
 Six traces scanned, zero remaining sensitive-pattern matches. No raw upload or
 PR message. 8 km, original Boston/Google parity and remaining gates still open.
+
+## Cycle 33: forced-GC diagnostic
+
+Reuse the existing cycle29 fixture. Run the tests/lint/build above before these
+sequential browser experiments; no acquisition or paid traffic is needed:
+
+```sh
+node .local-living/check.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_REPEAT=3 LIVING_GC_DIAGNOSTIC=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_REPEAT=3 LIVING_GC_DIAGNOSTIC=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/check-repeated.cjs GLB_DIR LBT2_DIR
+node scripts/living/check-gc.cjs GLB_DIR LBT2_DIR
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+```
+
+Substitute printed directories. Endpoint file optional elsewhere, required here;
+never publish its contents. Omit LIVING_GC_DIAGNOSTIC for the unchanged natural-GC
+control. Diagnostic mode requires three normal replacement rounds. It copies the
+completed round proof to Node, samples CDP heap, forces GC with the proof retained,
+then deletes that proof and forces GC again. Global frame/task/sample arrays and
+the app remain. Raw before/after timestamps, used/total/embedder/backing storage
+bytes are saved in gcDiagnostics. These interventions never run in the product.
+The checker verifies sample ordering outside active rounds and reports observed
+growth without inventing a pass threshold. Forced GC is not a runtime solution.
+
+Private PR evidence: GLB `production-startup-1798618169524`, LBT2
+`production-startup-1798618222607`, unchanged whole GLB control
+`production-startup-1798618278623`, all under `.local-living/evidence`. Each has
+desktop/phone-sized JSON, traces and PNGs; candidates include `*-delayed.png`,
+`*-children.png`, `*-repeat-3-unloaded.png` and capture-time sidecars.
+`cycle33-gc-summary.json`, `cycle33-repeated-summary.json`,
+`cycle33-first-round-deltas.json`, `cycle33-last-good.json`, `cycle33-camera.json`,
+`cycle33-screenshot-review.json` and `cycle33-trace-scan.json` retain the results.
+No public raw upload or PR message.
+
+All 12 rounds retain parents without blank visibility samples, unload to seven
+geometries and start no payload requests in the following second; zero page
+errors. Inspected GLB desktop/LBT2 phone delayed and final-unload pairs: complete
+parent before replacement and absent after unload; loading UI overlaps early
+geometry. Six traces have zero sensitive-pattern matches. Actual GPU is ANGLE
+Metal Apple M2, not midrange; phone-sized is same-host emulation.
+
+Post-GC heap after proof removal grows 0.311/0.331 MB GLB desktop/phone and
+0.325/0.327 MB LBT2 from round 1 to 3, reaching 20.55–20.58 MB. Backing storage
+stays near 6.49 MB. Proof removal alone frees 0.05–0.64 MB. CDP usedSize differs
+from performance.memory; collection can occur between samples. Do not subtract
+these from cycle32's natural-GC heaps to claim an attributable leak measurement.
+Results are consistent with reclaimable allocation but do not pass fixed memory.
+
+First-round parent callbacks GLB 538/499 ms, LBT2 404/286 ms; GLB worsens
+118/144 ms versus cycle32, LBT2 improves 24/189 ms. All children draw at
+3172/3136 and 3139/2960 ms. Payload transfer unchanged at 1,375,514/1,099,125 B.
+Rendered FPS 59.34/58.94 and 59.15/59.51; active tasks reach 61 ms. Later rounds
+are intervention measurements, not natural-memory performance controls. Whole
+GLB navigation-to-draw 3172/3274 ms, +19/+70 ms versus cycle32; tasks 218/212 ms.
+Single observations cannot establish causal improvements/regressions or parity.
+675 camera/projection samples match new candidates/control and retained cycle31
+whole LBT2. First pixels, recognition/detail, 8 km, original Boston and deferred
+Google remain required and unmeasured. No step 1 or format approval.
