@@ -4,5 +4,6 @@ export { SceneCardsSkeleton, Sheen } from './Sheen.jsx';
 export {
   ExportSkeleton,
   ScenesSkeleton,
-  ScreenshotSkeleton
+  ScreenshotSkeleton,
+  ShareSkeleton
 } from './skeletons.jsx';

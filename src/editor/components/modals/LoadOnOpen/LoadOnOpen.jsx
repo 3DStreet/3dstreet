@@ -3,11 +3,12 @@ import PropTypes from 'prop-types';
 import { useIntl } from 'react-intl';
 import useStore from '@/store';
 import { loadFailedMessage } from './loadFailedMessage.js';
+import { DialogSkeleton } from './skeletons.jsx';
 import styles from './LoadOnOpen.module.scss';
 
 /**
  * A modal whose code loads the first time it opens (bundle budget), then stays
- * mounted. Until the code arrives, `skeleton` stands in for it, so the click
+ * mounted, unless `keepMounted` is false: then each opening starts afresh. Until the code arrives, `skeleton` stands in for it, so the click
  * is answered at once.
  *
  * Not React.lazy: Suspense holds a fallback on screen for up to half a second
@@ -16,14 +17,16 @@ import styles from './LoadOnOpen.module.scss';
  *
  * @param {string} modal the store's modal name
  * @param {() => Promise<React.ComponentType>} load a stable function
- * @param {React.ComponentType<{onClose: () => void}>} [skeleton]
+ * @param {React.ComponentType<{onClose: () => void}>} [skeleton] one shaped like
+ *   the modal; else a plain window, shown only when the code takes a moment
  * @param {object} [componentProps] passed to the loaded component
  */
 export function LoadOnOpen({
   modal,
   load,
-  skeleton: Skeleton,
-  componentProps
+  skeleton: Skeleton = DialogSkeleton,
+  componentProps,
+  keepMounted = true
 }) {
   const intl = useIntl();
   const isOpen = useStore((state) => state.modal === modal);
@@ -41,7 +44,7 @@ export function LoadOnOpen({
     load().then(
       (Loaded) => {
         if (cancelled) return;
-        setReplacesSkeleton(!!Skeleton);
+        setReplacesSkeleton(true);
         setComponent(() => Loaded);
       },
       (error) => {
@@ -54,8 +57,9 @@ export function LoadOnOpen({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, Component, load, modal, Skeleton, intl]);
+  }, [isOpen, Component, load, modal, intl]);
 
+  if (!isOpen && !(Component && keepMounted)) return null;
   if (Component) {
     return (
       <div className={replacesSkeleton ? styles.noFadeIn : styles.host}>
@@ -63,7 +67,6 @@ export function LoadOnOpen({
       </div>
     );
   }
-  if (!isOpen || !Skeleton) return null;
   return <Skeleton onClose={() => useStore.getState().setModal(null)} />;
 }
 
@@ -71,5 +74,6 @@ LoadOnOpen.propTypes = {
   modal: PropTypes.string.isRequired,
   load: PropTypes.func.isRequired,
   skeleton: PropTypes.elementType,
-  componentProps: PropTypes.object
+  componentProps: PropTypes.object,
+  keepMounted: PropTypes.bool
 };

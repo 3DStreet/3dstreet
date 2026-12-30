@@ -4298,6 +4298,12 @@
   "tutorial.finish.render.title": {
     "defaultMessage": "Your render is ready!"
   },
+  "tutorial.finish.save": {
+    "defaultMessage": "Your street isn't saved yet. Save it to keep it and share it."
+  },
+  "tutorial.finish.signIn": {
+    "defaultMessage": "Your street isn't saved yet. Sign in with a free account to keep it and share it."
+  },
   "tutorial.generate.body": {
     "defaultMessage": "Press Generate Render. It takes about half a minute."
   },
@@ -4385,6 +4391,9 @@
   "tutorial.reopenCapture.body": {
     "defaultMessage": "Open Capture & Render again to go on."
   },
+  "tutorial.save": {
+    "defaultMessage": "Save"
+  },
   "tutorial.setLocation.body": {
     "defaultMessage": "Use the button on the right. It takes one of your free location tokens."
   },
@@ -4408,6 +4417,9 @@
   },
   "tutorial.signIn": {
     "defaultMessage": "Sign in"
+  },
+  "tutorial.signInToSave": {
+    "defaultMessage": "Sign in to save"
   },
   "tutorial.skip": {
     "defaultMessage": "Skip tutorial"

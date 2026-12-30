@@ -1,25 +1,20 @@
 /**
- * Lazy-load ShareModal on first open (its own chunk), keeping the Share UI and
- * team-sharing controls out of the editor's main bundle (rspack.prod.config.js).
+ * ShareModal loads when it first opens (its own chunk), keeping the Share UI
+ * and team-sharing controls out of the editor's main bundle
+ * (rspack.prod.config.js).
  */
-import { createElement, Suspense } from 'react';
-import useStore from '@/store';
-import { lazyOrReload } from '../LoadOnOpen';
+import { createElement } from 'react';
+import { LoadOnOpen, ShareSkeleton } from '../LoadOnOpen';
 
-const LazyShareModal = lazyOrReload(
-  () =>
-    import('./ShareModal.component.jsx').then((module) => ({
-      default: module.ShareModal
-    })),
-  () => useStore.getState().setModal(null)
-);
+const loadShareModal = () =>
+  import('./ShareModal.component.jsx').then((m) => m.ShareModal);
 
-export function ShareModal() {
-  const isOpen = useStore((state) => state.modal === 'share');
-  if (!isOpen) return null;
-  return createElement(
-    Suspense,
-    { fallback: null },
-    createElement(LazyShareModal)
-  );
-}
+export const ShareModal = () =>
+  createElement(LoadOnOpen, {
+    modal: 'share',
+    load: loadShareModal,
+    skeleton: ShareSkeleton,
+    // It must not show the last scene's title and access while it reads this
+    // one's.
+    keepMounted: false
+  });

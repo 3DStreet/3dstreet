@@ -91,6 +91,12 @@ $green: #4ade80;
   margin-top: 10px;
 }
 
+.actions .primary {
+  border-color: $green;
+  background: $green;
+  color: #10231a;
+}
+
 .outline {
   position: fixed;
   z-index: 1001;

@@ -26,8 +26,9 @@ step needs it (a new scene, a reload), the strip asks for one again.
   scrolled into it, once, and the outline covers only the part that shows.
 - **Dialogs.** The strip moves to the top, over the capture and location
   dialogs, when its tutorial works in them. It hides under every other dialog.
-- **It ends on sharing.** The finish offers a share link and the other
-  tutorials.
+- **It ends on keeping the scene.** While the scene isn't saved, the finish says
+  so and offers to save it, with sign-in first when signed out. Once it is saved
+  it offers a share link instead. The other tutorials are offered either way.
 - **One at a time, per device.** Progress is in `localStorage`
   (`3dstreet.tutorial`), so a reload resumes at the same step.
 
@@ -56,7 +57,7 @@ A device that never opened 3DStreet before is put in the `tutorial` or `control`
 group, half each, on its first visit. Everyone else is `returning`, and never
 sees a tutorial they didn't ask for. Getting Started opens on its own for the
 `tutorial` group once they are looking at a scene of their own, on a screen at
-least 1280 px wide with a mouse or trackpad. That includes arriving with a
+least 1120 px wide with a mouse or trackpad. That includes arriving with a
 Streetmix or StreetPlan link; for Streetmix the first step says so. Accounts
 older than a day are left out.
 
@@ -70,7 +71,8 @@ place.
 
 `tutorial_eligible`, `tutorial_started` (`source`: `auto`, `help`, `next`),
 `tutorial_step_completed` (`step`, `seconds`), `tutorial_skipped` (`step`),
-`tutorial_finished`, `tutorial_next_clicked` (`next`). Errors in Sentry carry the
+`tutorial_finished`, `tutorial_next_clicked` (`next`: `save`, `share`, or a
+tutorial). Errors in Sentry carry the
 tag `tutorial_step`, such as `basics:lane`.
 
 ## The free download

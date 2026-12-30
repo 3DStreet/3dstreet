@@ -1,5 +1,6 @@
 /** What the tutorials read off the live scene. */
 import useStore from '@/store';
+import { canCopyScene, sceneSaveMode } from '@/editor/lib/sceneAccess';
 
 const STREET_SELECTOR =
   '[managed-street], [managed-intersection], [intersection], [street]';
@@ -26,6 +27,18 @@ export function readContext() {
     geoSelected: !!geo && AFRAME.INSPECTOR?.selectedEntity === geo,
     modal: useStore.getState().modal
   };
+}
+
+/**
+ * What it takes to keep this scene: 'signIn', 'save', or null when it is saved
+ * (or not the user's to save). Until then there is no link to share.
+ */
+export function saveNeeded(currentUser) {
+  if (!currentUser) return 'signIn';
+  return ['new', 'copy'].includes(sceneSaveMode(currentUser)) &&
+    canCopyScene(currentUser)
+    ? 'save'
+    : null;
 }
 
 function selectedKind() {

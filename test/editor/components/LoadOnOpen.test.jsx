@@ -84,4 +84,34 @@ describe('LoadOnOpen', () => {
     await setModal('scenes');
     expect(screen.getByText('real modal')).toBeTruthy();
   });
+
+  const renderModal = (props) =>
+    render(
+      <IntlProvider locale="en">
+        <LoadOnOpen modal="scenes" {...props} />
+      </IntlProvider>
+    );
+
+  it('shows a plain window when the code of a modal without a skeleton is slow', async () => {
+    vi.useFakeTimers();
+    try {
+      renderModal({ load: () => new Promise(() => {}) });
+      await setModal('scenes');
+      expect(screen.queryByRole('status')).toBeNull();
+      await act(async () => vi.advanceTimersByTime(200));
+      expect(screen.getByRole('status')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('starts afresh on each opening when it is not kept mounted', async () => {
+    renderModal({ load: async () => RealModal, keepMounted: false });
+    await setModal('scenes');
+    expect(screen.getByText('real modal')).toBeTruthy();
+    await setModal(null);
+    expect(screen.queryByText('real modal')).toBeNull();
+    await setModal('scenes');
+    expect(screen.getByText('real modal')).toBeTruthy();
+  });
 });
