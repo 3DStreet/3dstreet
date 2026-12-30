@@ -490,6 +490,13 @@ LocationCard.propTypes = {
 const BaseMapControls = ({ entity, geoData }) => {
   const intl = useIntl();
   const current = currentBaseMap(geoData).value;
+  const [loadingLiving, setLoadingLiving] = useState(false);
+  useEffect(() => {
+    if (!livingSource) return;
+    const finish = () => setLoadingLiving(false);
+    entity.addEventListener('living-load-end', finish);
+    return () => entity.removeEventListener('living-load-end', finish);
+  }, [entity]);
   const outside =
     livingSource &&
     !sourceCovers(livingSource, geoData.longitude, geoData.latitude);
@@ -506,7 +513,14 @@ const BaseMapControls = ({ entity, geoData }) => {
             disabled={value === 'living' && outside}
             aria-pressed={current === value}
             title={intl.formatMessage(hint)}
-            onClick={() => chooseBaseMap(entity, geoData, value)}
+            onClick={() => {
+              chooseBaseMap(entity, geoData, value);
+              setLoadingLiving(
+                value === 'living' &&
+                  !!entity.components?.['street-geo']?.living &&
+                  geoData.maps !== 'living'
+              );
+            }}
           >
             <span className={styles.mapThumb}>
               {thumb ? (
@@ -519,6 +533,9 @@ const BaseMapControls = ({ entity, geoData }) => {
           </button>
         ))}
       </div>
+      {loadingLiving && current !== 'living' && (
+        <p role="status">Loading Living Cities…</p>
+      )}
       {outside && <p>Living Cities is available in downtown Boston only.</p>}
       {current !== NO_BASE_MAP && geoData.mapVisible === false && (
         <div className={styles.hiddenMap}>

@@ -132,6 +132,7 @@ AFRAME.registerComponent('street-geo', {
         ? ['osm3d', 'osm3dBuilding', 'osm3dStreets']
         : [mapType];
     for (const key of keys) {
+      if (key === 'living' && this[key]) this.el.emit('living-load-end');
       this[key]?.remove();
       this[key] = null;
     }
@@ -199,7 +200,14 @@ AFRAME.registerComponent('street-geo', {
     const data = this.data;
     const updatedData = AFRAME.utils.diff(oldData, data);
     const activeMap = this.activeMapType();
-    if (activeMap === 'living') showBaseMapCredit(false);
+    const showCredit =
+      activeMap !== 'none' &&
+      activeMap !== 'living' &&
+      this.opacityFraction() > 0;
+    if (activeMap === 'living') {
+      showBaseMapCredit(false);
+      if (oldData.maps !== 'living') this.el.emit('living-load-end');
+    }
 
     for (const mapType of this.mapTypes) {
       if (activeMap === mapType && !this[mapType]) {
@@ -232,11 +240,7 @@ AFRAME.registerComponent('street-geo', {
             continue;
           }
           this[mapType + 'Create']();
-          showBaseMapCredit(
-            activeMap !== 'none' &&
-              activeMap !== 'living' &&
-              this.opacityFraction() > 0
-          );
+          showBaseMapCredit(showCredit);
         }
       } else if (
         activeMap === mapType &&
@@ -250,11 +254,7 @@ AFRAME.registerComponent('street-geo', {
       ) {
         // call update map function with name: <mapType>Update
         this[mapType + 'Update']();
-        showBaseMapCredit(
-          activeMap !== 'none' &&
-            activeMap !== 'living' &&
-            this.opacityFraction() > 0
-        );
+        showBaseMapCredit(showCredit);
       } else if (activeMap !== mapType) {
         this.removeMapType(mapType);
       }

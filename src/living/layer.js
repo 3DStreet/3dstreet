@@ -3,6 +3,7 @@ import { TilesRenderer, LRUCache } from '3d-tiles-renderer';
 import { createSceneFrame } from '../tested/geo-reference.js';
 import { sourceCovers } from '../tested/geo-data-sources.js';
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
+import { refine } from './refinement.js';
 const T = AFRAME.THREE;
 
 // Columns of the local north/up/east basis in ECEF.
@@ -72,7 +73,10 @@ class LivingPlugin {
       if (data.error) job.reject(new Error(data.error));
       else job.resolve(data);
     };
-    this.worker.onerror = () => this.cancel('Living worker failed');
+    this.worker.onerror = () => {
+      this.failed = true;
+      this.cancel('Living worker failed');
+    };
   }
   cancel(message) {
     for (const job of this.pending.values()) job.reject(new Error(message));
@@ -90,6 +94,13 @@ class LivingPlugin {
     });
     if (!response.ok) throw Error('Living Cities index unavailable');
     const { tiles: entries, framePolicy, extentKm } = await response.json();
+    if (
+      framePolicy.axes !== 'north,up,east' ||
+      !entries.some((t) => t.coarse) ||
+      entries.some((t) => !/^[-a-zA-Z0-9_]+\.lbt2$/.test(t.uri))
+    ) {
+      throw Error('Unsupported Living Cities manifest');
+    }
     const origin = framePolicy.origin;
     const frame = createSceneFrame(this.geo);
     tiles.group.position.fromArray(
@@ -120,6 +131,8 @@ class LivingPlugin {
     return this.decode(buffer, signal);
   }
   async decode(buffer, signal) {
+    if (this.failed) throw new Error('Living worker failed');
+    signal.throwIfAborted();
     const id = ++this.sequence;
     const abort = () => {
       this.pending.get(id)?.reject(signal.reason);
@@ -150,21 +163,6 @@ class LivingPlugin {
   }
 }
 
-// ADD keeps coarse content resident and lets the renderer request only
-// in-frustum children. Replace as a unit, including after a camera change.
-function refine(parent, visible) {
-  const mesh = parent.engineData?.scene;
-  if (!mesh) return;
-  const wanted = parent.children.filter(
-    (c) => c.traversal?.inFrustum && c.traversal.used
-  );
-  const complete = wanted.length > 0 && wanted.every((c) => visible.has(c));
-  mesh.visible = !complete;
-  for (const child of parent.children) {
-    if (child.engineData?.scene) child.engineData.scene.visible = complete;
-  }
-}
-
 export function buildLiving(source, geo, options, { onDraw, onStreaming }) {
   if (!sourceCovers(source, geo.longitude, geo.latitude)) {
     return { object: null, info: { status: 'outside' } };
@@ -184,7 +182,6 @@ export function buildLiving(source, geo, options, { onDraw, onStreaming }) {
   tiles.addEventListener('tiles-load-end', () => onStreaming(false));
   tiles.addEventListener('load-model', ({ scene }) => {
     if (opacity > 0) applyReferenceLayerOpacity(scene, opacity);
-
     onDraw();
   });
   tiles.addEventListener('dispose-model', ({ tile }) => {
@@ -231,13 +228,14 @@ export function buildLiving(source, geo, options, { onDraw, onStreaming }) {
         }
         for (const parent of needed) {
           if (!parent.geometricError) {
-            parent.geometricError = 12;
+            // Approximate coarse building error in metres for screen-space selection.
+            parent.geometricError = 18;
             onDraw();
           }
         }
       }
       for (const parent of parents) {
-        refine(parent, tiles.visibleTiles);
+        refine(parent, tiles.visibleTiles, tiles.frameCount);
       }
     },
     applyOpacity(value) {

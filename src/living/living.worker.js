@@ -54,6 +54,15 @@ self.onmessage = ({ data: { id, buffer } }) => {
     // per mesh, and the original groups are disjoint triangle ranges.
     const colors = new Uint8Array(positions.length);
     for (const { start, count, materialIndex } of decoded.groups) {
+      if (
+        !Number.isSafeInteger(start) ||
+        !Number.isSafeInteger(count) ||
+        start < 0 ||
+        count < 0 ||
+        start + count > positions.length / 3
+      ) {
+        throw Error('Invalid triangle group');
+      }
       const rgb = decoded.materials[materialIndex].map((v) =>
         Math.round(255 * v)
       );

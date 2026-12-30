@@ -27,3 +27,35 @@ describe('Living Boston integer payload', () => {
     assert.throws(() => decodeLbt2(new ArrayBuffer(8)), /header/);
   });
 });
+
+import { refine } from '../../src/living/refinement.js';
+describe('Living Cities replacement', () => {
+  const child = (frame = 1) => ({
+    engineData: { scene: { visible: true } },
+    traversal: { lastFrameVisited: frame, inFrustum: true, used: true }
+  });
+  it('keeps coarse coverage for delayed or failed siblings, then swaps together', () => {
+    const a = child();
+    const b = child();
+    const parent = { ...child(), children: [a, b] };
+    refine(parent, new Set([a]), 1);
+    assert.deepStrictEqual(
+      [parent, a, b].map((t) => t.engineData.scene.visible),
+      [true, false, false]
+    );
+    refine(parent, new Set([a, b]), 1);
+    assert.deepStrictEqual(
+      [parent, a, b].map((t) => t.engineData.scene.visible),
+      [false, true, true]
+    );
+    refine(parent, new Set(), 2);
+    assert.strictEqual(parent.engineData.scene.visible, true);
+  });
+  it('ignores children outside the current view', () => {
+    const a = child(2);
+    const b = child(1);
+    const parent = { ...child(), children: [a, b] };
+    refine(parent, new Set([a]), 2);
+    assert.strictEqual(parent.engineData.scene.visible, false);
+  });
+});
