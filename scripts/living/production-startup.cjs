@@ -108,7 +108,9 @@ async function main() {
           )
         )
       : null,
-    cameraPolicy: 'unchanged application startup; no common city camera yet'
+    cameraPolicy:
+      'ECEF north/up/east; initial [-2100,1700,1500], target origin; quarter orbit navigation 6000–11000 ms',
+    onboarding: 'fresh context; tutorialGroup=control; locale=en'
   });
   try {
     for (const profile of [
@@ -141,6 +143,8 @@ async function main() {
           }
         });
         await page.addInitScript(() => {
+          localStorage.setItem('3dstreet.tutorialGroup', 'control');
+          localStorage.setItem('locale', 'en');
           window.startupProof = { frames: [], tasks: [], samples: [] };
           new PerformanceObserver((list) =>
             startupProof.tasks.push(
@@ -151,6 +155,18 @@ async function main() {
           ).observe({ type: 'longtask', buffered: true });
           const frame = (t) => {
             startupProof.frames.push(t);
+            const scene = document.querySelector('a-scene');
+            if (startupProof.geometry?.attached && scene?.camera) {
+              const fraction = Math.max(0, Math.min(1, (t - 6000) / 5000));
+              const angle = Math.atan2(1500, -2100) + (fraction * Math.PI) / 2;
+              const radius = Math.hypot(2100, 1500);
+              scene.camera.position.set(
+                radius * Math.cos(angle),
+                1700,
+                radius * Math.sin(angle)
+              );
+              scene.camera.lookAt(0, 0, 0);
+            }
             requestAnimationFrame(frame);
           };
           requestAnimationFrame(frame);
@@ -158,6 +174,8 @@ async function main() {
             const scene = document.querySelector('a-scene');
             startupProof.samples.push({
               time: performance.now(),
+              cameraPosition: scene?.camera?.position.toArray() ?? null,
+              cameraQuaternion: scene?.camera?.quaternion.toArray() ?? null,
               scenePlaying: scene?.isPlaying || false,
               rendererFrame: scene?.renderer?.info.render.frame ?? null,
               triangles: scene?.renderer?.info.render.triangles ?? null,
@@ -182,9 +200,31 @@ async function main() {
           transferMode: 'ReportEvents'
         });
         await page.goto(origin, {
-          waitUntil: 'domcontentloaded',
+          waitUntil: 'commit',
           timeout: 60000
         });
+        const screenshots = (async () => {
+          for (const targetMs of [1500, 5000, 15000]) {
+            await page.waitForFunction(
+              (target) => performance.now() >= target,
+              targetMs
+            );
+            const before = await page.evaluate(() => performance.now());
+            await page.screenshot({
+              path: path.join(out, `${profile.name}-${targetMs}.png`)
+            });
+            const after = await page.evaluate(() => performance.now());
+            save(`${profile.name}-screenshot-${targetMs}.json`, {
+              targetMs,
+              before,
+              after,
+              caveat:
+                'Screenshot time is bounded by these observations, not asserted to equal target.'
+            });
+          }
+        })();
+        // Handle capture failures immediately while geometry setup runs.
+        screenshots.catch(() => {});
         if (withGeometry) {
           await page
             .getByRole('button', { name: 'New Blank Scene', exact: true })
@@ -267,24 +307,7 @@ async function main() {
             };
           });
         }
-        for (const targetMs of [1500, 5000, 15000]) {
-          await page.waitForFunction(
-            (target) => performance.now() >= target,
-            targetMs
-          );
-          const before = await page.evaluate(() => performance.now());
-          await page.screenshot({
-            path: path.join(out, `${profile.name}-${targetMs}.png`)
-          });
-          const after = await page.evaluate(() => performance.now());
-          save(`${profile.name}-screenshot-${targetMs}.json`, {
-            targetMs,
-            before,
-            after,
-            caveat:
-              'Screenshot time is bounded by these observations, not asserted to equal target.'
-          });
-        }
+        await screenshots;
         const result = await page.evaluate(() => {
           const scene = document.querySelector('a-scene');
           const gl = scene?.renderer?.getContext();

@@ -964,3 +964,71 @@ input. Next smallest action: pin onboarding/common camera path in this normal
 lifecycle harness, then controlled original Boston/Google baselines with the
 full Google gate before traffic. Elevation/alignment and equivalent quantized
 2/8 km replacement LODs still required. Format deferred; never step 1.
+
+## Cycle 18 · controlled onboarding and measured normal-loop camera orbit
+
+Read four rules/design first, requested guidance/code and cached issue/PR,
+prior-art and bake/engine sources as data. Cached cities index read once.
+Stayed on living/00-proof; municipal acquisition retired; controller untouched.
+First substantive action rendered pinned real geometry before edits:
+geometry-1798613141167, 3,286 buildings, 738 ground fragments, 100,516 triangles.
+Inspected desktop-first-geometry.png. GLB draw 786.0/775.5 ms, pixel-identical
+to last good cycle 17; deltas −1.7/−22.1 ms. No new acquisition or public calls.
+
+Benchmark-only production-startup now pins tutorialGroup=control and locale=en
+before app code, removing randomized tutorial UI. Normal editor/animation stay
+active. Camera holds [-2100,1700,1500], looks at origin, then follows a quarter
+orbit at fixed height/radius during navigation 6000–11000 ms. Raw 100 ms poses
+verify both profiles end at [-1500,1700,-2100]. Summary separates moving-camera
+rendered frames/FPS. No product implementation, viewer, template or saved scene.
+
+Screenshot scheduler now runs independently of geometry setup. First attempt
+still waited for DOMContentLoaded: production-startup-1798613199907 desktop
+1500 target bracket 2577.1–3048.3 ms. Retained as instrumentation experiment;
+formatting/lint activity also overlapped, excluded from final timing claims.
+Changed navigation wait to commit. Final run still captures late due startup
+scheduling: desktop 2157.7–2780.2, phone 2153.3–2736.2 ms. Neither is a 1.5 s
+screenshot. No further retry. Offline summary extracts unchanged trace JPEGs
+before/after targets; 1500 brackets 17.142–2161.978 / 14.585–2159.438 ms.
+Inspected desktop early filmstrip (blank) and late capture (loading UI), final
+desktop/phone geometry; coverage cropped. Sparse filmstrip does not prove precise
+first city pixels. Capture limitation retained, not a loosened metric.
+
+Actual check.cjs GPU in checks/cycle18-gpu.log: Chromium 149.0.7827.55,
+ANGLE Metal Apple M2; host Apple M2 / 8 GiB, not midrange. Desktop 1280×800 DPR 1,
+separate phone-sized 390×844 DPR 2 on same GPU, not physical phone. Build/tests/
+lint completed before final run production-startup-1798613236662. Fresh contexts,
+cold caches, 20 Mbps / 40 ms. Contexts closed and browser client disconnected.
+
+Final desktop/phone FCP 2196/2184 ms; first geometry draw 3149.5/3234.4 ms;
+fetch→draw 716.3/563.6 ms; worker compute 13.9/13.5 ms. Both 100,516 triangles,
+4,029 ranges. Moving camera: 298 rendered frames each, 60.025/60.021 FPS.
+Main tasks 79/212 ms desktop, 89/214 ms phone, no page errors. Local resource
+transfer 6,804,581 B + 10,029 B navigation each; GLB encoded 1,099,548 B.
+Final used heap 33,459,864/35,278,696 B; backing 13,762,400/14,006,564 B.
+All 33/32 external attempts blocked. Recognition/detail/first pixels remain
+null, no memory/unload/hidden-download or baseline parity pass. Historical
+408 ms stall remains unresolved. Trace spans preserved without conflating
+background/nested work with attributable main tasks.
+
+Raw summary.json and trace filmstrips in final directory. cycle18-last-good.json
+retains first-draw deltas −172.2/+91.4 ms versus cycle 17, FCP −68/−4 ms;
+changed onboarding/capture/path and single samples prevent regression claims.
+cycle18-trace-scan.json: zero key/endpoint pattern matches across six traces.
+Source/dependencies unchanged versus c6b93c43; no product regression to revert.
+
+Validation: production build 5.21 s, repository lint (same three warnings), final
+script lint, 21 geo/EPT and 13 benchmark/budget tests passed. Inventory 26/26.
+Logs checks/cycle18-*. Google cumulative ledger unchanged 0/20, $0; all traffic
+disabled pending full dispatch/spend gate. No Git writes, pushes, uploads,
+messages, deployment, sandbox bypass or unrelated changes.
+
+Cycle failures: three research-path lookup operations recovered by enumerating
+actual files after guessed paths failed; no further guessed-path retries.
+Two early-capture scheduling attempts missed the target; retained actual brackets
+and existing trace filmstrip rather than retrying or claiming success. No failed
+geometry acquisition/render approach or missing owner input. No timing budget
+pass. Next smallest action: controlled original Boston baseline with bounded
+requests/common camera, independently finish Google dispatch/spend gate before
+traffic. Measured datum/alignment and equivalent quantized 2/8 km replacement
+LODs remain required; format deferred, never step 1.

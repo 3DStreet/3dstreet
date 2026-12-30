@@ -480,3 +480,29 @@ Summarize a completed run offline with
 `node scripts/living/summarize-startup.cjs .local-living/evidence/production-startup-<timestamp>`.
 The summary separates document transfer from resource transfer and retains
 long trace spans without asserting that background or nested spans are tasks.
+
+## Cycle 18: controlled onboarding, moving camera and early evidence
+
+Use the cycle 17 production-startup commands. Fresh contexts now pin only
+`3dstreet.tutorialGroup=control` and `locale=en` before application code runs.
+This removes the randomized tutorial offer without hiding editor UI or pausing
+the normal application loop. Geometry mode holds the initial north/up/east
+camera at [-2100,1700,1500], looking at origin, then follows a quarter-circle
+at constant radius and 1700 m height from navigation 6000 to 11000 ms. Raw
+100 ms samples retain actual positions/quaternions; summaries separately count
+rendered geometry frames during that interval. This is a reusable local camera
+policy, not proof of an equivalent external baseline camera.
+
+Screenshot scheduling begins at navigation commit and runs concurrently with
+fixture setup. Browser startup can still delay capture past the target: use the
+sidecar's actual time bracket, never the filename as a timestamp. The offline
+summary also extracts the recorded trace filmstrip images immediately before
+and after 1500/5000 ms, relative to the loopback document navigation event.
+Sparse filmstrip samples do not identify the precise first visible city frame.
+The JPEGs are extracted unchanged; no interpolated or invented screenshot.
+
+The local shell remains uncompressed; all external attempts are blocked.
+The initial 2 km fixture, worker decoder, gzip payload and attribution remain
+unchanged. Moving-camera FPS is not baseline parity, and a 15-second run is
+not a fixed-memory test. Preserve the historical static-camera results and
+report the changed onboarding/capture/path when comparing against them.

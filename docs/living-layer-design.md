@@ -24,4 +24,4 @@ Bake identical Boston footprints at two scales with equivalent IDs, materials, g
 
 Use production builds, fresh browser contexts, cold HTTP caches, 20 Mbps and 40 ms latency. Record hardware, GPU, viewport, browser, camera trace and raw screenshots. Compare Google, original Boston and both candidates from the same start and camera path. Distinguish first city pixels, recognizable coverage, bytes to recognition, nearby detail, FPS, long tasks and peak memory. No bulk requests to public demos. If camera control or billing prevents comparison, mark it blocked.
 
-**No browser measurements yet.** Require evidence and owner review before step 1.
+**Local browser controls measured; required city baselines and equivalent tiled comparison remain incomplete.** See [step 0 decision record](living-layer-step-0.md). Require complete evidence and owner review before step 1.
