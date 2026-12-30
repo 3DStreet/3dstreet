@@ -1831,3 +1831,65 @@ unchanged versus c6b93c43. Original Boston bounded app/data/common camera still
 missing, Google deferred (0/20, $0); neither parity is passed. No public raw data,
 PR publication, Git writes or step 1. Next: isolate probe cost in a benchmark-only
 diagnostic while retaining normal-editor controls; keep task gate open.
+
+## Cycle 45: fixture raycast cost isolation
+
+Benchmark-only `LIVING_SKIP_FIXTURE_RAYCASTS=1` makes only newly created fixture
+meshes' raycast methods count calls without testing triangles. Rendering, geometry,
+workers, camera and normal editor sensor remain unchanged. This removes fixture
+hit-test semantics: diagnostic results never pass production task/navigation gates.
+Default is off; profiles and summaries explicitly record the intervention.
+No product changes, acquisition, Google traffic or original Boston substitution.
+
+```sh
+node .local-living/check.cjs
+npm run dist
+npm run lint
+node --test scripts/living/{clip-triangle,geometry-worker,glb-payload,lbt2-payload,integer-payload,scene-frame,audit-seams,attribute-tasks}.test.cjs
+npx mocha test/core/geo-reference.test.js test/core/ept*.test.js
+npx eslint scripts/living/{production-startup,replacement-browser,summarize-replacement,compare-raycasts}.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_SKIP_FIXTURE_RAYCASTS=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_SKIP_FIXTURE_RAYCASTS=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+```
+
+Then repeat both browser commands with `LIVING_SKIP_FIXTURE_RAYCASTS=0` for
+normal controls. Run sequentially and use printed directories:
+
+```sh
+node scripts/living/compare-raycasts.cjs DIAGNOSTIC_GLB DIAGNOSTIC_LBT2 NORMAL_GLB NORMAL_LBT2
+node scripts/living/summarize-replacement.cjs DIAGNOSTIC_GLB DIAGNOSTIC_LBT2 NORMAL_GLB NORMAL_LBT2
+node scripts/living/attribute-tasks.cjs RUN_DIR
+```
+
+Endpoint file is required in this session; optional elsewhere with launch fallback.
+All external requests blocked, contexts closed/client disconnected, no raw upload.
+Paired checker verifies camera policy, profiling mode, payload paths/transfer,
+zero page errors and that only diagnostic runs count skipped calls. Existing
+camera checker separately verifies actual sampled poses against retained controls.
+
+Local PR evidence: diagnostic GLB `production-startup-1798621660595`, LBT2
+`production-startup-1798621695000`; normal GLB `production-startup-1798621735118`,
+LBT2 `production-startup-1798621768384` under `.local-living/evidence`.
+All contain raw JSON, PNGs, CPU profiles and traces. Inspected diagnostic GLB
+`desktop-delayed.png` (full footprint), `desktop-unloaded.png` (absent), LBT2
+`phone-sized-delayed.png` (full footprint). No recognition/onset inferred.
+Hashes in cycle45-screenshot-review; camera, control-camera, comparison, summary,
+control-summary, last-good, negative-check and trace-scan JSON retain checks.
+Wrong intervention order is rejected; 16 CPU/trace files scan clean.
+
+Diagnostic GLB parent callbacks 2424/2349 ms, LBT2 1748/1879; children 6543/6322
+and 5366/5517 desktop/phone. FPS 60.098/60.194 and 60.112/60.240; one active
+task per profile: 131/93 and 99/96 ms. Calls skipped 486/512 and 482/458.
+Remaining sampled stacks include bounding-sphere/render work; no task gate pass.
+Normal controls: parents 2325/2324 and 1781/1759 ms, children 6374/6625 and
+5585/5673; FPS 57.280/57.557 and 57.180/57.280. Active task counts 6/6 and 5/5,
+max 113/121 and 121/118 ms. Single sequential samples, profiler overhead included.
+Versus cycle44 normal parent deltas −5/−48.8 and +20.6/+5.1 ms; FPS
++0.029/−0.038 and +0.050/+0.303. Slower results retained, no causality/parity claim.
+Payload transfers unchanged 14,116,296 / 11,571,138 B; both miss budgets.
+Diagnostic sampled heap peaks 144–146 MB, post-unload 126–143 MB; no fixed bound.
+All eight profiles: four regional swaps, zero blank samples/page errors, seven
+geometries after unload, zero later payload starts in one second. Actual Metal
+Apple M2 / 8 GiB, not midrange; phone-sized is emulation, not physical phone.
+Google deferred 0/20, $0; original Boston data/common camera still missing.
+Build 4.87 s, lint with existing warnings, 21 benchmark and 21 geo tests pass.

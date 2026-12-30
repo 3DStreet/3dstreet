@@ -2,6 +2,7 @@
 // Runs only inside the existing production benchmark page; no product adapter.
 module.exports = async function replacement({
   payloadFormat,
+  skipFixtureRaycasts = false,
   hideDuringLoad = false,
   camera,
   hierarchy = false,
@@ -13,6 +14,7 @@ module.exports = async function replacement({
   const T = AFRAME.THREE;
   const proof = (startupProof.replacement = {
     layerOn: performance.now(),
+    raycastDiagnostic: { skipped: skipFixtureRaycasts, calls: 0 },
     beforeLoad: {
       heap: performance.memory?.usedJSHeapSize,
       geometries: scene.renderer.info.memory.geometries,
@@ -134,6 +136,11 @@ module.exports = async function replacement({
         })
     );
     const mesh = new T.Mesh(geometry, materials);
+    // Diagnostic only: leaves rendering intact but removes fixture hit testing.
+    // This run cannot establish navigation correctness or production task parity.
+    if (skipFixtureRaycasts) {
+      mesh.raycast = () => { proof.raycastDiagnostic.calls++; };
+    }
     mesh.visible = false;
     group.add(mesh);
     record.triangles = geometry.attributes.position.count / 3;

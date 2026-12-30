@@ -2978,3 +2978,66 @@ normal-editor controls, without changing product behavior or claiming task parit
 Recognition/nearby detail needs a separately declared common close-view path.
 Original Boston/Google parity, surveyed heights/alignment, topology, task and
 fixed-memory gates remain open. Never mark missing evidence passed or start step 1.
+
+## Cycle 45 · fixture hit-test cost isolated from rendering
+
+Read log/four rules and design first, consulted requested guidance/code and cached
+issue2090/PR2320 lessons, prior-art and Boston bake/engine sources as data. Cached
+cities checked once, no refresh/acquisition. Stayed living/00-proof, controller
+untouched. Original Boston bounded app/data including height/shore/metadata and
+common camera remain missing; whole-far preload/eviction exclusion prevents an
+equivalent filtered-site baseline. Retired approaches not retried, Overture not
+relabeled. Google deferred, ledger unchanged 0/20, $0, no interceptor work/traffic.
+
+Substantive milestone: benchmark-only opt-in skips fixture mesh raycast triangle
+tests while counting calls. Rendering and editor sensor stay enabled; normal
+controls leave methods unchanged. Explicit host/profile/summary flags prevent
+mixing diagnostic with normal results. Offline compare-raycasts checks camera,
+profiling, payload transfer/path equality, zero errors and intervention counts;
+wrong intervention order rejected. No product implementation or step 1.
+
+check.cjs confirms Chromium 149.0.7827.55 / ANGLE Metal Apple M2, M2 / 8 GiB,
+not midrange. Desktop 1280x800 DPR1; phone-sized 390x844 DPR2 same-host emulation.
+Cold production editor, 20 Mbps/40 ms, existing restored 8 km fixture, identical
+full overview camera, workers, child 3 delayed 2500 ms and four parent swaps.
+Diagnostic GLB production-startup-1798621660595, LBT2 -1798621695000; normal GLB
+-1798621735118, LBT2 -1798621768384. All external blocked, contexts closed/client
+disconnected. Raw profiles/tasks/frames, PNGs, CPU/trace files retained locally.
+
+Diagnostic skips 486/512 GLB and 482/458 LBT2 calls desktop/phone. FPS
+60.098/60.194 and 60.112/60.240; one active task each, 131/93 and 99/96 ms.
+Remaining stacks include bounding-sphere/render work. Normal FPS 57.280/57.557
+and 57.180/57.280; 6/6 and 5/5 tasks, maxima 113/121 and 121/118 ms. Removing
+hit testing removes navigation semantics: no production task or parity pass.
+Single sequential runs and CPU-profiler overhead prohibit causal timing claims.
+
+Diagnostic parents 2423.8/2348.9 and 1748.3/1878.6 ms, children 6543.1/6322.2
+and 5366.3/5517. Normal parents 2324.8/2324.2 and 1781.4/1758.9, children
+6373.5/6624.8 and 5585.3/5673.4. Payload transfer 14,116,296 / 11,571,138 B
+including timing headers, excluding shell/worker. Both still miss budgets.
+Versus cycle44 normal parent deltas −5/−48.8 and +20.6/+5.1 ms, FPS
++0.029/−0.038 and +0.050/+0.303; slower retained. Diagnostic heap peaks
+144–146 MB, post-unload 126–143 MB. No fixed-memory proof or recognition/detail
+measurement. All eight profiles zero errors/blank regions, 68 payloads, four
+swaps, seven geometries after unload, no later payload starts in one second.
+
+Inspected diagnostic GLB desktop delayed/unloaded and LBT2 phone delayed images:
+full uncropped footprint retained during delay, absent after unload. No onset
+inferred. cycle45 screenshot-review hashes, summary/control-summary, comparison,
+camera/control-camera, last-good, negative-check and trace-scan retain checks.
+16 CPU/trace files scan clean. All camera/replacement assertions pass. Reproduction
+and local PR evidence in scripts/living/README; one-page decision updated.
+
+Build 4.87 s; repository lint same three warnings, script lint, 21 benchmark and
+21 geo/EPT tests pass. Product/dependencies unchanged versus c6b93c43; no product
+regression to revert. Two recovered inspection errors: wrong controls source path,
+reading test logs before running sequence produced them. No failed benchmark
+approach, issue at two failed approaches or three consecutive failures. No Git
+writes, messages, pushes, merge, deployment, public raw data, saved-scene changes,
+sandbox bypass or paid use. CONTINUE, not REVIEW; format approval pending.
+
+Next smallest action: isolate remaining bounding-sphere/render task cost in
+benchmark only, retaining normal controls. Recognition/nearby detail needs a
+separately declared common close-view path. Original Boston/Google parity,
+surveyed heights/alignment, topology, task/fixed-memory gates remain open.
+Never mark missing evidence passed or start step 1.

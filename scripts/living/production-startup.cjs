@@ -21,6 +21,10 @@ const camera = {
   far: 50000 * cameraScale
 };
 const replacementMode = process.env.LIVING_REPLACEMENT === '1';
+const skipFixtureRaycasts = process.env.LIVING_SKIP_FIXTURE_RAYCASTS === '1';
+if (skipFixtureRaycasts && !replacementMode) {
+  throw Error('Raycast diagnostic requires replacement mode');
+}
 const cpuProfile = process.env.LIVING_CPU_PROFILE === '1';
 const deadlineCaptures = process.env.LIVING_DEADLINE_CAPTURES === '1';
 if (deadlineCaptures && !replacementMode) {
@@ -240,6 +244,7 @@ async function main() {
     replacementMode,
     deadlineCaptures,
     cpuProfile,
+    skipFixtureRaycasts,
     perParent,
     demandParent,
     evictReenter,
@@ -444,6 +449,7 @@ async function main() {
           if (replacementMode) {
             const run = page.evaluate(require('./replacement-browser.cjs'), {
               payloadFormat: format,
+              skipFixtureRaycasts,
               hideDuringLoad,
               hierarchy,
               parentChildren,
@@ -542,6 +548,7 @@ async function main() {
               for (let iteration = 2; iteration <= repeatCount; iteration++) {
                 await page.evaluate(require('./replacement-browser.cjs'), {
                   payloadFormat: format,
+              skipFixtureRaycasts,
                   hideDuringLoad: false,
                   hierarchy,
                   parentChildren,

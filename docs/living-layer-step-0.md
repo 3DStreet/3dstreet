@@ -1,6 +1,6 @@
 # Living base: step 0 decision record
 
-**CONTINUE — CPU sampling identifies navigation-probe cost; format approval pending.**
+**CONTINUE — fixture raycast isolation narrows long-task cost; format approval pending.**
 Standard 3D Tiles + GLB remains the comparison default, not an approved winner.
 These payload tests do not implement a TilesRenderer plugin. No step 1. Living
 remains one ground/building base; parents cover refinement; runtime facts stay
@@ -47,10 +47,13 @@ causality or parity. Slower observations retained.
 
 Peak sampled heaps 144–146 MB; post-unload 133–145 MB. Seven editor geometries
 remain; zero subsequent payload starts in one second. **No fixed-memory pass.**
-New cycle44 CPU diagnostics associate 18/22 active long tasks with the navigation
-situation sensor (84–96% of samples beneath its update path), including triangle
-intersection work. Four other tasks have rendering stacks. This is statistical
-attribution, not isolation of causal cost; no task gate passes. Both formats miss coarse/detail callback
+Cycle45 diagnostic disables hit testing only on benchmark meshes: 458–512
+calls skipped per profile, FPS 60.10–60.24 and one 93–131 ms task each.
+Fresh normal controls retain hit testing: FPS 57.18–57.56, 5–6 tasks each,
+maximum 113–121 ms. Remaining diagnostic stacks include bounding-sphere/render
+work. This intervention removes navigation semantics and cannot pass production
+task gates. Single runs with profiling overhead do not establish causal timing.
+Both formats miss coarse/detail callback
 and full-load transfer targets. Presented first pixels, recognizable coverage,
 bytes to recognition and useful detail remain unmeasured; callbacks do not pass
 those gates. Transfer includes payload timing headers, excludes shell/worker.
@@ -63,13 +66,13 @@ verified common camera; whole-far preload and eviction exclusion prevent an
 equivalent filtered-site measurement. Retired routes not retried; this fixture
 is not original Boston. Google deferred, ledger **0/20, $0**; parity required.
 
-**Reproduce/next.** [Commands and local PR evidence](../scripts/living/README.md#cycle-44-cpu-sampling-of-active-long-tasks).
-Cycle44 CPU sampling runs retain exact cameras and fixtures: parent callbacks
-2330/2373 ms GLB, 1761/1754 ms LBT2; all children 6581/6351 and 5638/5669 ms.
-Profiler overhead included; do not pool with deadline controls. Peak sampled heap
-145–179 MB; post-unload 137–176 MB. Raw profiles, traces and PNGs remain local.
-Unchanged 2 km control is slower: 455/475 ms, +108/+121 versus cycle43.
-Build 4.87 s, lint, 21 benchmark and 21 geo/EPT tests pass. Next: bounded
-benchmark-only probe-cost isolation retaining normal-editor controls, without
-changing product behavior or claiming parity. Recognition/detail still needs a
-common close-view path. No paid traffic, publication, product change or step 1.
+**Reproduce/next.** [Commands and local PR evidence](../scripts/living/README.md#cycle-45-fixture-raycast-cost-isolation).
+Raw measurements, screenshots, CPU profiles and traces stay in local evidence.
+Normal GLB parent callbacks 2325/2324 ms, LBT2 1781/1759; children 6374/6625
+and 5585/5673. Versus cycle44 parents −5/−49 and +21/+5 ms; slower samples
+retained. Diagnostic content/camera/transfer equality checks pass; no parity claim.
+Build 4.87 s, lint, 21 benchmark and 21 geo/EPT tests pass; product unchanged.
+Next: isolate remaining bounding-sphere/render tasks within benchmark only,
+retaining normal controls. Recognition/detail needs a common close-view path.
+Original Boston requires bounded original app/data; Google remains deferred.
+No paid traffic, publication, product change or step 1.

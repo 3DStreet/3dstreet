@@ -128,6 +128,7 @@ for (const dir of process.argv.slice(2)) {
       dir,
       profile,
       format: r.format,
+      raycastDiagnostic: p.raycastDiagnostic || { skipped: false, calls: 0 },
       gpu: r.renderer,
       errors: r.errors,
       layerOn: p.layerOn,
