@@ -2138,6 +2138,9 @@
   "living.preview": {
     "defaultMessage": "Season and surfaces preview the city for this session. The scene preset and sun dial control its lighting."
   },
+  "living.reflections": {
+    "defaultMessage": "Water reflections"
+  },
   "living.reset": {
     "defaultMessage": "Reset defaults"
   },

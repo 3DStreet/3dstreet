@@ -217,6 +217,7 @@ export function buildLiving(
   let camera;
   let webgl;
   const prepared = new Set();
+  const reflected = new Set();
   const unsubscribe = citySettings.subscribe(onDraw);
   let opacity = options.opacity / 100;
   let streaming = false;
@@ -294,9 +295,19 @@ export function buildLiving(
         prepared.add(kind);
       }
     }
+    if (plugin.city && plugin.settings.display.reflections && webgl) {
+      for (const mesh of scene.children) {
+        if (mesh.userData.cityCaster !== 'mesh') continue;
+        const order = mesh.material.userData.cityOrder;
+        if (reflected.has(order)) continue;
+        plugin.city.prepareReflection(webgl, camera, mesh);
+        reflected.add(order);
+      }
+    }
     onDraw();
   });
-  tiles.addEventListener('dispose-model', ({ tile }) => {
+  tiles.addEventListener('dispose-model', ({ tile, scene }) => {
+    plugin.city?.reflections?.forget(scene);
     if (tile.children.length) tile.geometricError = 0;
   });
   tiles.addEventListener('tile-visibility-change', onDraw);
@@ -358,6 +369,11 @@ export function buildLiving(
         refine(parent, tiles.visibleTiles, tiles.frameCount);
       }
       if (tiles.group.visible && plugin.city) {
+        const mirror = plugin.city.reflections;
+        if (!reported && mirror?.pending.length && !renderer.xr.isPresenting) {
+          mirror.prime(renderer, camera, plugin.city.u);
+          onDraw();
+        }
         plugin.city.update(
           camera,
           renderer,

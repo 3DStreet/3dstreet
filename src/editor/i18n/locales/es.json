@@ -712,6 +712,7 @@
   "living.lights": "Iluminación nocturna",
   "living.occlusion": "Oclusión ambiental",
   "living.preview": "La estación y las superficies solo se aplican a la ciudad durante esta sesión. La iluminación depende del ajuste de la escena y del dial solar.",
+  "living.reflections": "Reflejos en el agua",
   "living.reset": "Restaurar valores predeterminados",
   "living.season": "Estación",
   "living.shadows": "Sombras de la ciudad",

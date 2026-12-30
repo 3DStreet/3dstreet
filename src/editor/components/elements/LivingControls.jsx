@@ -19,6 +19,10 @@ const labels = defineMessages({
     defaultMessage: 'High-resolution shadows'
   },
   occlusion: { id: 'living.occlusion', defaultMessage: 'Ambient occlusion' },
+  reflections: {
+    id: 'living.reflections',
+    defaultMessage: 'Water reflections'
+  },
   lights: { id: 'living.lights', defaultMessage: 'Night lighting' },
   traffic: { id: 'living.traffic', defaultMessage: 'Animated traffic' },
   winter: { id: 'living.winter', defaultMessage: 'Winter' },

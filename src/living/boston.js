@@ -10,6 +10,7 @@ import {
   treeDepth
 } from './native/trees.js';
 import { syncEnvironment } from './environment.js';
+import { CityReflections, seesWater } from './reflections.js';
 import { CityOcclusion } from './occlusion.js';
 import { StreetGround } from './street-ground.js';
 import { grade } from './native/grade.js';
@@ -103,7 +104,8 @@ function adapt(material, uniforms) {
  float slope = max(abs(dFdx(gl_FragDepth)),abs(dFdy(gl_FragDepth)));
  gl_FragDepth -= 2.5*slope + 10./16777216.;
  #endif
- if(uCityAOOn>.5 && uRefl<.5) {
+ if(uRefl>.5) return;
+ if(uCityAOOn>.5) {
    float shade=mix(1.,texture2D(uCityAO,gl_FragCoord.xy/uCityViewport).r,1.-.4*uNight);
    gl_FragColor.rgb *= vec3(shade,shade*.985+.015,shade*.96+.04);
  }
@@ -169,6 +171,11 @@ export class NativeBoston {
       this.occlusion.prepare(renderer);
       this.u.uCityAO.value = this.occlusion.filtered.texture;
     }
+  }
+  prepareReflection(renderer, camera, mesh) {
+    if (this.reflections?.key || renderer.xr.isPresenting) return;
+    this.reflections ??= new CityReflections(renderer);
+    this.reflections.prepare(renderer, camera, mesh);
   }
   init(meta) {
     const { gw, gh, gx0, gn0, cell } = meta;
@@ -336,11 +343,9 @@ export class NativeBoston {
       .filter((g) => g?.visible);
     const groundChanged = this.streets.update(visible, flatteners);
     if (groundChanged) onDraw();
-    const ao =
-      settings.display.occlusion &&
-      opacity === 1 &&
-      camera.isPerspectiveCamera &&
-      !renderer.xr.isPresenting;
+    const effects =
+      opacity === 1 && camera.isPerspectiveCamera && !renderer.xr.isPresenting;
+    const ao = effects && settings.display.occlusion;
     u.uCityAOOn.value = Number(ao);
     renderer.getDrawingBufferSize(u.uCityViewport.value);
     if (ao) {
@@ -361,6 +366,25 @@ export class NativeBoston {
         }
       }
     }
+    this.updateShadows(renderer, visible, settings, focus, radius);
+    u.uRes.value.copy(u.uCityViewport.value);
+    const enabled = effects && settings.display.reflections;
+    const pending = enabled && this.reflections?.pending.length;
+    const reflect = enabled && !pending && seesWater(camera, u);
+    u.uReflOn.value = Number(reflect);
+    if (reflect) {
+      this.reflections ??= new CityReflections(renderer);
+      this.reflections.update(renderer, camera, visible, u, groundChanged);
+      u.uReflTex.value = this.reflections.target.texture;
+    } else if (this.reflections && !pending) {
+      this.reflections.dispose();
+      this.reflections = null;
+      u.uReflTex.value = null;
+    }
+  }
+  updateShadows(renderer, visible, settings, focus, radius) {
+    const u = this.u;
+    const toCity = u.toCity.value;
     const size = u.uShadowOn.value
       ? Math.min(
           renderer.capabilities.maxTextureSize,
@@ -452,6 +476,7 @@ export class NativeBoston {
   }
   dispose() {
     this.streets.clear();
+    this.reflections?.dispose();
     this.occlusion?.dispose();
     this.shadow.dispose();
     this.depth.dispose();
