@@ -23,6 +23,12 @@ function decodeGlb(buffer) {
   const doc = JSON.parse(
     new TextDecoder().decode(new Uint8Array(buffer, 20, jsonLength))
   );
+  if (doc.extras?.packedRanges) {
+    const unpack = typeof module !== 'undefined'
+      ? require('./range-metadata.js').unpackRanges
+      : self.unpackRanges;
+    doc.extras.ranges = unpack(doc.extras.packedRanges);
+  }
   const binStart = binHeader + 8;
   const length = dv.getUint32(binHeader, true);
   if (

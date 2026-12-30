@@ -1,6 +1,6 @@
 # Living base: step 0 decision record
 
-**CONTINUE — coarse payload budget measured; timing/transfer/task gates still fail; format approval pending.**
+**CONTINUE — lossless dictionary experiment rejected; timing/transfer/task gates still fail; format approval pending.**
 Standard 3D Tiles + GLB remains the comparison default, not an approved winner.
 These payload tests do not implement a TilesRenderer plugin. No step 1. Living
 remains one ground/building base; parents cover refinement; runtime facts stay
@@ -18,32 +18,31 @@ Cold production editor, cache disabled, 20 Mbps/40 ms, fixed full-footprint came
 ANGLE Metal Apple M2; M2 / 8 GiB, **not midrange**. Desktop 1280×800 DPR1;
 phone-sized 390×844 DPR2 is same-host emulation, not a physical phone.
 
-| Cycle51 worker boxes, normal hit testing (desktop / phone-sized) | GLB | LBT2 |
+| Cycle52 dictionary metadata, normal hit testing (desktop / phone-sized) | GLB | LBT2 |
 | --- | --- | --- |
-| Layer-on → complete parent draw callback | 2296 / 2362 ms | 1783 / 1747 ms |
-| Layer-on → all child draw callbacks | 6371 / 6374 ms | 5526 / 5623 ms |
-| Full-load payload transfer | 14,116,296 B | 11,571,138 B |
-| Active rendered FPS | 58.40 / 58.03 | 57.68 / 57.90 |
-| Maximum active long task | 97 / 97 ms | 104 / 99 ms |
+| Layer-on → complete parent draw callback | 2460 / 2357 ms | 1769 / 1753 ms |
+| Layer-on → all child draw callbacks | 6438 / 6435 ms | 5597 / 5677 ms |
+| Full-load payload transfer | 14,267,594 B | 11,725,183 B |
+| Active rendered FPS | 58.20 / 58.08 | 58.16 / 57.90 |
+| Maximum active long task | 98 / 96 ms | 97 / 97 ms |
 
-**New evidence (cycle51).** Offline accounting verifies exact browser response
-sizes and equivalent feature ranges without changing fixtures. Four parent bodies
-alone: GLB 4,955,727 B, LBT2 3,399,836 B gzip. Their raw geometry is 17,182,848 B
-in either format; raw metadata 11,227,232 / 11,219,896 B. Standalone gzip geometry
-is 3,394,646 / 1,842,556 B, feature ranges 1,548,758 B each. Separate compressed
-components are not additive attribution; IDs remain mandatory. A shared 20 Mbps
-link needs a calculated 1982 / 1360 ms to serialize parent bodies alone, excluding
-latency/headers/decode/render. This is not measured visibility or CDP aggregate
-shaping proof. Byte-mismatch negative check rejects altered observations. Versus cycle50, parent
-callbacks changed −153/+22 ms GLB, +92/+56 ms LBT2; slower results retained.
-Single sequential profiled runs do not establish causality.
+**New evidence (cycle52).** Lossless dictionary columns preserve every decoded
+position, material, ID and feature range across all 68 equivalent tiles, verified
+against the retained fixture. They reduce raw metadata but worsen gzip: four
+parent bodies grow from 4,955,727 to 5,108,565 B GLB and 3,399,836 to 3,552,867 B
+LBT2. Full payload transfer grows by 151,298 / 154,045 B. **Reject this approach;
+retain the restored fixture as default.** Compact files remain private, explicitly
+selected experiments. Worker reconstruction is included in measured timing.
+Versus cycle51, parent callbacks change +164.5/−4.8 ms GLB, −14.3/+6.0 ms LBT2.
+Single sequential profiled samples do not establish causality. Three >50 ms tasks
+per profile remain; no performance gate is passed by this experiment.
 
 **Visibility and memory.** Four swaps, 68 payloads/profile, zero page errors or
 blank regional samples. Actual camera checks match retained controls. Inspected
 delayed screenshots retain the full footprint; unload screenshot shows it absent.
 Seven editor geometries remain and no payload starts during the one-second
-post-unload observation. New sampled peak heaps 151–179 MB, after unload
-131–177 MB: **no fixed-memory pass**. Payload transfer includes timing headers,
+post-unload observation. New sampled peak heaps 145–150 MB, after unload
+140–144 MB: **no fixed-memory pass**. Payload transfer includes timing headers,
 excludes shell/worker. Retained cycle43 layer-relative captures show no fixture
 at 1502–1602 ms and full ground/water/building footprint at 5005–5242 ms. Neither
 callbacks nor overview captures establish exact presented first pixels,
@@ -57,9 +56,9 @@ verified common camera; whole-far preload and eviction exclusion prevent an
 equivalent filtered-site measurement. Retired routes not retried; this fixture
 is not original Boston. Google deferred, ledger **0/20, $0**; parity required.
 
-**Reproduce/next.** [Commands and local PR evidence](../scripts/living/README.md#cycle-51-coarse-payload-budget-audit).
-Raw measurements, screenshots, CPU profiles and traces remain local. Build 4.43 s,
-lint (three existing warnings), 22 benchmark and 21 geo/EPT tests pass; product
-unchanged. Next: test lossless feature-range metadata compaction in local equivalent bakes,
-retaining all IDs, geometry and normal overview controls. No paid traffic, publication,
+**Reproduce/next.** [Commands and local PR evidence](../scripts/living/README.md#cycle-52-rejected-lossless-metadata-experiment).
+Raw measurements, screenshots, CPU profiles and traces remain local. Build 4.02 s,
+lint (three existing warnings), 24 benchmark and 21 geo/EPT tests pass; product
+unchanged. Next: evaluate a different lossless representation offline before another browser
+trial; do not retry dictionary columns. Retain normal overview controls. No paid traffic, publication,
 product change, saved-scene change or step 1.

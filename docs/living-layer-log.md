@@ -3408,3 +3408,68 @@ CONTINUE. Next smallest action: lossless feature-range metadata compaction in
 local equivalent bakes, preserving all IDs and geometry. Boston/Google parity,
 surveyed positioning/heights, topology, task/fixed-memory gates remain open.
 Never mark missing evidence passed or begin step 1.
+
+## Cycle 52 · lossless dictionary metadata rejected on measured budgets
+
+Read log/four rules then design; consulted required guidance/code and cached
+issue2090/PR2320 lessons, prior-art and Boston engine/tools/bake sources as data.
+Cities cache checked once, no refresh/acquisition. Stayed living/00-proof;
+controller untouched. Original Boston still needs bounded original app/data
+including height/shore/metadata and common camera; whole-far preload/eviction
+exclusion prevents equivalent filtered-site measurement. Retired routes not
+retried, Overture not relabeled. Google deferred, ledger unchanged 0/20, $0;
+no paid requests or interceptor work.
+
+Substantive milestone: benchmark-only lossless dictionary-column metadata bake,
+new private 8km-compact fixture. Full decoded geometry, materials, groups and every
+ID/range match the retained restored fixture and each other for all 68 tiles.
+Missing fields/null retained, corrupt indices/duplicate columns rejected. Worker
+reconstruction included in measurements. Original fixture/default retained.
+No product or saved-scene format change. MIT and attribution preserved.
+
+**Reject this optimization approach:** parent gzip grows from 4,955,727 to
+5,108,565 B GLB, 3,399,836 to 3,552,867 B LBT2 despite smaller raw metadata.
+Full transfer increases 151,298 / 154,045 B. New comparison checks actual poses,
+host settings, every observed response against the appropriate bake. One-byte
+mismatch correctly rejected. No performance assertion loosened.
+
+check.cjs confirms Chromium 149.0.7827.55 / ANGLE Metal Apple M2. M2 / 8 GiB,
+not midrange; desktop 1280×800 DPR1, phone-sized 390×844 DPR2 same-host emulation,
+not a phone. Sequential cold production GLB production-startup-1798623319375,
+LBT2 -1798623360352: 20 Mbps/40 ms, fixed full overview, normal hit testing,
+worker boxes, CPU profiling, child 3 delayed 2500 ms. All external blocked;
+contexts closed/client disconnected. Eight CPU/trace files scan clean; raw JSON,
+PNGs/profiles/traces local, no endpoint or keys logged/uploaded.
+
+Parents GLB 2460.3/2357.4 ms, LBT2 1768.6/1753.3; all child callbacks
+6438.3/6435 and 5597.4/5677.1. Full payload transfer 14,267,594 / 11,725,183 B
+includes timing headers, excludes shell/worker. FPS 58.200/58.082 and
+58.160/57.898; p95 18.6–19.1 ms, max 115.6 ms. Three >50 ms tasks/profile,
+maxima 98/96 and 97/97 ms. Sampled peak heap 145–150 MB, post-unload
+140–144 MB; seven geometries and zero later payload starts in one second.
+Four swaps, 68 payloads/profile, zero errors/blank regional samples. No timing,
+transfer, task, fixed-memory or parity pass. Inspected GLB desktop delayed/unloaded
+and LBT2 phone delayed screenshots: full footprint under delay, absent after
+unload. No exact first-pixel/recognition/detail onset inferred.
+
+Compared with cycle51, parents +164.5/−4.8 ms GLB, −14.3/+6.0 ms LBT2; slower
+retained. Single sequential profiled samples do not establish causality.
+Default 2 km GLB control production-startup-1798623402917 passes replacement
+assertions, exact camera/payload comparison, zero errors, seven geometries after
+unload, no later payload starts. Parents 537.4/512.6 ms, +60.3/+14.0 versus
+cycle48 retained control; not hidden or called a speedup. No demonstrated causal
+product regression; product/dependencies unchanged versus c6b93c43.
+
+Build 4.02 s, repository lint same three warnings, changed-script lint,
+24 benchmark and 21 geo/EPT tests pass; diff check clean. Raw cycle52 compaction,
+summary, comparison, control-summary/comparison, screenshot-review, trace-scan,
+negative-check and GPU files retain evidence. One-page decision and local PR
+reproduction updated; no PR publication or public raw data. One oversized host
+inspection output; corrected to selective field reads. No failed browser operation.
+One failed metadata optimization approach; do not retry dictionary columns.
+No issue reaches two approaches or three consecutive operational failures.
+No Git writes, messages, push, merge, deployment, sandbox bypass or step 1.
+CONTINUE. Next smallest action: test a different lossless representation offline
+(e.g. only dictionary-code low-cardinality columns), requiring byte savings and
+exact identity/geometry before another browser trial. Boston/Google parity,
+surveyed positioning/heights, topology, task/fixed-memory gates remain open.

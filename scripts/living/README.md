@@ -2269,3 +2269,65 @@ pass. Product/dependencies unchanged versus c6b93c43. Original Boston original
 bounded app/data/common camera missing; Google deferred 0/20, $0. No product
 change, publication, Git writes or step 1. Next: lossless feature-range metadata
 compaction experiment, preserving all identities and equivalent geometry.
+
+## Cycle 52: rejected lossless metadata experiment
+
+Dictionary columns in `range-metadata.js` reconstruct full feature objects in the
+worker, including absent fields versus null. `compact-ranges.cjs` writes a new
+private fixture, preserving the source directory, all attribution and all meshes.
+It verifies exact decoded positions, materials, groups and ranges against the
+source for both formats on all 68 tiles. No saved-scene or product change. The
+optional representation is supported by this production harness; it is not a
+proposed public format. Reject dictionary columns as a budget improvement: coarse
+gzip grew 152,838 B GLB / 153,031 B LBT2. Defaults remain unchanged.
+
+Reproduce from repo root (choose a new output directory if it already exists):
+
+```sh
+node scripts/living/compact-ranges.cjs .local-living/fixtures/8km-restored .local-living/fixtures/8km-compact > .local-living/evidence/cycle52-compaction.json
+node --test scripts/living/range-metadata.test.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-compact LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_WORKER_BOUNDS=1 LIVING_WORKER_BOXES=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-compact LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_WORKER_BOUNDS=1 LIVING_WORKER_BOXES=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/summarize-replacement.cjs GLB_RUN LBT2_RUN
+node scripts/living/compare-metadata.cjs .local-living/evidence/cycle52-compaction.json GLB_RUN LBT2_RUN .local-living/evidence/production-startup-1798623101339 .local-living/evidence/production-startup-1798623146466
+```
+
+Run browser commands sequentially and await completion. Endpoint is optional
+elsewhere (local launch fallback); this session uses the provided browser only.
+Production cold editor, 20 Mbps/40 ms, normal hit testing, worker boxes, profiler,
+full overview camera and child 3 delayed 2500 ms match retained cycle51 controls.
+Comparison checks actual sampled poses and exact response sizes against both
+fixtures. No acquisition, external requests, paid requests or hidden downloads.
+
+Local PR evidence, not published: GLB
+`.local-living/evidence/production-startup-1798623319375`, LBT2
+`.local-living/evidence/production-startup-1798623360352`. Raw profile JSON,
+PNG screenshots, CPU profiles and traces remain local. Inspected GLB
+`desktop-delayed.png`, `desktop-unloaded.png`, LBT2 `phone-sized-delayed.png`:
+full footprint retained under delay, absent on unload. `cycle52-screenshot-review`
+records hashes; eight CPU/trace files scanned clean. `cycle52-{compaction,summary,
+comparison,trace-scan}.json` retain raw accounting and checks.
+
+ANGLE Metal Apple M2, Chromium 149.0.7827.55, M2 / 8 GiB, not midrange. Desktop
+1280×800 DPR1, phone-sized 390×844 DPR2 same-host emulation, not a physical phone.
+Parents GLB 2460/2357 ms, LBT2 1769/1753; all children 6438/6435 and 5597/5677.
+Payload transfer 14,267,594 / 11,725,183 B includes timing headers, excludes shell
+and worker. FPS 58.200/58.082 and 58.160/57.898; p95 18.6–19.1 ms, max 115.6 ms.
+Three >50 ms tasks/profile, maxima 98/96 and 97/97 ms. Sampled heap peaks
+145–150 MB, post-unload 140–144 MB; seven geometries and no payload starts in
+one second after unload. Four swaps, 68 payloads, zero errors/blank regional samples.
+No fixed-memory/task/parity pass or first-pixel/recognition onset inferred.
+
+Parent deltas versus cycle51 +164.5/−4.8 ms GLB, −14.3/+6.0 ms LBT2; slower
+retained. Single sequential profiled samples are not causal evidence. Original
+Boston bounded original app/data/common camera remain missing; Google deferred,
+ledger 0/20, $0, parity required. No product changes, PR publication or step 1.
+
+Validation: production build 4.02 s, repository lint same three warnings,
+changed-script lint, 24 benchmark and 21 geo/EPT tests pass. One-byte response
+mismatch rejected. Default 2 km GLB control
+`production-startup-1798623402917` passes replacement assertions and identical
+camera/payload checks versus cycle48: parent 537.4/512.6 ms, +60.3/+14.0 ms;
+slower retained, no causal claim. Zero errors, seven geometries after unload,
+no later payload starts. Raw `cycle52-control-{summary,comparison}.json`.
+Do not retry dictionary columns; test a different representation offline first.

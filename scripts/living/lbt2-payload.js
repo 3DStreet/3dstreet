@@ -13,6 +13,12 @@ function decodeLbt2(buffer) {
   const head = JSON.parse(
     new TextDecoder().decode(new Uint8Array(buffer, 8, length))
   );
+  if (head?.packedRanges) {
+    const unpack = typeof module !== 'undefined'
+      ? require('./range-metadata.js').unpackRanges
+      : self.unpackRanges;
+    head.ranges = unpack(head.packedRanges);
+  }
   const [offset, count, type, width] = head.s.positions;
   if (head.layout === 'int16-local') {
     if (

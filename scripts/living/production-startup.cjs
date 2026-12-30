@@ -200,6 +200,7 @@ const server = http.createServer((req, res) => {
       'Cache-Control': 'no-store'
     });
     res.end(
+      fs.readFileSync('scripts/living/range-metadata.js', 'utf8') + '\n' +
       fs.readFileSync(`scripts/living/${format}-payload.js`, 'utf8') +
         '\n' +
         fs.readFileSync('scripts/living/geometry-worker.js', 'utf8')
