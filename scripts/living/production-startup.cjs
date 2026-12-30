@@ -6,6 +6,7 @@ const http = require('node:http');
 const os = require('node:os');
 const { chromium } = require('playwright');
 const root = process.cwd();
+const replacementMode = process.env.LIVING_REPLACEMENT === '1';
 const withGeometry = process.env.LIVING_STARTUP_GEOMETRY === '1';
 const format = process.env.LIVING_FORMAT || 'glb';
 if (!['glb', 'lbt2'].includes(format)) {
@@ -27,6 +28,27 @@ const save = (name, value) =>
   fs.writeFileSync(path.join(out, name), JSON.stringify(value, null, 2));
 const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
+  if (
+    replacementMode &&
+    /^\/bench\/boston-replacement-(parent|[0-3])\.(glb|lbt2)$/.test(pathname)
+  ) {
+    const body = zlib.gzipSync(
+      fs.readFileSync('.local-living/fixtures/' + path.basename(pathname)),
+      { level: 6 }
+    );
+    const send = () => {
+      res.writeHead(200, {
+        'Content-Type': 'application/octet-stream',
+        'Content-Encoding': 'gzip',
+        'Content-Length': body.length,
+        'Cache-Control': 'no-store'
+      });
+      res.end(body);
+    };
+    if (pathname.includes('replacement-3.')) setTimeout(send, 2500);
+    else send();
+    return;
+  }
   if (withGeometry && pathname === `/bench/surface.${format}`) {
     res.writeHead(200, {
       'Content-Type': 'application/octet-stream',
@@ -105,6 +127,7 @@ async function main() {
     browser: browser.version(),
     hardwareTier: 'not classified',
     build: 'dist',
+    replacementMode,
     format: withGeometry ? format : null,
     payloadContentEncoding: withGeometry ? 'gzip' : null,
     fixture: withGeometry
@@ -114,8 +137,9 @@ async function main() {
           )
         )
       : null,
-    cameraPolicy:
-      'ECEF north/up/east; initial [-2100,1700,1500], target origin; quarter orbit navigation 6000–11000 ms',
+    cameraPolicy: replacementMode
+      ? 'ECEF north/up/east; fixed [-6000,8000,6000], target origin, all formats/profiles'
+      : 'ECEF north/up/east; initial [-2100,1700,1500], target origin; quarter orbit navigation 6000–11000 ms',
     onboarding: 'fresh context; tutorialGroup=control; locale=en'
   });
   try {
@@ -238,80 +262,132 @@ async function main() {
           await page.waitForFunction(
             () => !!document.querySelector('a-scene')?.camera
           );
-          await page.evaluate(async (payloadFormat) => {
-            const scene = document.querySelector('a-scene');
-            const T = AFRAME.THREE;
-            startupProof.geometry = {
-              fetchStart: performance.now(),
-              renderedFrames: []
-            };
-            const buffer = await (
-              await fetch(`/bench/surface.${payloadFormat}`)
-            ).arrayBuffer();
-            startupProof.geometry.received = performance.now();
-            const worker = new Worker('/bench/geometry-worker.js');
-            let decoded;
-            try {
-              decoded = await new Promise((resolve, reject) => {
-                worker.onmessage = ({ data }) =>
-                  data.error
-                    ? reject(Error('Fixture decode failed'))
-                    : resolve(data);
-                worker.onerror = () => reject(Error('Fixture worker failed'));
-                worker.postMessage({ format: payloadFormat, buffer }, [buffer]);
+          if (replacementMode) {
+            const run = page.evaluate(
+              require('./replacement-browser.cjs'),
+              format
+            );
+            run.catch(() => {});
+            await page.waitForFunction(
+              () => startupProof.replacement?.parentDraw
+            );
+            {
+              const before = await page.evaluate(() => performance.now());
+              await page.screenshot({
+                path: path.join(out, `${profile.name}-parent.png`)
               });
-            } finally {
-              worker.terminate();
+              const after = await page.evaluate(() => performance.now());
+              save(`${profile.name}-parent-capture.json`, { before, after });
             }
-            const geometry = new T.BufferGeometry();
-            geometry.setAttribute(
-              'position',
-              new T.BufferAttribute(new Float32Array(decoded.positions), 3)
+            await page.waitForFunction(
+              () =>
+                startupProof.replacement?.tiles.length === 5 &&
+                !startupProof.replacement.swap
             );
-            geometry.setAttribute(
-              'normal',
-              new T.BufferAttribute(new Float32Array(decoded.normals), 3)
-            );
-            for (const g of decoded.groups) {
-              geometry.addGroup(g.start, g.count, g.materialIndex);
+            {
+              const before = await page.evaluate(() => performance.now());
+              await page.screenshot({
+                path: path.join(out, `${profile.name}-delayed.png`)
+              });
+              const after = await page.evaluate(() => performance.now());
+              save(`${profile.name}-delayed-capture.json`, { before, after });
             }
-            const materials = decoded.materials.map(
-              (color) =>
-                new T.MeshStandardMaterial({
-                  color: new T.Color().fromArray(color),
-                  roughness: 1
-                })
-            );
-            const mesh = new T.Mesh(geometry, materials);
-            const group = new T.Group();
-            group.add(mesh, new T.HemisphereLight(0xd9edff, 0x424b53, 3));
-            const light = new T.DirectionalLight(0xffffff, 3);
-            light.position.set(-600, 1800, -800);
-            group.add(light);
-            scene.object3D.add(group);
-            scene.camera.position.set(-2100, 1700, 1500);
-            scene.camera.lookAt(0, 0, 0);
-            scene.camera.far = 12000;
-            scene.camera.updateProjectionMatrix();
-            startupProof.geometry.attached = performance.now();
-            startupProof.geometry.workerComputeMs = decoded.computeMs;
-            startupProof.geometry.triangles =
-              geometry.attributes.position.count / 3;
-            startupProof.geometry.featureRanges = decoded.featureRanges;
-            mesh.onAfterRender = () => {
-              const frames = startupProof.geometry.renderedFrames;
-              const frame = scene.renderer.info.render.frame;
-              if (frames.at(-1)?.frame !== frame) {
-                frames.push({ frame, time: performance.now() });
+            await page.waitForFunction(() => startupProof.replacement?.swap);
+            {
+              const before = await page.evaluate(() => performance.now());
+              await page.screenshot({
+                path: path.join(out, `${profile.name}-children.png`)
+              });
+              const after = await page.evaluate(() => performance.now());
+              save(`${profile.name}-children-capture.json`, { before, after });
+            }
+            await run;
+            {
+              const before = await page.evaluate(() => performance.now());
+              await page.screenshot({
+                path: path.join(out, `${profile.name}-unloaded.png`)
+              });
+              const after = await page.evaluate(() => performance.now());
+              save(`${profile.name}-unloaded-capture.json`, { before, after });
+            }
+          } else {
+            await page.evaluate(async (payloadFormat) => {
+              const scene = document.querySelector('a-scene');
+              const T = AFRAME.THREE;
+              startupProof.geometry = {
+                fetchStart: performance.now(),
+                renderedFrames: []
+              };
+              const buffer = await (
+                await fetch(`/bench/surface.${payloadFormat}`)
+              ).arrayBuffer();
+              startupProof.geometry.received = performance.now();
+              const worker = new Worker('/bench/geometry-worker.js');
+              let decoded;
+              try {
+                decoded = await new Promise((resolve, reject) => {
+                  worker.onmessage = ({ data }) =>
+                    data.error
+                      ? reject(Error('Fixture decode failed'))
+                      : resolve(data);
+                  worker.onerror = () => reject(Error('Fixture worker failed'));
+                  worker.postMessage({ format: payloadFormat, buffer }, [
+                    buffer
+                  ]);
+                });
+              } finally {
+                worker.terminate();
               }
-              if (startupProof.geometry.firstDraw === undefined) {
-                startupProof.geometry.firstDraw = performance.now();
+              const geometry = new T.BufferGeometry();
+              geometry.setAttribute(
+                'position',
+                new T.BufferAttribute(new Float32Array(decoded.positions), 3)
+              );
+              geometry.setAttribute(
+                'normal',
+                new T.BufferAttribute(new Float32Array(decoded.normals), 3)
+              );
+              for (const g of decoded.groups) {
+                geometry.addGroup(g.start, g.count, g.materialIndex);
               }
-              startupProof.geometry.lastDraw = performance.now();
-              startupProof.geometry.drawCalls =
-                (startupProof.geometry.drawCalls || 0) + 1;
-            };
-          }, format);
+              const materials = decoded.materials.map(
+                (color) =>
+                  new T.MeshStandardMaterial({
+                    color: new T.Color().fromArray(color),
+                    roughness: 1
+                  })
+              );
+              const mesh = new T.Mesh(geometry, materials);
+              const group = new T.Group();
+              group.add(mesh, new T.HemisphereLight(0xd9edff, 0x424b53, 3));
+              const light = new T.DirectionalLight(0xffffff, 3);
+              light.position.set(-600, 1800, -800);
+              group.add(light);
+              scene.object3D.add(group);
+              scene.camera.position.set(-2100, 1700, 1500);
+              scene.camera.lookAt(0, 0, 0);
+              scene.camera.far = 12000;
+              scene.camera.updateProjectionMatrix();
+              startupProof.geometry.attached = performance.now();
+              startupProof.geometry.workerComputeMs = decoded.computeMs;
+              startupProof.geometry.triangles =
+                geometry.attributes.position.count / 3;
+              startupProof.geometry.featureRanges = decoded.featureRanges;
+              mesh.onAfterRender = () => {
+                const frames = startupProof.geometry.renderedFrames;
+                const frame = scene.renderer.info.render.frame;
+                if (frames.at(-1)?.frame !== frame) {
+                  frames.push({ frame, time: performance.now() });
+                }
+                if (startupProof.geometry.firstDraw === undefined) {
+                  startupProof.geometry.firstDraw = performance.now();
+                }
+                startupProof.geometry.lastDraw = performance.now();
+                startupProof.geometry.drawCalls =
+                  (startupProof.geometry.drawCalls || 0) + 1;
+              };
+            }, format);
+          }
         }
         await screenshots;
         const result = await page.evaluate(() => {
@@ -360,9 +436,11 @@ async function main() {
           .replace(/wss?:\/\/[^"\s]+/g, '[private endpoint]');
         fs.writeFileSync(path.join(out, `${profile.name}-trace.json`), clean);
         save(`${profile.name}.json`, {
-          kind: withGeometry
-            ? 'normal-app-real-geometry-control'
-            : 'offline-production-shell-control',
+          kind: replacementMode
+            ? 'normal-app-replacement-control'
+            : withGeometry
+              ? 'normal-app-real-geometry-control'
+              : 'offline-production-shell-control',
           profile,
           format: withGeometry ? format : null,
           payloadContentEncoding: withGeometry ? 'gzip' : null,

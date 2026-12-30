@@ -1,0 +1,83 @@
+// Offline measurements only; draw callbacks are not presented-pixel timestamps.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const out = [];
+for (const dir of process.argv.slice(2)) {
+  for (const profile of ['desktop', 'phone-sized']) {
+    const read = (name) => JSON.parse(fs.readFileSync(path.join(dir, name)));
+    const r = read(profile + '.json');
+    const p = r.replacement;
+    assert.ok(p.swapped);
+    assert.equal(p.tiles.length, 5);
+    const active = p.frames.filter(
+      (f) => f.time >= p.parentDraw && f.time < p.unloaded
+    );
+    const blanks = active.filter((f) => !f.parentVisible && !f.childrenVisible);
+    assert.equal(blanks.length, 0);
+    const during = p.frames.filter(
+      (f) => f.time >= p.parentDraw && f.time < p.swap
+    );
+    assert.ok(during.every((f) => f.parentVisible && f.childrenVisible === 0));
+    const frames = [
+      ...new Set(
+        p.tiles.flatMap((t) => (t.renderedFrames || []).map((f) => f.time))
+      )
+    ].sort((a, b) => a - b);
+    // Deduplicate by renderer frame, not by individual material/mesh callback.
+    const rendered = new Map();
+    for (const t of p.tiles) {
+      for (const f of t.renderedFrames || []) {
+        if (!rendered.has(f.frame)) {
+          rendered.set(f.frame, f.time);
+        }
+      }
+    }
+    const times = [...rendered.values()].sort((a, b) => a - b);
+    const intervals = times
+      .slice(1)
+      .map((t, i) => t - times[i])
+      .sort((a, b) => a - b);
+    const resources = r.resources.filter((e) =>
+      e.path.includes('/boston-replacement-')
+    );
+    out.push({
+      dir,
+      profile,
+      format: r.format,
+      gpu: r.renderer,
+      errors: r.errors,
+      layerOn: p.layerOn,
+      parentDrawFromLayerOn: p.parentDraw - p.layerOn,
+      allChildrenDrawFromLayerOn:
+        Math.max(...p.tiles.slice(1).map((t) => t.firstDraw)) - p.layerOn,
+      swapFromLayerOn: p.swap - p.layerOn,
+      parentCapture: read(profile + '-parent-capture.json'),
+      delayedCapture: read(profile + '-delayed-capture.json'),
+      blankVisibilitySamples: blanks.length,
+      parentRetainedSamples: during.length,
+      renderedFps: ((times.length - 1) * 1000) / (times.at(-1) - times[0]),
+      frameIntervalP95: intervals[Math.floor(intervals.length * 0.95)],
+      maxFrameInterval: Math.max(...intervals),
+      workerCompute: p.tiles.map((t) => t.workerComputeMs),
+      payloads: resources,
+      totalPayloadTransfer: resources.reduce((n, e) => n + e.transferSize, 0),
+      tasksDuringLayer: r.tasks.filter(
+        (t) => t.start + t.duration > p.layerOn && t.start < p.unloaded
+      ),
+      allTasks: r.tasks,
+      peakSampledHeap: Math.max(...p.frames.map((f) => f.heap || 0)),
+      beforeUnload: p.beforeUnload,
+      afterUnload: p.afterUnload,
+      fixtureRequestsAfterUnload: resources.filter((e) => e.start >= p.unloaded)
+        .length,
+      firstVisibleGeometryMs: null,
+      recognizableCoverageMs: null,
+      usefulDetailMs: null,
+      caveat:
+        'Single delayed-response control. Visibility samples and first draw callbacks do not prove every presented frame or recognition; finite sampled heap is not a fixed memory bound.',
+      callbackTimeSamples: frames.length
+    });
+  }
+}
+console.log(JSON.stringify(out, null, 2));

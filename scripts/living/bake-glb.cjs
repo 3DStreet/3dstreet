@@ -1,9 +1,10 @@
 // Offline step 0 payload experiment; optional common frame, no product integration.
 const fs = require('node:fs');
 const fixture =
-  process.env.LIVING_SCENE_FRAME === '1'
+  process.env.LIVING_FIXTURE ||
+  (process.env.LIVING_SCENE_FRAME === '1'
     ? 'boston-scene-surface'
-    : 'boston-surface';
+    : 'boston-surface');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const THREE = require('three');
@@ -104,7 +105,7 @@ const evidence = {
   caveat: 'GLB payload only, not 3D Tiles, terrain, LOD or LBT2 comparison'
 };
 fs.writeFileSync(
-  `.local-living/evidence/${process.env.LIVING_SCENE_FRAME === '1' ? 'scene-frame-' : ''}glb-bake.json`,
+  `.local-living/evidence/${process.env.LIVING_FIXTURE ? fixture + '-' : process.env.LIVING_SCENE_FRAME === '1' ? 'scene-frame-' : ''}glb-bake.json`,
   JSON.stringify(evidence, null, 2)
 );
 console.log(JSON.stringify(evidence));

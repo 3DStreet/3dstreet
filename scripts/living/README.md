@@ -633,3 +633,56 @@ Google dispatch is authorized by either experiment. A multi-target attachment
 prototype failed initialization twice, then stalled; its source is retained
 privately in `checks/cycle22-rejected-target-experiment.cjs`, not the deliverable.
 Per the owner's two-approach rule, request direction before another gate design.
+
+## Cycle 23: delayed coarse-parent replacement in the production editor
+
+Google is deferred by owner decision: no paid traffic or further gate work.
+The original Boston baseline remains unmeasured. Its cached `City.init` needs
+whole-city height/shore inputs, and `update` preloads every far ground/building tile after first view at quality ≥0.7;
+the cached research files are not a runnable app plus original data package.
+An unrestricted visit risks the explicitly excluded whole-city preload. Filtering
+that visit changes baseline behavior and still lacks an equivalent camera hook.
+No public visit, archive download or substituted original baseline was used.
+A bounded original app/data package with a pinned camera remains needed.
+
+Local reproduction, from repository root, after dependencies are installed:
+
+```sh
+node scripts/living/bake-replacement.cjs
+npm run dist
+LIVING_REPLACEMENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=glb LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/production-startup.cjs
+LIVING_REPLACEMENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=lbt2 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/production-startup.cjs
+node scripts/living/summarize-replacement.cjs <glb-run-directory> <lbt2-run-directory>
+```
+
+Omit the endpoint environment variable for the portable local launch fallback.
+Never publish the endpoint or raw fixture. All external browser requests block.
+Both formats use the same fixed camera `[-6000,8000,6000]` looking at origin,
+20 Mbps/40 ms, cold context/cache, existing production render loop and UI.
+The fourth child HTTP response is deliberately delayed 2500 ms. Children stay
+hidden until all four have decoded in workers, then replace the entire parent
+in one animation callback. Parent geometry is disposed; children unload after
+2500 ms, followed by 1000 ms observation. No scene is saved.
+
+This is a **replacement control**, not the final format candidate. The existing
+2 km licensed scene-frame geometry is snapped to 2 m horizontal/6.25 cm vertical
+for the parent and 6.25 cm for children; zero-area triangles are removed.
+Triangle centroids assign four spatial partitions, whose geometry bounds can
+overlap. These are not clipped 1 km cells. Transport remains Float32 in both
+GLB and LBT2, not integer quantized transport or a TilesRenderer plugin.
+Every payload pair is decoded and compared byte-for-byte with equal metadata.
+Source ID/version/fragment ranges survive on retained geometry; one entire
+parent range collapses, so complete identity coverage is **not passed**.
+Height/display-offset snapping and assumed ellipsoidal-zero terrain are explicit
+limitations. Original source fixtures and notices remain intact.
+
+Raw cycle 23 runs: `.local-living/evidence/production-startup-1798615273388`
+(GLB), `production-startup-1798615314313` (LBT2). Each has desktop/phone-sized
+`*-parent.png`, `*-delayed.png`, `*-children.png`, `*-unloaded.png`, capture time
+brackets, JSON measurements and sanitized traces. Summary/assertions:
+`cycle23-replacement-summary.json`; bake/equivalence: `replacement-bake.json`.
+Screenshots show uncropped footprints; some parent captures retain the normal
+app loading bar. First draw is not first presented pixels or recognition.
+The summary asserts parent retention and no blank visibility samples, not every
+presented frame. No fixed memory, camera-motion FPS, hidden cancellation,
+failed-child, 8 km, surveyed alignment or external parity pass is implied.

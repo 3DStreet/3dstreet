@@ -2,9 +2,10 @@
 // See LIVING-BOSTON-LICENSE.txt. Preserve Float32 bytes, without quantization.
 const fs = require('node:fs');
 const fixture =
-  process.env.LIVING_SCENE_FRAME === '1'
+  process.env.LIVING_FIXTURE ||
+  (process.env.LIVING_SCENE_FRAME === '1'
     ? 'boston-scene-surface'
-    : 'boston-surface';
+    : 'boston-surface');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { decodeGlb } = require('./glb-payload.js');
@@ -55,7 +56,7 @@ const report = {
     'LBT2 lossless Float32 byte layout; not upstream quantized mesh layout or TilesRenderer plugin'
 };
 fs.writeFileSync(
-  `.local-living/evidence/${process.env.LIVING_SCENE_FRAME === '1' ? 'scene-frame-' : ''}lbt2-bake.json`,
+  `.local-living/evidence/${process.env.LIVING_FIXTURE ? fixture + '-' : process.env.LIVING_SCENE_FRAME === '1' ? 'scene-frame-' : ''}lbt2-bake.json`,
   JSON.stringify(report, null, 2)
 );
 console.log(JSON.stringify(report));

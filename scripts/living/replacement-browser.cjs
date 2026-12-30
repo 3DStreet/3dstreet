@@ -1,0 +1,149 @@
+/* global AFRAME, startupProof */
+// Runs only inside the existing production benchmark page; no product adapter.
+module.exports = async function replacement(payloadFormat) {
+  const scene = document.querySelector('a-scene');
+  const T = AFRAME.THREE;
+  const proof = (startupProof.replacement = {
+    layerOn: performance.now(),
+    tiles: [],
+    frames: [],
+    events: []
+  });
+  const group = new T.Group();
+  group.add(new T.HemisphereLight(0xd9edff, 0x424b53, 3));
+  const light = new T.DirectionalLight(0xffffff, 3);
+  light.position.set(-600, 1800, -800);
+  group.add(light);
+  scene.object3D.add(group);
+  scene.camera.position.set(-6000, 8000, 6000);
+  scene.camera.lookAt(0, 0, 0);
+  scene.camera.far = 50000;
+  scene.camera.updateProjectionMatrix();
+  const pose = () => {
+    scene.camera.position.set(-6000, 8000, 6000);
+    scene.camera.lookAt(0, 0, 0);
+  };
+  let running = true;
+  let parent;
+  let children = [];
+  let swapped = false;
+  const tick = () => {
+    if (!running) return;
+    pose();
+    proof.frames.push({
+      time: performance.now(),
+      frame: scene.renderer.info.render.frame,
+      parentVisible: !!parent?.visible,
+      childrenVisible: children.filter((m) => m.visible).length,
+      geometries: scene.renderer.info.memory.geometries,
+      heap: performance.memory?.usedJSHeapSize
+    });
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  async function load(name) {
+    const record = { name, fetchStart: performance.now() };
+    proof.tiles.push(record);
+    const buffer = await (
+      await fetch('/bench/' + name + '.' + payloadFormat)
+    ).arrayBuffer();
+    record.received = performance.now();
+    const worker = new Worker('/bench/geometry-worker.js');
+    let decoded;
+    try {
+      decoded = await new Promise((resolve, reject) => {
+        worker.onmessage = ({ data }) =>
+          data.error ? reject(Error(data.error)) : resolve(data);
+        worker.onerror = () => reject(Error('worker failed'));
+        worker.postMessage({ format: payloadFormat, buffer }, [buffer]);
+      });
+    } finally {
+      worker.terminate();
+    }
+    record.workerComputeMs = decoded.computeMs;
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new T.BufferAttribute(new Float32Array(decoded.positions), 3)
+    );
+    geometry.setAttribute(
+      'normal',
+      new T.BufferAttribute(new Float32Array(decoded.normals), 3)
+    );
+    for (const g of decoded.groups) {
+      geometry.addGroup(g.start, g.count, g.materialIndex);
+    }
+    const materials = decoded.materials.map(
+      (c) =>
+        new T.MeshStandardMaterial({
+          color: new T.Color().fromArray(c),
+          roughness: 1
+        })
+    );
+    const mesh = new T.Mesh(geometry, materials);
+    mesh.visible = false;
+    group.add(mesh);
+    record.triangles = geometry.attributes.position.count / 3;
+    record.featureRanges = decoded.featureRanges;
+    record.prepared = performance.now();
+    mesh.onAfterRender = () => {
+      if (record.firstDraw === undefined) record.firstDraw = performance.now();
+      record.lastDraw = performance.now();
+      record.renderedFrames ??= [];
+      const frame = scene.renderer.info.render.frame;
+      if (record.renderedFrames.at(-1)?.frame !== frame) {
+        record.renderedFrames.push({ frame, time: performance.now() });
+      }
+    };
+    return mesh;
+  }
+  parent = await load('boston-replacement-parent');
+  parent.visible = true;
+  await new Promise((resolve) => {
+    const wait = () =>
+      proof.tiles[0].firstDraw === undefined
+        ? requestAnimationFrame(wait)
+        : resolve();
+    wait();
+  });
+  proof.parentDraw = proof.tiles[0].firstDraw;
+  // The server delays one child by 2500 ms. Other children remain hidden until all exist.
+  children = await Promise.all(
+    [0, 1, 2, 3].map((i) => load('boston-replacement-' + i))
+  );
+  await new Promise((resolve) =>
+    requestAnimationFrame(() => {
+      children.forEach((m) => {
+        m.visible = true;
+      });
+      parent.visible = false;
+      swapped = true;
+      proof.swap = performance.now();
+      resolve();
+    })
+  );
+  const dispose = (mesh) => {
+    group.remove(mesh);
+    mesh.geometry.dispose();
+    mesh.material.forEach((m) => m.dispose());
+  };
+  dispose(parent);
+  parent = null;
+  await new Promise((resolve) => setTimeout(resolve, 2500));
+  proof.beforeUnload = {
+    time: performance.now(),
+    geometries: scene.renderer.info.memory.geometries,
+    heap: performance.memory?.usedJSHeapSize
+  };
+  children.forEach(dispose);
+  scene.object3D.remove(group);
+  proof.unloaded = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  running = false;
+  proof.afterUnload = {
+    time: performance.now(),
+    geometries: scene.renderer.info.memory.geometries,
+    heap: performance.memory?.usedJSHeapSize
+  };
+  proof.swapped = swapped;
+};

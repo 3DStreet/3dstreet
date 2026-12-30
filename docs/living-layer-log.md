@@ -1317,3 +1317,94 @@ to revert. No Git writes, uploads, messages, pushes, deployment, sandbox bypass,
 saved scene changes, controller edits or step 1. Original Boston/Google baselines,
 equivalent quantized 2/8 km replacement LODs, measured terrain/alignment and
 format decision remain outstanding. Decision record updated, not REVIEW.
+
+## Cycle 23 · owner deferred Google; actual delayed replacement measured
+
+Read log/four rules and design first, then requested repository guidance/code
+and cached issue/PR, prior-art and Boston engine/bake material as data. Read
+cached cities index once. Stayed on living/00-proof; no controller changes.
+Owner decision resolves the prior ASK: defer Google, preserve 0/20 ledger,
+$0, no paid requests or more interception work. No new acquisition this cycle.
+
+Original Boston remains specifically blocked, not substituted. Cached tiles.ts
+init requires original height/shore/metadata; lines 160–161 preload all far tiles
+after first view at quality ≥0.7, and far tiles are excluded from eviction.
+Research cache is not a complete bounded original app/data package. No verified
+common-camera hook; a filtered visit would change original behavior. No public
+visit or full archive download attempted. A bounded original package/camera
+is still needed; this assessment is not a second failed browser approach.
+
+Substantive milestone: benchmark-only bake-replacement plus production harness
+mode renders actual coarse→fine replacement from existing licensed 2 km data.
+Parent snaps horizontal positions to 2 m, vertical to 6.25 cm; fine to 6.25 cm.
+Zero-area triangles removed: parent 85,283 triangles / 4,028 ranges; four fine
+partitions total 99,940 triangles. GLB/LBT2 decode byte equality plus matching
+materials/ranges asserted for every payload. Parent maximum coordinate error
+0.999992 m, fine 0.03125 m relative to existing fixture, NOT survey alignment.
+One whole parent range collapses; complete stable identity gate remains open.
+Triangle-centroid partitions overlap geometrically; not clipped 1 km cells.
+Coordinates are quantized but transport remains Float32; not final integer
+codec/TilesRenderer candidate. Source geometry and MIT/ODbL notices retained.
+Raw bake manifest: replacement-bake.json. No saved scene or product change.
+
+Normal production UI/render loop, fixed camera [-6000,8000,6000] toward origin
+for both formats/profiles, fresh contexts/cold caches, 20 Mbps/40 ms. Fourth
+child HTTP response delayed 2500 ms. All children hidden until ready; one rAF
+callback enables children/disables parent, which is disposed. Children unload
+2500 ms later with 1000 ms absent observation. No manual renderer loop.
+Sequential GLB/LBT2 raw directories: production-startup-1798615273388 and
+production-startup-1798615314313. Summary: cycle23-replacement-summary.json.
+Contexts closed and browser disconnected; no endpoint/credentials logged.
+
+Actual check.cjs: Chromium 149.0.7827.55, ANGLE Metal Apple M2. Host Apple M2 /
+8 GiB, not midrange; desktop 1280×800 DPR1, phone-sized 390×844 DPR2 on same
+GPU, not physical phone. Layer-on→parent draw GLB 385.8/377.3 ms, LBT2
+541.8/427.8 ms. All children drawn GLB 3102.6/3112.3 ms, LBT2 3313.3/3163.1 ms.
+Parent gzip GLB/LBT2 578,791/726,936 B; all five payload transfers
+1,370,675/1,925,301 B excluding shell/worker. Worker parent compute GLB
+11.5/12.4 ms, LBT2 20.5/23.4 ms. Stationary rendered FPS 59.739/59.328 and
+59.319/59.143; max frame intervals 74.7/74.7 and 62.6/66.1 ms. No parity claim.
+
+Parent retained for 161–164 sampled frames until swap; zero blank visibility
+samples. This does not prove every presented frame. Inspected GLB desktop
+delayed/phone children and LBT2 desktop children/phone delayed screenshots:
+full footprint visible, no cropping, same camera. Some parent screenshots have
+normal app loading UI. Parent capture time brackets from layer-on GLB
+417.3–541.9/400.5–534.0 ms, LBT2 567.6–683.8/446.3–567.8 ms. These show
+visible geometry, not first presented pixels or recognizable coverage latency.
+Recognition/useful detail remain null. Phase screenshots and capture sidecars
+are in each run beside raw JSON/traces, including unloaded captures.
+
+GLB active-interval tasks 60/58 ms; LBT2 none observed. Attribution unresolved;
+no >50 ms gate pass. Peak sampled heaps GLB 55.91/53.52 MB, LBT2 50.54/58.73 MB.
+Unloading changes renderer geometry count 11→7 in all profiles; zero fixture
+requests start afterward during observation. Heap does not return to a proven
+bound. No fixed-memory, cancellation/hidden-layer, failed-child or 8 km pass.
+Zero page errors. Six traces scanned with zero sensitive patterns, recorded
+in cycle23-trace-scan.json. All external traffic remains blocked.
+
+Last-good whole-mesh production control, run sequentially after replacement:
+production-startup-1798615350072, first draw 3150.5/3152.8 ms,
+−17.9/−91.9 versus cycle22; tasks max 213/213 ms, zero errors. Raw deltas
+cycle23-last-good.json. Single samples establish no regression; product source
+and dependencies still match c6b93c43. No regression to revert. Old camera
+control is distinct from the new full-footprint replacement camera.
+
+Validation: production build 4.63 s; repository lint passes with same three
+warnings; final benchmark script lint passes; 13 existing benchmark tests and
+21 geo/EPT tests pass. Offline bake pair/range coverage assertions and four
+browser retention/no-blank visibility assertions pass. Logs checks/cycle23-*.
+Five recovered operation failures: one optional eslint config path lookup,
+four lint validations needing declaration/braces/lifetime fixes. Replaced
+formatter/fixer alternation with explicit brace edits; final validation passes.
+An overbroad metadata print was truncated; narrowed subsequent reporting.
+No failed rendering approaches, no unresolved consecutive failures, no new
+owner input needed for independent work. Performance failures retained.
+
+Next smallest action: replace Float32 transport with equivalent integer
+quantized payloads and clipped nested bounds; preserve collapsed feature mappings,
+then extend the pinned 8 km source window. Original Boston/Google parity,
+surveyed positioning/heights, recognition/detail and memory gates remain required.
+One-page decision updated; CONTINUE, not REVIEW, never step 1. No Git writes,
+PR messages, uploads, pushes, merge, deployment, paid usage or unrelated changes.
+Reproduction/evidence summary is in README for owner's PR; no PR published.
