@@ -253,16 +253,17 @@ export function buildLiving(
   function style(scene) {
     applyReferenceLayerOpacity(scene, opacity);
     if (plugin.city) {
-      // Draw sidewalks, road markings and paths after the base they sit on.
-      for (const child of scene.children) {
+      // Draw the opaque map first. Paths test against terrain and don't
+      // write depth, so their bias can't cover an authored street or object.
+      scene.renderOrder = opacity === 1 ? -1 : 0;
+      scene.traverse((child) => {
         if (child.isPoints) {
           child.material.transparent = true;
           child.renderOrder = 30;
+        } else if (opacity === 1 && child.isMesh) {
+          child.renderOrder = child.material.userData.cityOrder;
         }
-        if (opacity === 1 && child.material?.defines?.CITY_ROAD) {
-          child.renderOrder = 1;
-        }
-      }
+      });
     }
   }
   tiles.addEventListener('load-model', ({ scene, tile }) => {

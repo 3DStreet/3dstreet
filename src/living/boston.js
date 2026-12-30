@@ -98,7 +98,10 @@ function adapt(material, uniforms) {
  #include <logdepthbuf_fragment>
  // Fragment depth replaces polygonOffset under A-Frame's logarithmic depth.
  #if defined(USE_LOGARITHMIC_DEPTH_BUFFER) && defined(CITY_ROAD)
- gl_FragDepth -= 0.000017;
+ // The base has a +1 slope offset and its overlays have -1.5 in
+ // Living Boston. Use their relative bias in log depth units.
+ float slope = max(abs(dFdx(gl_FragDepth)),abs(dFdy(gl_FragDepth)));
+ gl_FragDepth -= 2.5*slope + 10./16777216.;
  #endif
  if(uCityAOOn>.5 && uRefl<.5) {
    float shade=mix(1.,texture2D(uCityAO,gl_FragCoord.xy/uCityViewport).r,1.-.4*uNight);
@@ -252,6 +255,7 @@ export class NativeBoston {
     group.rotation.y = -Math.PI / 2;
     const add = (geometry, material, cast = false, tree = false) => {
       const mesh = new T.Mesh(geometry, adapt(material, this.u));
+      if (tree) material.userData.cityOrder = 8;
       if (!tree) mesh.scale.setScalar(scale);
       geometry.boundingSphere = new T.Sphere(
         new T.Vector3(),
@@ -268,6 +272,7 @@ export class NativeBoston {
       g.setIndex(new T.BufferAttribute(s[key + 'i'], 1));
       if (s[key + 'ground']) g.userData.groundIndex = s[key + 'ground'];
       const material = make();
+      material.userData.cityOrder = { b: 0, o: 1, w: 4, s: 6, '': 7 }[key];
       if (key === 'o') material.defines.CITY_ROAD = 1;
       add(g, material, cast);
     };
