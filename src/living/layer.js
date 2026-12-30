@@ -4,6 +4,7 @@ import { createSceneFrame } from '../tested/geo-reference.js';
 import { sourceCovers } from '../tested/geo-data-sources.js';
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
 import { refine } from './refinement.js';
+import { citySettings, wantsTile } from './settings.js';
 import { NativeBoston, nativeIndex } from './boston.js';
 const T = AFRAME.THREE;
 
@@ -78,6 +79,13 @@ class LivingPlugin {
       this.failed = true;
       this.cancel('Living worker failed');
     };
+  }
+  calculateTileViewError(tile, target) {
+    if (!this.city || wantsTile(tile.content?.uri, this.settings, this.night)) {
+      return false;
+    }
+    target.inView = false;
+    return true;
   }
   cancel(message) {
     for (const job of this.pending.values()) job.reject(new Error(message));
@@ -187,7 +195,12 @@ class LivingPlugin {
   }
 }
 
-export function buildLiving(source, geo, options, { onDraw, onStreaming }) {
+export function buildLiving(
+  source,
+  geo,
+  options,
+  { getEnvironment, onDraw, onStreaming }
+) {
   if (!sourceCovers(source, geo.longitude, geo.latitude)) {
     return { object: null, info: { status: 'outside' } };
   }
@@ -202,15 +215,22 @@ export function buildLiving(source, geo, options, { onDraw, onStreaming }) {
   tiles.group.raycast = () => false;
   tiles.loadSiblings = false;
   let camera;
+  const unsubscribe = citySettings.subscribe(onDraw);
   let opacity = options.opacity / 100;
   tiles.addEventListener('tiles-load-start', () => onStreaming(true));
   tiles.addEventListener('tiles-load-end', () => onStreaming(false));
   function style(scene) {
     applyReferenceLayerOpacity(scene, opacity);
-    if (plugin.city && opacity === 1) {
+    if (plugin.city) {
       // Draw sidewalks, road markings and paths after the base they sit on.
       for (const child of scene.children) {
-        if (child.material?.defines?.CITY_ROAD) child.renderOrder = 1;
+        if (child.isPoints) {
+          child.material.transparent = true;
+          child.renderOrder = 30;
+        }
+        if (opacity === 1 && child.material?.defines?.CITY_ROAD) {
+          child.renderOrder = 1;
+        }
       }
     }
   }
@@ -250,6 +270,9 @@ export function buildLiving(source, geo, options, { onDraw, onStreaming }) {
         tiles.setCamera(camera);
       }
       tiles.setResolutionFromRenderer(camera, renderer);
+      const env = getEnvironment?.();
+      plugin.settings = citySettings.getState();
+      plugin.night = env?.data.preset === 'night';
       tiles.update();
       if (!tiles.root) return;
       const parents = tiles.root.children;
@@ -257,6 +280,7 @@ export function buildLiving(source, geo, options, { onDraw, onStreaming }) {
       if (needed.length && needed.every((t) => tiles.visibleTiles.has(t))) {
         if (!tiles.group.visible) {
           tiles.group.visible = true;
+          if (plugin.city) citySettings.setState({ active: true });
           reveal();
           onDraw();
         }
@@ -271,13 +295,26 @@ export function buildLiving(source, geo, options, { onDraw, onStreaming }) {
       for (const parent of parents) {
         refine(parent, tiles.visibleTiles, tiles.frameCount);
       }
-      if (tiles.group.visible) plugin.city?.update(camera, renderer, opacity);
+      if (tiles.group.visible && plugin.city) {
+        plugin.city.update(
+          camera,
+          renderer,
+          opacity,
+          env,
+          plugin.settings,
+          onDraw
+        );
+      }
     },
     applyOpacity(value) {
       opacity = value;
       tiles.forEachLoadedModel(style);
     },
     dispose() {
+      unsubscribe();
+      if (plugin.city && tiles.group.visible) {
+        citySettings.setState({ active: false });
+      }
       tiles.dispose();
     }
   };

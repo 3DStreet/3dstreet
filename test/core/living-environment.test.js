@@ -1,0 +1,71 @@
+/* global describe, it */
+import assert from 'node:assert/strict';
+import { Matrix4, Object3D, Vector3 } from 'three';
+import { makeUniforms } from '../../src/living/native/env.js';
+import { syncEnvironment } from '../../src/living/environment.js';
+import {
+  CITY_DEFAULTS,
+  displayOptions,
+  wantsTile
+} from '../../src/living/settings.js';
+
+describe('Living Cities environment', () => {
+  function setup() {
+    const u = makeUniforms();
+    u.toCity = { value: new Matrix4().makeRotationY(Math.PI / 2) };
+    const light = new Object3D();
+    light.position.set(0, 3, 4);
+    const env = { data: { preset: 'day' }, light2: { object3D: light } };
+    const settings = {
+      display: CITY_DEFAULTS,
+      season: 'winter',
+      surface: 'dry'
+    };
+    const update = () => syncEnvironment(u, env, settings);
+    update();
+    return { u, light, env, settings, update };
+  }
+  it('follows sun dial previews in city coordinates before the preset changes', () => {
+    const { u, light, update } = setup();
+    assert(u.uSunDir.value.distanceTo(new Vector3(0.8, 0.6, 0)) < 1e-6);
+    light.position.set(4, 3, 0);
+    update();
+    assert(u.uSunDir.value.distanceTo(new Vector3(0, 0.6, -0.8)) < 1e-6);
+    assert.equal(u.uShadowOn.value, 1);
+  });
+  it('updates lamps, shadows and surfaces when presets change', () => {
+    const { u, env, settings, update } = setup();
+    env.data.preset = 'night';
+    settings.surface = 'snow';
+    update();
+    assert.equal(u.uLamps.value, 1);
+    assert.equal(u.uShadowOn.value, 0);
+    assert.equal(u.uSnow.value, 1);
+    env.data.preset = 'foggy';
+    settings.surface = 'wet';
+    settings.season = 'summer';
+    update();
+    assert.equal(u.uLamps.value, 0);
+    assert.equal(u.uShadowOn.value, 0);
+    assert.equal(u.uSnow.value, 0);
+    assert.equal(u.uWet.value, 1);
+    assert.equal(u.uLeaf.value, 1);
+  });
+  it('filters preferences and retains canopy tiles only when needed for lamps or trees', () => {
+    const display = displayOptions({
+      traffic: 'false',
+      buildings: false,
+      trees: false,
+      unknown: true
+    });
+    assert.equal(display.traffic, false);
+    assert(!('unknown' in display));
+    for (const uri of ['b/a', 'l/a', 't/a']) {
+      assert.equal(wantsTile(uri, { display }, false), false);
+    }
+    assert.equal(wantsTile('t/a', { display }, true), true);
+    display.lights = false;
+    assert.equal(wantsTile('t/a', { display }, true), false);
+    assert.equal(wantsTile('g/a', { display }, true), true);
+  });
+});

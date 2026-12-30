@@ -4,6 +4,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import PropertyRow from './PropertyRow';
 import SelectWidget from '../widgets/SelectWidget';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
+import { LivingEnvironment } from './LivingControls';
 import SunDial from './SunDial/SunDial';
 import Events from '../../lib/Events';
 import { withBusyCursor } from '../../lib/busyCursor';
@@ -128,6 +129,7 @@ const EnvironmentSidebar = ({ entity }) => {
             }
             showNumberInput
           />
+          <LivingEnvironment />
         </div>
       </div>
     </div>

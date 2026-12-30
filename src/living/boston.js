@@ -3,7 +3,13 @@ import { makeUniforms, makeNoise } from './native/env.js';
 import { buildingMaterial, depthMaterial } from './native/buildings.js';
 import { groundMaterial } from './native/ground.js';
 import { waterMaterial } from './native/water.js';
-import { treeGeometry, treeMaterial, treeDepth } from './native/trees.js';
+import {
+  lampMaterial,
+  treeGeometry,
+  treeMaterial,
+  treeDepth
+} from './native/trees.js';
+import { syncEnvironment } from './environment.js';
 import { grade } from './native/grade.js';
 
 // Native grids are indexed east/north. Keep the original 8 km review area.
@@ -81,7 +87,7 @@ function adapt(material, uniforms) {
  #if defined(USE_LOGARITHMIC_DEPTH_BUFFER) && defined(CITY_ROAD)
  gl_FragDepth -= 0.000017;
  #endif
- gl_FragColor.rgb=agx(gl_FragColor.rgb*1.24)*vec3(1.025,1.,.965)+vec3(0.,.002,.005);
+ gl_FragColor.rgb=agx(gl_FragColor.rgb*mix(1.24,1.91,uNight),uNight)*vec3(1.025,1.,.965)+vec3(0.,.002,.005);
  gl_FragColor.a*=cityOpacity;
  }`
       );
@@ -96,19 +102,6 @@ export class NativeBoston {
     u.toCity = { value: new T.Matrix4() };
     u.cityOpacity = { value: 1 };
     u.uNoise.value = makeNoise();
-    // Native sky.ts daylight and phenology at the matched review time,
-    // 12:52 EST on Dec 30. Avoid changing the editor environment.
-    u.uSunDir.value.set(-0.25791, 0.38769, 0.88497).normalize();
-    u.uSunCol.value.set(3.128, 2.47, 1.8);
-    u.uSkyCol.value.set(0.357, 0.431, 0.528);
-    u.uGndCol.value.set(0.254, 0.227, 0.2);
-    u.uFogCol.value.set(0.628, 0.691, 0.753);
-    u.uFogDen.value = 0.000016;
-    u.uCloud.value = 0.3;
-    u.uLeaf.value = 0;
-    u.uAutumn.value = 1;
-    u.uGrass.value = 0.15;
-    u.uTrafficOn.value = 0;
     this.depth = depthMaterial.clone();
     this.treeDepth = treeDepth.clone();
     Object.assign(this.treeDepth.uniforms, u);
@@ -206,6 +199,17 @@ export class NativeBoston {
       if (key === 'o') material.defines.CITY_ROAD = 1;
       add(g, material, cast);
     };
+    if (kind === 't' && s.l) {
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(s.l, 4, true));
+      g.boundingSphere = new T.Sphere(new T.Vector3(), 1050 / scale);
+      const material = lampMaterial.clone();
+      Object.assign(material.uniforms, this.u);
+      const lamps = new T.Points(g, material);
+      lamps.scale.setScalar(scale);
+      lamps.visible = false;
+      group.add(lamps);
+    }
     if (kind === 't' && s.t) {
       const trees = new T.InstancedBufferGeometry();
       trees.setAttribute('position', treeGeometry(1).getAttribute('position'));
@@ -222,13 +226,18 @@ export class NativeBoston {
     }
     return group;
   }
-  update(camera, renderer, opacity) {
+  update(camera, renderer, opacity, env, settings, onDraw) {
     const u = this.u;
     u.cityOpacity.value = opacity;
     this.sea.visible = opacity === 1;
     const toCity = u.toCity.value
       .makeRotationY(Math.PI / 2)
       .multiply(new T.Matrix4().copy(this.tiles.group.matrixWorld).invert());
+    syncEnvironment(u, env, settings);
+    if (settings.display.traffic) {
+      u.uTime.value = (performance.now() / 1000) % 3600;
+      onDraw();
+    }
     const eye = new T.Vector3()
       .setFromMatrixPosition(camera.matrixWorld)
       .applyMatrix4(toCity);
@@ -248,7 +257,34 @@ export class NativeBoston {
     const visible = [...this.tiles.visibleTiles]
       .map((t) => t.engineData.scene)
       .filter((g) => g?.visible);
+    u.uPx.value =
+      2 / (camera.projectionMatrix.elements[5] * renderer.domElement.height);
+    for (const group of visible) {
+      for (const mesh of group.children) {
+        if (mesh.isPoints) mesh.visible = u.uLamps.value > 0;
+        if (mesh.userData.cityCaster === 'tree') {
+          mesh.visible = settings.display.trees;
+        }
+      }
+    }
+    if (!u.uShadowOn.value) {
+      // sampler2DShadow needs a valid texture even before the first day pass.
+      if (!this.key) {
+        const target = renderer.getRenderTarget();
+        try {
+          renderer.setRenderTarget(this.shadow);
+          renderer.clear();
+        } finally {
+          renderer.setRenderTarget(target);
+        }
+      }
+      this.key = 'off';
+      return;
+    }
     const key = [
+      ...u.uSunDir.value.toArray(),
+      settings.display.trees,
+      settings.season,
       Math.round(focus.x / 25),
       Math.round(focus.z / 25),
       Math.round(radius / 20),
@@ -280,7 +316,7 @@ export class NativeBoston {
     for (const group of visible) {
       group.updateWorldMatrix(true, true);
       for (const mesh of group.children) {
-        if (!mesh.userData.cityCaster) continue;
+        if (!mesh.visible || !mesh.userData.cityCaster) continue;
         const caster = new T.Mesh(
           mesh.geometry,
           mesh.userData.cityCaster === 'tree' ? this.treeDepth : this.depth

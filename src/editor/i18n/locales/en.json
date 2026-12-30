@@ -2105,6 +2105,66 @@
   "legacyStreet.title": {
     "defaultMessage": "This is a classic street"
   },
+  "living.autumn": {
+    "defaultMessage": "Autumn"
+  },
+  "living.buildings": {
+    "defaultMessage": "Buildings"
+  },
+  "living.details": {
+    "defaultMessage": "City detail"
+  },
+  "living.device": {
+    "defaultMessage": "Saved on this device. Adjust sun and weather in Environment."
+  },
+  "living.dry": {
+    "defaultMessage": "Dry"
+  },
+  "living.environment": {
+    "defaultMessage": "Living Cities"
+  },
+  "living.facades": {
+    "defaultMessage": "Facade detail"
+  },
+  "living.lights": {
+    "defaultMessage": "Night lighting"
+  },
+  "living.preview": {
+    "defaultMessage": "Season and surfaces preview the city for this session. The scene preset and sun dial control its lighting."
+  },
+  "living.reset": {
+    "defaultMessage": "Reset defaults"
+  },
+  "living.season": {
+    "defaultMessage": "Season"
+  },
+  "living.shadows": {
+    "defaultMessage": "City shadows"
+  },
+  "living.snow": {
+    "defaultMessage": "Snow"
+  },
+  "living.spring": {
+    "defaultMessage": "Spring"
+  },
+  "living.summer": {
+    "defaultMessage": "Summer"
+  },
+  "living.surface": {
+    "defaultMessage": "Surfaces"
+  },
+  "living.traffic": {
+    "defaultMessage": "Animated traffic"
+  },
+  "living.trees": {
+    "defaultMessage": "Trees"
+  },
+  "living.wet": {
+    "defaultMessage": "Wet"
+  },
+  "living.winter": {
+    "defaultMessage": "Winter"
+  },
   "loadingSceneModal.dismiss": {
     "defaultMessage": "Dismiss"
   },

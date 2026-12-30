@@ -38,3 +38,10 @@ The original int16-local fixture omitted native Boston's municipal building mesh
 ### Notices
 
 The decoder and material code adapt [Living Boston](https://github.com/RealMithrandir/living-boston) under MIT (see src/living/LIVING-BOSTON-LICENSE.txt). The city package is licensed separately under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [upstream data notices](https://github.com/RealMithrandir/living-boston/blob/main/DATA_LICENSES.md). © OpenStreetMap contributors and Overture Maps Foundation (ODbL), City of Boston Planning Department (PDDL), City of Cambridge GIS, USGS 3DEP, Terrain Tiles (Mapzen and AWS Open Data), MBTA and MassDOT (MassDOT developers license). No city files are committed.
+
+### Boston display and Environment integration
+
+- Keep geometry and rendering costs in the base map's City detail section. Buildings, facade detail, trees, city shadows and night lighting default on. Animated traffic defaults off to preserve idle rendering. Reset defaults restores the browser preferences. Canopy tiles also carry lamps and can still load at night with trees disabled.
+- Keep time, sun and weather in the existing Environment sidebar. The live scene sun drives city lighting and shadow direction during dial previews. Night enables window and lamp lighting. Night and fog suppress direct shadows. Season and dry/wet/snow surface previews last for the session. No additional clock, weather service or saved scene fields.
+- Headless Chromium on Apple M2 Metal at the Boston view verified switches, reset, summer foliage, snow, night and fog. Dragging east to 17 degrees elevation changed the city sun to (0.9563, 0.2924, 0) before release. Disabling buildings and trees reduced visible tiles from 44 to 16 during the reduced-detail check. Scene serialization stayed unchanged by display preferences. No Map left zero workers and no recorded page errors.
+- 69 core and 35 editor tests passed, plus changed-file lint, locale check and production build. The earlier matched screenshots and cold measurements predate live Environment integration. Recheck speed and visual parity at matching sun settings before release.

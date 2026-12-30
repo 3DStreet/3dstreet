@@ -14,6 +14,7 @@ import { CameraReset24Icon } from '@shared/icons';
 import { Button } from '../elements';
 import { AwesomeIcon } from './AwesomeIcon';
 import { useAuthContext } from '@/editor/contexts/index.js';
+import { LivingDisplay } from './LivingControls';
 import BooleanWidget from '../widgets/BooleanWidget';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
 import GeoDataLayersSection from './GeoDataLayersSection';
@@ -576,6 +577,7 @@ const BaseMapControls = ({ entity, geoData }) => {
       {current !== NO_BASE_MAP && (
         <MapOpacityRow entity={entity} opacity={geoData.opacity} />
       )}
+      {current === 'living' && <LivingDisplay />}
     </>
   );
 };

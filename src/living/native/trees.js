@@ -77,3 +77,20 @@ export function treeGeometry(detail) {
   r.setAttribute('position', new THREE.BufferAttribute(out, 3));
   return r;
 }
+
+export const lampMaterial = new THREE.ShaderMaterial({
+  uniforms: {},
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  vertexShader: `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+uniform float uPx; varying float vA; void main(){ vec4 w=modelMatrix*vec4(position.xyz,1.); w.y+=7.5; vec4 mv=viewMatrix*w; gl_Position=projectionMatrix*mv; float s=2.4/(uPx*-mv.z); gl_PointSize=clamp(s,1.6,22.); vA=min(1.,s/1.6);
+#include <logdepthbuf_vertex>
+}`,
+  fragmentShader: `#include <logdepthbuf_pars_fragment>
+uniform float cityOpacity,uLamps; varying float vA; void main(){ vec2 p=gl_PointCoord*2.-1.; float d=dot(p,p); if(d>1.) discard; gl_FragColor=vec4(vec3(1.,.70,.40)*(exp(-d*5.)*1.2+exp(-d*28.)*3.2)*uLamps*vA*cityOpacity,1.);
+#include <logdepthbuf_fragment>
+}`
+});

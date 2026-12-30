@@ -375,6 +375,7 @@ AFRAME.registerComponent('geo-layer', {
           el.emit(active ? 'stream-active' : 'stream-idle', {
             kind: 'geo-layer'
           }),
+        getEnvironment: () => el.sceneEl.systems['street-environment']?.env,
         onDraw: () => el.sceneEl.systems['render-on-demand']?.requestFrame()
       });
       const { object, info, drape } = layer;

@@ -214,3 +214,40 @@
 :global(#aframeInspector) .hiddenMap .textLink {
   font-size: 13px;
 }
+
+.cityOptions {
+  margin: 12px 0;
+  padding: 12px 0 0;
+  border-top: 1px solid variables.$gray-700;
+  font-size: 13px;
+  p {
+    margin: 8px 0 0;
+    color: variables.$lightgray-200;
+    line-height: 1.45;
+    font-size: 12px;
+  }
+}
+.cityHeading,
+.cityRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 29px;
+}
+.cityRow label {
+  cursor: pointer;
+}
+.cityEnvironment {
+  margin-inline: 12px;
+}
+:global(#aframeInspector) .cityRow {
+  min-height: 29px;
+  margin: 0;
+  > label {
+    flex: 1;
+  }
+}
+:global(#aframeInspector) .cityOptions .textLink {
+  font-size: 13px;
+}

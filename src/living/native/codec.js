@@ -60,7 +60,7 @@ export function decodeTile(buf) {
   const o = 8 + hl;
   const s = {};
   for (const [k, [off, n, t, c]] of Object.entries(head.s)) {
-    if (!/^(?:[bows]?[pai]|t)$/.test(k)) continue;
+    if (!/^(?:[bows]?[pai]|[tl])$/.test(k)) continue;
     const width = { i2: 2, u1: 1, u2: 2, u4: 4 }[t];
     if (
       !width ||
