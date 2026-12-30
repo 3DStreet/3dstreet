@@ -1,6 +1,6 @@
 # Living base: step 0 decision record
 
-**CONTINUE — erased coarse features restored; format approval pending.**
+**CONTINUE — compositor frame evidence captured; format approval pending.**
 Standard 3D Tiles + GLB remains the comparison default, not an approved winner.
 These payload tests do not implement a TilesRenderer plugin. No step 1. Living
 remains one ground/building base; parents cover refinement; runtime facts stay
@@ -23,22 +23,27 @@ phone-sized 390×844 DPR2 is same-host emulation, not a physical phone.
 
 | Restored-parent experiment (desktop / phone-sized) | GLB | LBT2 |
 | --- | --- | --- |
-| Layer-on → complete parent draw callback | 2341 / 2479 ms | 1721 / 1829 ms |
-| Layer-on → all child draw callbacks | 6335 / 6565 ms | 5586 / 5634 ms |
+| Layer-on → complete parent draw callback | 2537 / 2442 ms | 1736 / 1844 ms |
+| Layer-on → all child draw callbacks | 6596 / 6398 ms | 5653 / 5666 ms |
 | Full-load payload transfer | 14,116,296 B | 11,571,138 B |
-| Active rendered FPS | 57.63 / 57.63 | 57.42 / 57.33 |
-| Maximum active long task | 115 / 115 ms | 121 / 120 ms |
+| Active rendered FPS | 57.23 / 57.52 | 57.26 / 57.17 |
+| Maximum active long task | 118 / 117 ms | 115 / 118 ms |
+
+**Compositor evidence.** Explicit layer-on trace marks align captured frames.
+Desktop absent→visible observations: GLB 2453→2553 ms, LBT2 1658→1746 ms;
+phone-sized 2372→2455 and 1757→1856 ms. These are inspected trace captures,
+not exact physical display onset or recognition. All exceed 1.5 s.
 
 **Evidence and limits.** Four swaps, 68 payloads/profile, zero blank regional
 samples/errors; delayed captures precede child receipt. Inspected desktop and
 phone screenshots retain full uncropped footprints; GLB disappears on unload.
 Camera checks pass against retained whole controls. Independent range-byte
 checker passes and rejects an intentionally corrupted range. Coarse gzip totals
-4,955,727 / 3,399,836 B GLB/LBT2. Compared with cycle40, parent callbacks changed
-+39/+84 ms GLB, −171/+1 ms LBT2; changed content and single observations cannot
-establish causality or parity. Slower observations retained.
+4,955,727 / 3,399,836 B GLB/LBT2. Compared with cycle41, parent callbacks changed
++196/−37 ms GLB, +16/+14 ms LBT2; single observations cannot establish
+causality or parity. Slower observations retained.
 
-Peak sampled heaps 143–154 MB; post-unload 115–144 MB. Seven editor geometries
+Peak sampled heaps 146–152 MB; post-unload 125–143 MB. Seven editor geometries
 remain; zero subsequent payload starts in one second. **No fixed-memory pass.**
 Task attribution remains unresolved. Both formats miss coarse/detail callback
 and full-load transfer targets. Presented first pixels, recognizable coverage,
@@ -53,8 +58,8 @@ verified common camera; whole-far preload and eviction exclusion prevent an
 equivalent filtered-site measurement. Retired routes not retried; this fixture
 is not original Boston. Google deferred, ledger **0/20, $0**; parity required.
 
-**Reproduce/next.** [Commands and local PR evidence](../scripts/living/README.md#cycle-41-restore-erased-coarse-features).
-Raw JSON/PNGs/traces stay in `.local-living/evidence`. Build 6.77 s, lint,
-19 benchmark and 21 geo/EPT tests pass. Next: instrument presented-pixel timing
-separately from draw callbacks, retaining exact camera and controls. No paid
+**Reproduce/next.** [Commands and local PR evidence](../scripts/living/README.md#cycle-42-compositor-frame-evidence).
+Raw JSON/PNGs/traces stay in `.local-living/evidence`. Build 4.02 s, lint,
+19 benchmark and 21 geo/EPT tests pass. Next: establish a defensible recognition/detail assessment on the retained
+full-resolution captures, retaining exact camera and controls. No paid
 traffic, publication, product change or step 1.

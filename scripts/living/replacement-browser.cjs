@@ -25,6 +25,7 @@ module.exports = async function replacement({
     demandParent,
     parentSwaps: []
   });
+  performance.mark('living-layer-on', { startTime: proof.layerOn });
   const abort = new AbortController();
   const workers = new Map();
   const group = new T.Group();

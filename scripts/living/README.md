@@ -1672,3 +1672,37 @@ last-good}.json`. Camera checker validates 514 samples including retained contro
 six new traces scan clean. Build 6.77 s, repository/new-script lint, 19 benchmark
 and 21 geo/EPT tests pass. Next: presented-pixel instrumentation separate from
 callbacks; recognition and all remaining acceptance gates stay open.
+
+## Cycle 42: compositor frame evidence
+
+Repeat the cycle41 browser commands with existing `8km-restored` (no rebake).
+Then run `node scripts/living/extract-presented.cjs RUN_DIR` for each printed
+GLB/LBT2 directory. The replacement harness adds a `living-layer-on` user timing
+mark; the offline extractor requires exactly one anchor, writes four JPEG trace
+frames around the first draw callback and `presented-frames.json`. Old traces
+without that mark are rejected. No new dependencies, traffic or product code.
+The callback selects frames to inspect; it never classifies visibility.
+Trace timestamps and expected display timestamps are retained separately.
+These are compositor observations, not physical display timestamps. Small trace
+images establish visible geometry here, not city recognition or useful detail.
+
+Local PR evidence: GLB `.local-living/evidence/production-startup-1798620983840`,
+LBT2 `production-startup-1798621022099`. Both contain raw profiles, screenshots,
+traces and `*-presented-{0,1,2,3}.jpg`; `cycle42-{summary,camera,screenshot-review,
+trace-scan}.json` retain checks. Inspected frame 0/1 for both profiles/formats:
+absent then full uncropped footprint. Desktop GLB 2453→2553 ms after layer-on,
+LBT2 1658→1746; phone-sized 2372→2455 / 1757→1856. No onset point estimate or
+recognition pass. Parent callbacks 2537/2442 ms GLB, 1736/1844 LBT2; all-child
+6596/6398 and 5653/5666. Transfer unchanged 14,116,296 / 11,571,138 B. FPS
+57.23/57.52 and 57.26/57.17; tasks reach 118 ms, attribution unresolved.
+Heap 146–152 MB peak sampled, 125–143 MB after unload; seven editor geometries,
+zero payload starts after unload in one second. No fixed-memory/parity pass.
+Actual Metal M2, M2 / 8 GiB (not midrange); phone-sized emulation, not phone.
+Cold production contexts, 20 Mbps/40 ms, exact cameras, worker decode preserved.
+Original Boston bounded app/data/common camera still missing; Google deferred,
+0/20, $0. Format approval pending. No public raw uploads or step 1.
+
+Unchanged 2 km GLB control `production-startup-1798621061080`: callbacks
+349.8/353.7 ms, −5.0/−110.4 versus cycle41; summary assertions pass, zero errors.
+Build 4.02 s, lint, 19 benchmark and 21 geo/EPT tests pass. Product/dependencies
+unchanged. Next: recognition/detail assessment using full-resolution captures.

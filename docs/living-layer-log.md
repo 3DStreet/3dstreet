@@ -2789,3 +2789,61 @@ Next smallest action: instrument presented-pixel timing separately from draw
 callbacks with exact cameras and retained controls. Recognition/detail, original
 Boston/Google parity, surveyed alignment/heights, full topology and memory/task
 gates remain open. Never mark missing evidence passed or begin step 1.
+
+## Cycle 42 · compositor captures aligned to layer-on
+
+Read log/four rules and design first; consulted required guidance/code and cached
+issue2090/PR2320, prior-art and Boston engine/bake material as data. Cached cities
+read once, no refresh. Stayed on living/00-proof; controller untouched. No paid
+requests or interceptor work, ledger unchanged 0/20, $0. Original Boston bounded
+app/data (height/shore/metadata) and common camera remain unavailable; whole-far
+preload/eviction exclusion prevents equivalent filtered-site comparison. Retired
+approaches not retried, Overture not relabeled. No product change or step 1.
+
+Substantive milestone: explicit living-layer-on performance mark in benchmark
+only; offline extract-presented.cjs requires that single clock anchor, extracts
+four compositor trace JPEGs around first geometry callback, preserves timestamps
+and expected display times separately. It never infers recognition. Old trace
+without anchor correctly rejected. No dependency added. Actual check.cjs confirms
+Chromium 149.0.7827.55 / ANGLE Metal Apple M2; M2 / 8 GiB, not midrange.
+Phone-sized 390x844 DPR2 is same-host emulation; desktop 1280x800 DPR1.
+
+Existing restored 8 km fixtures, cold production editor, 20 Mbps/40 ms, same full
+camera, workers, delayed child, four per-parent replacements. GLB evidence
+production-startup-1798620983840, LBT2 -1798621022099 under .local-living/evidence.
+Raw profiles, tasks/frames, PNGs, traces and extracted JPEGs retained locally.
+Inspected both adjacent trace images for all four cases: absent then full
+uncropped fixture footprint. Desktop GLB absent 2453.162 ms / visible 2553.015,
+LBT2 1658.451 / 1745.947; phone GLB 2371.635 / 2454.672, LBT2 1757.203 /
+1855.565. These are compositor capture observations, not exact physical-display
+onset, recognition or useful detail. Small trace images do not establish those
+quality gates. Point timing/recognition fields remain null; no metric substituted.
+
+Complete parent callbacks GLB 2537.3/2442.0, LBT2 1736.2/1843.5 ms; all child
+callbacks 6596.1/6398.3 and 5652.8/5666.3. Both miss budgets. Payload transfer
+unchanged 14,116,296 / 11,571,138 B including headers, excluding shell/worker.
+FPS GLB 57.230/57.520, LBT2 57.261/57.170; active tasks to 118 ms, attribution
+unresolved. Peak sampled heaps 146–152 MB, after unload 125–143 MB. Seven editor
+geometries, zero later payload starts in one second. No fixed memory/parity pass.
+68 payloads/profile, four swaps, zero errors/blank regional samples. Existing
+summary and camera assertions pass; cycle42-{summary,camera,screenshot-review,
+trace-scan}.json record evidence. Four 8 km traces scan clean. Contexts closed,
+client disconnected. No secrets/endpoints printed or uploaded.
+
+Versus cycle41 parent callbacks +196.3/-36.7 ms GLB, +15.6/+14.4 LBT2. Slower
+observations retained; single samples cannot establish causality. Unchanged 2 km
+GLB production-startup-1798621061080: 349.8/353.7 ms callbacks, -5.0/-110.4 versus
+cycle41, zero errors, existing summary assertions pass. Raw cycle42-control-summary.
+Build 4.02 s, repository lint same three warnings, changed-script lint, 19 benchmark
+and 21 geo/EPT tests pass; diff check passes. Product/dependencies unchanged versus
+c6b93c43; no product regression to revert. Decision and local PR reproduction
+summary updated. No Git writes, messages, pushes, merge, deployment or raw uploads.
+
+Two recovered operational failures: optional sharp dependency probe unavailable
+(no dependency needed for raw JPEG extraction), camera checker initially given
+two instead of four directories (corrected invocation passes). No failed benchmark
+approaches; no issue reached two failed approaches or three consecutive failures.
+CONTINUE, not REVIEW. Next smallest action: defensible recognition/detail review
+of retained full-resolution captures, separating visibility from useful coverage.
+Original Boston/Google parity, surveyed heights/alignment, topology, task and
+memory gates remain open. Never mark missing evidence passed or begin step 1.
