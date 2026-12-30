@@ -1571,3 +1571,91 @@ identity mappings, then pinned 8 km extension. This cycle closes an independent
 failed-child control only; it does not replace that priority. Original Boston/
 Google parity, measured terrain/alignment, recognition/detail, selectable feature
 identity and memory/performance gates remain outstanding. CONTINUE, not REVIEW.
+
+## Cycle 26 · equivalent integer payloads rendered in production
+
+Read log/four rules and design first; consulted required repository guidance,
+geospatial code, cached #2090/#2320 lessons and prior-art/Boston bake/engine
+material as data. Cached cities index read once; no inventory/acquisition or
+public-site requests. Stayed on living/00-proof; controller untouched.
+Original Boston remains specifically blocked by missing bounded runnable original
+app/data and verified common-camera access, with original height/shore and far
+preload/eviction requirements unchanged. No failed route retried or fixture
+substituted for that baseline. Google owner-deferred; ledger 0/20, $0, no paid
+requests or interception work.
+
+Substantive milestone: optional LIVING_INTEGER=1 bake encodes the existing clipped
+2 km parent/four children as signed int16 tile-local positions. GLB uses
+KHR_mesh_quantization, SHORT VEC3 with 8-byte aligned stride and explicit node
+scale/translation. LBT2 uses equivalent padded i2×4 component deltas, zigzag and
+byte planes, adapted from pinned MIT codec with notice retained. Worker expands
+to Float32 and computes normals; no GPU memory reduction claimed. Both decoders
+match byte-for-byte, including groups/materials/4,029 typed source range records.
+Installed GLTFLoader independently verifies all five tiles' world positions.
+Overflow/truncation rejected. Sparse mappings and TilesRenderer remain pending.
+Original source and no-flag Float32 bake remain reproducible.
+
+Additional scene-space 6.25 cm quantization follows source clipping/snapping and
+WGS84/ECEF conversion. Translation lies on that grid; maximum extra coordinate
+error 0.03125 m per axis in all tiles, not geographic accuracy. Triangle counts
+unchanged: parent 85,325, children 102,497. Offline quality audit found four newly
+zero-area fine triangles (0/1/1/2 by child, parent 0), retained in measured data.
+This is an unresolved quantization quality limitation, not alignment or geometry
+quality passed. Source identities remain, including empty records; not selectable
+feature parity. Raw audit cycle26-quantization-degeneracy.json. Bake transforms,
+payload/decoded hashes and sizes in cycle26-replacement-bake.json.
+
+Actual check.cjs: Chromium 149.0.7827.55, ANGLE Metal Apple M2; host M2 / 8 GiB,
+not midrange. Desktop 1280×800 DPR1; separate phone-sized 390×844 DPR2 on same
+GPU, not physical phone. All validation finished before sequential browser runs:
+GLB production-startup-1798616168056, LBT2 -1798616203032; whole-mesh control
+-1798616237284. Cold contexts/caches, 20 Mbps/40 ms, same full-footprint camera
+[-6000,8000,6000], normal production UI/render loop, child four delayed 2500 ms.
+All external traffic blocked; contexts closed and browser client disconnected.
+No endpoint/keys printed. Raw profiles, traces and parent/delayed/children/unloaded
+PNGs with actual capture-time sidecars retained locally.
+
+Layer-on→parent draw GLB 405.0/358.4 ms, LBT2 283.8/266.3 desktop/phone.
+All children drawn GLB 3106.0/3045.6 ms, LBT2 2987.6/2974.3 ms. Worker parent
+compute 13.4/15.6 and 18.5/18.0 ms. Parent gzip GLB/LBT2 561,099/382,079 B;
+all five payload transfers 1,609,333/1,320,996 B, excluding shell/worker.
+Compared to cycle24 Float32, transfers −727,833/−3,047,918 B. Coordinates changed
+by additional quantization; descriptive deltas only, not matched quality/parity
+proof. cycle26-replacement-summary.json and cycle26-replacement-deltas.json.
+
+Stationary rendered FPS GLB 59.707/59.533, LBT2 59.326/59.284. Max intervals
+72.2/77.4 and 78.4/77.7 ms. Active tasks GLB 57/61 ms, LBT2 62/62 ms;
+attribution unresolved, no >50 ms gate pass. Peak sampled heaps GLB
+57.12/49.70 MB, LBT2 56.38/56.07 MB. Unload geometry counts 11→7 in all profiles;
+zero fixture requests start in following 1 s. Not fixed memory, CPU reclamation,
+hidden-layer/cancellation or 8 km proof. Zero page errors; parents retained
+158–160 sampled frames, zero blank visibility samples. Inspected GLB desktop
+delayed, LBT2 phone delayed and desktop children: full uncropped footprint,
+normal loading UI crossing early views. Draw callbacks are not presented pixels;
+first visible pixels, recognizable coverage and useful detail remain unmeasured.
+
+Whole-mesh production control first draw 3238.7/3289.9 ms, +85.8/+133.6 vs cycle25;
+max tasks 211/213 ms, zero errors. Slower observations retained in
+cycle26-last-good.json. Single samples establish no regression. Product sources/
+dependencies unchanged versus c6b93c43; no product regression to revert. Six
+traces conservatively scanned/redacted for nine pattern matches (including
+already-redacted URL fields); final zero matches, cycle26-trace-scan.json.
+Matched values never printed; standalone PNGs unchanged.
+
+Validation: production build 4.66 s; repository lint passes with same three
+warnings, final script lint passes; 16 benchmark tests and 21 geo/EPT tests pass.
+Four browser retention/no-blank assertions pass. Raw checks/cycle26-*.
+Failures: integer byte assertion exposed signed-zero mismatch; canonicalized
+zero before JSON encoding and final bake/tests pass. One lint brace error fixed.
+One premature geo-test log read and one overbroad geometry print corrected by
+waiting/narrowing output. No repeated failed approach, no three consecutive
+failures, no unresolved operational blocker requiring owner input. Quantization
+triangle loss remains a recorded candidate limitation for next work.
+
+Decision/reproduction docs updated for owner's PR; no public PR message or raw
+upload. No Git writes, saved-scene changes, pushes, merges, deployment, paid
+usage, sandbox bypass or step 1. CONTINUE, not REVIEW: format approval pending.
+Next smallest action: resolve additional integer-grid triangle loss with explicit
+range preservation, then sparse identity metadata and pinned 8 km extension.
+Original Boston/Google parity, surveyed positioning/heights, recognition/detail,
+fixed memory and performance gates remain required before owner review.

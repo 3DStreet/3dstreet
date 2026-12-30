@@ -28,7 +28,7 @@ function decodeGlb(buffer) {
   if (
     dv.getUint32(binHeader + 4, true) !== 0x004e4942 ||
     binStart + length !== buffer.byteLength ||
-    length % 36
+    length % 4
   ) {
     throw Error('Invalid BIN chunk');
   }
@@ -38,10 +38,22 @@ function decodeGlb(buffer) {
     doc.buffers[0].uri ||
     doc.buffers[0].byteLength !== length ||
     doc.images ||
-    doc.extensionsRequired ||
+    (doc.extensionsRequired &&
+      JSON.stringify(doc.extensionsRequired) !== '["KHR_mesh_quantization"]') ||
     doc.meshes.length !== 1
   ) {
     throw Error('Unsupported GLB');
+  }
+  const quantized = doc.extensionsRequired?.includes('KHR_mesh_quantization');
+  const stride = quantized ? 8 : 12;
+  const node = doc.nodes?.[0];
+  if (
+    quantized &&
+    (!node ||
+      ![...node.translation, ...node.scale].every(Number.isFinite) ||
+      node.scale.some((v) => v <= 0))
+  ) {
+    throw Error('Invalid quantization transform');
   }
   const groups = [];
   let end = 0;
@@ -52,23 +64,23 @@ function decodeGlb(buffer) {
       primitive.mode !== 4 ||
       primitive.indices !== undefined ||
       Object.keys(primitive.attributes).length !== 1 ||
-      a.componentType !== 5126 ||
+      a.componentType !== (quantized ? 5122 : 5126) ||
       a.type !== 'VEC3' ||
       a.sparse ||
       a.normalized ||
       a.byteOffset ||
       a.count % 3 ||
       v.buffer !== 0 ||
-      v.byteStride ||
+      (quantized ? v.byteStride !== 8 : v.byteStride) ||
       v.byteOffset !== end ||
-      v.byteLength !== a.count * 12 ||
+      v.byteLength !== a.count * stride ||
       end + v.byteLength > length ||
       !doc.materials[primitive.material]
     ) {
       throw Error('Unsupported primitive');
     }
     groups.push({
-      start: end / 12,
+      start: end / stride,
       count: a.count,
       materialIndex: primitive.material
     });
@@ -77,7 +89,18 @@ function decodeGlb(buffer) {
   if (end !== length || !Array.isArray(doc.extras?.ranges)) {
     throw Error('Incomplete geometry');
   }
-  const positions = buffer.slice(binStart);
+  let positions = buffer.slice(binStart);
+  if (quantized) {
+    const local = new Int16Array(positions);
+    const values = new Float32Array((local.length / 4) * 3);
+    for (let v = 0; v < local.length / 4; v++) {
+      for (let a = 0; a < 3; a++) {
+        values[v * 3 + a] =
+          local[v * 4 + a] * node.scale[a] + node.translation[a];
+      }
+    }
+    positions = values.buffer;
+  }
   if (!new Float32Array(positions).every(Number.isFinite)) {
     throw Error('Nonfinite positions');
   }

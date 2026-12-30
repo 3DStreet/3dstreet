@@ -754,3 +754,56 @@ production control: `production-startup-1798615969005`, `cycle25-last-good.json`
 Eight sanitized traces scanned in `cycle25-trace-scan.json`; one conservative
 pattern redaction after capture, final zero matches. Standalone screenshots
 remain unchanged. No public evidence upload or PR message was sent.
+
+## Cycle 26: equivalent tile-local integer transport
+
+```sh
+LIVING_INTEGER=1 node scripts/living/bake-replacement.cjs
+node --test scripts/living/{integer-payload,glb-payload,lbt2-payload,geometry-worker,clip-triangle,scene-frame}.test.cjs
+npm run dist
+LIVING_REPLACEMENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=glb LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/production-startup.cjs
+LIVING_REPLACEMENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=lbt2 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/production-startup.cjs
+```
+
+Run validations first, then browser commands sequentially. Omitting
+`LIVING_INTEGER=1` rebakes the previous Float32 control; never mix payloads from
+those two bakes. Browser endpoint remains optional for portable local launch,
+required in this session. No acquisition, production edits or external traffic.
+
+The existing clipped parent/children now optionally encode signed int16 tile-local
+positions with an explicit translation and 1/16 m scale. GLB uses standard
+`KHR_mesh_quantization`, unnormalized SHORT VEC3, 8-byte aligned vertex stride.
+LBT2 uses the equivalent padded i2×4 delta/zigzag/byte-plane encoding adapted
+from the pinned MIT codec, with the same transform, materials and 4,029 ranges.
+Installed GLTFLoader independently verifies every decoded world position and
+both custom worker decoders are byte-equivalent. This is payload interoperability,
+not a TilesRenderer integration or original Boston mesh/shader compatibility.
+The worker expands positions to Float32; this is not reduced GPU buffer memory.
+Sparse identity metadata is still outstanding; empty source records remain.
+
+An **additional** scene-space 6.25 cm grid follows existing source-frame clipping,
+quantization and WGS84/ECEF conversion. Maximum extra coordinate error is 0.03125 m
+per axis, not measured geographic accuracy. Tile origins are on the same grid.
+An audit found four newly zero-area fine triangles (0/1/1/2 by child; parent 0),
+retained in the measured payloads. This is a quantization quality limitation,
+not an alignment/geometry-quality pass. Full source and Float32 control remain
+reproducible. Raw audit: `cycle26-quantization-degeneracy.json`.
+
+Controlled runs under `.local-living/evidence/`: GLB
+`production-startup-1798616168056`, LBT2 `production-startup-1798616203032`;
+whole-mesh production control `production-startup-1798616237284`.
+Raw profiles/traces and `{desktop,phone-sized}-{parent,delayed,children,unloaded}.png`
+with capture-time sidecars are retained locally. Delayed-parent screenshots show
+the entire footprint; loading UI still crosses some early captures. Recognition
+and first presented pixels remain unmeasured. Summary/assertions:
+`cycle26-replacement-summary.json`; Float32 deltas `cycle26-replacement-deltas.json`;
+control `cycle26-last-good.json`; payload hashes/transforms `cycle26-replacement-bake.json`.
+Six traces conservatively rescanned/redacted, final zero sensitive-pattern matches
+(`cycle26-trace-scan.json`). No screenshot was altered.
+
+Parent draws GLB 405/358 ms desktop/phone-sized, LBT2 284/266 ms. All children
+3106/3046 and 2988/2974 ms, including the deliberate fourth-child delay.
+Five payload transfers 1,609,333 / 1,320,996 B GLB/LBT2, excluding shell/worker.
+Active tasks reach 61/62 ms; no long-task gate pass. Fixed memory, recognition,
+8 km, sparse selectable identity, original Boston and Google parity remain open.
+Google stays deferred at 0/20, $0. No format approval or step 1.

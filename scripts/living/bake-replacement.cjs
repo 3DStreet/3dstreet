@@ -5,19 +5,24 @@ const { execFileSync } = require('node:child_process');
 const { decodeGlb } = require('./glb-payload.js');
 const { decodeLbt2 } = require('./lbt2-payload.js');
 const assert = require('node:assert/strict');
+const { encodeInteger } = require('./integer-payload.cjs');
 const { clipTriangle } = require('./clip-triangle.cjs');
 async function main() {
   const { toScene, framePolicy } = await import('./scene-frame.mjs');
+  const integer = process.env.LIVING_INTEGER === '1';
   const dir = '.local-living/fixtures/';
   const source = JSON.parse(fs.readFileSync(dir + 'boston-surface-mesh.json'));
   const raw = fs.readFileSync(dir + 'boston-surface-positions.bin');
-  assert.equal(crypto.createHash('sha256').update(raw).digest('hex'), source.geometrySha256);
+  assert.equal(
+    crypto.createHash('sha256').update(raw).digest('hex'),
+    source.geometrySha256
+  );
   const input = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4);
   const manifest = {
     sourceHash: source.geometrySha256,
     framePolicy,
     policy:
-      'Pinned Boston 2 km parent and four clipped 1 km children; quantize in source frame then transform through WGS84/ECEF to scene. Float32 transport retained. Zero-vertex identity ranges preserved.',
+      'Pinned Boston 2 km parent and four clipped 1 km children; quantize in source frame then transform through WGS84/ECEF to scene. Optional signed int16 tile-local transport applies an additional 6.25 cm scene grid; see each tile integerTransport. Zero-vertex identity ranges preserved.',
     tiles: []
   };
   for (let tile = -1; tile < 4; tile++) {
@@ -100,7 +105,7 @@ async function main() {
         }
       }
     }
-    const binary = Buffer.from(new Float32Array(positions).buffer);
+    let binary = Buffer.from(new Float32Array(positions).buffer);
     const geometrySha256 = crypto
       .createHash('sha256')
       .update(binary)
@@ -116,7 +121,16 @@ async function main() {
     };
     fs.writeFileSync(dir + name + '-positions.bin', binary);
     fs.writeFileSync(dir + name + '-mesh.json', JSON.stringify(report));
-    for (const format of ['glb', 'lbt2']) {
+    const encoded = integer
+      ? encodeInteger(new Float32Array(positions), report)
+      : null;
+    if (encoded) {
+      binary = Buffer.from(encoded.decoded.buffer);
+      for (const format of ['glb', 'lbt2']) {
+        fs.writeFileSync(dir + name + '.' + format, encoded[format]);
+      }
+    }
+    for (const format of integer ? [] : ['glb', 'lbt2']) {
       execFileSync(
         process.execPath,
         ['scripts/living/bake-' + format + '.cjs'],
@@ -140,6 +154,17 @@ async function main() {
     );
     manifest.tiles.push({
       name,
+      integerTransport: encoded
+        ? {
+            translation: encoded.translation,
+            scale: encoded.scale,
+            additionalMaxSceneErrorM: encoded.maxError,
+            decodedSha256: crypto
+              .createHash('sha256')
+              .update(binary)
+              .digest('hex')
+          }
+        : null,
       boundsEastSouthM: bounds,
       emptyRanges: ranges.filter((r) => !r.vertexCount).length,
       stepXZ: step,
@@ -149,6 +174,9 @@ async function main() {
       removedDegenerateTriangles: removed,
       maxCoordinateErrorM: maxError,
       geometrySha256,
+      payloadSha256: Object.fromEntries(
+        ['glb', 'lbt2'].map((format) => [format, crypto.createHash('sha256').update(fs.readFileSync(dir + name + '.' + format)).digest('hex')])
+      ),
       gzipBytes: Object.fromEntries(
         ['glb', 'lbt2'].map((f) => [
           f,
