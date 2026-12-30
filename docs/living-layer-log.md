@@ -2847,3 +2847,66 @@ CONTINUE, not REVIEW. Next smallest action: defensible recognition/detail review
 of retained full-resolution captures, separating visibility from useful coverage.
 Original Boston/Google parity, surveyed heights/alignment, topology, task and
 memory gates remain open. Never mark missing evidence passed or begin step 1.
+
+## Cycle 43 · full-resolution layer deadline observations
+
+Read log/four rules and design first, consulted requested local guidance/code and
+cached issue2090/PR2320, prior-art and Boston bake/engine data. Cached cities read
+once, no refresh/acquisition. Stayed on living/00-proof; controller untouched.
+Original Boston bounded original app/data (height/shore/metadata) and common camera
+remain missing; whole-far preload/eviction exclusion prevents equivalent filtered
+site comparison. Retired approaches not retried, Overture not relabeled. Google
+deferred, no interceptor work or paid requests; ledger unchanged 0/20, $0.
+
+Substantive milestone: optional layer-relative full-resolution deadline captures
+in production-startup.cjs, independent clock-integrity/dimension/hash checker.
+Capture before/after bounds retained; never assert screenshot equals target time.
+Wrong +1 ms layer anchor rejected. No product implementation, format approval,
+scene change or step 1. Default capture behavior unchanged. Host option field was
+added after runs started; actual sidecars establish this run's capture setting.
+
+check.cjs confirms 149.0.7827.55 / ANGLE Metal Apple M2. M2 / 8 GiB, not midrange;
+desktop 1280×800 DPR1, phone-sized 390×844 DPR2 is emulation, not physical phone.
+GLB production-startup-1798621185492, LBT2 -1798621225400. Existing restored 8 km
+fixture, cold production editor, 20 Mbps/40 ms, exact full camera, workers and
+2500 ms child delay unchanged. Full captures add overhead, reported separately
+from retained controls. Contexts closed/client disconnected, all external blocked.
+
+Inspected all eight deadline images. At 1.5 s target, captures span GLB desktop
+1507.6–1601.1 ms, phone 1505–1589.5; LBT2 desktop 1507.1–1569.2, phone
+1502.5–1577.9: no fixture geometry. At 5 s target, GLB 5015.5–5191.4 /
+5006.2–5241.9, LBT2 5007.8–5135.7 / 5005.8–5156.8: full uncropped footprint,
+land/water and building masses visible. Nearby detail not established by this
+camera. No exact onset, recognition time, bytes-to-recognition or useful-detail
+pass. GLB desktop delayed and children images also inspected: full footprint.
+Hashes/observations in cycle43-screenshot-review.json; PNGs and traces stay local.
+
+Parent callbacks GLB 2445.4/2463.2 ms, LBT2 1736.2/1780.5; all children
+6500.1/6565.8 and 5598.7/5530.7. Transfer 14,116,296 / 11,571,138 B includes
+payload timing headers/excludes shell and worker. Still miss budgets. FPS
+57.553/57.451 and 57.114/57.011; frame p95 18.8–19.5 ms, max 146 ms. Active
+tasks to 129 ms, attribution unresolved. Sampled peak heap 144–146 MB, after
+unload 133–145 MB; seven geometries, zero payload starts during one second after
+unload. No fixed-memory or baseline parity pass. 68 payloads/profile, four swaps,
+zero page errors/blank regional samples; replacement/camera/deadline checks pass.
+
+Versus cycle42 parents −91.9/+21.2 GLB, 0/−63 LBT2. FPS +0.323/−0.069 and
+−0.146/−0.159; slower results retained. Single observations and capture overhead
+prevent causal conclusions. Unchanged 2 km GLB production-startup-1798621268328:
+347.3/354.5 ms, −2.5/+0.8; assertions pass, zero errors, seven geometries after
+unload, no later payload starts. cycle43-{summary,deadlines,camera,deltas,
+control-summary,last-good,negative-check,trace-scan,gpu}.json retain raw checks.
+All six traces scan clean; no keys/endpoints printed or uploaded.
+
+Build 4.68 s, repository lint same three warnings, script lint, 19 benchmark and
+21 geo/EPT tests pass. Product/dependencies unchanged versus c6b93c43; no product
+regression to revert. Decision/local PR reproduction evidence updated. One
+recovered operation: initial research-directory lookup used absent path, corrected
+to existing evidence/research cache. No failed benchmark approach or repeated
+issue failure. No Git writes, messages, pushes, merge, deployment, public uploads,
+sandbox bypass, paid usage or step 1. CONTINUE, not REVIEW.
+
+Next smallest action: attribute >50 ms tasks in retained traces before further
+geometry changes. Recognition/nearby detail needs a separately declared common
+close-view path, retaining this overview control. Original Boston/Google parity,
+surveyed heights/alignment, topology, memory and task gates remain open.

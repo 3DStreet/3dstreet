@@ -1,6 +1,6 @@
 # Living base: step 0 decision record
 
-**CONTINUE — compositor frame evidence captured; format approval pending.**
+**CONTINUE — full-resolution deadline captures reviewed; format approval pending.**
 Standard 3D Tiles + GLB remains the comparison default, not an approved winner.
 These payload tests do not implement a TilesRenderer plugin. No step 1. Living
 remains one ground/building base; parents cover refinement; runtime facts stay
@@ -23,27 +23,29 @@ phone-sized 390×844 DPR2 is same-host emulation, not a physical phone.
 
 | Restored-parent experiment (desktop / phone-sized) | GLB | LBT2 |
 | --- | --- | --- |
-| Layer-on → complete parent draw callback | 2537 / 2442 ms | 1736 / 1844 ms |
-| Layer-on → all child draw callbacks | 6596 / 6398 ms | 5653 / 5666 ms |
+| Layer-on → complete parent draw callback | 2445 / 2463 ms | 1736 / 1781 ms |
+| Layer-on → all child draw callbacks | 6500 / 6566 ms | 5599 / 5531 ms |
 | Full-load payload transfer | 14,116,296 B | 11,571,138 B |
-| Active rendered FPS | 57.23 / 57.52 | 57.26 / 57.17 |
-| Maximum active long task | 118 / 117 ms | 115 / 118 ms |
+| Active rendered FPS | 57.55 / 57.45 | 57.11 / 57.01 |
+| Maximum active long task | 115 / 129 ms | 123 / 119 ms |
 
-**Compositor evidence.** Explicit layer-on trace marks align captured frames.
-Desktop absent→visible observations: GLB 2453→2553 ms, LBT2 1658→1746 ms;
-phone-sized 2372→2455 and 1757→1856 ms. These are inspected trace captures,
-not exact physical display onset or recognition. All exceed 1.5 s.
+**Deadline evidence.** New opt-in full-resolution captures use layer-on time,
+not navigation. All four images captured within 1502–1602 ms show no fixture;
+all four within 5005–5242 ms show the full footprint. Capture intervals are
+recorded, not asserted to equal deadlines. River/harbor and building masses are
+visible later; this overview does not establish useful nearby detail or exact
+recognition onset. Screenshot overhead is included; old controls remain separate.
 
 **Evidence and limits.** Four swaps, 68 payloads/profile, zero blank regional
 samples/errors; delayed captures precede child receipt. Inspected desktop and
 phone screenshots retain full uncropped footprints; GLB disappears on unload.
 Camera checks pass against retained whole controls. Independent range-byte
 checker passes and rejects an intentionally corrupted range. Coarse gzip totals
-4,955,727 / 3,399,836 B GLB/LBT2. Compared with cycle41, parent callbacks changed
-+196/−37 ms GLB, +16/+14 ms LBT2; single observations cannot establish
+4,955,727 / 3,399,836 B GLB/LBT2. Compared with cycle42, parent callbacks changed
+−92/+21 ms GLB, 0/−63 ms LBT2; single observations cannot establish
 causality or parity. Slower observations retained.
 
-Peak sampled heaps 146–152 MB; post-unload 125–143 MB. Seven editor geometries
+Peak sampled heaps 144–146 MB; post-unload 133–145 MB. Seven editor geometries
 remain; zero subsequent payload starts in one second. **No fixed-memory pass.**
 Task attribution remains unresolved. Both formats miss coarse/detail callback
 and full-load transfer targets. Presented first pixels, recognizable coverage,
@@ -58,8 +60,9 @@ verified common camera; whole-far preload and eviction exclusion prevent an
 equivalent filtered-site measurement. Retired routes not retried; this fixture
 is not original Boston. Google deferred, ledger **0/20, $0**; parity required.
 
-**Reproduce/next.** [Commands and local PR evidence](../scripts/living/README.md#cycle-42-compositor-frame-evidence).
-Raw JSON/PNGs/traces stay in `.local-living/evidence`. Build 4.02 s, lint,
-19 benchmark and 21 geo/EPT tests pass. Next: establish a defensible recognition/detail assessment on the retained
-full-resolution captures, retaining exact camera and controls. No paid
-traffic, publication, product change or step 1.
+**Reproduce/next.** [Commands and local PR evidence](../scripts/living/README.md#cycle-43-layer-relative-deadline-captures).
+Raw JSON/PNGs/traces stay in `.local-living/evidence`. Build 4.68 s, lint,
+19 benchmark and 21 geo/EPT tests pass. Next: attribute retained >50 ms tasks
+before changing geometry again. Recognition/detail needs a separately declared
+common close-view camera path; retain this overview control. No paid traffic,
+publication, product change or step 1.

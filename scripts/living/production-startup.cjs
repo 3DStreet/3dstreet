@@ -21,6 +21,10 @@ const camera = {
   far: 50000 * cameraScale
 };
 const replacementMode = process.env.LIVING_REPLACEMENT === '1';
+const deadlineCaptures = process.env.LIVING_DEADLINE_CAPTURES === '1';
+if (deadlineCaptures && !replacementMode) {
+  throw Error('Deadline captures require replacement mode');
+}
 const hierarchy = replacementMode && cameraScale === 4;
 const perParent = process.env.LIVING_PER_PARENT === '1';
 const demandParent = process.env.LIVING_DEMAND_PARENT === '0' ? 0 : null;
@@ -233,6 +237,7 @@ async function main() {
     hardwareTier: 'not classified',
     build: 'dist',
     replacementMode,
+    deadlineCaptures,
     perParent,
     demandParent,
     evictReenter,
@@ -389,6 +394,31 @@ async function main() {
         })();
         // Handle capture failures immediately while geometry setup runs.
         screenshots.catch(() => {});
+        const layerScreenshots = deadlineCaptures ? (async () => {
+          for (const targetMs of [1500, 5000]) {
+            await page.waitForFunction(
+              (target) => startupProof.replacement &&
+                performance.now() - startupProof.replacement.layerOn >= target,
+              targetMs
+            );
+            const observe = () => ({
+              time: performance.now(),
+              layerOn: startupProof.replacement.layerOn
+            });
+            const before = await page.evaluate(observe);
+            await page.screenshot({
+              path: path.join(out, `${profile.name}-layer-${targetMs}.png`)
+            });
+            const after = await page.evaluate(observe);
+            save(`${profile.name}-layer-${targetMs}-capture.json`, {
+              targetMs, before, after,
+              beforeLayerMs: before.time - before.layerOn,
+              afterLayerMs: after.time - after.layerOn,
+              caveat: 'Full viewport observation after deadline, not exact onset or automatic recognition. Screenshot overhead is included in this opt-in run.'
+            });
+          }
+        })() : Promise.resolve();
+        layerScreenshots.catch(() => {});
         const repetitions = [];
         const gcDiagnostics = [];
         const collectDiagnostic = async (iteration) => {
@@ -632,6 +662,7 @@ async function main() {
           }
         }
         await screenshots;
+        await layerScreenshots;
         const result = await page.evaluate(() => {
           const scene = document.querySelector('a-scene');
           const gl = scene?.renderer?.getContext();

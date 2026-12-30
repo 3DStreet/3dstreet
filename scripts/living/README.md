@@ -1706,3 +1706,62 @@ Unchanged 2 km GLB control `production-startup-1798621061080`: callbacks
 349.8/353.7 ms, −5.0/−110.4 versus cycle41; summary assertions pass, zero errors.
 Build 4.02 s, lint, 19 benchmark and 21 geo/EPT tests pass. Product/dependencies
 unchanged. Next: recognition/detail assessment using full-resolution captures.
+
+## Cycle 43: layer-relative deadline captures
+
+Benchmark only: `LIVING_DEADLINE_CAPTURES=1` adds full viewport PNGs at the first
+opportunity after layer-on +1500/+5000 ms. Each sidecar records before/after
+browser-clock bounds, independently of navigation captures. Screenshot overhead
+is included; use these runs for visual deadline evidence and retain uninstrumented
+controls separately. No crop, camera change, automatic recognition or onset estimate.
+
+```sh
+node .local-living/check.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_DEADLINE_CAPTURES=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_DEADLINE_CAPTURES=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/check-deadlines.cjs GLB_DIR LBT2_DIR
+node scripts/living/summarize-replacement.cjs GLB_DIR LBT2_DIR
+node scripts/living/check-camera.cjs GLB_DIR LBT2_DIR .local-living/evidence/production-startup-1798619143855 .local-living/evidence/production-startup-1798619183793
+```
+
+Use printed directories, sequential runs. Existing cycle41 test/build commands
+apply; lint also `scripts/living/check-deadlines.cjs`. The endpoint file is required
+here and optional elsewhere; no endpoint is printed. Contexts close/client disconnects.
+Checker validates clock anchors, capture ordering, PNG dimensions and hashes;
+intentional +1 ms anchor corruption rejected. It never classifies recognition.
+
+Local PR evidence: GLB `.local-living/evidence/production-startup-1798621185492`,
+LBT2 `production-startup-1798621225400`. Full-resolution images are
+`{desktop,phone-sized}-layer-{1500,5000}.png`, alongside capture sidecars,
+raw profile JSON and traces. All eight visually reviewed: no fixture in first
+captures (1502–1602 ms intervals); full uncropped ground/water/building footprint
+in later captures (5005–5242 ms). Individual nearby detail is not established by
+this overview. No recognition time or bytes-to-recognition claimed. Delayed-parent
+and full-child GLB desktop images also inspected. Host flag serialization was
+added after these runs started; deadline sidecars directly evidence the option.
+
+Cold production editor, exact retained full 8 km camera, 20 Mbps/40 ms, four
+worker decodes, delayed child and atomic per-parent replacement unchanged.
+Actual GPU ANGLE Metal Apple M2, Chromium 149.0.7827.55, M2 / 8 GiB, not midrange.
+Desktop 1280×800 DPR1, phone-sized 390×844 DPR2 same-host emulation, not phone.
+Parent callbacks GLB 2445/2463 ms, LBT2 1736/1781; all children 6500/6566 and
+5599/5531. Transfer 14,116,296 / 11,571,138 B includes payload timing headers,
+excludes shell/worker. Both still miss budgets. FPS 57.55/57.45 and 57.11/57.01;
+active tasks reach 129 ms, attribution unresolved. Peak sampled heaps 144–146 MB,
+after unload 133–145 MB; seven geometries and zero later payload starts in one
+second. No fixed-memory, task, recognition/detail or baseline parity pass.
+
+68 payloads/profile, four swaps, zero errors/blank regional samples; summary,
+camera and deadline checks pass. `cycle43-{summary,camera,deadlines,deltas,
+screenshot-review,negative-check,trace-scan,gpu}.json` retain evidence.
+Six traces scan clean. Versus cycle42 parents −92/+21 ms GLB, 0/−63 LBT2;
+FPS +0.323/−0.069 and −0.146/−0.159. Slower observations retained; single samples
+and added capture overhead prevent causal or parity claims.
+Unchanged 2 km GLB `production-startup-1798621268328`: 347.3/354.5 ms parents,
+−2.5/+0.8 versus cycle42, summary assertions pass. `cycle43-{control-summary,
+last-good}.json`. Production build 4.68 s, lint same three warnings, 19 benchmark
+and 21 geo/EPT tests pass. No product change or regression to revert.
+Original Boston requires bounded original app/data and common camera; retired
+approaches not retried. Google deferred, ledger unchanged 0/20, $0. No public
+raw upload or PR publication. Next: attribute retained long tasks; recognition
+and nearby detail need a separately declared common close-view camera path.
