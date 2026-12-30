@@ -42,7 +42,7 @@ export function setDisplay(values) {
   }
 }
 export function wantsTile(uri, { display }, night) {
-  if (/^[bl]\//.test(uri)) return display.buildings;
+  if (/^[blm]\//.test(uri)) return display.buildings;
   // The canopy tile also contains surveyed street lamp positions.
   if (uri?.startsWith('t/')) return display.trees || (night && display.lights);
   return true;

@@ -129,11 +129,7 @@ class LivingPlugin {
     tiles.group.updateMatrixWorld(true);
     if (native) {
       this.city = new NativeBoston(tiles);
-      await this.city.init(
-        index,
-        this.controller.signal,
-        (buffer, signal, options) => this.workerJob(buffer, signal, options)
-      );
+      this.city.init(index);
     }
     const r = extentKm * 500;
     const root = {
@@ -219,10 +215,41 @@ export function buildLiving(
     castGround(tiles, raycaster, hits, plugin.city?.streets.patches);
   tiles.loadSiblings = false;
   let camera;
+  let webgl;
+  const prepared = new Set();
   const unsubscribe = citySettings.subscribe(onDraw);
   let opacity = options.opacity / 100;
-  tiles.addEventListener('tiles-load-start', () => onStreaming(true));
-  tiles.addEventListener('tiles-load-end', () => onStreaming(false));
+  let streaming = false;
+  let shading = false;
+  let reported = false;
+  function report(active) {
+    streaming = active;
+    const loading = streaming || shading;
+    if (reported !== loading && !plugin.controller.signal.aborted) {
+      reported = loading;
+      onStreaming(loading);
+    }
+  }
+  tiles.addEventListener('tiles-load-start', () => report(true));
+  tiles.addEventListener('tiles-load-end', () => report(false));
+  async function loadShading() {
+    const { signal } = plugin.controller;
+    shading = true;
+    report(streaming);
+    try {
+      await plugin.city.loadShading(signal, (buffer, signal, options) =>
+        plugin.workerJob(buffer, signal, options)
+      );
+      onDraw();
+    } catch (error) {
+      if (!signal.aborted) {
+        console.warn('Living Cities shading unavailable', error);
+      }
+    } finally {
+      shading = false;
+      report(streaming);
+    }
+  }
   function style(scene) {
     applyReferenceLayerOpacity(scene, opacity);
     if (plugin.city) {
@@ -249,6 +276,18 @@ export function buildLiving(
       }
     }
     if (opacity > 0) style(scene);
+    // Start linking the real preview shaders as their first meshes arrive.
+    // Waiting for all parents to be ready puts every link on the reveal frame.
+    if (plugin.city && !tiles.group.visible && webgl) {
+      const kind = tile.content.uri[0];
+      if (!prepared.has(kind)) {
+        let root = object;
+        while (root.parent) root = root.parent;
+        if (!prepared.size) webgl.compile(plugin.city.sea, camera, root);
+        webgl.compile(scene, camera, root);
+        prepared.add(kind);
+      }
+    }
     onDraw();
   });
   tiles.addEventListener('dispose-model', ({ tile }) => {
@@ -277,6 +316,7 @@ export function buildLiving(
     info: { status: 'ok' },
     ready,
     tick(active, renderer) {
+      webgl = renderer;
       if (camera !== active) {
         if (camera) tiles.deleteCamera(camera);
         camera = active;
@@ -293,7 +333,10 @@ export function buildLiving(
       if (needed.length && needed.every((t) => tiles.visibleTiles.has(t))) {
         if (!tiles.group.visible) {
           tiles.group.visible = true;
-          if (plugin.city) citySettings.setState({ active: true });
+          if (plugin.city) {
+            citySettings.setState({ active: true });
+            loadShading();
+          }
           reveal();
           onDraw();
         }

@@ -60,7 +60,7 @@ describe('Living Cities environment', () => {
     });
     assert.equal(display.traffic, false);
     assert(!('unknown' in display));
-    for (const uri of ['b/a', 'l/a', 't/a']) {
+    for (const uri of ['b/a', 'm/a', 'l/a', 't/a']) {
       assert.equal(wantsTile(uri, { display }, false), false);
     }
     assert.equal(wantsTile('t/a', { display }, true), true);

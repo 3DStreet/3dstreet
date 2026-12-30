@@ -16,30 +16,41 @@ import { grade } from './native/grade.js';
 // Native grids are indexed east/north. Keep the original 8 km review area.
 // Ground and buildings have independent coarse coverage and refinement.
 export function nativeIndex(meta) {
+  // The native 1 km medium meshes cover the same cells as the full
+  // buildings. A 4 km far mesh can contain many offscreen neighbourhoods.
+  // Older releases only have the far set, which remains a usable fallback.
+  const inArea = ([x, y], size) =>
+    Number.isInteger(x) &&
+    Number.isInteger(y) &&
+    Math.abs(x + 0.5) * size <= 4000 &&
+    Math.abs(y + 0.5) * size <= 4000;
+  const medium = new Set(
+    meta.tiles.m
+      ?.filter((cell) => inArea(cell, 1000))
+      .map(([x, y]) => x + '_' + y)
+  );
+  const preview =
+    medium.size &&
+    meta.tiles.b
+      .filter((cell) => inArea(cell, 1000))
+      .every(([x, y]) => medium.has(x + '_' + y))
+      ? 'm'
+      : 'l';
   const tiles = [];
-  for (const kind of ['f', 'l', 'g', 'b', 't']) {
-    const coarse = kind === 'f' || kind === 'l';
-    const size = coarse ? 4000 : 1000;
+  for (const kind of ['f', preview, 'g', 'b', 't']) {
+    const coarse = kind === 'f' || kind === preview;
+    const size = kind === 'f' || kind === 'l' ? 4000 : 1000;
     for (const [x, y] of meta.tiles[kind]) {
-      if (
-        !Number.isInteger(x) ||
-        !Number.isInteger(y) ||
-        Math.abs(x + 0.5) * size > 4000 ||
-        Math.abs(y + 0.5) * size > 4000
-      ) {
-        continue;
-      }
+      if (!inArea([x, y], size)) continue;
+      const cell = x + '_' + y + '.bin';
+      const region = Math.floor(x / 4) + '_' + Math.floor(y / 4) + '.bin';
+      let parent = null;
+      if (kind === 'b') parent = preview === 'm' ? 'm/' + cell : 'l/' + region;
+      if (kind === 'g' || kind === 't') parent = 'f/' + region;
       tiles.push({
-        uri: kind + '/' + x + '_' + y + '.bin',
+        uri: kind + '/' + cell,
         coarse,
-        parent: coarse
-          ? null
-          : (kind === 'b' ? 'l' : 'f') +
-            '/' +
-            Math.floor(x / 4) +
-            '_' +
-            Math.floor(y / 4) +
-            '.bin',
+        parent,
         boundsEastSouthM: [x * size, -(y + 1) * size, (x + 1) * size, -y * size]
       });
     }
@@ -115,7 +126,7 @@ export class NativeBoston {
     u.uShadowMap.value = d;
     u.uShadowTexel.value = 1 / 2048;
   }
-  async init(meta, signal, decode) {
+  init(meta) {
     const { gw, gh, gx0, gn0, cell } = meta;
     if (
       !Number.isInteger(gw) ||
@@ -126,38 +137,21 @@ export class NativeBoston {
     ) {
       throw Error('Invalid terrain dimensions');
     }
-    const read = async (file) => {
-      const r = await fetch(new URL(file, this.tiles.rootURL), { signal });
-      if (!r.ok) throw Error('Missing ' + file);
-      return r.arrayBuffer();
-    };
-    const [{ heights }, shore] = await Promise.all([
-      read('height.bin').then((buffer) => decode(buffer, signal, { gw, gh })),
-      read('shore.bin')
-    ]);
-    signal.throwIfAborted();
     const u = this.u;
-    u.uHeight.value = texture(heights, gw, gh, T.FloatType);
+    // All vertex elevations are baked into the tile. The regional rasters
+    // only refine normals and water colouring, so do not block first paint.
+    this.grid = { gw, gh };
+    u.uHeight.value = texture(new Float32Array(1), 1, 1, T.FloatType);
+    u.uShore = {
+      value: texture(new Uint8Array([32]), 1, 1, T.UnsignedByteType)
+    };
+    u.uShoreBox = { value: new T.Vector4(0, 0, 1, 1) };
     u.uHeightBox.value.set(
       gx0 - cell / 2,
       -gn0 - (gh - 0.5) * cell,
       gw * cell,
       gh * cell
     );
-    const [x, z, w, h, n, m] = new Float32Array(shore, 0, 6);
-    if (
-      !Number.isInteger(n) ||
-      !Number.isInteger(m) ||
-      n <= 0 ||
-      m <= 0 ||
-      n * m !== shore.byteLength - 24
-    ) {
-      throw Error('Invalid shoreline payload');
-    }
-    u.uShore = {
-      value: texture(new Uint8Array(shore, 24), n, m, T.UnsignedByteType)
-    };
-    u.uShoreBox = { value: new T.Vector4(x, z, w, h) };
     const sea = new T.BufferGeometry();
     sea.setAttribute(
       'pos4',
@@ -174,8 +168,42 @@ export class NativeBoston {
     this.sea = new T.Mesh(sea, adapt(waterMaterial('sea'), u));
     this.tiles.group.add(this.sea);
   }
+  async loadShading(signal, decode) {
+    const { gw, gh } = this.grid;
+    const read = async (file) => {
+      const r = await fetch(new URL(file, this.tiles.rootURL), { signal });
+      if (!r.ok) throw Error('Missing ' + file);
+      return r.arrayBuffer();
+    };
+    const [{ heights }, shore] = await Promise.all([
+      read('height.bin').then((buffer) => decode(buffer, signal, { gw, gh })),
+      read('shore.bin')
+    ]);
+    signal.throwIfAborted();
+    const [x, z, w, h, n, m] = new Float32Array(shore, 0, 6);
+    if (
+      !Number.isInteger(n) ||
+      !Number.isInteger(m) ||
+      n <= 0 ||
+      m <= 0 ||
+      n * m !== shore.byteLength - 24
+    ) {
+      throw Error('Invalid shoreline payload');
+    }
+    const u = this.u;
+    u.uHeight.value.dispose();
+    u.uShore.value.dispose();
+    u.uHeight.value = texture(heights, gw, gh, T.FloatType);
+    u.uShore.value = texture(
+      new Uint8Array(shore, 24),
+      n,
+      m,
+      T.UnsignedByteType
+    );
+    u.uShoreBox.value.set(x, z, w, h);
+  }
   build(uri, s) {
-    const [, kind, x, y] = uri.match(/([flgbt])\/(-?\d+)_(-?\d+)\.bin$/);
+    const [, kind, x, y] = uri.match(/([flmgbt])\/(-?\d+)_(-?\d+)\.bin$/);
     const far = kind === 'f' || kind === 'l';
     const size = far ? 4000 : 1000;
     const group = new T.Group();
@@ -219,7 +247,7 @@ export class NativeBoston {
       trees.setAttribute('inst', new T.InstancedBufferAttribute(s.t, 4, true));
       trees.instanceCount = s.t.length / 4;
       add(trees, treeMaterial.clone(), true, true);
-    } else if (kind === 'b' || kind === 'l') {
+    } else if (kind === 'b' || kind === 'l' || kind === 'm') {
       part('', () => buildingMaterial(far), true);
     } else {
       part('b', () => groundMaterial(far ? 'far' : 'base'));

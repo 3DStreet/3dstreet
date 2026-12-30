@@ -2,7 +2,7 @@
 import assert from 'assert';
 import { nativeIndex, NativeBoston } from '../../src/living/boston.js';
 import { decodeTile, decodeHeight } from '../../src/living/native/codec.js';
-import { Vector3 } from 'three';
+import { Group, Vector3 } from 'three';
 
 describe('Living Boston native release', () => {
   it('matches negative north/east cells to their 4 km parents and clips the review area', () => {
@@ -26,6 +26,50 @@ describe('Living Boston native release', () => {
       ['f/-1_-1.bin', 'l/-1_-1.bin', 'f/-1_-1.bin']
     );
     assert.deepStrictEqual(detail[0].boundsEastSouthM, [-1000, 1000, 0, 2000]);
+  });
+  it('uses medium previews when the reviewed area is complete, regardless of missing distant cells', () => {
+    const meta = {
+      tiles: {
+        m: [[-1, 0]],
+        b: [
+          [-1, 0],
+          [8, -6]
+        ],
+        l: [[-1, 0]],
+        g: [],
+        t: [],
+        f: []
+      }
+    };
+    const { tiles } = nativeIndex(meta);
+    assert.deepStrictEqual(
+      tiles.map((t) => t.uri),
+      ['m/-1_0.bin', 'b/-1_0.bin']
+    );
+    assert.strictEqual(tiles[1].parent, tiles[0].uri);
+    assert.deepStrictEqual(
+      tiles[0].boundsEastSouthM,
+      tiles[1].boundsEastSouthM
+    );
+    meta.tiles.b.push([-2, 0]);
+    assert.strictEqual(nativeIndex(meta).tiles[0].uri, 'l/-1_0.bin');
+  });
+  it('can draw and dispose preview geometry before regional rasters arrive', () => {
+    const group = new Group();
+    const city = new NativeBoston({ group });
+    city.init({ gw: 9, gh: 8, gx0: -40, gn0: -30, cell: 10 });
+    const { uHeight, uHeightBox, uShore } = city.sea.material.uniforms;
+    assert.strictEqual(uHeight.value.image.width, 1);
+    assert.strictEqual(uShore.value.image.height, 1);
+    assert.deepStrictEqual(uHeightBox.value.toArray(), [-45, -45, 90, 80]);
+    assert.strictEqual(uShore, city.u.uShore);
+    let disposed = 0;
+    for (const map of [uHeight.value, uShore.value]) {
+      map.addEventListener('dispose', () => disposed++);
+    }
+    city.dispose();
+    assert.strictEqual(disposed, 2);
+    assert.strictEqual(group.children.length, 0);
   });
   it('places an east/up/south vertex in north/up/east without converting it twice', () => {
     const city = new NativeBoston({});

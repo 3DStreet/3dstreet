@@ -65,7 +65,7 @@ const config = {
           middleware(req, res, next) {
             const file = req.url.split('?')[0].slice(1);
             if (
-              !/^(?:meta\.json|(?:height|shore|[bglft]\/-?\d+_-?\d+)\.bin)$/.test(
+              !/^(?:meta\.json|(?:height|shore|[bglfmt]\/-?\d+_-?\d+)\.bin)$/.test(
                 file
               )
             ) {
