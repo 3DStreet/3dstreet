@@ -14,6 +14,10 @@ const labels = defineMessages({
   facades: { id: 'living.facades', defaultMessage: 'Facade detail' },
   trees: { id: 'living.trees', defaultMessage: 'Trees' },
   shadows: { id: 'living.shadows', defaultMessage: 'City shadows' },
+  fineShadows: {
+    id: 'living.fineShadows',
+    defaultMessage: 'High-resolution shadows'
+  },
   lights: { id: 'living.lights', defaultMessage: 'Night lighting' },
   traffic: { id: 'living.traffic', defaultMessage: 'Animated traffic' },
   winter: { id: 'living.winter', defaultMessage: 'Winter' },
@@ -46,6 +50,7 @@ export function LivingDisplay() {
         </button>
       </div>
       {Object.keys(CITY_DEFAULTS).map((name) => {
+        if (name === 'fineShadows' && !display.shadows) return null;
         if (name === 'facades' && !display.buildings) return null;
         return (
           <div key={name} className={'propertyRow ' + styles.cityRow}>

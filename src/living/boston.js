@@ -87,7 +87,7 @@ function adapt(material, uniforms) {
       .replace('vW=w.xyz;', 'vW=(toCity*w).xyz;')
       .replace(/}\s*$/, '\n#include <logdepthbuf_vertex>\n}');
   material.fragmentShader =
-    '#include <logdepthbuf_pars_fragment>\nuniform mat4 toCity; uniform float cityOpacity;\n' +
+    '#include <logdepthbuf_pars_fragment>\nuniform mat4 toCity; uniform float cityOpacity,uExposure;\n' +
     grade +
     material.fragmentShader
       .replaceAll('cameraPosition', '(toCity*vec4(cameraPosition,1.)).xyz')
@@ -99,11 +99,38 @@ function adapt(material, uniforms) {
  #if defined(USE_LOGARITHMIC_DEPTH_BUFFER) && defined(CITY_ROAD)
  gl_FragDepth -= 0.000017;
  #endif
- gl_FragColor.rgb=agx(gl_FragColor.rgb*mix(1.24,1.91,uNight),uNight)*vec3(1.025,1.,.965)+vec3(0.,.002,.005);
+ vec3 cityColor = agx(gl_FragColor.rgb*uExposure,uNight);
+ gl_FragColor.rgb=mix(cityColor,cityColor*vec3(1.025,1.,.965)+vec3(0.,.002,.005),1.-uNight*.6);
  gl_FragColor.a*=cityOpacity;
  }`
       );
   return material;
+}
+
+// Approximate the native orbit target along the editor's actual sight line.
+// This height field influences focus only. Placement uses rendered triangles.
+export function focusDistance(u, eye, dir) {
+  const { data, width, height } = u.uHeight.value.image;
+  const box = u.uHeightBox.value;
+  const atHeight = (y) =>
+    T.MathUtils.clamp((y - eye.y) / Math.min(-0.05, dir.y), 100, 9000);
+  let distance = atHeight(0);
+  if (width < 2 || height < 2 || dir.y > -0.05) return distance;
+  for (let pass = 0; pass < 3; pass++) {
+    const x = ((eye.x + dir.x * distance - box.x) * width) / box.z - 0.5;
+    const z = ((eye.z + dir.z * distance - box.y) * height) / box.w - 0.5;
+    if (x < 0 || x >= width - 1 || z < 0 || z >= height - 1) break;
+    const i = Math.floor(z) * width + Math.floor(x);
+    const a = x - Math.floor(x);
+    const b = z - Math.floor(z);
+    const y = T.MathUtils.lerp(
+      T.MathUtils.lerp(data[i], data[i + 1], a),
+      T.MathUtils.lerp(data[i + width], data[i + width + 1], a),
+      b
+    );
+    distance = atHeight(y);
+  }
+  return distance;
 }
 
 export class NativeBoston {
@@ -118,13 +145,12 @@ export class NativeBoston {
     this.depth = depthMaterial.clone();
     this.treeDepth = treeDepth.clone();
     Object.assign(this.treeDepth.uniforms, u);
-    this.shadow = new T.WebGLRenderTarget(2048, 2048);
-    const d = new T.DepthTexture(2048, 2048, T.UnsignedIntType);
+    this.shadow = new T.WebGLRenderTarget(1, 1, { format: T.RedFormat });
+    const d = new T.DepthTexture(1, 1, T.UnsignedIntType);
     d.compareFunction = T.LessEqualCompare;
     d.minFilter = d.magFilter = T.LinearFilter;
     this.shadow.depthTexture = d;
     u.uShadowMap.value = d;
-    u.uShadowTexel.value = 1 / 2048;
   }
   init(meta) {
     const { gw, gh, gx0, gn0, cell } = meta;
@@ -265,6 +291,9 @@ export class NativeBoston {
       .makeRotationY(Math.PI / 2)
       .multiply(new T.Matrix4().copy(this.tiles.group.matrixWorld).invert());
     syncEnvironment(u, env, settings);
+    // The native canopy falls back to coverage dithering without MSAA.
+    this.msaa ??= renderer.getContextAttributes().antialias;
+    u.uA2C.value = Number(this.msaa);
     if (settings.display.traffic) {
       u.uTime.value = (performance.now() / 1000) % 3600;
       onDraw();
@@ -275,16 +304,13 @@ export class NativeBoston {
     const dir = camera
       .getWorldDirection(new T.Vector3())
       .transformDirection(toCity);
-    const distance = Math.min(
-      9000,
-      Math.max(100, -eye.y / Math.min(-0.05, dir.y))
-    );
+    const distance = focusDistance(u, eye, dir);
     u.uFocusDist.value = distance;
-    const focus = eye.addScaledVector(dir, distance);
-    const radius = Math.max(
-      420,
-      distance * 0.44 * Math.max(1, camera.aspect * 0.62)
-    );
+    const radius =
+      Math.max(420, distance * 0.44) * Math.max(1, camera.aspect * 0.62);
+    // The far side of a tilted view covers more ground.
+    const focus = eye.addScaledVector(dir, distance + 0.3 * radius);
+    focus.y = 0;
     const visible = [...this.tiles.visibleTiles]
       .map((t) => t.engineData.scene)
       .filter((g) => g?.visible);
@@ -299,6 +325,17 @@ export class NativeBoston {
         }
       }
     }
+    const size = u.uShadowOn.value
+      ? Math.min(
+          renderer.capabilities.maxTextureSize,
+          settings.display.fineShadows ? 4096 : 2048
+        )
+      : 1;
+    if (this.shadow.width !== size) {
+      this.shadow.setSize(size, size);
+      this.key = null;
+    }
+    u.uShadowTexel.value = 1 / size;
     if (!u.uShadowOn.value) {
       // sampler2DShadow needs a valid texture even before the first day pass.
       if (!this.key) {
@@ -337,11 +374,21 @@ export class NativeBoston {
       .addScaledVector(u.uSunDir.value, radius * 3 + 1000);
     light.lookAt(focus);
     light.updateMatrixWorld();
+    // Snap the shadow origin in light space to keep edges steady while moving.
+    const texel = (2 * radius) / size;
+    const offset = new T.Vector3().applyMatrix4(light.matrixWorldInverse);
+    offset.set(
+      offset.x - Math.round(offset.x / texel) * texel,
+      offset.y - Math.round(offset.y / texel) * texel,
+      0
+    );
+    light.position.add(offset.applyQuaternion(light.quaternion));
+    light.updateMatrixWorld();
     u.uShadowMat.value.multiplyMatrices(
       light.projectionMatrix,
       light.matrixWorldInverse
     );
-    u.uShadowWorld.value = (2 * radius) / this.shadow.width;
+    u.uShadowWorld.value = texel;
     // Draw only tile casters into our depth texture. Never change editor lights,
     // scene membership, shadow settings or materials of unrelated objects.
     const casters = new T.Scene();

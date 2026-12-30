@@ -51,6 +51,26 @@ describe('Living Cities environment', () => {
     assert.equal(u.uWet.value, 1);
     assert.equal(u.uLeaf.value, 1);
   });
+  it('matches the native clear winter sky at the same sun elevation', () => {
+    const { u, env, light, update } = setup();
+    const angle = (22.811054149 * Math.PI) / 180;
+    light.position.set(0, Math.sin(angle), Math.cos(angle));
+    update();
+    assert(Math.abs(u.uExposure.value - 1.25015) < 0.00001);
+    assert(
+      u.uFogCol.value.distanceTo(new Vector3(0.6275, 0.6913, 0.753)) < 0.0001
+    );
+    const sky = u.uSkyCol.value.clone();
+    const sun = u.uSunCol.value.clone();
+    env.data.preset = 'cloudy';
+    update();
+    assert(u.uSkyCol.value.length() > sky.length());
+    assert(u.uSunCol.value.length() < sun.length());
+    env.data.preset = 'day';
+    update();
+    assert(u.uSkyCol.value.equals(sky));
+    assert(u.uSunCol.value.equals(sun));
+  });
   it('filters preferences and retains canopy tiles only when needed for lamps or trees', () => {
     const display = displayOptions({
       traffic: 'false',

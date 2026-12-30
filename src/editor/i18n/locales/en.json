@@ -2126,6 +2126,9 @@
   "living.facades": {
     "defaultMessage": "Facade detail"
   },
+  "living.fineShadows": {
+    "defaultMessage": "High-resolution shadows"
+  },
   "living.lights": {
     "defaultMessage": "Night lighting"
   },

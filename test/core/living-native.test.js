@@ -1,10 +1,30 @@
 /* global describe, it */
 import assert from 'assert';
-import { nativeIndex, NativeBoston } from '../../src/living/boston.js';
+import {
+  focusDistance,
+  nativeIndex,
+  NativeBoston
+} from '../../src/living/boston.js';
 import { decodeTile, decodeHeight } from '../../src/living/native/codec.js';
 import { Group, Vector3 } from 'three';
 
 describe('Living Boston native release', () => {
+  it('refines focus with the loaded height field and retains a safe fallback', () => {
+    const city = new NativeBoston({ group: new Group() });
+    city.init({ gw: 2, gh: 2, gx0: -5, gn0: -5, cell: 10 });
+    const eye = new Vector3(0, 1000, 0);
+    const dir = new Vector3(0, -1, 0);
+    assert.strictEqual(focusDistance(city.u, eye, dir), 1000);
+    city.u.uHeight.value.image = {
+      width: 2,
+      height: 2,
+      data: new Float32Array([4, 8, 12, 16])
+    };
+    assert.strictEqual(focusDistance(city.u, eye, dir), 990);
+    eye.z = 100;
+    assert.strictEqual(focusDistance(city.u, eye, dir), 1000);
+    city.dispose();
+  });
   it('matches negative north/east cells to their 4 km parents and clips the review area', () => {
     const index = nativeIndex({
       lat0: 42.3554,

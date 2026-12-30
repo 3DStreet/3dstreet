@@ -18,6 +18,8 @@ export function makeUniforms() {
     uFocusDist: f(5000),
     uYear: f(9999),
     uNight: f(0),
+    uExposure: f(1.16),
+    uA2C: f(1),
     uLamps: f(0),
     uTime: f(0),
     uHour: f(12),
@@ -37,9 +39,14 @@ export function makeUniforms() {
     uHeightBox: { value: new THREE.Vector4(0, 0, 1, 1) },
     uCloudOff: { value: new THREE.Vector2() },
     uCloud: f(0.2),
-    uWind: { value: new THREE.Vector2(1, 0) },
+    uWind: {
+      value: new THREE.Vector2(
+        Math.sin((50 * Math.PI) / 180),
+        -Math.cos((50 * Math.PI) / 180)
+      )
+    },
     uTide: f(0),
-    uWave: f(0.4),
+    uWave: f(3 / 13),
     uRefl: f(0),
     uReflOn: f(0),
     uReflTex: { value: null },
