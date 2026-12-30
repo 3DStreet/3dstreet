@@ -838,3 +838,52 @@ versus cycle26 remain reported; single samples and changed child precision do no
 establish a causal regression or parity. Active tasks up to 56 ms, attribution
 unresolved. Fixed memory and hidden cancellation unproven. Original Boston/Google
 and 8 km remain outstanding. Google deferred at 0/20, $0; no paid requests.
+
+## Cycle 28: shared child grid removes measured transport gaps
+
+The offline exact-shared-vertex audit found 111/345 and 123/335 mismatches on
+child pairs 0–1 and 0–2 in cycle27, maximum 0.0441942 / 0.03125 m. Pairs 1–3
+and 2–3 had none. `LIVING_SHARED_GRID=1` starts every child on a 1/32 m grid;
+parent stays at 1/16 m. Adaptive triangle preservation remains active. The bake
+rejects shared-position mismatches instead of silently accepting further grid
+divergence. All 1,252 pairwise shared positions now match exactly. This is not a
+complete seam/topology audit: unmatched tessellation, T-junctions, source snapping
+and parent-child transitions remain unchecked. Source ranges and triangle counts
+are unchanged; both codecs and independent GLTFLoader checks pass.
+
+Reproduce locally from existing licensed fixture; no acquisition or paid requests:
+
+```sh
+LIVING_INTEGER=1 LIVING_SHARED_GRID=1 node scripts/living/bake-replacement.cjs
+node scripts/living/audit-seams.cjs .local-living/evidence/shared-grid-seams.json
+node --test scripts/living/{clip-triangle,geometry-worker,glb-payload,lbt2-payload,integer-payload,scene-frame,audit-seams}.test.cjs
+npm run dist
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+```
+
+The endpoint file is optional outside this session (local launch fallback); never
+publish its contents. Run browsers sequentially after validation. Omit
+`LIVING_SHARED_GRID` to reproduce cycle27. Omit `LIVING_REPLACEMENT` for unchanged
+whole-mesh control. No product implementation or independent viewer deliverable.
+
+Private PR evidence summary: `.local-living/evidence/cycle28-seams.json` (before),
+`cycle28-shared-grid-seams.json` (after, all raw matched positions),
+`cycle28-replacement-{bake,summary,deltas}.json`, `cycle28-last-good.json`.
+GLB browser run `production-startup-1798616721455`, LBT2 `1798616756746`, control
+`1798616796844`, all under `.local-living/evidence/`. Each has desktop and
+phone-sized raw JSON, trace JSON, `*-parent.png`, `*-delayed.png`, `*-children.png`,
+`*-unloaded.png` and actual capture-time sidecars. No public raw uploads.
+
+GLB parent draws 419/360 ms desktop/phone, children 3122/3048 ms, transfer
+1,623,148 B. LBT2 parent 425/430 ms, children 3179/3186 ms, transfer 1,343,977 B.
+Bytes increase 5,759/7,495 versus cycle27; parent unchanged. Parent draw deltas
+−36/−44 ms and −34/−64 ms are single observations, not causal gains. GLB FPS
+59.49/59.53, LBT2 58.93/59.12; active tasks reach 65 ms, attribution unresolved.
+No blank visibility samples/page errors. Unload geometries 11→7, no fixture
+requests in following second, not a fixed-memory or hidden-download proof.
+First presented pixels, recognition and useful-detail timestamps remain null.
+M2 hardware, not midrange; phone-sized is emulation on the same GPU. Original
+Boston lacks bounded runnable app/data and verified common-camera access;
+Google deferred at 0/20, $0. Both remain required and unmeasured. Next: pinned
+8 km extension, with sparse identity and remaining performance/quality gates.

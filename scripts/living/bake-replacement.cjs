@@ -122,7 +122,11 @@ async function main() {
     fs.writeFileSync(dir + name + '-positions.bin', binary);
     fs.writeFileSync(dir + name + '-mesh.json', JSON.stringify(report));
     const encoded = integer
-      ? encodeInteger(new Float32Array(positions), report)
+      ? encodeInteger(
+          new Float32Array(positions),
+          report,
+          process.env.LIVING_SHARED_GRID === '1' && tile !== -1 ? 1 / 32 : 1 / 16
+        )
       : null;
     if (encoded) {
       binary = Buffer.from(encoded.decoded.buffer);
@@ -198,6 +202,12 @@ async function main() {
     dir + 'boston-replacement.json',
     JSON.stringify(manifest, null, 2)
   );
+  if (process.env.LIVING_SHARED_GRID === '1') {
+    for (const pair of require('./audit-seams.cjs').audit().pairs) {
+      assert.ok(pair.sharedVertices > 0);
+      assert.equal(pair.mismatchedVertices, 0, 'Shared boundary transport gap');
+    }
+  }
   fs.writeFileSync(
     '.local-living/evidence/replacement-bake.json',
     JSON.stringify(manifest, null, 2)

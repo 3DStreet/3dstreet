@@ -1721,3 +1721,67 @@ Next smallest action: audit shared clipped boundaries under mixed integer grids,
 then sparse identity mappings and pinned 8 km extension. Original Boston/Google,
 recognition/detail, surveyed alignment/heights, fixed memory and performance gates
 remain required. CONTINUE, not REVIEW; format approval pending.
+
+## Cycle 28 · shared child grid removes measured transport gaps
+
+Read log/four rules and design first; consulted required local guidance and
+geospatial code, cached #2090/#2320 lessons and prior-art/Boston engine/bake
+material as data. Cached cities index read once. Stayed on living/00-proof;
+controller untouched. No acquisition, public visits, paid requests or interceptor
+work. Original Boston remains blocked by missing bounded runnable original
+app/data and verified common-camera access. No failed route retried or fixture
+substituted. Google owner-deferred, ledger preserved 0/20, $0, parity unmeasured.
+
+Substantive milestone: new benchmark-only shared-position audit found 111/345
+and 123/335 mismatches on child pairs 0–1 and 0–2, max gaps 0.0441942/0.03125 m.
+Other pairs had none. Raw input/output positions and payload hashes retained in
+cycle28-seams.json. LIVING_SHARED_GRID=1 starts all children on 1/32 m; parent
+retains 1/16 m. Triangle-preserving adaptive quantization remains; bake rejects
+shared-position gaps. After correction, all 1,252 pairwise shared positions
+match exactly. Both codecs equivalent, independent GLTFLoader checks pass,
+triangles/order/materials/4,029 typed ranges unchanged. Raw after audit:
+cycle28-shared-grid-seams.json; bake cycle28-replacement-bake.json. This does not
+validate unmatched tessellation/T-junctions, source snapping, parent-child seams,
+source accuracy or surveyed heights. No product code or scene format changed.
+
+Actual check.cjs: Chromium 149.0.7827.55, ANGLE Metal Apple M2, host M2 / 8 GiB,
+not midrange. Desktop 1280×800 DPR1; separate phone-sized 390×844 DPR2 on same
+GPU, not physical phone. Validation finished before sequential browser runs:
+production-startup-1798616721455 GLB, -1798616756746 LBT2, -1798616796844 unchanged
+whole-mesh control. Cold caches/contexts, 20 Mbps/40 ms, same full-footprint camera
+[-6000,8000,6000], normal production UI/render loop, fourth child delayed 2500 ms.
+External traffic blocked. Contexts closed/client disconnected, endpoint not logged.
+Raw profiles, traces, parent/delayed/children/unloaded PNGs and capture sidecars
+retained. Inspected GLB desktop delayed/phone children, LBT2 phone delayed/desktop
+children: uncropped full footprint; loading indicator overlaps early geometry.
+
+GLB parent draw 418.6/360.4 ms desktop/phone, all children 3122.0/3048.3 ms;
+LBT2 parent 425.0/429.5 ms, children 3178.6/3185.6 ms. Five payload transfers
+1,623,148 / 1,343,977 B excluding shell/worker, +5,759/+7,495 B versus cycle27.
+Parent gzip unchanged 561,099/382,079 B. Parent draw deltas −35.6/−44.4 and
+−33.7/−63.6 ms. Single observations and changed child precision are not causal
+improvement or parity proof. Summary/deltas cycle28-replacement-{summary,deltas}.json.
+Four browser retention/no-blank assertions pass, 159–161 parent samples, zero
+page errors. First presented pixels, recognition and useful detail remain null.
+
+Rendered FPS GLB 59.488/59.532, LBT2 58.930/59.119; max frame intervals
+71.8/75.5 and 80.8/73.7 ms. Active tasks GLB 53/58 ms, LBT2 65+53/57 ms;
+attribution unresolved, >50 ms gate not passed. Peak sampled heaps
+57.09/55.84 and 50.41/53.85 MB. Unload geometries 11→7 in all profiles; zero
+fixture request starts in following second. Not fixed memory, CPU reclamation
+or hidden cancellation proof. Whole-mesh control first draw 3287.3/3133.5 ms,
+−48.8/−22.2 vs cycle27; max tasks 218/213 ms, zero errors, cycle28-last-good.json.
+Six traces scanned: zero sensitive-pattern matches, cycle28-trace-scan.json.
+
+Validation: build 4.33 s, repository lint passes with same three warnings,
+script lint and diff whitespace pass; 19 benchmark and 21 geo/EPT tests pass.
+Raw checks/cycle28-*. Product/dependencies unchanged versus c6b93c43; no product
+regression to revert. Cycle operational failures: 0, failed approaches: 0.
+Measured seam defect corrected on first approach. Historical blocked routes not
+retried. No Git writes, uploads, messages, PR publication, pushes, merge,
+deployment, sandbox bypass or step 1. Decision and PR reproduction summary updated.
+
+Next smallest action: extend to pinned 8 km bounds with equivalent licensed data
+and sparse identity mapping. Original Boston/Google parity, recognition/detail,
+surveyed alignment/heights, full seam topology, fixed memory and performance gates
+remain required. CONTINUE, not REVIEW; format decision pending.
