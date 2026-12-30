@@ -3473,3 +3473,62 @@ CONTINUE. Next smallest action: test a different lossless representation offline
 (e.g. only dictionary-code low-cardinality columns), requiring byte savings and
 exact identity/geometry before another browser trial. Boston/Google parity,
 surveyed positioning/heights, topology, task/fixed-memory gates remain open.
+
+## Cycle 53 · second metadata approach rejected; independent controls completed
+
+Read log/four rules then design; consulted requested guidance/code, cached issue
+2090/PR2320 lessons, prior-art and Boston tools/bake/engine sources as data.
+Cached cities checked once; no acquisition or remote execution. Stayed
+living/00-proof; controller untouched. Original Boston remains blocked on bounded
+original app/data (height/shore/metadata) and common camera; whole-far preload
+and eviction exclusion prevent equivalent filtered visit. Retired routes not
+retried; fixture not relabeled. Google deferred, ledger unchanged 0/20, $0.
+
+Substantive milestone: second lossless metadata representation shares keys and
+retains row locality, no value dictionary. Missing fields/null remain distinct.
+Private 8km-rows bake verifies every decoded geometry/material/ID/range against
+restored source and equivalent other format, all 68 tiles. Corrupt widths/keys/
+missing cells rejected. **Reject offline:** coarse gzip grows 28,819 B GLB /
+29,995 B LBT2; full bodies grow 58,008 / 72,075 B. No browser trial of rejected
+fixture. Defaults/source unchanged, attribution retained. Two failed approaches
+for metadata optimization including cycle52: stop issue, no third attempt.
+
+Independent browser work completed: check.cjs confirms Chromium 149.0.7827.55 /
+ANGLE Metal Apple M2, M2 / 8 GiB, not midrange. Desktop 1280×800 DPR1;
+phone-sized 390×844 DPR2 emulation, not phone. Sequential fresh cold production
+controls use unchanged restored 8 km fixture: GLB production-startup-1798623557238,
+LBT2 -1798623596272. 20 Mbps/40 ms, identical full overview, workers, normal hit
+testing, boxes/profiler, child 3 delayed 2500 ms. External blocked; contexts
+closed/client disconnected. Eight CPU/trace files scan clean; raw JSON/PNG/
+profiles/traces local. No endpoint/key printed or uploaded.
+
+Parents GLB 2369.6/2290.8 ms, LBT2 1698.7/1745.8; all child callbacks
+6395.6/6317.6 and 5475.3/5607.6. Transfer unchanged 14,116,296 / 11,571,138 B
+including payload headers, excluding shell/worker. FPS 58.235/58.364 and
+57.499/58.021; p95 18.8–19.2 ms, max 119.4 ms. Active tasks 3/3 and 4/3,
+maxima 96/97 and 103/99 ms. Sampled heap peaks 149–155 MB, after unload
+124–146 MB; seven geometries, zero later payload starts in one second.
+Four swaps, 68 payloads/profile, zero errors/blank regional samples. Inspected
+GLB desktop delayed/unloaded and LBT2 phone delayed: full footprint retained
+under delay, absent on unload. No onset, fixed-memory, task or parity pass.
+
+Against cycle51 exact actual poses/settings and response sizes match. Parent
+deltas +73.8/−71.4 GLB, −84.2/−1.5 LBT2 ms. LBT2 desktop FPS 57.499 versus
+57.684; slower retained, no causal claim from single sequential observations.
+cycle53 compaction/budget-decision/control-budget/summary/comparison/screenshot-
+review/trace-scan/GPU files retain evidence. Decision/local PR reproduction updated,
+not published. Standard remains comparison default, not approved format winner.
+
+Build 9.44 s, repository lint three existing warnings, changed-script lint,
+32 benchmark and 21 geo/EPT tests pass; diff check clean. Product/dependencies
+unchanged versus c6b93c43; no product regressions to revert. Zero execution
+failures; one newly rejected optimization approach, cumulative two for this
+issue. Oversized read output did not affect experiments. No Git writes,
+messages, push, merge, deployment, public raw upload, saved-scene changes,
+sandbox bypass or step 1.
+
+ASK after completing independent controls: provide local path to bounded original
+Boston app/data including height/shore/metadata and reproducible common-camera
+setup. Next action is validate that supplied comparison input, not retry retired
+routes or either metadata optimization. Google parity remains deferred and required
+before approval; positioning/heights, topology, task/memory gates remain open.

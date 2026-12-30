@@ -2331,3 +2331,63 @@ camera/payload checks versus cycle48: parent 537.4/512.6 ms, +60.3/+14.0 ms;
 slower retained, no causal claim. Zero errors, seven geometries after unload,
 no later payload starts. Raw `cycle52-control-{summary,comparison}.json`.
 Do not retry dictionary columns; test a different representation offline first.
+
+## Cycle 53: second metadata approach stopped
+
+The alternative `rows` representation shares field names but keeps values in row
+order, without a value dictionary. Explicit missing-cell coordinates distinguish
+absent properties from null. Exact decode comparisons cover all geometry,
+materials, IDs and feature ranges in both formats across 68 tiles; malformed
+widths, duplicate keys and missing-cell coordinates are rejected. Source fixtures
+and attribution remain unchanged. Benchmark only; no scene/product format change.
+
+**Reject offline:** coarse gzip 4,984,546 B GLB / 3,429,831 B LBT2 versus
+4,955,727 / 3,399,836 restored. Full bodies increase 58,008 / 72,075 B.
+Two failed metadata approaches including cycle52; no third attempt without owner
+input. The rejected fixture was not browser-tested. Reproduction:
+
+```sh
+node scripts/living/compact-ranges.cjs .local-living/fixtures/8km-restored .local-living/fixtures/8km-rows rows > .local-living/evidence/cycle53-compaction.json
+node --test scripts/living/range-metadata.test.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_WORKER_BOUNDS=1 LIVING_WORKER_BOXES=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_WORKER_BOUNDS=1 LIVING_WORKER_BOXES=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/summarize-replacement.cjs GLB_RUN LBT2_RUN
+```
+
+Use a new output directory for another offline reproduction. Run browser commands
+sequentially. Endpoint file is optional elsewhere with local launch fallback;
+this session connected to the provided isolated browser. No acquisition or paid
+requests. Google ledger unchanged 0/20, $0; deferred parity required.
+
+Local PR evidence, not published: GLB `production-startup-1798623557238`, LBT2
+`production-startup-1798623596272`, under `.local-living/evidence/`. Each retains
+raw profile JSON, screenshots and CPU/trace JSON. Inspected GLB
+`desktop-delayed.png`, `desktop-unloaded.png` and LBT2 `phone-sized-delayed.png`:
+full uncropped footprint under delay, absent after unload. No onset inference.
+`cycle53-{summary,comparison,compaction,budget-decision,control-budget,trace-scan,
+screenshot-review}.json` retain accounting, camera/response checks and hashes.
+
+Chromium 149.0.7827.55, actual ANGLE Metal Apple M2, M2 / 8 GiB, not midrange.
+Desktop 1280×800 DPR1; phone-sized 390×844 DPR2 same-host emulation, not phone.
+Cold production 20 Mbps/40 ms, fixed full overview, normal hit testing, worker
+bounds/boxes, CPU profiling, child 3 delayed 2500 ms; unchanged restored fixture.
+Parents GLB 2369.6/2290.8 ms, LBT2 1698.7/1745.8; all children
+6395.6/6317.6 and 5475.3/5607.6. Payload transfer 14,116,296 / 11,571,138 B
+includes timing headers, excludes shell/worker. FPS 58.235/58.364 and
+57.499/58.021; p95 18.8–19.2 ms, max 119.4 ms. Active tasks 3/3 and 4/3,
+maxima 96/97 and 103/99 ms. Peak sampled heaps 149–155 MB, post-unload
+124–146 MB. Seven geometries and zero later payload starts in one second.
+Four swaps, 68 payloads/profile, zero errors or blank regional samples.
+No first-pixel, recognition, fixed-memory, task or baseline parity pass.
+
+Against cycle51 identical camera/host options and each response's bytes verified;
+parent deltas +73.8/−71.4 GLB, −84.2/−1.5 LBT2 ms. LBT2 desktop FPS drops
+57.684 to 57.499; slower retained. Single sequential samples are not causal proof.
+Eight CPU/trace files scanned clean. Build 9.44 s, repository lint three existing
+warnings, changed-script lint, 32 benchmark and 21 geo/EPT tests pass. Product
+sources/dependencies unchanged against c6b93c43. No regression to revert.
+
+ASK: provide a local path to the bounded original Boston app/data including
+height/shore/metadata and reproducible common-camera setup. Whole-far preload
+and eviction exclusions prevent equivalent filtered-site measurement; retired
+routes not retried and this Overture fixture is not original Boston. No step 1.

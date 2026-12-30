@@ -1,6 +1,6 @@
 # Living base: step 0 decision record
 
-**CONTINUE — lossless dictionary experiment rejected; timing/transfer/task gates still fail; format approval pending.**
+**ASK — two lossless metadata approaches rejected; timing/transfer/task gates still fail; format approval pending.**
 Standard 3D Tiles + GLB remains the comparison default, not an approved winner.
 These payload tests do not implement a TilesRenderer plugin. No step 1. Living
 remains one ground/building base; parents cover refinement; runtime facts stay
@@ -18,31 +18,30 @@ Cold production editor, cache disabled, 20 Mbps/40 ms, fixed full-footprint came
 ANGLE Metal Apple M2; M2 / 8 GiB, **not midrange**. Desktop 1280×800 DPR1;
 phone-sized 390×844 DPR2 is same-host emulation, not a physical phone.
 
-| Cycle52 dictionary metadata, normal hit testing (desktop / phone-sized) | GLB | LBT2 |
+| Cycle53 retained fixture, normal hit testing (desktop / phone-sized) | GLB | LBT2 |
 | --- | --- | --- |
-| Layer-on → complete parent draw callback | 2460 / 2357 ms | 1769 / 1753 ms |
-| Layer-on → all child draw callbacks | 6438 / 6435 ms | 5597 / 5677 ms |
-| Full-load payload transfer | 14,267,594 B | 11,725,183 B |
-| Active rendered FPS | 58.20 / 58.08 | 58.16 / 57.90 |
-| Maximum active long task | 98 / 96 ms | 97 / 97 ms |
+| Layer-on → complete parent draw callback | 2370 / 2291 ms | 1699 / 1746 ms |
+| Layer-on → all child draw callbacks | 6396 / 6318 ms | 5475 / 5608 ms |
+| Full-load payload transfer | 14,116,296 B | 11,571,138 B |
+| Active rendered FPS | 58.23 / 58.36 | 57.50 / 58.02 |
+| Maximum active long task | 96 / 97 ms | 103 / 99 ms |
 
-**New evidence (cycle52).** Lossless dictionary columns preserve every decoded
-position, material, ID and feature range across all 68 equivalent tiles, verified
-against the retained fixture. They reduce raw metadata but worsen gzip: four
-parent bodies grow from 4,955,727 to 5,108,565 B GLB and 3,399,836 to 3,552,867 B
-LBT2. Full payload transfer grows by 151,298 / 154,045 B. **Reject this approach;
-retain the restored fixture as default.** Compact files remain private, explicitly
-selected experiments. Worker reconstruction is included in measured timing.
-Versus cycle51, parent callbacks change +164.5/−4.8 ms GLB, −14.3/+6.0 ms LBT2.
-Single sequential profiled samples do not establish causality. Three >50 ms tasks
-per profile remain; no performance gate is passed by this experiment.
+**New evidence (cycle53).** Second lossless metadata approach (shared keys with
+row values, no value dictionary) exactly preserves all decoded geometry/materials/
+IDs/ranges across 68 tiles. It still increases coarse gzip by 28,819 B GLB /
+29,995 B LBT2, full bodies by 58,008 / 72,075 B. Reject it offline; no browser
+trial of the rejected fixture. Both metadata approaches failed; stop this issue
+pending owner input. Fresh controls below use the unchanged restored fixture.
+Versus cycle51 parent callbacks change +73.8/−71.4 ms GLB, −84.2/−1.5 LBT2.
+Single sequential profiled samples do not establish causality. LBT2 desktop FPS
+57.499 versus 57.684 previously; slower retained. No performance gate passed.
 
 **Visibility and memory.** Four swaps, 68 payloads/profile, zero page errors or
 blank regional samples. Actual camera checks match retained controls. Inspected
 delayed screenshots retain the full footprint; unload screenshot shows it absent.
 Seven editor geometries remain and no payload starts during the one-second
-post-unload observation. New sampled peak heaps 145–150 MB, after unload
-140–144 MB: **no fixed-memory pass**. Payload transfer includes timing headers,
+post-unload observation. New sampled peak heaps 149–155 MB, after unload
+124–146 MB: **no fixed-memory pass**. Payload transfer includes timing headers,
 excludes shell/worker. Retained cycle43 layer-relative captures show no fixture
 at 1502–1602 ms and full ground/water/building footprint at 5005–5242 ms. Neither
 callbacks nor overview captures establish exact presented first pixels,
@@ -56,9 +55,10 @@ verified common camera; whole-far preload and eviction exclusion prevent an
 equivalent filtered-site measurement. Retired routes not retried; this fixture
 is not original Boston. Google deferred, ledger **0/20, $0**; parity required.
 
-**Reproduce/next.** [Commands and local PR evidence](../scripts/living/README.md#cycle-52-rejected-lossless-metadata-experiment).
-Raw measurements, screenshots, CPU profiles and traces remain local. Build 4.02 s,
-lint (three existing warnings), 24 benchmark and 21 geo/EPT tests pass; product
-unchanged. Next: evaluate a different lossless representation offline before another browser
-trial; do not retry dictionary columns. Retain normal overview controls. No paid traffic, publication,
-product change, saved-scene change or step 1.
+**Reproduce/next.** [Commands and local PR evidence](../scripts/living/README.md#cycle-53-second-metadata-approach-stopped).
+Raw measurements, screenshots, CPU profiles and traces remain local. Build 9.44 s,
+lint (three existing warnings), 32 benchmark and 21 geo/EPT tests pass; product
+unchanged. Required input: local path to the bounded original Boston app/data
+including height, shore and metadata, with a reproducible common-camera setup.
+Do not retry either metadata representation or retired Boston routes. Google
+parity remains deferred and required before approval. No step 1.

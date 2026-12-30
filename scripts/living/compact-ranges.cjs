@@ -4,10 +4,11 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { gzipSync } = require('node:zlib');
 const { createHash } = require('node:crypto');
-const { packRanges, unpackRanges } = require('./range-metadata.js');
+const { packRanges, packRowRanges, unpackRanges } = require('./range-metadata.js');
 const { decodeGlb } = require('./glb-payload.js');
 const { decodeLbt2 } = require('./lbt2-payload.js');
-const [source, out] = process.argv.slice(2);
+const [source, out, representation = 'dictionary'] = process.argv.slice(2);
+assert.ok(['dictionary', 'rows'].includes(representation), 'Unknown representation');
 assert.ok(source && out && !fs.existsSync(out), 'Supply existing source and new output');
 const manifest = JSON.parse(fs.readFileSync(path.join(source, 'boston-replacement.json')));
 fs.cpSync(source, out, { recursive: true });
@@ -23,7 +24,7 @@ for (const tile of manifest.tiles) {
     const length = b.readUInt32LE(glb ? 12 : 4);
     const doc = JSON.parse(b.subarray(start, start + length));
     const metadata = glb ? doc.extras : doc;
-    metadata.packedRanges = packRanges(metadata.ranges);
+    metadata.packedRanges = (representation === 'rows' ? packRowRanges : packRanges)(metadata.ranges);
     assert.deepEqual(unpackRanges(metadata.packedRanges), metadata.ranges);
     delete metadata.ranges;
     const json = Buffer.from(JSON.stringify(doc));
@@ -47,6 +48,6 @@ for (const tile of manifest.tiles) {
     tile.gzipBytes[format] = gzipBytes;
   }
 }
-manifest.metadataExperiment = 'Lossless dictionary columns v1; full ranges reconstructed in worker; all decoded fields/geometry compared exactly. Benchmark only.';
+manifest.metadataExperiment = `Lossless ${representation}; full ranges reconstructed in worker; all decoded fields/geometry compared exactly. Benchmark only.`;
 fs.writeFileSync(path.join(out, 'boston-replacement.json'), JSON.stringify(manifest, null, 2));
-console.log(JSON.stringify({ source, out, rows }, null, 2));
+console.log(JSON.stringify({ source, out, representation, rows }, null, 2));
