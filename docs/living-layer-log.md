@@ -2211,3 +2211,93 @@ extend delayed replacement in the existing production harness. Retain 2 km contr
 Original Boston/Google parity, first pixels/recognition/detail, surveyed accuracy,
 full topology and memory/performance gates remain required. No new acquisition
 needed; do not mark missing evidence passed.
+
+## Cycle 35 · 8 km quantized replacement measured in production
+
+Read log/four rules and design first; consulted required repository guidance/code,
+cached #2090/#2320 lessons, prior-art notes and Boston bake/engine sources as data.
+Cached cities index read once. Stayed on living/00-proof; controller untouched.
+No acquisition, Living-site visit or paid traffic. Original Boston still needs a
+bounded original app/data package and verified common camera: initialization
+requires height/shore/metadata, preloads all far tiles at quality >=0.7 and excludes
+far tiles from eviction. Filtering a visit changes baseline behavior. No retired
+route retried or Overture fixture relabeled. Google deferred, ledger 0/20, $0;
+parity required before approval. No interceptor work or step 1.
+
+Substantive milestone: benchmark-only 8 km bake/harness extension from cycle34's
+licensed fixture. Four clipped 4 km parents, 64 one-km children, 16 per parent;
+979,351 parent triangles and 1,121,190 child triangles. Equivalent signed integer
+GLB/LBT2 positions/materials/ranges asserted; original source metadata preserved.
+Sparse resident ranges retain sourceRangeIndex; all 49,572 records remain in each
+offline report. Zero additional integer transport collapses. check-hierarchy
+verifies exact partition bounds, counts, hashes and nested membership. Existing
+2 km payloads untouched. No new seam/topology or surveyed accuracy claim; the
+shared-grid seam checker still covers 2 km only. Attribution/MIT notices retained.
+
+Four parents loaded before children, four fetch/decode operations in flight;
+child 3 delayed 2500 ms. All parents retained until all 64 children are resident,
+then one atomic swap. This is a bounded full-window stress control, not a
+per-parent scheduler or demand-driven cache. Worker decode retained. Every
+profile swaps, retains four parents during loading, has zero blank visibility
+samples and unloads to seven geometries; no payload starts in the following
+second. Before-load geometry is three while editor startup is incomplete, so
+comparing directly with seven after unload is not a valid leak assertion.
+Fixed memory remains NOT passed. No product adapter or saved-scene mutation.
+
+Actual check.cjs: Chromium 149.0.7827.55, ANGLE Metal Apple M2; M2 / 8 GiB,
+not midrange. Desktop 1280x800 DPR1; separate phone-sized 390x844 DPR2 on same
+GPU, not a physical phone. Tests/lint/build before sequential browser runs:
+GLB production-startup-1798618875554, LBT2 -1798618919676, unchanged 2 km GLB
+replacement -1798618967424. Cold contexts/cache disabled, 20 Mbps/40 ms,
+normal production loop and fixed 8 km camera [-24000,32000,24000], target origin,
+far 200000. Existing 2 km camera retained. External traffic blocked; contexts
+closed/client disconnected; endpoint never printed. Six traces scan clean.
+
+Layer-on to first geometry callbacks GLB 3317.3/3317.0 ms desktop/phone,
+LBT2 2310.8/2291.9; complete-parent callbacks 3317.9/3317.5 and 2311.3/2292.4.
+All children callbacks 7446.0/7697.6 and 6246.2/6265.5 ms. Parent gzip bytes
+6,928,169/4,509,846 GLB/LBT2; children 9,140,169/8,150,902. Full payload
+transfer including headers 16,088,738/12,681,148 B, excludes shell/worker.
+Both exceed 10 MB and fail even callback proxies for timing budgets. First
+presented pixels, recognizable coverage and useful detail remain null.
+
+FPS GLB 55.331/55.220, LBT2 55.527/55.528; p95 intervals 18.9/18.7 and
+18.7/19.0 ms; maxima 172.9/180.6 and 173.1/170.8. Active main-thread task
+maxima 157/170 and 156/154 ms; attribution unresolved. Peak sampled heaps
+193.56/195.25 and 197.52/197.41 MB. After unload 189.52/182.81 and
+181.19/188.83 MB, no forced GC. Natural memory bound not demonstrated.
+Single observations/different observation windows do not establish format or
+baseline parity. Raw cycle35-summary.json retains tasks, frame times, worker
+compute, transfer, heap and screenshot bounds.
+
+Inspected GLB desktop delayed/children/unloaded screenshots and LBT2 phone
+delayed screenshot: uncropped full footprint retained, GLB removed on unload.
+All four delayed captures finish before delayed child receipt. Other captures
+retained without claiming visual inspection. Hashes/observations in
+cycle35-screenshot-review.json. Existing camera checker fails its unchanged
+40-sample minimum for retained slow whole LBT2 controls (26/28). All 452
+available poses/projections match across candidates and cycle34 controls,
+recorded separately in cycle35-camera.json; minimum-sample gate NOT passed.
+Next comparison needs longer whole-control observation, not a loosened check.
+
+Unchanged 2 km GLB parent callbacks 490.3/490.6 ms, -48.0/-8.5 versus cycle33
+first rounds; zero errors, no causal improvement claim. Raw cycle35-last-good
+and control-summary. Product sources/dependencies still match c6b93c43; no
+product regression to revert. Build 4.67 s, repository lint same three warnings,
+changed-script lint, 19 benchmark and 21 geo/EPT tests pass. Raw checks/cycle35-*.
+One-page decision/local PR reproduction summary updated; no PR publication.
+
+Five operational/check failures: initial search included two absent directories
+(one operation); summary lint braces corrected; new unload-equality assertion
+rejected 7 versus 3 (removed invalid attribution, retained actual counts and no
+memory pass); consequent empty-summary read corrected; camera minimum-sample
+check remains failed as above. No repeated failed acquisition/benchmark approach
+or third retry. No Git writes, raw uploads, messages, pushes, merge, deployment,
+sandbox bypass or step 1. CONTINUE, not REVIEW; format approval still pending.
+
+Next smallest action: benchmark per-parent replacement/demand-limited residency
+against this full-window control, retaining exact camera/data/timing definitions.
+Extend whole-control observation to meet the existing camera evidence minimum.
+Coarse simplification, first pixels/recognition/detail, original Boston/Google
+parity, surveyed accuracy, full topology and fixed-memory/task gates remain open.
+Never mark missing evidence passed.

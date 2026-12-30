@@ -1227,3 +1227,70 @@ claim from single samples. Product sources/dependencies remain unchanged. Next:
 8 km four-parent/64-child quantized hierarchy and delayed replacement using these
 pinned inputs. Original Boston and deferred Google parity remain required;
 Google ledger unchanged at 0/20 and $0. No step 1 or format approval.
+
+## Cycle 35: 8 km quantized replacement
+
+Uses the existing cycle34 source fixture; no acquisition. Keep the 2 km fixture
+untouched. From repo root:
+
+```sh
+LIVING_FIXTURE_DIR=.local-living/fixtures/8km LIVING_CAMERA_SCALE=4 LIVING_INTEGER=1 LIVING_SPARSE=1 LIVING_SHARED_GRID=1 LIVING_REPLACEMENT_EVIDENCE=.local-living/evidence/cycle35-replacement-bake.json node scripts/living/bake-replacement.cjs
+node scripts/living/check-hierarchy.cjs
+node --test scripts/living/{clip-triangle,geometry-worker,glb-payload,lbt2-payload,integer-payload,scene-frame,audit-seams}.test.cjs
+npx mocha test/core/geo-reference.test.js test/core/ept*.test.js
+npx eslint scripts/living/{bake-replacement,replacement-browser,production-startup,summarize-replacement,check-hierarchy}.cjs
+npm run lint
+npm run dist
+node .local-living/check.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km LIVING_CAMERA_SCALE=4 LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km LIVING_CAMERA_SCALE=4 LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/summarize-replacement.cjs GLB_DIR LBT2_DIR
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_STARTUP_GEOMETRY=1 LIVING_REPLACEMENT=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+```
+
+Run browser commands sequentially after checks; use printed directories. Endpoint
+file optional elsewhere with local-launch fallback, required in this session;
+never publish its contents. Source locks, MIT notice and provider attribution
+remain required. No public raw data or PR publication.
+
+The 8 km bake emits four 4 km parents plus 64 one-km children. Offline checks
+verify exact nested partition bounds, 16 children per parent, payload hashes,
+source range counts and zero new transport collapses. Bake asserts identical
+GLB/LBT2 decoded positions/materials/ranges and unchanged source metadata. This
+does not establish surveyed accuracy, cross-tile seams/topology or selection.
+The 2 km seam checker remains specific to the 2 km control; it is not an 8 km pass.
+
+The production harness loads four parents, waits for full coarse draw, then
+fetches/decodes children with concurrency four and a 2500 ms delay on child 3.
+It retains all parents until every child is resident and performs one atomic
+swap. This deliberately measures full-window replacement, not a demand-driven
+cache or per-parent scheduler. Unload follows 2500 ms later; absent observation
+lasts one second. Counters include normal editor startup: before-load geometry
+count three grows to seven after unload, so equality is not a valid leak test.
+No fixed-memory acceptance claim.
+
+Local PR evidence under `.local-living/evidence`: GLB
+`production-startup-1798618875554`, LBT2 `production-startup-1798618919676`,
+unchanged 2 km GLB replacement `production-startup-1798618967424`. Each includes
+raw profile JSON, trace and PNG captures. Inspect `desktop-delayed.png`,
+`desktop-children.png`, `desktop-unloaded.png` in GLB and
+`phone-sized-delayed.png` in LBT2; full uncropped footprint retained during the
+child delay, GLB absent after unload. Sidecars bound screenshot times, not onset.
+`cycle35-{replacement-bake,hierarchy,summary,control-summary,camera,last-good,screenshot-review,trace-scan}.json`
+retain audits and measurements. Six traces have no sensitive-pattern matches.
+
+Parent callbacks GLB 3318/3318 ms and LBT2 2311/2292 ms desktop/phone; all
+children 7446/7698 and 6246/6266 ms. Parent gzip 6,928,169/4,509,846 B; full payload
+transfer 16,088,738/12,681,148 B including headers, excluding shell/worker. Both
+miss timing/transfer targets. FPS 55.33/55.22 and 55.53/55.53; tasks reach 170 ms,
+attribution unresolved. Peak sampled heaps 194–198 MB; unload 181–190 MB, seven
+geometries and zero subsequent payload starts in the one-second observation.
+First presented pixels, recognition/detail, fixed memory and parity remain open.
+Actual M2 GPU, not midrange; phone-sized profile uses the same GPU.
+
+The existing camera check fails its unchanged 40-sample minimum for retained
+cycle34 whole LBT2 (26/28 samples); all 452 available poses/projections match,
+reported separately without treating that as a pass. Unchanged 2 km GLB parent
+callbacks 490/491 ms, −48/−9 ms versus cycle33's first round. No causal performance
+claim. Original Boston bounded app/data/common camera and deferred Google parity
+remain required. Ledger unchanged 0/20, $0. No product implementation or step 1.

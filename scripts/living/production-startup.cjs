@@ -17,6 +17,7 @@ const camera = {
   far: 50000 * cameraScale
 };
 const replacementMode = process.env.LIVING_REPLACEMENT === '1';
+const hierarchy = replacementMode && cameraScale === 4;
 if (legacyOrbit && replacementMode) {
   throw Error(
     'Legacy orbit is only for reproducing the old whole-mesh control'
@@ -70,7 +71,9 @@ const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
   if (
     replacementMode &&
-    /^\/bench\/boston-replacement-(parent|[0-3])\.(glb|lbt2)$/.test(pathname)
+    /^\/bench\/boston-replacement-(parent(?:-[0-3])?|[0-9]{1,2})\.(glb|lbt2)$/.test(
+      pathname
+    )
   ) {
     const body = zlib.gzipSync(
       fs.readFileSync(fixtureDirectory + '/' + path.basename(pathname)),
@@ -349,6 +352,7 @@ async function main() {
             const run = page.evaluate(require('./replacement-browser.cjs'), {
               payloadFormat: format,
               hideDuringLoad,
+              hierarchy,
               camera
             });
             run.catch(() => {});
@@ -365,7 +369,7 @@ async function main() {
             }
             await page.waitForFunction(
               () =>
-                startupProof.replacement?.tiles.length === 5 &&
+                startupProof.replacement?.tiles.length >= 5 &&
                 !startupProof.replacement.swap
             );
             {
@@ -414,6 +418,7 @@ async function main() {
                 await page.evaluate(require('./replacement-browser.cjs'), {
                   payloadFormat: format,
                   hideDuringLoad: false,
+                  hierarchy,
                   camera
                 });
                 repetitions.push(

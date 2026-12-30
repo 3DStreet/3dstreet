@@ -3,7 +3,8 @@
 module.exports = async function replacement({
   payloadFormat,
   hideDuringLoad = false,
-  camera
+  camera,
+  hierarchy = false
 }) {
   const scene = document.querySelector('a-scene');
   const T = AFRAME.THREE;
@@ -36,6 +37,7 @@ module.exports = async function replacement({
   };
   let running = true;
   let parent;
+  let parents = [];
   let children = [];
   let swapped = false;
   const tick = () => {
@@ -44,7 +46,10 @@ module.exports = async function replacement({
     proof.frames.push({
       time: performance.now(),
       frame: scene.renderer.info.render.frame,
-      parentVisible: group.visible && !!parent?.visible,
+      parentVisible: group.visible && parents.some((m) => m.visible),
+      visibleParents: group.visible
+        ? parents.filter((m) => m.visible).length
+        : 0,
       childrenVisible: group.visible
         ? children.filter((m) => m.visible).length
         : 0,
@@ -119,16 +124,31 @@ module.exports = async function replacement({
     };
     return mesh;
   }
-  parent = await load('boston-replacement-parent');
-  parent.visible = true;
+  const parentNames = hierarchy
+    ? [0, 1, 2, 3].map((i) => 'boston-replacement-parent-' + i)
+    : ['boston-replacement-parent'];
+  parents = await Promise.all(parentNames.map(load));
+  parent = parents[0];
+  parents.forEach((m) => {
+    m.visible = true;
+  });
   await new Promise((resolve) => {
     const wait = () =>
-      proof.tiles[0].firstDraw === undefined
+      proof.tiles
+        .slice(0, parentNames.length)
+        .some((t) => t.firstDraw === undefined)
         ? requestAnimationFrame(wait)
         : resolve();
     wait();
   });
-  proof.parentDraw = proof.tiles[0].firstDraw;
+  proof.parentDraw = Math.max(
+    ...proof.tiles.slice(0, parentNames.length).map((t) => t.firstDraw)
+  );
+  proof.firstGeometryDraw = Math.min(
+    ...proof.tiles.slice(0, parentNames.length).map((t) => t.firstDraw)
+  );
+  proof.childCount = hierarchy ? 64 : 4;
+  proof.parentCount = parentNames.length;
   // The server delays one child by 2500 ms. Other children remain hidden until all exist.
   const hideTimer = hideDuringLoad
     ? setTimeout(() => {
@@ -142,8 +162,24 @@ module.exports = async function replacement({
         proof.events.push({ type: 'hide-and-cancel', time: proof.hidden });
       }, 500)
     : null;
-  const results = await Promise.allSettled(
-    [0, 1, 2, 3].map((i) => load('boston-replacement-' + i))
+  // Bound in-flight fetch/decode to four. Preserve the complete parent cover
+  // until all requested children are resident; this is a full-window stress control.
+  const results = new Array(proof.childCount);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      while (next < proof.childCount && !abort.signal.aborted) {
+        const index = next++;
+        try {
+          results[index] = {
+            status: 'fulfilled',
+            value: await load('boston-replacement-' + index)
+          };
+        } catch (error) {
+          results[index] = { status: 'rejected', reason: error.message };
+        }
+      }
+    })
   );
   clearTimeout(hideTimer);
   children = results
@@ -164,7 +200,9 @@ module.exports = async function replacement({
         children.forEach((m) => {
           m.visible = true;
         });
-        parent.visible = false;
+        parents.forEach((m) => {
+          m.visible = false;
+        });
         swapped = true;
         proof.swap = performance.now();
         resolve();
@@ -177,7 +215,8 @@ module.exports = async function replacement({
     mesh.material.forEach((m) => m.dispose());
   };
   if (swapped) {
-    dispose(parent);
+    parents.forEach(dispose);
+    parents = [];
     parent = null;
   }
   await new Promise((resolve) => setTimeout(resolve, proof.hidden ? 0 : 2500));
@@ -189,7 +228,8 @@ module.exports = async function replacement({
   };
   children.forEach(dispose);
   if (parent) {
-    dispose(parent);
+    parents.forEach(dispose);
+    parents = [];
     parent = null;
   }
   scene.object3D.remove(group);

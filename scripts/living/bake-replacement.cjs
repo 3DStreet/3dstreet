@@ -12,7 +12,38 @@ async function main() {
   const integer = process.env.LIVING_INTEGER === '1';
   const sparse = process.env.LIVING_SPARSE === '1';
   assert.ok(!sparse || integer, 'Sparse experiment requires integer transport');
-  const dir = '.local-living/fixtures/';
+  const dir =
+    (process.env.LIVING_FIXTURE_DIR || '.local-living/fixtures') + '/';
+  const large = process.env.LIVING_CAMERA_SCALE === '4';
+  const specs = large
+    ? [4000, 1000].flatMap((size) =>
+        Array.from({ length: (8000 / size) ** 2 }, (_, i) => {
+          const width = 8000 / size;
+          const x = -4000 + Math.floor(i / width) * size;
+          const z = -4000 + (i % width) * size;
+          return {
+            tile: size === 4000 ? 'parent-' + i : i,
+            coarse: size === 4000,
+            bounds: [x, z, x + size, z + size]
+          };
+        })
+      )
+    : Array.from({ length: 5 }, (_, i) => {
+        const tile = i - 1;
+        return {
+          tile,
+          coarse: tile === -1,
+          bounds:
+            tile === -1
+              ? [-1000, -1000, 1000, 1000]
+              : [
+                  tile >= 2 ? 0 : -1000,
+                  tile % 2 ? 0 : -1000,
+                  tile >= 2 ? 1000 : 0,
+                  tile % 2 ? 1000 : 0
+                ]
+        };
+      });
   const source = JSON.parse(fs.readFileSync(dir + 'boston-surface-mesh.json'));
   const raw = fs.readFileSync(dir + 'boston-surface-positions.bin');
   assert.equal(
@@ -23,24 +54,16 @@ async function main() {
   const manifest = {
     sourceHash: source.geometrySha256,
     framePolicy,
+    extentKm: large ? 8 : 2,
     policy:
-      'Pinned Boston 2 km parent and four clipped 1 km children; quantize in source frame then transform through WGS84/ECEF to scene. Optional signed int16 tile-local transport applies an additional adaptive scene grid starting at 6.25 cm; see each tile integerTransport. Zero-vertex identity ranges preserved.',
+      'Pinned Boston nested parents and clipped 1 km children; quantize in source frame then transform through WGS84/ECEF to scene. Optional signed int16 tile-local transport applies an additional adaptive scene grid starting at 6.25 cm; see each tile integerTransport. Zero-vertex identity ranges preserved.',
     tiles: []
   };
-  for (let tile = -1; tile < 4; tile++) {
-    const bounds =
-      tile === -1
-        ? [-1000, -1000, 1000, 1000]
-        : [
-            tile >= 2 ? 0 : -1000,
-            tile % 2 ? 0 : -1000,
-            tile >= 2 ? 1000 : 0,
-            tile % 2 ? 1000 : 0
-          ];
+  for (const { tile, coarse, bounds } of specs) {
     const positions = [];
     const ranges = [];
     const groups = [];
-    const step = tile === -1 ? 2 : 1 / 16;
+    const step = coarse ? 2 : 1 / 16;
     let removed = 0;
     let maxError = 0;
     for (const range of source.ranges) {
@@ -134,7 +157,7 @@ async function main() {
                 )
               }
             : report,
-          process.env.LIVING_SHARED_GRID === '1' && tile !== -1 ? 1 / 32 : 1 / 16
+          process.env.LIVING_SHARED_GRID === '1' && !coarse ? 1 / 32 : 1 / 16
         )
       : null;
     if (encoded) {
@@ -167,6 +190,7 @@ async function main() {
     );
     manifest.tiles.push({
       name,
+      coarse,
       sparseIdentity: sparse
         ? {
             sourceRangeCount: ranges.length,
@@ -174,7 +198,8 @@ async function main() {
             absentSourceRangeIndices: ranges.flatMap((r, i) =>
               r.vertexCount ? [] : [i]
             ),
-            policy: 'Payload carries nonempty typed ranges with sourceRangeIndex into the pinned offline tile report; absent records stay in that report. Not a selectable runtime identity implementation.'
+            policy:
+              'Payload carries nonempty typed ranges with sourceRangeIndex into the pinned offline tile report; absent records stay in that report. Not a selectable runtime identity implementation.'
           }
         : null,
       integerTransport: encoded
@@ -221,14 +246,15 @@ async function main() {
     dir + 'boston-replacement.json',
     JSON.stringify(manifest, null, 2)
   );
-  if (process.env.LIVING_SHARED_GRID === '1') {
+  if (process.env.LIVING_SHARED_GRID === '1' && !large) {
     for (const pair of require('./audit-seams.cjs').audit().pairs) {
       assert.ok(pair.sharedVertices > 0);
       assert.equal(pair.mismatchedVertices, 0, 'Shared boundary transport gap');
     }
   }
   fs.writeFileSync(
-    '.local-living/evidence/replacement-bake.json',
+    process.env.LIVING_REPLACEMENT_EVIDENCE ||
+      '.local-living/evidence/replacement-bake.json',
     JSON.stringify(manifest, null, 2)
   );
   console.log(JSON.stringify(manifest, null, 2));

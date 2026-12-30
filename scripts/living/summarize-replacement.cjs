@@ -8,6 +8,8 @@ for (const dir of process.argv.slice(2)) {
     const read = (name) => JSON.parse(fs.readFileSync(path.join(dir, name)));
     const r = read(profile + '.json');
     const p = r.replacement;
+    const parentCount = p.parentCount || 1;
+    const childCount = p.childCount || 4;
     const failed = p.failedChildren > 0;
     assert.equal(p.swapped, !failed);
     if (failed) {
@@ -22,7 +24,7 @@ for (const dir of process.argv.slice(2)) {
       assert.equal(requests.length, 5);
       assert.equal(new Set(requests.map((e) => e.path)).size, 5);
     }
-    assert.equal(p.tiles.length, 5);
+    assert.equal(p.tiles.length, parentCount + childCount);
     const active = p.frames.filter(
       (f) => f.time >= p.parentDraw && f.time < p.unloaded
     );
@@ -32,6 +34,11 @@ for (const dir of process.argv.slice(2)) {
       (f) => f.time >= p.parentDraw && f.time < (p.swap || p.unloaded)
     );
     assert.ok(during.every((f) => f.parentVisible && f.childrenVisible === 0));
+    if (parentCount > 1) {
+      assert.ok(during.every((f) => f.visibleParents === parentCount));
+    }
+    // App geometry initializes during startup; report both counts without
+    // interpreting their difference as retained benchmark geometry.
     const frames = [
       ...new Set(
         p.tiles.flatMap((t) => (t.renderedFrames || []).map((f) => f.time))
@@ -61,12 +68,17 @@ for (const dir of process.argv.slice(2)) {
       gpu: r.renderer,
       errors: r.errors,
       layerOn: p.layerOn,
+      parentCount,
+      childCount,
+      firstGeometryCallbackFromLayerOn:
+        (p.firstGeometryDraw || p.parentDraw) - p.layerOn,
       parentDrawFromLayerOn: p.parentDraw - p.layerOn,
       failedChildren: p.failedChildren || 0,
       failureFromLayerOn: failed ? p.failureObserved - p.layerOn : null,
       allChildrenDrawFromLayerOn: failed
         ? null
-        : Math.max(...p.tiles.slice(1).map((t) => t.firstDraw)) - p.layerOn,
+        : Math.max(...p.tiles.slice(parentCount).map((t) => t.firstDraw)) -
+          p.layerOn,
       swapFromLayerOn: failed ? null : p.swap - p.layerOn,
       parentCapture: read(profile + '-parent-capture.json'),
       delayedCapture: read(profile + '-delayed-capture.json'),
@@ -83,6 +95,7 @@ for (const dir of process.argv.slice(2)) {
       ),
       allTasks: r.tasks,
       peakSampledHeap: Math.max(...p.frames.map((f) => f.heap || 0)),
+      beforeLoad: p.beforeLoad,
       beforeUnload: p.beforeUnload,
       afterUnload: p.afterUnload,
       fixtureRequestsAfterUnload: resources.filter((e) => e.start >= p.unloaded)
