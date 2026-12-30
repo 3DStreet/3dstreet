@@ -4,7 +4,8 @@ module.exports = async function replacement({
   payloadFormat,
   hideDuringLoad = false,
   camera,
-  hierarchy = false
+  hierarchy = false,
+  parentChildren = null
 }) {
   const scene = document.querySelector('a-scene');
   const T = AFRAME.THREE;
@@ -17,7 +18,9 @@ module.exports = async function replacement({
     },
     tiles: [],
     frames: [],
-    events: []
+    events: [],
+    parentChildren,
+    parentSwaps: []
   });
   const abort = new AbortController();
   const workers = new Map();
@@ -40,6 +43,14 @@ module.exports = async function replacement({
   let parents = [];
   let children = [];
   let swapped = false;
+  const dispose = (mesh) => {
+    if (mesh.userData.disposed) return;
+    mesh.visible = false;
+    group.remove(mesh);
+    mesh.geometry.dispose();
+    mesh.material.forEach((m) => m.dispose());
+    mesh.userData.disposed = true;
+  };
   const tick = () => {
     if (!running) return;
     pose();
@@ -53,6 +64,18 @@ module.exports = async function replacement({
       childrenVisible: group.visible
         ? children.filter((m) => m.visible).length
         : 0,
+      coveredParents: parentChildren
+        ? parentChildren.map(
+            (ids, i) =>
+              group.visible &&
+              (parents[i]?.visible ||
+                ids.every((id) =>
+                  children.some(
+                    (m) => m.userData.childIndex === id && m.visible
+                  )
+                ))
+          )
+        : null,
       geometries: scene.renderer.info.memory.geometries,
       heap: performance.memory?.usedJSHeapSize
     });
@@ -171,10 +194,32 @@ module.exports = async function replacement({
       while (next < proof.childCount && !abort.signal.aborted) {
         const index = next++;
         try {
-          results[index] = {
-            status: 'fulfilled',
-            value: await load('boston-replacement-' + index)
-          };
+          const mesh = await load('boston-replacement-' + index);
+          results[index] = { status: 'fulfilled', value: mesh };
+          if (parentChildren) {
+            mesh.userData.childIndex = index;
+            children.push(mesh);
+            const parentIndex = parentChildren.findIndex((ids) =>
+              ids.includes(index)
+            );
+            const ids = parentChildren[parentIndex];
+            if (ids.every((id) => results[id]?.status === 'fulfilled')) {
+              await new Promise((resolve) =>
+                requestAnimationFrame(() => {
+                  ids.forEach((id) => {
+                    results[id].value.visible = true;
+                  });
+                  dispose(parents[parentIndex]);
+                  proof.parentSwaps.push({
+                    parentIndex,
+                    time: performance.now(),
+                    children: ids
+                  });
+                  resolve();
+                })
+              );
+            }
+          }
         } catch (error) {
           results[index] = { status: 'rejected', reason: error.message };
         }
@@ -209,14 +254,9 @@ module.exports = async function replacement({
       })
     );
   }
-  const dispose = (mesh) => {
-    group.remove(mesh);
-    mesh.geometry.dispose();
-    mesh.material.forEach((m) => m.dispose());
-  };
   if (swapped) {
     parents.forEach(dispose);
-    parents = [];
+    if (!parentChildren) parents = [];
     parent = null;
   }
   await new Promise((resolve) => setTimeout(resolve, proof.hidden ? 0 : 2500));

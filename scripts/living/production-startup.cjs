@@ -22,6 +22,32 @@ const camera = {
 };
 const replacementMode = process.env.LIVING_REPLACEMENT === '1';
 const hierarchy = replacementMode && cameraScale === 4;
+const perParent = process.env.LIVING_PER_PARENT === '1';
+if (perParent && (!hierarchy || process.env.LIVING_HIDE_DURING_LOAD === '1')) {
+  throw Error('Per-parent control requires visible 8 km replacement');
+}
+const parentChildren = perParent
+  ? (() => {
+      const tiles = JSON.parse(
+        fs.readFileSync(fixtureDirectory + '/boston-replacement.json')
+      ).tiles;
+      return tiles
+        .filter((t) => t.coarse)
+        .map((p) => {
+          const [x, z, xx, zz] = p.boundsEastSouthM;
+          return tiles
+            .filter(
+              (t) =>
+                !t.coarse &&
+                t.boundsEastSouthM[0] >= x &&
+                t.boundsEastSouthM[1] >= z &&
+                t.boundsEastSouthM[2] <= xx &&
+                t.boundsEastSouthM[3] <= zz
+            )
+            .map((t) => Number(t.name.split('-').at(-1)));
+        });
+    })()
+  : null;
 if (legacyOrbit && replacementMode) {
   throw Error(
     'Legacy orbit is only for reproducing the old whole-mesh control'
@@ -193,6 +219,8 @@ async function main() {
     hardwareTier: 'not classified',
     build: 'dist',
     replacementMode,
+    perParent,
+    parentChildren,
     repeatCount,
     gcDiagnostic,
     failChild,
@@ -358,6 +386,7 @@ async function main() {
               payloadFormat: format,
               hideDuringLoad,
               hierarchy,
+              parentChildren,
               camera
             });
             run.catch(() => {});
@@ -384,6 +413,18 @@ async function main() {
               });
               const after = await page.evaluate(() => performance.now());
               save(`${profile.name}-delayed-capture.json`, { before, after });
+            }
+            if (perParent) {
+              await page.waitForFunction(() => {
+                const count = startupProof.replacement?.parentSwaps.length;
+                return count > 0 && count < 4;
+              });
+              const before = await page.evaluate(() => performance.now());
+              await page.screenshot({
+                path: path.join(out, `${profile.name}-mixed.png`)
+              });
+              const after = await page.evaluate(() => performance.now());
+              save(`${profile.name}-mixed-capture.json`, { before, after });
             }
             await page.waitForFunction(
               () =>
@@ -424,6 +465,7 @@ async function main() {
                   payloadFormat: format,
                   hideDuringLoad: false,
                   hierarchy,
+                  parentChildren,
                   camera
                 });
                 repetitions.push(

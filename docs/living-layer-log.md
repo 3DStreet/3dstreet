@@ -2371,3 +2371,86 @@ against retained full-window control, same data/camera and timing definitions.
 Coarse simplification, first pixels/recognition/detail, original Boston/Google
 parity, surveyed alignment/height accuracy, full topology and fixed-memory/task
 gates remain open. Never substitute completed camera evidence for those gates.
+
+## Cycle 37 · per-parent 8 km replacement measured in production
+
+Read log/four rules and design first; consulted requested guidance/code, cached
+#2090/#2320 lessons, prior-art and Boston bake/engine sources as data. Cached
+cities index read once, no refresh. Stayed on living/00-proof; controller untouched.
+No acquisition, Living-site visits, paid traffic or interceptor work. Google
+ledger preserved 0/20, $0; required parity deferred. Original Boston still needs
+a bounded runnable original app/data package including height/shore/metadata
+and verified common camera. Far preload/eviction exclusion prevents relabeling
+a filtered visit as equivalent. Retired routes not retried, fixture not relabeled.
+
+Substantive milestone: optional LIVING_PER_PARENT=1 in scripts/living only.
+Membership comes from existing 8 km manifest bounds. Four fetch/decode operations
+in flight, original child order, child 3 delayed 2500 ms. Each parent swaps
+atomically when its 16 children are prepared; GPU resources disposed immediately.
+All 64 children remain requested, so this is NOT demand-limited residency.
+Disposed parent objects remain referenced until proof returns; fixed memory is
+NOT passed. Payloads, source ranges, camera and normal editor loop unchanged.
+Default full-window/2 km behavior retained. No product adapter or scene mutation.
+
+Actual check.cjs: Chromium 149.0.7827.55, ANGLE Metal Renderer Apple M2; host
+M2 / 8 GiB, not midrange. Desktop 1280x800 DPR1; separate phone-sized 390x844
+DPR2 on same GPU, not a physical phone. Production build/lint/tests before runs.
+Cold contexts/cache disabled, 20 Mbps/40 ms, fixed full-footprint camera
+[-24000,32000,24000], target origin, far 200000, worker decode. Sequential runs:
+GLB production-startup-1798619385937, LBT2 -1798619424840, unchanged 2 km GLB
+-1798619464745. External traffic blocked, contexts closed/client disconnected;
+endpoint never printed. Six sanitized traces scan clean, cycle37-trace-scan.json.
+
+Complete-parent callbacks GLB 3297.0/3353.6 ms desktop/phone, LBT2 2332.7/2274.0.
+All-child callbacks 7341.4/7300.9 and 6123.0/6061.6 ms. Transfer unchanged
+16,088,738/12,681,148 B GLB/LBT2 including headers, excluding shell/worker.
+Parent gzip remains 6,928,169/4,509,846 B. Both fail timing and transfer budgets.
+First presented pixels, recognizable coverage and useful detail remain null.
+Versus cycle35 parent callback deltas −20.9/+36.1 and +21.4/−18.4 ms; children
+−104.6/−396.7 and −123.2/−203.9 ms. Slower results retained; no causal inference.
+
+Four unique swaps in each profile; parent 1 finishes before delayed parent 0.
+85/80 GLB and 77/75 LBT2 mixed-LOD samples. Every active sample covers all four
+regions; zero blank samples. Assertions check 16 prepared children per swap and
+no subsequent parent draw. Intentional missing-region mutation rejected; raw
+cycle37-negative-check.json. New per-parent assertions preserve full-window ones.
+515 actual pose/projection samples match retained cycle36 whole controls; camera
+checker passes without loosening. cycle37-{summary,camera,deltas}.json.
+
+FPS GLB 56.860/56.661, LBT2 56.577/57.158 over differing active intervals.
+p95 frame intervals 18.7/18.8 and 19.0/19.3 ms; maxima 163.5/159.7 and
+160.3/158.8. Active task maxima 146/149 and 145/142 ms, attribution unresolved.
+Peak sampled heaps 196.67/196.60 and 194.52/195.35 MB; after unload
+196.37/183.54 and 194.31/191.66 MB. All unload to seven geometries; no payload
+starts during following second. Natural memory bound and baseline FPS parity
+not established. Single observations and extra LBT2 mixed captures prevent causal
+format/per-parent performance conclusions.
+
+Inspected GLB desktop delayed/unloaded PNGs: full uncropped footprint retained,
+then absent. LBT2 desktop/phone mixed PNGs show complete uncropped footprint;
+capture bounds fall after first and before final swap. GLB run preceded adding
+optional mixed capture, so has frame evidence but no mixed PNG; future commands
+capture both. Screenshot hashes, bounds and observations in
+cycle37-screenshot-review.json. No screenshot onset or recognition claim.
+
+Unchanged 2 km GLB parent callbacks 339.4/498.4 ms, −25.1/+6.4 versus cycle36;
+zero page errors, seven geometries after unload, no subsequent payload starts.
+cycle37-{control-summary,last-good}.json. Product/dependencies unchanged versus
+c6b93c43; no product regression to revert. Build 3.92 s, repository lint same
+three warnings, changed-script lint, 19 benchmark and 21 geo/EPT tests pass;
+checks/cycle37-*. git diff --check passes. Decision/local PR reproduction summary
+updated, no publication or public raw data.
+
+Two operational failures: sandbox denied read-only ps inspection (not retried or
+bypassed); negative-check wrapper expected a multiline assertion's source text
+in Node stderr, corrected by adding an explicit diagnostic message. Actual gap
+rejection worked on both attempts; expected negative rejection is not a benchmark
+failure. No repeated failed approach or new required input. Historical blocked
+routes not retried. No Git writes, messages, pushes, merge, deployment, uploads,
+saved-scene changes, sandbox bypass or step 1. CONTINUE, not REVIEW.
+
+Next smallest action: explicit demand-limited residency with release of disposed
+parent references, retaining exact full-window controls/camera and reporting
+requested-detail coverage separately. Coarse simplification, presented pixels,
+recognition/detail, original Boston/Google parity, surveyed alignment/heights,
+full topology and memory/task gates remain open. Never mark missing evidence passed.

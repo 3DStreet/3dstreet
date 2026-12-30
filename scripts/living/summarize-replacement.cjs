@@ -33,8 +33,41 @@ for (const dir of process.argv.slice(2)) {
     const during = p.frames.filter(
       (f) => f.time >= p.parentDraw && f.time < (p.swap || p.unloaded)
     );
-    assert.ok(during.every((f) => f.parentVisible && f.childrenVisible === 0));
-    if (parentCount > 1) {
+    if (p.parentChildren) {
+      assert.equal(p.parentSwaps.length, parentCount);
+      assert.equal(
+        new Set(p.parentSwaps.map((s) => s.parentIndex)).size,
+        parentCount
+      );
+      assert.ok(
+        active.every(
+          (f) =>
+            f.coveredParents.length === parentCount &&
+            f.coveredParents.every(Boolean)
+        ),
+        'Every parent region must remain covered'
+      );
+      for (const swap of p.parentSwaps) {
+        const parent = p.tiles.find(
+          (t) => t.name === 'boston-replacement-parent-' + swap.parentIndex
+        );
+        const children = swap.children.map((id) =>
+          p.tiles.find((t) => t.name === 'boston-replacement-' + id)
+        );
+        assert.equal(children.length, 16);
+        assert.ok(
+          children.every(
+            (t) => t.prepared <= swap.time && t.firstDraw >= swap.time
+          )
+        );
+        assert.ok(parent.lastDraw <= swap.time);
+      }
+    } else {
+      assert.ok(
+        during.every((f) => f.parentVisible && f.childrenVisible === 0)
+      );
+    }
+    if (parentCount > 1 && !p.parentChildren) {
       assert.ok(during.every((f) => f.visibleParents === parentCount));
     }
     // App geometry initializes during startup; report both counts without
@@ -69,6 +102,10 @@ for (const dir of process.argv.slice(2)) {
       errors: r.errors,
       layerOn: p.layerOn,
       parentCount,
+      parentSwaps: p.parentSwaps || [],
+      mixedLodSamples: active.filter(
+        (f) => f.parentVisible && f.childrenVisible > 0
+      ).length,
       childCount,
       firstGeometryCallbackFromLayerOn:
         (p.firstGeometryDraw || p.parentDraw) - p.layerOn,

@@ -1,64 +1,61 @@
 # Living base: step 0 decision record
 
-**CONTINUE — 8 km camera evidence complete; format approval pending.**
+**CONTINUE — per-parent replacement measured; format approval pending.**
 Standard 3D Tiles + GLB remains the comparison default, not an approved winner.
 These benchmark payloads do not implement a TilesRenderer plugin. No step 1.
 Living is one ground/building base; retain parents during refinement, keep runtime
 facts out of saves, create overrides only through deliberate edits.
 
-**Experiment.** Existing pinned Overture 2026-12-16.0 fixture, four clipped 4 km
-parents and 64 one-km children. Both integer codecs decode identically, preserving
-source metadata/ranges. Parent/child totals: 979,351/1,121,190 triangles; no new
-integer-transport collapses. Four requests in flight, worker decode, fourth child
-delayed 2500 ms. All parents remain until all children are resident, then swap
-atomically. This full-window control is not a demand-driven cache or scheduler.
+**Experiment.** Pinned Overture 2026-12-16.0 Boston fixture: four clipped 4 km
+parents, 64 one-km children, equivalent integer GLB/LBT2 geometry and source
+ranges. No acquisition or payload changes. Four fetch/decode operations in flight,
+worker decode, child 3 delayed 2500 ms. Each parent now swaps independently once
+its 16 children are ready and disposes its GPU resources. All 64 children are
+still requested: this is not demand-limited residency. Disposed parent objects
+remain referenced until the proof returns; no JavaScript-memory bound claimed.
 
-Production editor, cold contexts/cache disabled, 20 Mbps/40 ms; same full-footprint
+Production editor, cold contexts/cache disabled, 20 Mbps/40 ms, fixed full-window
 camera [-24000,32000,24000], target origin, far 200000. Actual GPU: ANGLE Metal
-Apple M2, Chromium 149.0.7827.55; M2 / 8 GiB, **not midrange**. Desktop
-1280×800 DPR1; separate phone-sized 390×844 DPR2 on that GPU, not a physical phone.
+Apple M2, Chromium 149.0.7827.55; host M2 / 8 GiB, **not midrange**. Desktop
+1280×800 DPR1; phone-sized 390×844 DPR2 on that GPU, not a physical phone.
 
-| 8 km replacement (desktop / phone-sized) | GLB | LBT2 |
+| 8 km per-parent replacement (desktop / phone-sized) | GLB | LBT2 |
 | --- | --- | --- |
-| Layer-on → complete parent draw callback | 3318 / 3318 ms | 2311 / 2292 ms |
-| Layer-on → all children draw callbacks | 7446 / 7698 ms | 6246 / 6266 ms |
+| Layer-on → complete parent draw callback | 3297 / 3354 ms | 2333 / 2274 ms |
+| Layer-on → all children draw callbacks | 7341 / 7301 ms | 6123 / 6062 ms |
 | Parent gzip bytes | 6,928,169 | 4,509,846 |
 | Total payload transfer, excluding shell/worker | 16,088,738 B | 12,681,148 B |
-| Rendered FPS | 55.33 / 55.22 | 55.53 / 55.53 |
-| Maximum active main-thread task | 157 / 170 ms | 156 / 154 ms |
+| Rendered FPS over active interval | 56.86 / 56.66 | 56.58 / 57.16 |
+| Maximum active main-thread task | 146 / 149 ms | 145 / 142 ms |
 
-**Gates remain unmet.** Both exceed 10 MB and take >1.5 s just to draw parents,
->5 s to draw children. First presented pixels, recognizable coverage and useful
-detail are still unmeasured; callbacks cannot substitute. Zero blank visibility
-samples; all four parents retained during loading. Screenshot capture bounds
-precede delayed child receipt. Inspected GLB desktop delayed/children/unload and
-LBT2 phone delayed screenshots show full footprints, then removal for GLB.
-All unload to seven geometries, no requests start in the following second.
-Sampled peak heaps 194–198 MB; post-unload 181–190 MB. Fixed memory and task
-attribution remain unresolved. Single observations and differing windows prove
-neither FPS nor baseline parity. Cycle36 extends whole-control observation to six
-seconds after draw: the unchanged 40-sample check now passes, with 515 matching
-pose/projection samples across replacement and whole controls.
+**Gates remain unmet.** Both exceed 10 MB and callback timing budgets. First
+presented pixels, recognizable coverage and useful detail remain unmeasured;
+callbacks cannot substitute. All four region-coverage flags remain true in active
+samples; 85/80 GLB and 77/75 LBT2 mixed-LOD samples. Parent 1 swaps before delayed
+parent 0. LBT2 mixed screenshots show complete uncropped footprints; GLB delayed
+and unload captures show retained geometry then removal. Region-gap corruption
+is rejected by the checker. All unload to seven geometries with no payload starts
+in the following second. Peak sampled heaps 195–197 MB, post-unload 184–196 MB;
+fixed memory and task attribution unresolved. 515 camera samples match retained
+whole controls. No first-pixel, FPS or city-baseline parity claim.
 
-Fresh whole-mesh layer-on draw callbacks: GLB 5363/5263 ms, LBT2 9803/9766 ms;
-gzip bodies remain 12,021,168/22,956,273 B. Equal five-second post-draw windows
-measure 52.34/52.53 FPS GLB and 52.65/52.42 LBT2, with maximum frame intervals
-178/178 and 175/176 ms. Active tasks reach 173 ms; attribution unresolved.
-Four full-footprint screenshots inspected; first pixels and recognition still null.
+Against cycle35 full-window controls, parent callback deltas GLB −21/+36 ms,
+LBT2 +21/−18 ms; all-child deltas −105/−397 and −123/−204 ms. Slower results
+retained. Single observations, differing active durations and extra LBT2 mixed
+captures prevent causal interpretation. Whole controls remain GLB 5363/5263 ms,
+LBT2 9803/9766 ms to draw; equal five-second windows 52.34/52.53 and 52.65/52.42
+FPS. These are fixture controls, never original Boston substitutes.
 
-**Limits/baselines.** Coarse quantization removes detail, not enough triangles.
-Surveyed alignment, vertical datum, full topology/seams and selectable identity
-remain open; 2,475 building heights are inferred. MIT/ODbL attribution retained.
-Original Boston needs a bounded original app/data package and verified common
-camera: cached initialization requires height/shore/metadata and preloads all far
-tiles, excluded from eviction. Filtering its visit would alter behavior. No retry
-or substitution. Google owner-deferred, ledger **0/20, $0**; parity required before
-approval. Unchanged 2 km GLB parent callbacks 365/492 ms, −126/+1 ms versus cycle35;
-no causal improvement claim. Product sources/dependencies unchanged.
+**Limits/baselines.** Coarse simplification, surveyed alignment/height accuracy,
+vertical datum and full topology/seams remain open; 2,475 heights inferred.
+MIT/ODbL attribution retained. Original Boston requires a bounded runnable original
+app/data package including height/shore/metadata and verified common camera.
+Its far preload/eviction behavior prevents a filtered visit being an equivalent
+baseline; retired approaches not retried. Google deferred, ledger **0/20, $0**;
+parity remains required before approval. Product sources/dependencies unchanged.
 
-**Evidence/next.** [Reproduction and local PR evidence](../scripts/living/README.md#cycle-36-extended-production-observation).
-Raw measurements, screenshots and traces remain in `.local-living/evidence`.
-Build 4.05 s, lint, 19 benchmark and 21 geo/EPT tests pass; six traces scan clean.
-Next: benchmark per-parent replacement and demand-limited residency against this
-full-window control; preserve camera, data and timing definitions. Baseline parity,
-presented-pixel/recognition evidence and owner review remain required.
+**Evidence/next.** [Reproduction and local PR evidence](../scripts/living/README.md#cycle-37-per-parent-replacement).
+Raw JSON, screenshots and sanitized traces remain under `.local-living/evidence`.
+Build 3.92 s, lint, 19 benchmark and 21 geo/EPT tests pass. Next: demand-limited
+residency with explicit bounds and release of disposed parent references; retain
+full-window controls and camera. Missing gates and owner review remain required.

@@ -1349,3 +1349,59 @@ unload to seven geometries. `cycle36-control-summary.json` / `cycle36-last-good.
 retain results. Six new traces scan clean in `cycle36-trace-scan.json`.
 Build 4.05 s, lint (same three warnings), 19 benchmark and 21 geo/EPT tests pass.
 Product/dependencies unchanged; no causal regression or fixed-memory claim.
+
+## Cycle 37: per-parent replacement
+
+Benchmark only: `LIVING_PER_PARENT=1` derives parent membership from the existing
+8 km manifest. Four fetch/decode operations remain in flight in the original
+child order; child 3 retains its 2500 ms delay. Each region swaps atomically after
+its 16 children are prepared, disposing that parent's GPU resources immediately.
+All children are still requested. Disposed parent objects remain referenced until
+the proof returns; this is not demand-limited residency or a fixed-memory pass.
+Default behavior retains the cycle35 full-window control and 2 km experiment.
+
+```sh
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/summarize-replacement.cjs GLB_DIR LBT2_DIR
+node scripts/living/check-camera.cjs GLB_DIR LBT2_DIR .local-living/evidence/production-startup-1798619143855 .local-living/evidence/production-startup-1798619183793
+```
+
+Use printed run directories. Endpoint option is required in this session; omission
+elsewhere retains local launch. Run tests/lint/build as in cycle35 first. New
+summary assertions require coverage of every region, four unique swaps, all 16
+children prepared before each swap and no parent draw after its replacement.
+The original full-window assertions remain unchanged. Intentional corruption of
+one region flag is rejected (`cycle37-negative-check.json`).
+
+Local PR evidence under `.local-living/evidence`: GLB
+`production-startup-1798619385937`, LBT2 `production-startup-1798619424840`.
+Raw profile JSON, intervals/tasks, screenshots, capture bounds and traces retained.
+Inspected GLB `desktop-delayed.png` and `desktop-unloaded.png`, and LBT2
+`desktop-mixed.png` / `phone-sized-mixed.png`. Full uncropped footprints retained,
+then GLB absent on unload. Mixed capture sidecars lie between first and final
+parent swaps. GLB was run before adding the optional mixed capture, so it has
+frame evidence but no mixed PNG. Future reproduction captures mixed PNGs for both.
+`cycle37-{summary,camera,deltas,screenshot-review,negative-check}.json` retain
+checks and measurements. 515 actual camera samples match the whole controls.
+
+Desktop/phone parent callbacks: GLB 3297/3354 ms; LBT2 2333/2274 ms. All children
+7341/7301 and 6123/6062 ms. Payload transfer unchanged 16,088,738/12,681,148 B,
+excluding shell/worker. Both miss budgets. FPS 56.86/56.66 and 56.58/57.16 over
+differing active intervals; no causal or baseline parity claim. Max tasks
+146/149 and 145/142 ms; attribution unresolved. Peak heaps 195–197 MB, after
+unload 184–196 MB. All unload to seven geometries; no payload starts during the
+following second. First presented pixels, recognizable coverage, useful detail,
+fixed memory, surveyed accuracy/topology and original Boston/Google parity open.
+
+Parent callback deltas versus cycle35 GLB −21/+36 ms, LBT2 +21/−18 ms; all-child
+−105/−397 and −123/−204 ms. Single observations and extra mixed captures in LBT2
+prevent causal conclusions. Actual Apple M2 Metal GPU, M2 / 8 GiB, not midrange;
+phone-sized emulation on that GPU, not a physical phone. Google deferred 0/20, $0.
+No acquisition, public raw upload, product change, PR publication or step 1.
+
+Unchanged 2 km GLB control `production-startup-1798619464745`: parent callbacks
+339.4/498.4 ms, −25.1/+6.4 versus cycle36, zero errors, seven geometries after
+unload, no later payload starts. `cycle37-{control-summary,last-good,trace-scan}.json`
+retain evidence; all six traces scan clean. Build 3.92 s; repository lint same
+three warnings; changed-script lint, 19 benchmark and 21 geo/EPT tests pass.
