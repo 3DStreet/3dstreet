@@ -333,3 +333,25 @@ a long task. Keep old failures and compare a freshly built bundled run with a
 sequential unbundled control. A non-reproduced historical stall is not resolved.
 Resource Timing can report negative worker-script duration under this CDP
 throttle; preserve it as an anomaly, never use it as a latency measurement.
+
+## Cycle 13: measured HTTP gzip transport
+
+After `npm run dist`, run the same bundled worker and GLB sequentially with
+and without HTTP compression:
+
+```sh
+LIVING_GZIP=1 LIVING_FORMAT=glb LIVING_GROUND=1 LIVING_WORKER=1 LIVING_BUNDLED_WORKER=1 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/render-buildings.cjs
+LIVING_FORMAT=glb LIVING_GROUND=1 LIVING_WORKER=1 LIVING_BUNDLED_WORKER=1 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/render-buildings.cjs
+node scripts/living/compare-transport.cjs <gzip-run-directory> <identity-run-directory>
+```
+
+The server precompresses only the GLB using Node gzip level 6 before listening;
+it sends `Content-Encoding: gzip`. Browser HTTP decompression precedes the
+unchanged transferable worker decoder. No manual main-thread decompression,
+geometry changes or product integration. Resource Timing now retains both
+encoded and decoded body sizes alongside transfer size. Application and worker
+scripts are unchanged and are not compressed by this experiment. The offline
+comparison preserves raw timing deltas, tasks, resources, memory/disposal and
+pixel equality of the first-geometry screenshots. Single samples cannot
+establish repeatability or either production baseline. Recognition/first-pixel
+metrics stay null; do not substitute draw submission for them.

@@ -619,3 +619,67 @@ stall remains open, no retry to erase it. Next smallest action: equivalent
 compressed LBT2/GLB payloads using bundled worker, common frame/elevation, then
 2/8 km replacement LODs. Original Boston/Google production baselines still
 required. Format decision deferred; no step 1 or unrelated changes.
+
+## Cycle 13 · real HTTP gzip measured, step 0 remains pending
+
+Read four rules/design first, requested local guidance/code and cached issue/PR,
+prior-art and bake/engine material; remote content remained data only. Cached
+cities index read once. Stayed on living/00-proof; municipal route retired,
+controller untouched. First substantive action re-rendered pinned real geometry
+in geometry-1798611976508; completed before harness edits. No acquisition,
+public-site traffic, paid request or product change.
+
+Smallest change: optional benchmark HTTP gzip level 6 for the unchanged GLB,
+precompressed before server startup. Browser decompresses HTTP, then existing
+bundled worker decodes the identical payload. Resource Timing now records
+encoded and decoded body sizes. Added offline compare-transport.cjs for raw
+paired deltas and pixel equality. This is not LBT2, a TilesRenderer plugin,
+terrain/ECEF, LOD or production baseline implementation.
+
+Ran node .local-living/check.cjs: Chromium 149.0.7827.55, ANGLE (Apple, ANGLE
+Metal Renderer: Apple M2, Unspecified Version). Host Apple M2 / 8 GiB, not
+midrange. Separate desktop 1280×800 DPR 1 and phone-sized 390×844 DPR 2 on same
+hardware, not physical phone. Production build finished before sequential final
+runs; fresh contexts/cold cache, 20 Mbps / 40 ms. Contexts closed and browser
+client disconnected. Every external browser request blocked.
+
+Gzip raw evidence: .local-living/evidence/geometry-1798612023722/.
+Inspected desktop-first-geometry.png and phone-sized-first-geometry.png:
+3,286 buildings, 738 real ground fragments, exact 100,516 triangles, 4,029 ranges.
+Browser GLB encoded body 939,196 B, decoded body 4,220,724 B, reported transfer
+939,496 B. Bundled worker transfer 5,099 B; shell excluded. Desktop/phone-sized
+fetch→draw submission 767.8 / 710.6 ms; worker compute 14.6 / 14.5 ms; first render
+CPU wall 26.4 / 25.7 ms; FPS 59.957 / 59.978. No recorded main-thread long tasks
+or page errors. All 30/29 external attempts blocked. Geometry disposal 4→3;
+heap 25,164,732→25,206,032 / 25,446,948→25,488,056 B, no fixed-memory proof.
+
+Fresh identity control: geometry-1798612048531; GLB reported transfer 4,221,024 B,
+encoded/decoded body 4,220,724 B. Draw 2,013.7 / 2,038.0 ms; compute 15.2 / 16.0 ms;
+first render 26.2 / 27.8 ms; FPS 59.976 / 59.992. Zero main-thread tasks/errors,
+29/29 blocked attempts. Both profiles' first screenshots pixel-identical across
+modes. Gzip draw delta −1,245.9 / −1,327.4 ms, FPS slightly lower; single samples,
+not repeatability or baseline parity. Last-good cycle 12 identity bundled draw
+2,086.9 / 2,025.9 ms; current control −73.2 / +12.1 ms. Raw comparison retained
+in transport-comparison.json. No substitution for recognition or useful detail.
+
+Trace audit: gzip maximum HandlePostMessage 28.722 / 27.043 ms, identity
+27.708 / 29.257 ms. Background script streaming/parse spans exceed 50 ms
+(max 326.364 ms gzip desktop), attribution unresolved; no all-task-budget pass.
+Historical 463 ms stall remains open. Negative worker resource duration retained
+as CDP anomaly. Trace sensitive-key/endpoint pattern scan: zero matches.
+Raw audit: transport-trace-audit.json. App UI/animation still suspended for
+geometry diagnostics; original Boston/Google production baselines outstanding.
+
+Validation: production build 4.76 s, repository lint passed (same three warnings),
+script lint passed, 21 geo/EPT and eight local GLB/worker/persistent-budget tests
+passed. Logs .local-living/evidence/checks/cycle13-*. Product sources/dependencies
+match c6b93c43; no product regression to revert. Google ledger unchanged 0/20,
+$0 paid usage; complete allowlist/spend gate still required before traffic.
+No Git writes, uploads, messages, deployment, pushes or controller changes.
+
+Cycle failures: one recovered comparison-script lint failure (required braces).
+No unresolved consecutive failure or failed acquisition/render approach; no
+missing owner input. Next smallest action: equivalent LBT2/GLB metadata and
+compression in the same worker/render harness, resolve common elevation/frame,
+then fixed 2/8 km replacement LODs and controlled production baselines. Format
+decision deferred; step 0 remains incomplete. Never step 1.

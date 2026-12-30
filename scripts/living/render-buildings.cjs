@@ -4,12 +4,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const os = require('node:os');
+const zlib = require('node:zlib');
 const { chromium } = require('playwright');
 const root = process.cwd();
 const withGlb = process.env.LIVING_FORMAT === 'glb';
 const withWorker = process.env.LIVING_WORKER === '1';
 const withGround = process.env.LIVING_GROUND === '1';
 const bundledWorker = process.env.LIVING_BUNDLED_WORKER === '1';
+const gzipPayload = process.env.LIVING_GZIP === '1';
+if (gzipPayload && !withGlb) throw Error('Gzip experiment requires GLB');
 if (withGlb && (!withWorker || !withGround)) {
   throw Error('GLB needs ground and worker');
 }
@@ -35,6 +38,12 @@ const mime = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml'
 };
+// Precompress before serving: request latency must not include bake CPU work.
+const compressedPayload = gzipPayload
+  ? zlib.gzipSync(fs.readFileSync(routes.get('/bench/surface.glb')), {
+      level: 6
+    })
+  : null;
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   let file = routes.get(url.pathname);
@@ -73,7 +82,12 @@ const server = http.createServer((req, res) => {
         )
     );
   }
+  const compressed = gzipPayload && url.pathname === '/bench/surface.glb';
+  if (compressed) body = compressedPayload;
   res.writeHead(200, {
+    ...(compressed
+      ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }
+      : {}),
     'Content-Type': mime[path.extname(full)] || 'application/octet-stream',
     'Content-Length': body.length,
     'Cache-Control': 'no-store'
@@ -326,7 +340,8 @@ async function main() {
                   startTime: e.startTime,
                   duration: e.duration,
                   transferSize: e.transferSize,
-                  encodedBodySize: e.encodedBodySize
+                  encodedBodySize: e.encodedBodySize,
+                  decodedBodySize: e.decodedBodySize
                 })),
               firstCityPixelsMs: null,
               recognizableCoverageMs: null,
@@ -411,6 +426,8 @@ async function main() {
           },
           ...result,
           bundledWorker,
+          payloadContentEncoding: gzipPayload ? 'gzip' : 'identity',
+          gzipLevel: gzipPayload ? 6 : null,
           ...raw,
           errors,
           heapBefore,
