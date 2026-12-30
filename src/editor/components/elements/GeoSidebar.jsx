@@ -27,6 +27,7 @@ import useStore from '@/store';
 import {
   BASE_MAPS,
   NO_BASE_MAP,
+  activatedGeo,
   chooseBaseMap,
   currentBaseMap,
   updateGeo
@@ -710,7 +711,7 @@ const GeoSidebar = ({ entity }) => {
   // CTA per state.
   const geoData = component?.data;
   const hasLocation = !!component && component.hasSuggestedLocation();
-  const isActivated = !!component && component.isGeospatialActivated();
+  const isActivated = Boolean(activatedGeo(entity));
 
   const activateFromCallout = () => {
     posthog.capture('geo_activation_callout_clicked');

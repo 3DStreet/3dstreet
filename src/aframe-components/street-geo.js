@@ -1,6 +1,7 @@
 /* global AFRAME */
 import { firebaseConfig } from '@shared/services/firebase.js';
 import useStore from '../store.js';
+import { livingPreviewOrigin } from '../tested/geo-data-sources.js';
 import { baseMapOpacity, baseMapType } from '../tested/base-map.js';
 import {
   resolveBasemapSource,
@@ -176,6 +177,7 @@ AFRAME.registerComponent('street-geo', {
     this.el.setAttribute('data-no-transform', '');
 
     const data = this.data;
+    this.livingPreview = livingPreviewOrigin(data, this.livingPreview);
     this.el.sceneEl.emit('newGeo', data);
     this.applyMapType(oldData);
   },
@@ -224,7 +226,8 @@ AFRAME.registerComponent('street-geo', {
           mapType !== 'none' &&
           AFRAME.INSPECTOR?.opened &&
           this.hasSuggestedLocation() &&
-          !this.isGeospatialActivated()
+          !this.isGeospatialActivated() &&
+          !(mapType === 'living' && this.livingPreview)
         ) {
           this.offerGeospatialActivation();
           continue;

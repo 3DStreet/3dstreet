@@ -85,7 +85,9 @@ export function currentBaseMap(geo) {
 /** `street-geo` data once the location is activated (a map can show), or null. */
 export function activatedGeo(geoEl) {
   const component = geoEl?.components?.['street-geo'];
-  return component?.isGeospatialActivated?.() ? component.data : null;
+  return component?.isGeospatialActivated?.() || component?.livingPreview
+    ? component.data
+    : null;
 }
 
 const geoUpdate = (entity, property, value) => [

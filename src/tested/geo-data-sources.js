@@ -99,6 +99,30 @@ export const livingSource =
       }
     : null;
 
+// The existing scene writer omits 0 when the schema default is null.
+// A scene explicitly saved with the dev city's assumed height can still
+// reopen that local source. Remember only that origin while toggling No Map.
+// Never supply a measured height or authorize another provider.
+export function livingPreviewOrigin(geo, previous, source = livingSource) {
+  const { maps, longitude, latitude, ellipsoidalHeight } = geo;
+  if (
+    !source ||
+    Number.isFinite(ellipsoidalHeight) ||
+    !sourceCovers(source, longitude, latitude)
+  ) {
+    return null;
+  }
+  if (maps === 'living') return { longitude, latitude };
+  if (
+    maps === 'none' &&
+    previous?.longitude === longitude &&
+    previous.latitude === latitude
+  ) {
+    return previous;
+  }
+  return null;
+}
+
 export const GEO_DATA_SOURCES = [
   ...(livingSource ? [livingSource] : []),
   {
