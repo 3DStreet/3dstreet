@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { decodeGlb } = require('./glb-payload.js');
 const { decodeLbt2 } = require('./lbt2-payload.js');
-const { encodeInteger } = require('./integer-payload.cjs');
+const { encodeInteger, zeroArea } = require('./integer-payload.cjs');
 const arrayBuffer = (b) =>
   b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
 test('integer replacement pairs match independent standard loader world positions', async () => {
@@ -61,5 +61,23 @@ test('integer transport rejects overflow and truncated payloads', () => {
       )
     );
     assert.throws(() => decode(b.slice(0, -1)));
+  }
+});
+
+test('real fixture preserves all nonzero triangle areas and exact feature ranges', () => {
+  for (const tile of ['parent', 0, 1, 2, 3]) {
+    const base = `.local-living/fixtures/boston-replacement-${tile}`;
+    const raw = fs.readFileSync(base + '-positions.bin');
+    const source = new Float32Array(arrayBuffer(raw));
+    const report = JSON.parse(fs.readFileSync(base + '-mesh.json'));
+    const result = decodeGlb(arrayBuffer(fs.readFileSync(base + '.glb')));
+    const decoded = new Float32Array(result.positions);
+    assert.equal(decoded.length, source.length);
+    assert.deepEqual(result.ranges, report.ranges);
+    assert.deepEqual(result.groups, report.groups);
+    for (let i = 0; i < source.length; i += 9) {
+      assert.equal(zeroArea(source, i), false);
+      assert.equal(zeroArea(decoded, i), false, `${tile} triangle ${i / 9}`);
+    }
   }
 });

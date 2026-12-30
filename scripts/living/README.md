@@ -807,3 +807,34 @@ Five payload transfers 1,609,333 / 1,320,996 B GLB/LBT2, excluding shell/worker.
 Active tasks reach 61/62 ms; no long-task gate pass. Fixed memory, recognition,
 8 km, sparse selectable identity, original Boston and Google parity remain open.
 Google stays deferred at 0/20, $0. No format approval or step 1.
+
+## Cycle 27: preserve triangle area with adaptive integer precision
+
+Use the cycle26 reproduction commands above unchanged. `LIVING_INTEGER=1` now
+halves a tile's additional scene grid if it collapses any nonzero input triangle.
+The bake rejects int16 overflow or an exhausted precision limit; it never silently
+removes faces. Parent/child 0 retain 1/16 m; children 1–3 use 1/32 m. All triangle
+counts, order, material groups and 4,029 typed ranges remain unchanged. Tests scan
+every real triangle and independently check standard GLTFLoader world positions.
+The previous fixed-grid limitation remains recorded in cycle26 evidence. Earlier
+source snapping, topology, seams, source heights and geographic accuracy are not
+validated by this narrow area test. Mixed tile precision needs a seam audit.
+
+Private PR evidence: `.local-living/evidence/production-startup-1798616457088`
+(GLB), `production-startup-1798616493784` (LBT2), and unchanged whole-mesh control
+`production-startup-1798616530494`. Each candidate retains raw desktop/phone-sized
+JSON, sanitized traces and `{desktop,phone-sized}-{parent,delayed,children,unloaded}.png`
+with capture-time sidecars. Inspected GLB desktop delayed and LBT2 phone delayed/
+desktop children: full footprint; early loading UI overlaps geometry. Summaries:
+`cycle27-replacement-summary.json`, `cycle27-replacement-deltas.json`,
+`cycle27-replacement-bake.json`, `cycle27-last-good.json`, `cycle27-trace-scan.json`.
+No raw evidence uploaded or public PR message sent.
+
+GLB parent draw 454/405 ms desktop/phone, children 3138/3103 ms, transfer 1,617,389 B.
+LBT2 parent 459/493 ms, children 3192/3243 ms, transfer 1,336,482 B. Both retain
+parent during delayed refinement with zero blank visibility samples. These are
+callbacks, not first presented pixels or recognition. Slower parent observations
+versus cycle26 remain reported; single samples and changed child precision do not
+establish a causal regression or parity. Active tasks up to 56 ms, attribution
+unresolved. Fixed memory and hidden cancellation unproven. Original Boston/Google
+and 8 km remain outstanding. Google deferred at 0/20, $0; no paid requests.

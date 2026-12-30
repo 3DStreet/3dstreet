@@ -1659,3 +1659,65 @@ Next smallest action: resolve additional integer-grid triangle loss with explici
 range preservation, then sparse identity metadata and pinned 8 km extension.
 Original Boston/Google parity, surveyed positioning/heights, recognition/detail,
 fixed memory and performance gates remain required before owner review.
+
+## Cycle 27 · triangle-preserving integer payloads rendered
+
+Read log/four rules and design first; consulted required guidance/geospatial code
+and cached issue/PR, prior-art and Boston bake/engine material as data. Cached
+cities index read once. Stayed on living/00-proof, controller untouched. No source
+acquisition, public visit, paid request or interceptor work. Original Boston
+remains blocked by missing bounded runnable original app/data and common-camera
+access; no failed approach retried, no substituted fixture baseline. Google stays
+owner-deferred, ledger 0/20, $0; required parity unmeasured.
+
+Substantive milestone: benchmark-only adaptive int16 precision preserves all four
+triangles additionally collapsed in cycle26. Halve the scene grid when a nonzero
+input triangle becomes zero-area; reject overflow/precision exhaustion rather
+than removing faces. Three children select 1/32 m, parent/child 0 retain 1/16 m.
+Every triangle/order/group and 4,029 source range records preserved, both formats
+byte-equivalent; independent GLTFLoader world-position checks pass. This is not
+source snapping recovery, topology, seam or geographic accuracy proof. Mixed
+precision boundaries need a seam audit. Bake pinned cycle27-replacement-bake.json.
+
+Actual check.cjs recorded in checks/cycle27-gpu.log: Chromium 149.0.7827.55,
+ANGLE Metal Apple M2, host M2 / 8 GiB, not midrange. Separate desktop 1280×800
+DPR1 and phone-sized 390×844 DPR2 profiles on same GPU, not physical phone.
+Validation finished before sequential production browser runs: GLB
+production-startup-1798616457088; LBT2 -1798616493784; unchanged whole-mesh
+control -1798616530494. Cold contexts/caches, 20 Mbps/40 ms, same camera
+[-6000,8000,6000], normal editor UI/render loop, fourth child delayed 2500 ms.
+External requests blocked; contexts closed and client disconnected. Endpoint
+never printed. Raw measurements, phase screenshots/capture sidecars and six
+sanitized traces local; final scan zero sensitive-pattern matches.
+
+Layer-on parent draws GLB 454.2/404.8 ms desktop/phone; LBT2 458.7/493.1 ms.
+All children drawn 3137.6/3103.2 and 3192.1/3243.3 ms. Five payload transfers
+1,617,389 / 1,336,482 B, excluding shell/worker, +8,056/+15,486 vs cycle26.
+Parent gzip unchanged 561,099/382,079 B. Parent timing deltas +49.2/+46.4 and
++174.9/+226.8 ms; slower results retained. Changed child precision and one sample
+per profile prevent causal regression/parity claims. Raw cycle27-replacement-
+summary.json and cycle27-replacement-deltas.json; four retention assertions pass.
+
+Rendered FPS GLB 59.537/59.729, LBT2 58.768/59.383; max intervals 65.3/72.5 and
+69.6/63.3 ms. Active tasks GLB none/56 ms, LBT2 53/50 ms; attribution unresolved,
+no >50 ms gate pass. Peak heaps 49.65/57.28 and 50.48/51.52 MB. Unload geometries
+11→7; no fixture request starts in following second. Not fixed memory or hidden
+cancellation proof. Zero page errors/blank visibility samples, parent retained
+158–163 samples. Inspected GLB desktop delayed, LBT2 phone delayed/desktop
+children: uncropped footprint, loading UI overlaps early capture. First presented
+pixels, recognition and useful detail remain null; callbacks are not substituted.
+
+Whole-mesh control first draw 3336.1/3155.7 ms, +97.4/−134.2 vs cycle26; max tasks
+218/214 ms, zero errors. cycle27-last-good.json. Product/dependencies unchanged
+versus c6b93c43; no product regression to revert. Build 4.51 s, repository lint
+passes (same three warnings), script lint passes, 17 benchmark plus 21 geo/EPT
+tests pass. Raw checks/cycle27-*. One recovered lint brace failure; one wrong
+optional research path recovered; one overbroad geometry summary print narrowed.
+No repeated failed approach or unresolved operational failure requiring input.
+No Git writes, uploads, messages, pushes, merge, deployment, scene format changes,
+sandbox bypass or step 1. Decision/PR reproduction summary updated locally.
+
+Next smallest action: audit shared clipped boundaries under mixed integer grids,
+then sparse identity mappings and pinned 8 km extension. Original Boston/Google,
+recognition/detail, surveyed alignment/heights, fixed memory and performance gates
+remain required. CONTINUE, not REVIEW; format approval pending.

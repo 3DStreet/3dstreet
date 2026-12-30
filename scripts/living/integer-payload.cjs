@@ -2,8 +2,26 @@
 // tools/bake/codec.py (MIT); see LIVING-BOSTON-LICENSE.txt.
 const assert = require('node:assert/strict');
 const THREE = require('three');
-function encodeInteger(positions, report) {
-  const step = 1 / 16;
+function zeroArea(positions, i) {
+  const a = [
+    positions[i + 3] - positions[i],
+    positions[i + 4] - positions[i + 1],
+    positions[i + 5] - positions[i + 2]
+  ];
+  const b = [
+    positions[i + 6] - positions[i],
+    positions[i + 7] - positions[i + 1],
+    positions[i + 8] - positions[i + 2]
+  ];
+  return (
+    Math.hypot(
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0]
+    ) === 0
+  );
+}
+function encodeInteger(positions, report, step = 1 / 16) {
   const min = [Infinity, Infinity, Infinity];
   const max = [-Infinity, -Infinity, -Infinity];
   positions.forEach((v, i) => {
@@ -25,6 +43,20 @@ function encodeInteger(positions, report) {
     packed[Math.floor(i / 3) * 4 + axis] = q;
     decoded[i] = q * step + translation[axis];
     maxError = Math.max(maxError, Math.abs(decoded[i] - positions[i]));
+  }
+  let newlyCollapsedTriangles = 0;
+  for (let i = 0; i < positions.length; i += 9) {
+    if (!zeroArea(positions, i) && zeroArea(decoded, i))
+      {newlyCollapsedTriangles++;}
+  }
+  // Refine the whole tile, preserving vertex order and every feature range.
+  // Reject when finer precision cannot fit int16; never silently remove faces.
+  if (newlyCollapsedTriangles) {
+    assert.ok(
+      step > 1 / 1024,
+      'Cannot preserve triangle area within precision limit'
+    );
+    return encodeInteger(positions, report, step / 2);
   }
   const materials = report.materials.map((m) => new THREE.Color(m).toArray());
   const doc = {
@@ -134,8 +166,9 @@ function encodeInteger(positions, report) {
     lbt2: Buffer.concat([lhead, meta, body]),
     decoded,
     maxError,
+    newlyCollapsedTriangles,
     translation,
     scale
   };
 }
-module.exports = { encodeInteger };
+module.exports = { encodeInteger, zeroArea };

@@ -22,7 +22,7 @@ async function main() {
     sourceHash: source.geometrySha256,
     framePolicy,
     policy:
-      'Pinned Boston 2 km parent and four clipped 1 km children; quantize in source frame then transform through WGS84/ECEF to scene. Optional signed int16 tile-local transport applies an additional 6.25 cm scene grid; see each tile integerTransport. Zero-vertex identity ranges preserved.',
+      'Pinned Boston 2 km parent and four clipped 1 km children; quantize in source frame then transform through WGS84/ECEF to scene. Optional signed int16 tile-local transport applies an additional adaptive scene grid starting at 6.25 cm; see each tile integerTransport. Zero-vertex identity ranges preserved.',
     tiles: []
   };
   for (let tile = -1; tile < 4; tile++) {
@@ -159,6 +159,7 @@ async function main() {
             translation: encoded.translation,
             scale: encoded.scale,
             additionalMaxSceneErrorM: encoded.maxError,
+            newlyCollapsedTriangles: encoded.newlyCollapsedTriangles,
             decodedSha256: crypto
               .createHash('sha256')
               .update(binary)
@@ -175,7 +176,13 @@ async function main() {
       maxCoordinateErrorM: maxError,
       geometrySha256,
       payloadSha256: Object.fromEntries(
-        ['glb', 'lbt2'].map((format) => [format, crypto.createHash('sha256').update(fs.readFileSync(dir + name + '.' + format)).digest('hex')])
+        ['glb', 'lbt2'].map((format) => [
+          format,
+          crypto
+            .createHash('sha256')
+            .update(fs.readFileSync(dir + name + '.' + format))
+            .digest('hex')
+        ])
       ),
       gzipBytes: Object.fromEntries(
         ['glb', 'lbt2'].map((f) => [
