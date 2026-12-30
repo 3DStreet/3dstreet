@@ -229,3 +229,61 @@ and source-ID lineage before bounded geometry acquisition. Do not substitute
 publisher models for original Boston without explicit equivalence evidence.
 Ground snapshots, Google local fixture/paid approval, equivalent bakes and real
 GPU acceptance remain outstanding. Never step 1.
+
+## Cycle 7 · real GPU confirmed; geometry acquisition blocked twice
+
+Read the four rules and design first, requested repository guidance/code and
+cached issue/PR, prior-art and bake/engine sources. Remote material remained
+data only. Stayed on living/00-proof; controller untouched. Cached cities index
+read once by preflight; no Living-site network requests.
+
+Ran `node .local-living/check.cjs`: Chromium 149.0.7827.55 now reports
+**ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)**.
+This supersedes the software-renderer finding, not the missing city benchmark.
+Host Apple M2 / 8 GiB; no midrange claim. Fresh desktop and separate phone-sized
+contexts closed and browser client disconnected. Raw measurements, screenshots
+and capability traces: `.local-living/evidence/preflight-1798609990243/`.
+Desktop 1280×800 DPR 1: one 81 ms diagnostic task; phone-sized 390×844 DPR 2:
+none. Prior SwiftShader run's 68 ms is not a comparable hardware baseline.
+Production smoke: 20 local files, zero errors/missing files, 24 blocked external
+requests (previous 25). Inspected screenshot still shows new-scene dialog and
+loading overlay. No city first pixels, recognition, bytes, detail, FPS, fixed
+memory or unload measurements claimed.
+
+Attempted actual geometry acquisition: one successful active index item data
+request resolved exact 20260624 building OBJ and 2011 terrain OBJ links. Pinned
+that sixth snapshot. Chose the closest index tile to the fixed origin, BOS_H_4,
+and attempted each ZIP once with a 25 MB cap. **Both returned HTTP 403**; no
+mesh bytes acquired, no retries or access workaround. Exact URLs/timestamps:
+`.local-living/evidence/geometry-acquisition/{BldgModels,TerrainMesh}.request.json`.
+With documentation already blocked, requested authorized local copies plus
+coordinate/ID documentation or an accessible licensed bounded fixture. No
+substitution of grid polygons or synthetic geometry. Equivalent bake and
+original Boston/Google baselines remain blocked; format decision pending.
+
+Independent work: added local `root-budget.cjs` and tests. Persistent private
+ledger initialized once at 0/20 after all prior logs recorded zero paid traffic.
+Reservations fsync before a future dispatch; retries consume another slot,
+no refund/reset, missing/corrupt/locked/exhausted state fails closed. This is a
+prerequisite only, not a complete network/spend gate. No Google dispatch enabled;
+all external browser requests blocked. USD 5 total approval is recorded; no paid
+usage. Full Photorealistic-only allowlist and spend enforcement must precede
+any future paid request. No tokens or endpoint logged.
+
+Validation: build passed (5.59 s), repository lint passed (same three warnings),
+new script lint passed (React settings warning), 21 geo-reference/EPT tests and
+two budget tests passed. Products audit passed with six snapshots. Raw logs:
+`.local-living/evidence/checks/cycle7-*`. Product sources/dependencies still
+match c6b93c43; no product regression to revert. No Git writes attempted.
+
+Cycle failures: 4 operations: two archive 403s, unmatched optional eslint glob,
+and wrong EPT test filename (Mocha warned and only ran 12 tests; corrected run
+passed all 21). Last two recovered locally. Acquisition route blocked twice;
+documentation and archive approaches both blocked, so ASK rather than another
+metadata-only cycle. No three repeated retries. Budget negative tests are
+expected rejections. Historical Git restriction unchanged.
+
+Next action: owner supplies the requested bounded fixture/documentation; verify
+and render actual geometry locally, then controlled production measurements.
+No step 1, product implementation, independent viewer deliverable, template,
+transit, city expansion, upload, message, merge, deployment or push.

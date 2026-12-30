@@ -115,3 +115,37 @@ The publisher-linked PDF was inaccessible through the web tool and returned
 403 directly. Do not retry around access controls. Next inspect the active
 index item's popup metadata for exact product URLs and accessible component
 metadata. No archive was acquired, and source IDs/datum/coverage remain open.
+
+## Cycle 7: geometry acquisition blocked; hardware browser available
+
+The active index item's `data` response is now pinned as the sixth snapshot.
+Its popup explicitly links the 20260624 building OBJ and 2011 terrain OBJ
+products. Two bounded acquisition attempts for central tile `BOS_H_4` both
+returned HTTP 403, without retries. Exact URLs, timestamps and a 25 MB per-file
+transfer cap are recorded in `.local-living/evidence/geometry-acquisition/`.
+No mesh bytes were obtained. Supply authorized copies and coordinate/ID
+documentation under `.local-living/fixtures` before further geometry work.
+Do not retry inaccessible endpoints or substitute grid polygons for geometry.
+
+`node .local-living/check.cjs` now reports ANGLE Metal Apple M2. Raw desktop and
+separate phone-sized evidence is in `preflight-1798609990243`, under the evidence
+directory. This supersedes the software-renderer capability finding only;
+it does not establish city performance or midrange/physical-phone performance.
+
+## Persistent Google root-request budget prerequisite
+
+`node --test scripts/living/root-budget.test.cjs` tests an offline, persistent
+20-reservation ceiling. `root-budget.cjs` reserves and fsyncs before a future
+caller dispatches each root request, including retries; reservations cannot
+be refunded. Missing, corrupted, exhausted or locked state fails closed.
+Initialization refuses an existing file. The private cumulative ledger is
+`.local-living/google-root-budget.json`, initialized once to zero after the
+prior logs established zero paid requests. Never reinitialize between cycles,
+delete it, or automatically remove a stale lock.
+
+This module alone does **not** authorize network traffic or enforce a dollar
+price. No paid traffic is enabled. Before a Google comparison, integrate it
+into the sole dispatch path, allow only Photorealistic 3D Tiles, block all
+other billable services, verify the USD 5 total budget, and avoid URLs/tokens
+in traces and logs. Existing preflight continues to block every external
+request. Do not run Google until that complete gate is enforced.

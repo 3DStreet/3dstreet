@@ -35,6 +35,12 @@
       "url": "https://services.arcgis.com/sFnw0xNflSi8J0uh/arcgis/rest/services/Bos3D_TileGrid_PopUps_20260624/FeatureServer/70/query?f=json&geometry=-71.10905069104142%2C42.319389979729564%2C-71.01194930895859%2C42.39141002027044&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=%2A&returnGeometry=true&outSR=4326&resultRecordCount=200&orderByFields=tile_id",
       "bytes": 19760,
       "sha256": "c52a9010e7c4d55a4e6a9fff77428466bc4f8ac4b481b3d4fb6c14b4a7062802"
+    },
+    {
+      "url": "https://www.arcgis.com/sharing/rest/content/items/8533388b888e41059c9944603141c276/data?f=json",
+      "bytes": 7080,
+      "sha256": "bd61142f1d33e14283e4c0d14468717501327b2dc0df59333fac9c2b4948bf95",
+      "path": "active-item-data.json"
     }
   ],
   "documentationStatus": "PDF inaccessible: web tool error and direct HTTP 403; do not infer CRS or ID lineage",
@@ -43,5 +49,5 @@
     "boston-2km": 6,
     "boston-8km": 34
   },
-  "caveat": "Index intersection is not source coverage. No archive fetched; do not use hidden 2025 popup URLs for the active 2026 layer."
+  "caveat": "Index intersection is not source coverage. Active item popup pins 20260624 building OBJ URLs and 2011 terrain OBJ URLs. Both BOS_H_4 archive requests returned HTTP 403; no geometry acquired."
 }
