@@ -1545,3 +1545,71 @@ Build 4.03 s; lint same three existing warnings; 19 benchmark/21 geo/EPT tests p
 No product/dependency changes, acquisition, public raw upload or step 1. Original
 Boston bounded app/data/common camera and deferred Google parity remain required;
 ledger unchanged 0/20, $0. Next: equivalent coarse simplification on existing inputs.
+
+## Cycle 40: coarser parent grid
+
+Isolated benchmark-only `LIVING_COARSE_STEP=8` experiment; accepted bake values
+2/4/8 metres, default remains 2. No product changes. Parent vertex clustering
+removes collapsed triangles; it is not topology-preserving simplification.
+The existing licensed source, heights, bounds, materials and typed identity
+records remain; all 64 fine payloads are unchanged. Original fixture is retained.
+
+From repo root, using the existing local fixture only:
+
+```sh
+mkdir -p .local-living/fixtures/8km-grid8
+cp .local-living/fixtures/8km/boston-surface-{mesh.json,positions.bin} .local-living/fixtures/8km-grid8/
+cp .local-living/fixtures/8km/boston-scene-surface.{glb,lbt2} .local-living/fixtures/8km-grid8/
+cp .local-living/fixtures/8km/boston-scene-surface-mesh.json .local-living/fixtures/8km-grid8/
+LIVING_FIXTURE_DIR=.local-living/fixtures/8km-grid8 LIVING_CAMERA_SCALE=4 LIVING_COARSE_STEP=8 LIVING_INTEGER=1 LIVING_SPARSE=1 LIVING_SHARED_GRID=1 LIVING_REPLACEMENT_EVIDENCE=.local-living/evidence/cycle40-bake.json node scripts/living/bake-replacement.cjs
+node scripts/living/compare-coarse.cjs .local-living/fixtures/8km .local-living/fixtures/8km-grid8
+node scripts/living/check-hierarchy.cjs .local-living/fixtures/8km-grid8
+node --test scripts/living/{clip-triangle,geometry-worker,glb-payload,lbt2-payload,integer-payload,scene-frame,audit-seams}.test.cjs
+npx mocha test/core/geo-reference.test.js test/core/ept*.test.js
+npx eslint scripts/living/{bake-replacement,compare-coarse}.cjs
+npm run lint
+npm run dist
+node .local-living/check.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-grid8 LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-grid8 LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/summarize-replacement.cjs GLB_DIR LBT2_DIR
+node scripts/living/check-camera.cjs GLB_DIR LBT2_DIR .local-living/evidence/production-startup-1798619143855 .local-living/evidence/production-startup-1798619183793
+```
+
+Use printed directories, run sequentially. Endpoint file required in this session;
+omit only elsewhere for local launch fallback. All external traffic blocked,
+contexts closed and client disconnected. No paid requests; Google deferred 0/20,
+$0. No raw public upload, PR publication, acquisition or original Boston substitution.
+
+Local PR evidence: `.local-living/evidence/production-startup-1798620508159` GLB,
+`production-startup-1798620548392` LBT2; raw profile JSON, frame/task samples,
+screenshots/capture bounds and sanitized traces. Inspected GLB desktop delayed,
+mixed and unloaded PNGs, LBT2 desktop mixed and phone-sized delayed PNGs. Full
+uncropped footprint retained through delays/replacement, absent after GLB unload.
+`cycle40-{bake,coarse,hierarchy,summary,camera,deltas,request-check,negative-check,
+screenshot-review,trace-scan}.json` retain raw checks; 512 actual camera samples
+pass, 68 payload requests/profile, four swaps, zero blank region samples/errors.
+All delayed captures precede child 3 receipt. Intentional fine-count change rejected.
+
+Parents: 979,351 → 710,335 triangles; **693 parent ranges lose all geometry**,
+up to 4 m horizontal error. Coarse gzip GLB 6,928,169 → 4,902,744 B, LBT2
+4,509,846 → 3,354,771 B. No promotion; default stays 2 m. Desktop/phone parent
+callbacks GLB 2301.9/2394.8 ms, LBT2 1891.1/1828.6; all-child callbacks
+6364.3/6580.8 and 5613.6/5566.6 ms. Full-load transfer including timing headers,
+excluding shell/worker: 14,063,313 / 11,526,073 B. Both miss budgets.
+FPS GLB 57.636/57.503, LBT2 57.442/57.117 over different active windows;
+phone LBT2 is 0.041 below retained cycle37. No causal/baseline parity claim.
+Active tasks reach 122 ms, attribution unresolved; frame intervals reach 138.9 ms.
+Peak sampled heaps 146–154 MB, post-unload 134–144 MB, seven editor geometries,
+zero later payload starts in one second. No fixed-memory proof. Presented pixels,
+recognition/detail, surveyed accuracy, topology and original Boston/Google parity
+remain open. M2 / 8 GiB, actual Metal M2, not midrange; phone-sized is emulation.
+
+Unchanged 2 km GLB control `production-startup-1798620588632`: parent callbacks
+374.4/497.6 ms, +28.6/+141.2 versus cycle39; slower observations retained. Existing
+assertions pass, zero errors, seven geometries after unload, no later payload
+starts. `cycle40-{control-summary,last-good}.json`. Six traces scan clean.
+Build 5.14 s, lint same three warnings, 19 benchmark/21 geo tests pass. Failed
+initial fixture setup `production-startup-1798620476250` has no samples; missing
+local whole-mesh metadata was copied and rerun. No product regression to revert.
+Next: audit disappearing features and feature-preserving coarse reduction.

@@ -2644,3 +2644,74 @@ keeping equivalent GLB/LBT2 geometry/materials/source ranges and exact camera.
 Measure timing and coverage against these retained controls. Presented pixels,
 recognition/detail, surveyed alignment/heights, full topology and memory/task gates
 remain open. Never mark missing evidence passed or begin step 1.
+
+## Cycle 40 · coarser parent grid measured in production
+
+Read log/four rules and design first; consulted required repository guidance/code
+and cached #2090/#2320, prior-art and Boston bake/engine material as data. Cached
+cities index checked once. Stayed on living/00-proof, controller untouched.
+Original Boston bounded app/data/common camera remains missing; retired approaches
+not retried, fixture not relabeled. Google deferred; ledger unchanged 0/20, $0.
+No acquisition, paid requests, public visit, product change or step 1.
+
+Added optional 2/4/8 m parent grid in benchmark bake, default unchanged at 2 m.
+Separate local 8km-grid8 fixture preserves the original. Equivalent GLB/LBT2
+decoded geometry/materials/source ranges asserted; all 64 fine tiles byte/hash
+identical. Offline comparison checks typed identities and counts lost nonempty
+parent ranges. Parent triangles 979,351 → 710,335; 693 parent feature ranges lose
+all geometry, up to 4 m source-frame coordinate error. This is vertex clustering
+and collapsed-triangle removal, not topology-preserving simplification or an
+approved coarse representation. Original bounds, heights and camera retained.
+
+check.cjs confirms Chromium 149.0.7827.55, ANGLE Metal Apple M2, host M2 / 8 GiB,
+not midrange. Phone-sized profile is same-host emulation, not a physical phone.
+Build 5.14 s, repository lint same three warnings, script lint, 19 benchmark and
+21 geo/EPT tests pass. Hierarchy/equivalence checker passes; intentionally changed
+fine triangle count correctly rejected. Two operational failures: premature
+optional lint-log read, and isolated fixture missing harness whole-mesh metadata.
+Copied existing local metadata; failed browser attempt produced no samples, was
+terminated/disconnected before rerun. No issue reached two failed approaches.
+Complete browser runs and final checks follow.
+
+Completed GLB production-startup-1798620508159 and LBT2 -1798620548392. Cold
+contexts/cache disabled, 20 Mbps/40 ms, full 8 km camera unchanged, normal editor
+loop. Four swaps/profile, exactly 68 payloads, zero page errors/blank region
+samples. 512 actual camera samples pass retained controls. All delayed captures
+finish before child-3 receipt. First geometry callbacks GLB 2301.4/2394.3 ms,
+LBT2 1890.4/1828.2 desktop/phone. Complete parents 2301.9/2394.8 and
+1891.1/1828.6; all-child callbacks 6364.3/6580.8 and 5613.6/5566.6 ms.
+Presented first pixels, recognizable coverage/bytes and useful detail remain
+null. Both formats miss timing budgets even as callback proxies.
+
+Coarse gzip GLB 4,902,744 B, LBT2 3,354,771 B; full payload transfer including
+headers/excluding shell/worker 14,063,313 / 11,526,073 B, above 10 MB. Parent
+callback deltas versus cycle38 GLB -991.8/-911.1 ms, cycle37 LBT2 -441.6/-445.4.
+Single observations/changed content, no causal claims. Active FPS GLB
+57.636/57.503, LBT2 57.442/57.117; phone LBT2 -0.041 versus retained control.
+Frame p95 18.7–19 ms, maxima 138.9 ms; task maxima 113/122 and 115/121 ms,
+attribution unresolved. Peak sampled heaps 146–154 MB; post-unload GLB
+143.63/141.91 MB, LBT2 142.60/134.26. Seven geometries after unload, no later
+payload starts in one second. No fixed-memory/task/recognition or parity pass.
+
+Inspected GLB desktop delayed/mixed/unloaded, LBT2 desktop mixed/phone delayed
+PNGs: full uncropped footprints retained, GLB absent after unload. Hashes/capture
+bounds in cycle40-screenshot-review.json. Six traces scan clean; raw profile
+JSON, PNGs and traces stay local. Complete-run contexts closed/client disconnected.
+cycle40-{coarse,hierarchy,summary,camera,deltas,request-check,negative-check}.json
+retain checks; corrupted fine count rejected. Default grid remains 2 m; 8 m
+experiment not promoted due to disappearing features and missed budgets.
+
+Unchanged 2 km GLB production-startup-1798620588632: callbacks 374.4/497.6 ms,
++28.6/+141.2 versus cycle39. Slower samples retained; summary assertions pass,
+zero errors, seven geometries after unload, no later payload starts. Raw
+cycle40-{control-summary,last-good}.json. Product/dependencies unchanged versus
+c6b93c43; no product regression to revert. Final script lint and diff check pass.
+One-page decision/local PR evidence updated; no publication. Final failures: two
+recovered operations noted above, no issue reached two failed approaches. No Git
+writes, messages, pushes, merge, deployment, public uploads, saved-scene changes,
+sandbox bypass or step 1. CONTINUE, not REVIEW; format approval pending.
+
+Next smallest action: classify disappearing parent source ranges and test
+feature-preserving coarse reduction on existing inputs. Keep exact cameras,
+controls and full detail. Original Boston/Google parity, first pixels/recognition,
+surveyed alignment/heights, topology and memory/task gates remain open.

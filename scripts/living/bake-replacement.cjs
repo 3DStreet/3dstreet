@@ -11,6 +11,8 @@ async function main() {
   const { toScene, framePolicy } = await import('./scene-frame.mjs');
   const integer = process.env.LIVING_INTEGER === '1';
   const sparse = process.env.LIVING_SPARSE === '1';
+  const coarseStep = Number(process.env.LIVING_COARSE_STEP || 2);
+  assert.ok([2, 4, 8].includes(coarseStep), 'Coarse grid must be 2, 4 or 8 metres');
   assert.ok(!sparse || integer, 'Sparse experiment requires integer transport');
   const dir =
     (process.env.LIVING_FIXTURE_DIR || '.local-living/fixtures') + '/';
@@ -63,7 +65,7 @@ async function main() {
     const positions = [];
     const ranges = [];
     const groups = [];
-    const step = coarse ? 2 : 1 / 16;
+    const step = coarse ? coarseStep : 1 / 16;
     let removed = 0;
     let maxError = 0;
     for (const range of source.ranges) {
