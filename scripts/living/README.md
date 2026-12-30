@@ -210,3 +210,43 @@ decode result. The raw float mesh is neither LBT2 nor GLB and is not a format
 comparison. No fixed-memory or hidden-layer lifecycle claim follows from one
 mesh disposal. Complete licensed ground, ECEF/datum checks, both equivalent
 candidate payloads at 2/8 km, and original Boston/Google baselines remain next.
+
+## Cycle 9: pinned real polygon surfaces
+
+Use the same local venv and release. If absent, acquire each of `land`, `water`
+and `land_use` with the cycle 8 command's exact bbox and `-r 2026-12-16.0`,
+changing `--type` and output to `boston-<type>.geojson`. Do not repeat downloads
+when pinned bytes exist. `boston-ground-lock.json` pins all three outputs.
+The bbox query can return large intersecting features: water source GeoJSON is
+10,603,288 bytes before clipping, not the browser payload or bytes to recognition.
+
+```sh
+.local-living/ovenv/bin/python scripts/living/prepare-ground.py
+node scripts/living/bake-ground.cjs
+.local-living/ovenv/bin/python scripts/living/validate-ground.py
+npm run dist
+LIVING_GROUND=1 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/render-buildings.cjs
+```
+
+Preparation validates release, hashes, bounds, IDs, polygon validity and exact
+OSM/ODbL source records. It skips point/line features explicitly and clips real
+polygons; it never fills the window with invented grid polygons. Land/water
+union covers the window in angular area, not proof of surveyed coverage.
+Per-feature versions, typed IDs, fragments and attribution remain in canonical
+files. © OpenStreetMap contributors, Overture Maps Foundation; ODbL 1.0,
+[official base-theme terms](https://docs.overturemaps.org/attribution/).
+
+The surface bake appends 14,216 triangles to the unchanged 86,300 building
+triangles. Holes are triangulated; the offline validator compares each fragment's
+triangle area to its source polygon and checks finite coordinates, bounds,
+contiguous ranges and upward winding. Three Float32 slivers required winding
+correction, reported in the mesh metadata. Colors identify source kinds only:
+all land-use polygons share green, which does not assert they are parks.
+Land/water/land-use heights are explicit display offsets below the flat building
+base, **not measured elevation or a resolved datum**. This remains an intermediate
+diagnostic, not a complete terrain bake, production baseline or format decision.
+
+Omit `LIVING_GROUND` to repeat the unchanged buildings-only input using the same
+harness. Compare raw results without treating the added geometry as an equivalent
+payload. Both runs preserve null first-pixel/recognition/detail metrics. No paid
+traffic, public-site traffic, worker or product implementation is introduced.

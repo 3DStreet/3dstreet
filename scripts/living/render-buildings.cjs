@@ -6,13 +6,18 @@ const http = require('node:http');
 const os = require('node:os');
 const { chromium } = require('playwright');
 const root = process.cwd();
+const withGround = process.env.LIVING_GROUND === '1';
+const fixture = withGround ? 'boston-surface' : 'boston';
+const meshReport = JSON.parse(
+  fs.readFileSync(`.local-living/fixtures/${fixture}-mesh.json`)
+);
 const out = path.resolve('.local-living/evidence', `geometry-${Date.now()}`);
 fs.mkdirSync(out, { recursive: true });
 const save = (file, value) =>
   fs.writeFileSync(path.join(out, file), JSON.stringify(value, null, 2));
 const routes = new Map([
   ['/bench/aframe.js', 'node_modules/aframe/dist/aframe-master.min.js'],
-  ['/bench/positions.bin', '.local-living/fixtures/boston-positions.bin']
+  ['/bench/positions.bin', `.local-living/fixtures/${fixture}-positions.bin`]
 ]);
 const mime = {
   '.html': 'text/html',
@@ -25,8 +30,9 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   let file = routes.get(url.pathname);
   if (url.pathname === '/') file = 'index.html';
-  else if (/^\/(dist|ui_assets|assets)\//.test(url.pathname))
-    {file = '.' + url.pathname;}
+  else if (/^\/(dist|ui_assets|assets)\//.test(url.pathname)) {
+    file = '.' + url.pathname;
+  }
   if (!file) {
     res.writeHead(404).end();
     return;
@@ -41,15 +47,16 @@ const server = http.createServer((req, res) => {
     return;
   }
   let body = fs.readFileSync(full);
-  if (file === 'index.html')
-    {body = Buffer.from(
+  if (file === 'index.html') {
+    body = Buffer.from(
       body
         .toString()
         .replace(
           'https://aframe.io/releases/1.8.0/aframe.min.js',
           '/bench/aframe.js'
         )
-    );}
+    );
+  }
   res.writeHead(200, {
     'Content-Type': mime[path.extname(full)] || 'application/octet-stream',
     'Content-Length': body.length,
@@ -70,7 +77,7 @@ async function main() {
     platform: os.platform(),
     browser: browser.version(),
     hardwareTier: 'not classified',
-    mesh: JSON.parse(fs.readFileSync('.local-living/fixtures/boston-mesh.json'))
+    mesh: meshReport
   });
   try {
     for (const profile of [
@@ -85,8 +92,9 @@ async function main() {
       try {
         let blocked = 0;
         await context.route('**/*', (route) => {
-          if (new URL(route.request().url()).origin === origin)
-            {return route.continue();}
+          if (new URL(route.request().url()).origin === origin) {
+            return route.continue();
+          }
           blocked++;
           return route.abort();
         });
@@ -113,24 +121,27 @@ async function main() {
           null,
           { timeout: 30000 }
         );
-        await page.evaluate(() => {
+        await page.evaluate((withGround) => {
           const scene = document.querySelector('a-scene');
           scene.pause();
           scene.renderer.setAnimationLoop(null);
           const canvas = scene.renderer.domElement;
-          for (const child of document.body.children)
-            {if (child !== scene && child !== canvas && !child.contains(canvas)) child.style.display = 'none';}
-          for (const child of scene.children)
-            {if (child.tagName !== 'CANVAS') child.style.display = 'none';}
+          for (const child of document.body.children) {
+            if (child !== scene && child !== canvas && !child.contains(canvas))
+              {child.style.display = 'none';}
+          }
+          for (const child of scene.children) {
+            if (child.tagName !== 'CANVAS') child.style.display = 'none';
+          }
           for (const child of scene.object3D.children) child.visible = false;
-          canvas.style.cssText = 'display:block!important;visibility:visible!important;position:fixed;inset:0;width:100vw;height:100vh;z-index:10000';
+          canvas.style.cssText =
+            'display:block!important;visibility:visible!important;position:fixed;inset:0;width:100vw;height:100vh;z-index:10000';
           scene.renderer.setSize(innerWidth, innerHeight);
           scene.object3D.background = new AFRAME.THREE.Color('#17232f');
           const label = document.createElement('div');
           label.style.cssText =
             'position:fixed;bottom:12px;left:12px;color:white;background:#17232f;padding:8px;font:12px sans-serif;z-index:999999';
-          label.textContent =
-            'Boston 2 km • buildings only • © OSM contributors, Overture, Esri Community Maps, Microsoft, USGS • flat base / heights partly inferred';
+          label.textContent = `Boston 2 km • ${withGround ? 'buildings + polygon surfaces' : 'buildings only'} • © OSM contributors, Overture, Esri Community Maps, Microsoft, USGS • flat base / heights partly inferred`;
           document.body.append(label);
           const T = AFRAME.THREE;
           const camera = new T.PerspectiveCamera(
@@ -161,7 +172,7 @@ async function main() {
           );
           proof.observer.observe({ type: 'longtask' });
           scene.renderer.render(scene.object3D, camera);
-        });
+        }, withGround);
         const traceEvents = [];
         cdp.on('Tracing.dataCollected', (e) => traceEvents.push(...e.value));
         await cdp.send('Tracing.start', {
@@ -170,55 +181,65 @@ async function main() {
           transferMode: 'ReportEvents'
         });
         const heapBefore = await cdp.send('Runtime.getHeapUsage');
-        const result = await page.evaluate(async () => {
-          const { scene, camera } = proof;
-          const T = AFRAME.THREE;
-          const start = performance.now();
-          proof.fetchStart = start;
-          const bytes = await (
-            await fetch('/bench/positions.bin')
-          ).arrayBuffer();
-          const received = performance.now();
-          const geometry = new T.BufferGeometry();
-          geometry.setAttribute(
-            'position',
-            new T.BufferAttribute(new Float32Array(bytes), 3)
-          );
-          geometry.computeVertexNormals();
-          const material = new T.MeshStandardMaterial({
-            color: 0xc5b9a4,
-            roughness: 1
-          });
-          const mesh = new T.Mesh(geometry, material);
-          scene.object3D.add(mesh);
-          proof.mesh = mesh;
-          scene.renderer.render(scene.object3D, camera);
-          proof.drawSubmitted = performance.now();
-          const gl = scene.renderer.getContext();
-          const ext = gl.getExtension('WEBGL_debug_renderer_info');
-          return {
-            fetchStart: start,
-            received,
-            drawSubmitted: proof.drawSubmitted,
-            bytes: bytes.byteLength,
-            triangles: scene.renderer.info.render.triangles,
-            renderer: gl.getParameter(
-              ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER
-            ),
-            resources: performance
-              .getEntriesByType('resource')
-              .filter((e) => e.name.endsWith('/bench/positions.bin'))
-              .map((e) => ({
-                startTime: e.startTime,
-                duration: e.duration,
-                transferSize: e.transferSize,
-                encodedBodySize: e.encodedBodySize
-              })),
-            firstCityPixelsMs: null,
-            recognizableCoverageMs: null,
-            usefulDetailMs: null
-          };
-        });
+        const result = await page.evaluate(
+          async (meshReport) => {
+            const { scene, camera } = proof;
+            const T = AFRAME.THREE;
+            const start = performance.now();
+            proof.fetchStart = start;
+            const bytes = await (
+              await fetch('/bench/positions.bin')
+            ).arrayBuffer();
+            const received = performance.now();
+            const geometry = new T.BufferGeometry();
+            geometry.setAttribute(
+              'position',
+              new T.BufferAttribute(new Float32Array(bytes), 3)
+            );
+            geometry.computeVertexNormals();
+            const material = (meshReport.materials || [0xc5b9a4]).map(
+              (color) => new T.MeshStandardMaterial({ color, roughness: 1 })
+            );
+            for (const group of meshReport.groups || [
+              { start: 0, count: meshReport.vertices, materialIndex: 0 }
+            ])
+              {geometry.addGroup(group.start, group.count, group.materialIndex);}
+            const mesh = new T.Mesh(geometry, material);
+            scene.object3D.add(mesh);
+            proof.mesh = mesh;
+            scene.renderer.render(scene.object3D, camera);
+            proof.drawSubmitted = performance.now();
+            const gl = scene.renderer.getContext();
+            const ext = gl.getExtension('WEBGL_debug_renderer_info');
+            return {
+              fetchStart: start,
+              received,
+              drawSubmitted: proof.drawSubmitted,
+              bytes: bytes.byteLength,
+              triangles: scene.renderer.info.render.triangles,
+              renderer: gl.getParameter(
+                ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER
+              ),
+              resources: performance
+                .getEntriesByType('resource')
+                .filter((e) => e.name.endsWith('/bench/positions.bin'))
+                .map((e) => ({
+                  startTime: e.startTime,
+                  duration: e.duration,
+                  transferSize: e.transferSize,
+                  encodedBodySize: e.encodedBodySize
+                })),
+              firstCityPixelsMs: null,
+              recognizableCoverageMs: null,
+              usefulDetailMs: null
+            };
+          },
+          {
+            materials: meshReport.materials,
+            groups: meshReport.groups,
+            vertices: meshReport.vertices
+          }
+        );
         await page.screenshot({
           path: path.join(out, `${profile.name}-first-geometry.png`)
         });
@@ -254,7 +275,7 @@ async function main() {
           };
           proof.scene.object3D.remove(proof.mesh);
           proof.mesh.geometry.dispose();
-          proof.mesh.material.dispose();
+          for (const material of proof.mesh.material) material.dispose();
           proof.mesh = null;
           proof.scene.renderer.render(proof.scene.object3D, proof.camera);
           data.memoryAfterDispose = { ...proof.scene.renderer.info.memory };
@@ -275,7 +296,9 @@ async function main() {
           cleanTrace
         );
         save(`${profile.name}.json`, {
-          kind: 'production-renderer-buildings-only-intermediate',
+          kind: withGround
+            ? 'production-renderer-flat-surfaces-intermediate'
+            : 'production-renderer-buildings-only-intermediate',
           profile,
           network: {
             mbps: 20,
@@ -290,7 +313,9 @@ async function main() {
           heapLoaded,
           heapAfterDispose,
           caveats: [
-            'No ground, datum alignment, LODs or worker decode',
+            withGround
+              ? 'Flat polygon surfaces only; no terrain elevations, datum alignment, LODs or worker decode'
+              : 'No ground, datum alignment, LODs or worker decode',
             'Timings start after app shell; not a production city baseline',
             'Draw submission is not measured first pixels or recognition',
             'One five-second orbit; no steady-state memory bound claim',

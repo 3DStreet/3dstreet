@@ -1,0 +1,27 @@
+{
+  "release": "2026-12-16.0",
+  "client": "overturemaps==2.2.1",
+  "bounds": [
+    -71.07263767276037,
+    42.3463974949324,
+    -71.04836232723964,
+    42.36440250506761
+  ],
+  "license": "ODbL-1.0",
+  "licenseUrl": "https://docs.overturemaps.org/attribution/",
+  "acquiredUtc": "2026-12-29",
+  "files": {
+    "land": {
+      "sha256": "cf098bb00f1b6932aeb2e10fe4c818fb663d9a85236e824d3e4655e42a52c353",
+      "bytes": 1116292
+    },
+    "water": {
+      "sha256": "cdac10addba3f3e35886ee80736f3cba4c4bf0c3efdc170a2feed6f83d6c110a",
+      "bytes": 10603288
+    },
+    "land_use": {
+      "sha256": "7af517c8b87ed3f7c423836c247335311063e69664372e0d1a0e09f147c18f91",
+      "bytes": 845048
+    }
+  }
+}

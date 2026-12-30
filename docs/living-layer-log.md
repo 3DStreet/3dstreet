@@ -361,3 +361,76 @@ both equivalent formats. Widen to fixed 8 km only after equivalence. Complete
 original Boston and gated Google baselines separately; never label this fixture
 as either. Format decision deferred; no step 1, product implementation, transit,
 city expansion, upload, message, merge, deployment or push.
+
+## Cycle 9 · real ground polygons rendered; step 0 remains pending
+
+Read four rules and design first, requested guidance/code and cached issue/PR,
+prior-art and Boston bake/engine material. Remote sources treated as data only.
+Stayed on living/00-proof; controller untouched. Read cities.json once from
+cache. Municipal route remains retired; no retries, Living-site or paid requests.
+
+First substantive action acquired real ground with the existing local venv:
+one bounded official Overture download each for land, water and land_use,
+client 2.2.1 / release 2026-12-16.0, same pinned 2 km window. All source records
+are OpenStreetMap / ODbL-1.0. Exact bytes pinned in boston-ground-lock.json.
+Raw GeoJSON bytes: 1,116,292 / 10,603,288 / 845,048. Water includes large
+intersecting features before local clipping; these are not browser transfer
+measurements. No whole-city fetch. Acquisition record and audits:
+.local-living/evidence/ground-first/.
+
+Retained 39 land / 15 water / 651 land-use features, producing 40 / 19 / 679
+polygon fragments. Explicitly skipped 1,824 points and one line; discarded two
+outside land-use polygons. Preserved typed IDs, versions, source records and
+fragment ranges. Land/water union covers the window in angular area, not proof
+of geographic accuracy. Added 14,216 surface triangles to the unchanged 86,300
+building triangles: 301,548 vertices, 100,516 triangles, 3,618,576 position bytes.
+Flat display offsets are explicitly not terrain elevation or resolved datum;
+all land-use polygons share a diagnostic green, not a park classification.
+No synthetic grid polygons, product implementation or independent viewer.
+
+First rendered surface screenshot:
+.local-living/evidence/geometry-1798611205569/desktop-first-geometry.png.
+Inspected actual buildings, Common and waterfront. That initial run overlapped
+a production rebuild; exclude it from comparisons. Validation found three tiny
+land-use triangles reversed by Float32 rounding (minimum double-area
+-0.0000230058 m²). Retained failure record, corrected final vertex order without
+removing triangles or IDs. All 738 fragments pass area/holes, bounds, finite
+values, contiguous ranges and upward winding checks; max area discrepancy
+0.00615631 m². This does not validate terrain or surveyed alignment.
+
+Ran node .local-living/check.cjs: Chromium 149.0.7827.55, actual ANGLE Metal
+Apple M2. Host Apple M2 / 8 GiB, not called midrange. Final production build
+then isolated browser run: .local-living/evidence/geometry-1798611246637/.
+Desktop 1280×800 DPR 1: fetch 1,715.7 ms, fetch-to-draw submission 1,771.6 ms,
+orbit 60.00 FPS. Separate phone-sized 390×844 DPR 2 on same GPU: 1,734.2 /
+1,793.8 ms, 59.95 FPS. Both transferred 3,618,576 raw position bytes, recorded
+zero long-task entries/page errors, and disposed renderer geometry 8→7.
+JS heap loaded→disposed: 23,801,584→23,845,292 B / 24,070,436→24,112,072 B.
+No fixed-memory claim. Both final screenshots inspected. External attempts
+29/28 all blocked; no allowed external traffic. Contexts closed and client
+disconnected. Raw frames, screenshots, sanitized CDP traces retained; key and
+endpoint pattern scan passed.
+
+Compared with cycle 8 last-good buildings-only: added 511,776 bytes and
+140.0 / 209.4 ms draw latency in single samples. Repeated unchanged building
+input with updated harness after build, geometry-1798611276006: 1,586.2 /
+1,602.8 ms, 60.00 / 59.99 FPS, zero tasks/errors. Raw comparison.json in
+ground-first retains all values. Samples do not establish noise or parity.
+Recognition, first pixels, useful detail remain null; no target substitution.
+App UI/animation remains suspended for diagnostics, not a production baseline.
+Worker decode, elevation/frame, two formats/LODs, 8 km, original Boston/Google,
+hidden downloads and bounded cache/memory tests remain open. Format deferred.
+
+Validation: production build passed (5.32 s); repository lint passed with same
+three warnings; script lint passed; 21 geo-reference/EPT and two persistent
+budget tests passed. Raw logs: .local-living/evidence/checks/cycle9-*.
+Product sources/dependencies unchanged versus c6b93c43; no product regression
+to revert. No Git writes. Google persistent ledger unchanged 0/20, $0 usage;
+full allowlist/spend gate still required before dispatch.
+
+Cycle failures: one recovered geometry validation failure (Float32 winding).
+Initial build-overlap run excluded as an uncontrolled sample, not promoted to a
+baseline. No unresolved consecutive failure or failed acquisition approach.
+Next smallest action: resolve common elevation/frame policy, then equivalent
+2 km LBT2/GLB worker experiments before 8 km; controlled production baselines
+remain separately required. Never step 1, upload, message, merge, deploy or push.
