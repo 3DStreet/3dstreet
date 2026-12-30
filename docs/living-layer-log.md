@@ -3104,3 +3104,68 @@ Next smallest action: declare a common close-view camera path for nearby-detail
 observations, retaining the full overview control. Original Boston/Google parity,
 surveyed positioning/heights, topology, memory and normal task gates remain open.
 Never mark missing evidence passed or begin step 1.
+
+## Cycle 47 · common post-load close-view observations
+
+Read log/four rules and design first, consulted requested guidance/code and cached
+issue2090/PR2320 lessons, prior-art and Boston bake/engine sources as data. Cached
+cities checked once, no acquisition or refresh. Stayed living/00-proof; controller
+untouched. Original Boston bounded app/data including height/shore/metadata and
+common camera still missing; whole-far preload/eviction exclusion prevents an
+equivalent filtered-site comparison. Retired approaches not retried; Overture not
+relabeled. Google deferred, ledger unchanged 0/20, $0, no paid traffic/interceptors.
+
+Substantive milestone: optional benchmark-only close view following unchanged
+full overview hold, then restoration/unload. Fixed [-600,800,600], target origin,
+2500 ms hold, same camera/projection per profile across GLB/LBT2. Default off.
+Offline checker verifies actual samples, stage/capture bounds, PNG dimensions
+and hashes; wrong host flag rejected. No product implementation or step 1.
+
+check.cjs confirms Chromium 149.0.7827.55 / ANGLE Metal Apple M2. M2 / 8 GiB,
+not midrange; desktop 1280×800 DPR1, phone-sized 390×844 DPR2 emulation, not phone.
+Cold production editor, 20 Mbps/40 ms, existing restored 8 km fixture, workers,
+normal hit testing, worker bounds, CPU profiling, delayed child 3 and four swaps.
+Accepted GLB production-startup-1798622196673, LBT2 -1798622282740. All external
+blocked, contexts closed/client disconnected; eight accepted CPU/trace files scan
+clean. Raw JSON, PNGs, profiles/traces local, no endpoint/keys printed or uploaded.
+
+Inspected all four close images: individual building masses/footprints,
+street-shaped gaps and park/water surfaces visible. GLB captures 9203–9290 /
+9193–9292 ms; LBT2 8303–8401 / 8406–8505 from layer-on. Supplemental subset view,
+not full coverage, roof/facade accuracy, onset or useful-detail <=5s proof.
+Inspected GLB delayed overview: full uncropped footprint; unloaded: fixture absent.
+Overview retained as control, no camera/crop substitution for coverage.
+
+Parents GLB 2358.5/2344.8 ms, LBT2 1687.0/1687.1; all child callbacks
+6349.9/6338.6 and 5442.0/5551.8. Transfer 14,116,296 / 11,571,138 B includes
+payload timing headers, excludes shell/worker. Both budgets still missed. Combined
+sequence FPS 58.274/58.496 and 58.351/57.984, p95 18.7–19 ms, max 119.4 ms.
+Three >50 ms tasks/profile, maxima 101/98 and 97/102 ms; additional 50 ms LBT2
+phone entry. Peak sampled heaps 148–157 MB, post-unload 133–138 MB. Seven
+geometries and zero later payload starts in one second. No fixed-memory/task/
+parity pass. Four swaps, 68 payloads/profile, zero errors/blank regional samples.
+
+Versus retained cycle46 normal controls parents +66.8/−0.2 GLB, +1.4/−148.1 ms
+LBT2; slower retained. Combined FPS not comparable to overview-only control.
+Single sequential observations and CPU overhead preclude causal interpretation.
+cycle47 summary/close/last-good/screenshot-review/trace-scan/negative-check retain
+checks. README local PR evidence/reproduction and one-page decision updated.
+
+Operational failures: three offline readers ran before LBT2 phone JSON finalized;
+one prematurely concurrent overview control failed; one sandbox-denied process
+inventory (not retried); one formatting-induced lint error corrected. Six failed
+operations, four groups. Changed orchestration to await process completion before
+reading or starting another run. LBT2 -1798622236159 and failed control
+-1798622266447 excluded, retained privately in cycle47-exclusions.json. Sequential
+LBT2 rerun succeeded. Retained cycle46 overview control used, failed control not
+retried. No issue exhausted two distinct approaches; no unresolved consecutive
+failure. No sandbox bypass. Unrelated formatting reverted before final checks.
+
+Build 5.15 s; repository lint same three warnings, script lint, 22 benchmark and
+21 geo/EPT tests pass. Product/dependencies unchanged versus c6b93c43; no product
+regression to revert. No Git writes, messages, pushes, merge, deployment, public
+raw uploads or saved-scene changes. CONTINUE, not REVIEW; format approval pending.
+Next smallest action: separately declared close-view five-second deadline
+observation while retaining overview and post-load close controls. Original
+Boston/Google parity, surveyed positioning/heights, topology, normal task and
+fixed-memory gates remain open. Never mark missing evidence passed or start step 1.

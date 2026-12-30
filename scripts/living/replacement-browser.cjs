@@ -4,6 +4,7 @@ module.exports = async function replacement({
   payloadFormat,
   skipFixtureRaycasts = false,
   workerBounds = false,
+  closeView = false,
   hideDuringLoad = false,
   camera,
   hierarchy = false,
@@ -42,9 +43,10 @@ module.exports = async function replacement({
   scene.camera.lookAt(...camera.target);
   scene.camera.far = camera.far;
   scene.camera.updateProjectionMatrix();
+  let activeCamera = camera;
   const pose = () => {
-    scene.camera.position.fromArray(camera.position);
-    scene.camera.lookAt(...camera.target);
+    scene.camera.position.fromArray(activeCamera.position);
+    scene.camera.lookAt(...activeCamera.target);
   };
   let running = true;
   let parents = [];
@@ -286,6 +288,17 @@ module.exports = async function replacement({
     }
   }
   await new Promise((resolve) => setTimeout(resolve, proof.hidden ? 0 : 2500));
+  if (closeView && swapped) {
+    // Supplemental nearby-detail observation after the complete overview hold.
+    // Full bounded payload remains loaded; this is not coverage or demand proof.
+    activeCamera = { position: [-600, 800, 600], target: [0, 0, 0] };
+    proof.closeView = { ...activeCamera, started: performance.now() };
+    pose();
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    proof.closeView.ended = performance.now();
+    activeCamera = camera;
+    pose();
+  }
   if (evictReenter) {
     // Explicit local demand transition, not a camera scheduler or cache policy.
     proof.evictionRequested = performance.now();

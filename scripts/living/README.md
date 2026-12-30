@@ -1963,3 +1963,69 @@ CPU/trace files scan clean. Build 4.11 s, lint with three existing warnings,
 22 benchmark and 21 geo/EPT tests pass. Product/dependencies unchanged versus
 c6b93c43. Next: declare a shared close-view path for useful-detail observations,
 retaining the overview control. No PR publication, Git writes, paid usage or step 1.
+
+## Cycle 47: supplemental common close view
+
+`LIVING_CLOSE_VIEW=1` adds a fixed nearby-detail observation after the existing
+full-overview child hold: overview until swap + 2500 ms, then [-600,800,600]
+looking at origin for 2500 ms, then restore overview and unload. Far plane stays
+200000. Default off. Both formats use identical actual pose/projection per
+profile. This is a subset view, never substituted for the uncropped full-footprint
+control. Entire bounded payload remains loaded; no demand-streaming claim.
+
+```sh
+node .local-living/check.cjs
+npm run dist
+npm run lint
+node --test scripts/living/{clip-triangle,geometry-worker,glb-payload,lbt2-payload,integer-payload,scene-frame,audit-seams,attribute-tasks}.test.cjs
+npx mocha test/core/geo-reference.test.js test/core/ept*.test.js
+npx eslint scripts/living/{production-startup,replacement-browser,check-close-view}.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_WORKER_BOUNDS=1 LIVING_CLOSE_VIEW=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_CPU_PROFILE=1 LIVING_WORKER_BOUNDS=1 LIVING_CLOSE_VIEW=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/check-close-view.cjs GLB_DIR LBT2_DIR
+node scripts/living/summarize-replacement.cjs GLB_DIR LBT2_DIR
+node scripts/living/attribute-tasks.cjs GLB_DIR
+node scripts/living/attribute-tasks.cjs LBT2_DIR
+```
+
+Wait for each browser process to exit before starting another or reading its
+results. Endpoint file required here, optional elsewhere with launch fallback.
+Contexts closed and client disconnected; all external traffic blocked.
+
+Local PR evidence: `.local-living/evidence/production-startup-1798622196673` GLB,
+`production-startup-1798622282740` LBT2. Raw JSON, CPU profiles, traces and full
+viewport PNGs retained. `{desktop,phone-sized}-close.png` and matching capture
+sidecars show individual building masses/footprints, street-shaped gaps, park
+and water surfaces. No roof/facade accuracy or five-second detail pass inferred.
+GLB close captures 9203–9290 / 9193–9292 ms, LBT2 8303–8401 / 8406–8505 ms
+from layer-on. Actual pose, PNG dimensions/hashes and capture interval checks
+pass; wrong host flag rejected. Overview retains full footprint under delayed
+children; inspected GLB unload image shows fixture absent.
+
+Parent callbacks GLB 2358.5/2344.8 ms, LBT2 1687.0/1687.1; children
+6349.9/6338.6 and 5442.0/5551.8. Transfer 14,116,296 / 11,571,138 B including
+payload timing headers, excluding shell/worker. Both miss budgets. FPS across
+combined overview/close sequence 58.274/58.496 and 58.351/57.984; frame p95
+18.7–19 ms, maxima to 119.4 ms. Three >50 ms tasks/profile, maxima 101/98 and
+97/102 ms (also one 50 ms LBT2 phone entry). Normal hit testing enabled. Peak
+sampled heap 148–157 MB; after unload 133–138 MB. Seven geometries and zero
+later payload starts during one second. No task/fixed-memory/parity pass.
+Four swaps, 68 payloads/profile, zero errors/blank regional samples.
+
+Actual ANGLE Metal Apple M2, Chromium 149.0.7827.55; M2 / 8 GiB, not midrange.
+Desktop 1280×800 DPR1, phone-sized 390×844 DPR2 same-host emulation, not phone.
+Retained cycle46 normal overview controls: parent deltas +66.8/−0.2 ms GLB,
++1.4/−148.1 LBT2. Slower results retained; single sequential observations with
+CPU profiling are not causal comparisons. Combined FPS is not compared against
+an overview-only control. cycle47-{summary,close,last-good,screenshot-review,
+trace-scan,negative-check,exclusions}.json preserve evidence. Eight accepted
+CPU/trace files scan clean. Excluded LBT2 -1798622236159 overlapped a prematurely
+started failed control -1798622266447; retained privately, not used in results.
+Sequential LBT2 rerun above replaces it. Process inventory denied, not retried.
+
+Build 5.15 s, repository lint three existing warnings, script lint, 22 benchmark
+and 21 geo/EPT tests pass. Product/dependencies unchanged. Google deferred 0/20,
+$0; original Boston bounded app/data/common camera still missing. No PR published,
+raw uploads, Git writes or step 1. Next: measure a separately declared close-view
+five-second deadline without confusing post-load quality with onset; retain
+this overview and close sequence as controls.

@@ -29,6 +29,10 @@ const workerBounds = process.env.LIVING_WORKER_BOUNDS === '1';
 if (workerBounds && !replacementMode) {
   throw Error('Worker bounds diagnostic requires replacement mode');
 }
+const closeView = process.env.LIVING_CLOSE_VIEW === '1';
+if (closeView && (!replacementMode || legacyOrbit)) {
+  throw Error('Close view requires fixed-camera replacement');
+}
 const cpuProfile = process.env.LIVING_CPU_PROFILE === '1';
 const deadlineCaptures = process.env.LIVING_DEADLINE_CAPTURES === '1';
 if (deadlineCaptures && !replacementMode) {
@@ -247,6 +251,7 @@ async function main() {
     build: 'dist',
     replacementMode,
     deadlineCaptures,
+    closeView,
     cpuProfile,
     skipFixtureRaycasts,
     workerBounds,
@@ -456,6 +461,7 @@ async function main() {
               payloadFormat: format,
               skipFixtureRaycasts,
               workerBounds,
+              closeView,
               hideDuringLoad,
               hierarchy,
               parentChildren,
@@ -518,6 +524,18 @@ async function main() {
                 `${profile.name}-${hideDuringLoad ? 'hidden' : failChild ? 'failed' : 'children'}-capture.json`,
                 { before, after }
               );
+            }
+            if (closeView) {
+              await page.waitForFunction(
+                () => startupProof.replacement?.closeView?.started
+              );
+              await page.waitForTimeout(300);
+              const before = await page.evaluate(() => performance.now());
+              await page.screenshot({
+                path: path.join(out, `${profile.name}-close.png`)
+              });
+              const after = await page.evaluate(() => performance.now());
+              save(`${profile.name}-close-capture.json`, { before, after });
             }
             if (evictReenter) {
               for (const stage of ['evicted', 'reentered']) {
