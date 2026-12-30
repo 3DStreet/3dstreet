@@ -1187,3 +1187,66 @@ checks with calibration and real-ledger identity assertion. Next action is the
 browser-native interception alternative, then controlled Google/original Boston
 baselines. Equivalent quantized 2/8 km LODs, terrain/datum and format decision
 remain outstanding. Step 0 only.
+
+## Cycle 21 · native interception preserves measured browser throttle
+
+Read four rules/design first, requested guidance/geospatial code and cached
+issue/PR, prior-art and Boston bake/engine sources as data. Read cached cities
+index once. Stayed on living/00-proof; controller untouched; municipal route
+retired. First substantive action rendered existing real bounded geometry,
+3,286 buildings, 738 ground fragments, 100,516 triangles. Screenshot inspected:
+geometry-1798614012787/desktop-first-geometry.png. Initial invocation omitted
+bundled-worker/gzip/scene-frame flags: draw 2081.3/2099.5 ms desktop/phone,
+not equivalent to last good. Retained raw results and unmatched comparison
+cycle21-last-good-geometry.json; do not interpret deltas as regression.
+Corrected configuration run geometry-1798614110649: 766.2/770.6 ms,
++21.5/−9.2 ms versus cycle 20, pixel-identical screenshots in both profiles.
+Raw cycle21-matched-geometry.json. No new source acquisition or public calls.
+
+Added benchmark-only check-native-transport.cjs, a page-session CDP Fetch
+request/response experiment using exclusively loopback data and a fresh MOCK
+ledger. Native continuation preserves the browser network stack; no route.fetch.
+Raw native-transport-1798614068005/result.json and calibration.png: direct/native/
+native/direct 1,000,000 B at 20 Mbps/40 ms took 453.6/454.7/449.5/454.9 ms.
+This resolves the prior measured throttle bypass for this page-session test,
+not a city measurement or full live gate. Mock root reservations 1–20 were
+persisted before server receipt, 302/503 consumed reservations, root 21 blocked,
+and redirect destination never reached. One expected exhausted-ledger rejection
+in errors, not an operational failure. Actual Google ledger byte-identical,
+0/20, $0; no credentials read or paid traffic. Worker/popup coverage remains
+unproven, so do not enable live traffic. Direct calibration disables interception
+only on the controlled local static page. No second failed transport approach.
+
+Actual check.cjs GPU saved checks/cycle21-gpu.log: Chromium 149.0.7827.55,
+ANGLE Metal Apple M2. Host Apple M2 / 8 GiB, not midrange; desktop 1280×800
+DPR 1 and separate phone-sized 390×844 DPR 2, not physical phone. Build/tests/
+lint completed before native calibration and production-startup-1798614075049.
+Fresh contexts, cold caches, 20 Mbps/40 ms, fixed onboarding/common camera.
+Contexts closed and browser clients disconnected. No endpoint logged.
+
+Normal-production desktop/phone FCP 2240/2224 ms; first draw 3262.3/3174.7 ms;
+fetch→draw 571.7/739.7 ms; worker compute 15.6/13.5 ms. Moving rendered FPS
+60.036/60.052; 100,516 triangles/4,029 ranges. Main tasks 89/227/55 ms desktop,
+88/217 ms phone; zero errors. Resources 6,804,581 B + 10,029 B navigation each;
+GLB encoded 1,099,548 B. Final used heap 35,879,820/27,637,676 B, not a bound.
+All 33/33 external attempts blocked. First-draw deltas −33.2/−84.4 ms versus
+cycle 20: single samples establish no regression. Raw cycle21-last-good-production.
+Inspected both 5 s screenshots; coverage remains cropped. 1500 target captures
+actually bracket 2201.8–2826.5 / 2183.7–2841.4 ms. No precise 1.5 s screenshot,
+recognition/detail/first-pixel or baseline parity claim. Historical 408 ms stall
+remains unresolved. Six traces scanned: zero sensitive patterns, cycle21-trace-scan.
+
+Validation: production build 4.02 s; repository lint (same three warnings),
+new script lint, 21 geo/EPT and 17 benchmark/budget tests passed. Inventory 26/26.
+Logs checks/cycle21-*. Product sources/dependencies unchanged versus c6b93c43;
+no product regression to revert. No Git writes, uploads, messages, pushes,
+deployment, sandbox bypass, controller edits, saved scenes or step 1.
+
+Cycle failures: two recovered operations: premature tail of pending test log,
+and unmatched initial render configuration (retained, corrected explicitly).
+No three consecutive failures; one historical rejected transport approach, native
+calibration successful, full coverage pending. No missing owner input yet.
+Next smallest action: verify worker/popup/redirect coverage for browser-native
+interception using local mocks and persistent reservations, then controlled
+Google/original Boston baselines. Equivalent quantized 2/8 km replacement LODs,
+terrain/datum and format decision remain required. Step 0 only.

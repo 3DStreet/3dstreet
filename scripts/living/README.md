@@ -586,3 +586,24 @@ route.fetch approach is rejected for baseline timing, not merely unverified.
 Retain its allowlist/budget tests while switching interception strategy. Do not
 run a paid comparison with this transport. Calibration payloads are test bytes,
 not synthetic city geometry; all displayed Boston geometry remains real data.
+
+## Cycle 21: native transport calibration (local only)
+
+```sh
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/check-native-transport.cjs
+```
+
+This experiment uses CDP Fetch request/response pauses on one page session and
+browser-native continuation. It serves only loopback mock responses, uses a new
+MOCK ledger under its evidence directory, and asserts the actual cumulative
+Google ledger stays byte-identical. A 302 and 503 each consume a reservation;
+the redirect destination and root 21 never reach the server. Direct/native/
+native/direct 1 MB transfers retain the same 20 Mbps / 40 ms browser settings.
+Raw receipts, timings and screenshot are written to `native-transport-*`.
+The expected exhausted-ledger rejection is recorded in `errors`.
+
+This is not a live dispatcher or city measurement: page-session interception
+has not established dedicated/shared worker or popup coverage. Direct calibration
+disables interception only on the script-controlled local static page. Do not
+use this experiment to authorize external traffic. Keep the rejected route.fetch
+calibration as evidence, and finish target coverage before live integration.

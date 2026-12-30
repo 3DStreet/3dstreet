@@ -26,37 +26,34 @@ GLB/LBT2 gzip bodies: 1,099,548/2,265,391 B; resource transfers
 in both orders. Two samples/profile cannot choose quantized tiled formats.
 Recognition bytes remain unknown; reverse-pair screenshots were pixel-identical.
 
-**Cycle 20 production check.** Desktop/phone first draw 3295.5/3259.1 ms
-(+136.5/+101.9 versus last GLB); FCP 2240/2188 ms; worker compute 13.7/14.6 ms;
-moving rendered FPS 60.047/60.044. Max main tasks 239/215 ms; zero page errors.
-Final JS heap 35.85/28.66 MB is not a bound. All 33/32 external attempts blocked.
-Same geometry; initial isolated-render screenshots remain pixel-identical.
-Single-sample changes establish no product regression. Product code is unchanged.
+**Cycle 21 production check.** Desktop/phone first draw 3262.3/3174.7 ms
+(−33.2/−84.4 versus cycle 20); FCP 2240/2224 ms; worker compute 15.6/13.5 ms;
+moving rendered FPS 60.036/60.052. Max main tasks 227/217 ms; zero page errors.
+Final JS heap 35.88/27.64 MB is not a bound. All 33/33 external attempts blocked.
+Single samples establish no product regression. Product code is unchanged.
 
-**New blocker measured.** The Google dispatcher passes local unit/browser tests:
-fsynced reservations precede receipt, failures consume reservations, request 21,
-redirects and other services block. Existing real ledger remains **0/20, $0**.
-Conservative reservation: $0.25/root, $5 total. Published price observed:
-[$6/1000 roots](https://developers.google.com/maps/billing-and-pricing/pricing);
-[child tiles uncharged](https://developers.google.com/maps/documentation/tile/usage-and-billing).
-However, 1 MB loopback calibration at 20 Mbps / 40 ms measured direct downloads
-446.2/447.0 ms versus routed 19.9/17.2 ms. **Reject route.fetch for controlled
-baseline timing: it bypasses throttling.** No paid sample taken. Next use
-browser-native interception, retain cumulative reservations and prove redirects,
-worker requests and all other services cannot escape before live use.
+**Transport milestone.** Native CDP request/response interception measured
+449.5/454.7 ms for 1 MB versus direct 453.6/454.9 ms at 20 Mbps / 40 ms.
+Unlike the rejected route.fetch adapter (17.2/19.9 ms), these samples preserve
+throttling. Local MOCK ledger receipts prove all 20 reservations preceded
+dispatch, failed roots consumed reservations, root 21 blocked, and no redirect
+was followed. This page-session experiment does not certify worker/popup
+coverage or live Google integration. Actual Google ledger remains **0/20, $0**;
+no paid traffic enabled. Finish target coverage before using the existing
+$0.25/root conservative envelope ($5 total). Original Boston baseline is also
+still outstanding; no format or city-performance decision follows from mocks.
 
 **Hardware/evidence.** Apple M2 / 8 GiB, actual ANGLE Metal Apple M2,
 Chromium 149.0.7827.55; **not midrange**. Desktop 1280×800 DPR 1; separate
 390×844 DPR 2 emulation on the same GPU, not a physical phone. Cold caches,
 20 Mbps / 40 ms for production controls. Private `.local-living/evidence/`:
-`production-startup-1798613874779` (raw traces, poses, screenshots, measurements),
-`google-gate-1798613925331` (mock receipts/calibration/screenshot),
-`geometry-1798613738334`, `cycle20-last-good-{geometry,production}.json`;
-cycle 19 pair evidence remains retained. Four traces scanned with no sensitive
-key/endpoint pattern matches. Build 4.13 s, lint and 38 tests passed.
+`production-startup-1798614075049` (raw traces, poses, screenshots, measurements),
+`native-transport-1798614068005` (mock receipts/calibration/screenshot),
+`cycle21-last-good-production.json`; cycle 19 pair evidence remains retained.
+Build 4.02 s, lint and 38 tests passed.
 
 **Gate remains unmet.** Recognition/detail/first pixels unmeasured; requested
-1.5 s captures actually bracket 2.158–2.908 s. Startup tasks and historical
+1.5 s captures actually bracket 2.184–2.841 s. Startup tasks and historical
 408 ms stall unresolved. No fixed-memory, unload, hidden-download, replacement
 or baseline-parity pass. Require both city baselines, equivalent quantized
 2/8 km LODs and measured elevation/alignment. Preserve coarse ≤1.5 s,
