@@ -11,6 +11,7 @@ import {
 } from './native/trees.js';
 import { syncEnvironment } from './environment.js';
 import { CityReflections, seesWater } from './reflections.js';
+import { CityLabels } from './labels.js';
 import { CityOcclusion } from './occlusion.js';
 import { StreetGround } from './street-ground.js';
 import { grade } from './native/grade.js';
@@ -117,27 +118,35 @@ function adapt(material, uniforms) {
   return material;
 }
 
-// Approximate the native orbit target along the editor's actual sight line.
-// This height field influences focus only. Placement uses rendered triangles.
-export function focusDistance(u, eye, dir) {
+// The regional height field is only for focus and labels. Placement uses
+// the exact triangles currently shown, including managed street footprints.
+function sampleHeight(u, east, south) {
   const { data, width, height } = u.uHeight.value.image;
   const box = u.uHeightBox.value;
+  const x = ((east - box.x) * width) / box.z - 0.5;
+  const z = ((south - box.y) * height) / box.w - 0.5;
+  if (x < 0 || x >= width - 1 || z < 0 || z >= height - 1) return null;
+  const i = Math.floor(z) * width + Math.floor(x);
+  const a = x - Math.floor(x);
+  const b = z - Math.floor(z);
+  return T.MathUtils.lerp(
+    T.MathUtils.lerp(data[i], data[i + 1], a),
+    T.MathUtils.lerp(data[i + width], data[i + width + 1], a),
+    b
+  );
+}
+export function focusDistance(u, eye, dir) {
   const atHeight = (y) =>
     T.MathUtils.clamp((y - eye.y) / Math.min(-0.05, dir.y), 100, 9000);
   let distance = atHeight(0);
-  if (width < 2 || height < 2 || dir.y > -0.05) return distance;
+  if (dir.y > -0.05) return distance;
   for (let pass = 0; pass < 3; pass++) {
-    const x = ((eye.x + dir.x * distance - box.x) * width) / box.z - 0.5;
-    const z = ((eye.z + dir.z * distance - box.y) * height) / box.w - 0.5;
-    if (x < 0 || x >= width - 1 || z < 0 || z >= height - 1) break;
-    const i = Math.floor(z) * width + Math.floor(x);
-    const a = x - Math.floor(x);
-    const b = z - Math.floor(z);
-    const y = T.MathUtils.lerp(
-      T.MathUtils.lerp(data[i], data[i + 1], a),
-      T.MathUtils.lerp(data[i + width], data[i + width + 1], a),
-      b
+    const y = sampleHeight(
+      u,
+      eye.x + dir.x * distance,
+      eye.z + dir.z * distance
     );
+    if (y === null) break;
     distance = atHeight(y);
   }
   return distance;
@@ -146,6 +155,7 @@ export function focusDistance(u, eye, dir) {
 export class NativeBoston {
   constructor(tiles) {
     this.tiles = tiles;
+    this.labels = new CityLabels();
     this.streets = new StreetGround();
     this.u = makeUniforms();
     const u = this.u;
@@ -177,7 +187,11 @@ export class NativeBoston {
     this.reflections ??= new CityReflections(renderer);
     this.reflections.prepare(renderer, camera, mesh);
   }
+  setPlaces(places) {
+    this.labels.set(places, (x, z) => sampleHeight(this.u, x, z));
+  }
   init(meta) {
+    this.hoods = meta.hoods ?? [];
     const { gw, gh, gx0, gn0, cell } = meta;
     if (
       !Number.isInteger(gw) ||
@@ -333,6 +347,15 @@ export class NativeBoston {
       .transformDirection(toCity);
     const distance = focusDistance(u, eye, dir);
     u.uFocusDist.value = distance;
+    if (settings.display.labels && !renderer.xr.isPresenting) {
+      this.labels.update(
+        this.tiles.group,
+        camera,
+        renderer.domElement,
+        distance,
+        opacity
+      );
+    } else this.labels.clear();
     const radius =
       Math.max(420, distance * 0.44) * Math.max(1, camera.aspect * 0.62);
     // The far side of a tilted view covers more ground.
@@ -475,6 +498,7 @@ export class NativeBoston {
     }
   }
   dispose() {
+    this.labels.clear();
     this.streets.clear();
     this.reflections?.dispose();
     this.occlusion?.dispose();

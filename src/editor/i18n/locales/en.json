@@ -2129,6 +2129,9 @@
   "living.fineShadows": {
     "defaultMessage": "High-resolution shadows"
   },
+  "living.labels": {
+    "defaultMessage": "Place labels"
+  },
   "living.lights": {
     "defaultMessage": "Night lighting"
   },

@@ -1,5 +1,6 @@
 /* global self */
 import { decodeTile, decodeHeight } from './native/codec.js';
+import { cityPlaces } from './places.js';
 import { indexGround } from './ground-index.js';
 import { decodeLbt2 } from './decode.js';
 function prepare(positions) {
@@ -50,6 +51,11 @@ function bounds(positions) {
 self.onmessage = ({ data: { id, buffer, native } }) => {
   try {
     if (native) {
+      if (native.hoods) {
+        const data = JSON.parse(new TextDecoder().decode(buffer));
+        self.postMessage({ id, places: cityPlaces(data, native.hoods) });
+        return;
+      }
       if (native.gw) {
         const { gw, gh } = native;
         const h = decodeHeight(buffer, gw, gh);

@@ -13,6 +13,7 @@ const labels = defineMessages({
   buildings: { id: 'living.buildings', defaultMessage: 'Buildings' },
   facades: { id: 'living.facades', defaultMessage: 'Facade detail' },
   trees: { id: 'living.trees', defaultMessage: 'Trees' },
+  labels: { id: 'living.labels', defaultMessage: 'Place labels' },
   shadows: { id: 'living.shadows', defaultMessage: 'City shadows' },
   fineShadows: {
     id: 'living.fineShadows',

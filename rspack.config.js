@@ -65,7 +65,7 @@ const config = {
           middleware(req, res, next) {
             const file = req.url.split('?')[0].slice(1);
             if (
-              !/^(?:meta\.json|(?:height|shore|[bglfmt]\/-?\d+_-?\d+)\.bin)$/.test(
+              !/^(?:(?:meta|places)\.json|(?:height|shore|[bglfmt]\/-?\d+_-?\d+)\.bin)$/.test(
                 file
               )
             ) {
@@ -78,7 +78,7 @@ const config = {
             stream.on('open', () => {
               res.setHeader(
                 'Content-Type',
-                file === 'meta.json'
+                file.endsWith('.json')
                   ? 'application/json'
                   : 'application/octet-stream'
               );

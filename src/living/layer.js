@@ -222,10 +222,11 @@ export function buildLiving(
   let opacity = options.opacity / 100;
   let streaming = false;
   let shading = false;
+  let labelRequest;
   let reported = false;
   function report(active) {
     streaming = active;
-    const loading = streaming || shading;
+    const loading = streaming || shading || Boolean(labelRequest);
     if (reported !== loading && !plugin.controller.signal.aborted) {
       reported = loading;
       onStreaming(loading);
@@ -248,6 +249,36 @@ export function buildLiving(
       }
     } finally {
       shading = false;
+      report(streaming);
+    }
+  }
+  async function loadLabels(city) {
+    labelRequest = new AbortController();
+    const { signal } = labelRequest;
+    report(streaming);
+    try {
+      const response = await fetch(new URL('places.json', tiles.rootURL), {
+        signal,
+        priority: 'low'
+      });
+      if (!response.ok) throw Error('Missing place labels');
+      const { places } = await plugin.workerJob(
+        await response.arrayBuffer(),
+        signal,
+        {
+          hoods: city.hoods
+        }
+      );
+      signal.throwIfAborted();
+      city.setPlaces(places);
+      onDraw();
+    } catch (error) {
+      if (!signal.aborted) {
+        city.setPlaces([]);
+        console.warn('Living Cities labels unavailable', error);
+      }
+    } finally {
+      labelRequest = null;
       report(streaming);
     }
   }
@@ -374,6 +405,14 @@ export function buildLiving(
           mirror.prime(renderer, camera, plugin.city.u);
           onDraw();
         }
+        if (!plugin.settings.display.labels) labelRequest?.abort();
+        else if (
+          !reported &&
+          !mirror?.pending.length &&
+          !plugin.city.labels.places
+        ) {
+          loadLabels(plugin.city);
+        }
         plugin.city.update(
           camera,
           renderer,
@@ -391,6 +430,7 @@ export function buildLiving(
     },
     dispose() {
       unsubscribe();
+      labelRequest?.abort();
       if (plugin.city && tiles.group.visible) {
         citySettings.setState({ active: false });
       }
