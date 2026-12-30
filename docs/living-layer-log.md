@@ -2715,3 +2715,77 @@ Next smallest action: classify disappearing parent source ranges and test
 feature-preserving coarse reduction on existing inputs. Keep exact cameras,
 controls and full detail. Original Boston/Google parity, first pixels/recognition,
 surveyed alignment/heights, topology and memory/task gates remain open.
+
+## Cycle 41 · erased coarse ranges restored and measured
+
+Read log/four rules and design first, consulted required repository guidance/code
+and cached #2090/#2320 lessons, prior-art and Boston bake/engine material as data.
+Cached cities checked once, no refresh/acquisition/public visit. Stayed on
+living/00-proof; controller untouched. Original Boston bounded app/data with
+height/shore/metadata/common camera still missing; whole far preload/eviction
+exclusion prevents equivalent filtered-site measurement. Retired approaches not
+retried, Overture not relabeled. Google deferred; ledger unchanged 0/20, $0,
+parity required before approval. No product changes or step 1.
+
+Substantive milestone: scripts/living/restore-coarse.cjs creates isolated
+8km-restored from existing fixtures, restoring only ranges erased by 8 m parent
+quantization with retained 2 m scene vertices. 693 restored: 407 buildings,
+23 land, 254 land-use, 9 water. Other parent range bytes and all fine GLB/LBT2
+bytes unchanged. Independent check-restored.cjs verifies those properties;
+intentional corrupt range count rejected. Stable identities/materials preserved,
+GLB/LBT2 decode equivalence asserted. Parent triangles 715,952 versus 710,335
+unrestored / 979,351 original. Coarse gzip 4,955,727 / 3,399,836 B GLB/LBT2.
+Zero newly empty ranges relative to 2 m; partial collapses/preexisting losses and
+topology not repaired. Default fixture unchanged, not an approved representation.
+Raw cycle41-{restoration,restored-check,coarse,hierarchy,negative-check}.json.
+
+Actual check.cjs: Chromium 149.0.7827.55, ANGLE Metal Apple M2. M2 / 8 GiB,
+not midrange; desktop 1280x800 DPR1, phone-sized 390x844 DPR2 same-host emulation,
+not physical phone. Production build 6.77 s; repository lint same three warnings,
+new-script lint, 19 benchmark and 21 geo/EPT tests pass. One recovered operational
+failure: read optional test logs before the running validation sequence created
+them; completed tests then checked. No failed benchmark approach or repeated
+issue failures. No Git writes, sandbox bypass or paid traffic.
+
+GLB production-startup-1798620768120; LBT2 -1798620810222. Cold contexts/cache
+disabled, 20 Mbps/40 ms, exact full 8 km camera [-24000,32000,24000], target origin,
+far 200000, existing production renderer, four concurrent fetch/worker decodes,
+child 3 delayed 2500 ms. All external traffic blocked. 68 payloads, four swaps,
+zero page errors/blank regional samples per profile. Camera checker passes 514
+actual samples including retained cycle36 controls. Delayed capture ends before
+child receipt; raw frames/tasks, screenshots/capture bounds and traces retained.
+Contexts closed/client disconnected; no endpoint/key output.
+
+First geometry callbacks GLB 2340.5/2478.1 ms, LBT2 1720.1/1828.6 desktop/phone;
+complete parents 2341.0/2478.7 and 1720.6/1829.1. All-child callbacks
+6334.7/6564.8 and 5585.5/5633.6 ms. Presented pixels, recognizable coverage,
+bytes to recognition and useful detail remain null. Full payload transfer
+14,116,296 / 11,571,138 B including timing headers/excluding shell and worker.
+Both miss budgets even as callback proxies. Versus cycle40 parent deltas
++39.1/+83.9 GLB, -170.5/+0.5 LBT2; child -29.6/-16.0 and -28.1/+67.0 ms.
+Single observations/changed content do not establish causality or parity.
+
+Active FPS GLB 57.632/57.627, LBT2 57.417/57.331 over differing intervals;
+desktop -0.004/-0.025 versus cycle40, slower results retained. Frame p95
+18.7–19 ms, max 139.5 ms. Active tasks 115/115 and 121/120 ms, attribution
+unresolved. Peak sampled heap 143–154 MB; after unload GLB 143.53/115.21 MB,
+LBT2 124.45/142.39 MB. Seven editor geometries and zero later payload starts
+in one second; no forced GC or fixed-memory pass. cycle41-{summary,deltas}.json.
+
+Inspected GLB desktop delayed/mixed/unloaded, LBT2 desktop mixed/phone delayed:
+full uncropped footprint with water/building masses, fixture absent after unload.
+Five hashes/capture bounds in cycle41-screenshot-review.json. Six new traces
+scan clean, cycle41-trace-scan.json. No screenshot-derived onset/recognition claim.
+Unchanged 2 km GLB production-startup-1798620849677 passes retained assertions:
+parent callbacks 354.8/464.1 ms, -19.6/-33.5 versus cycle40. Zero page errors,
+seven geometries after unload, no later payload starts. cycle41-{control-summary,
+last-good}.json. Product/dependencies unchanged versus c6b93c43; no regression
+to revert. Final lint/diff check pass. Decision and local PR reproduction summary
+updated; no PR publication, raw uploads, messages, pushes, merge or deployment.
+One recovered operation, zero failed benchmark approaches; no issue reached two
+failed approaches or three consecutive failures. CONTINUE, not REVIEW.
+
+Next smallest action: instrument presented-pixel timing separately from draw
+callbacks with exact cameras and retained controls. Recognition/detail, original
+Boston/Google parity, surveyed alignment/heights, full topology and memory/task
+gates remain open. Never mark missing evidence passed or begin step 1.

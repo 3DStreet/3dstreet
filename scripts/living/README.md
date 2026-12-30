@@ -1613,3 +1613,62 @@ Build 5.14 s, lint same three warnings, 19 benchmark/21 geo tests pass. Failed
 initial fixture setup `production-startup-1798620476250` has no samples; missing
 local whole-mesh metadata was copied and rerun. No product regression to revert.
 Next: audit disappearing features and feature-preserving coarse reduction.
+
+## Cycle 41: restore erased coarse features
+
+Benchmark only; existing licensed fixtures, no acquisition. Restore just the
+693 ranges that were nonempty at 2 m and empty at 8 m. Retain every other parent
+range and all fine payloads. Output must be a new directory (never overwrite a
+retained fixture); choose a new local name on subsequent reproductions.
+
+```sh
+node scripts/living/restore-coarse.cjs .local-living/fixtures/8km .local-living/fixtures/8km-grid8 .local-living/fixtures/8km-restored > .local-living/evidence/cycle41-restoration.json
+node scripts/living/check-restored.cjs .local-living/fixtures/8km .local-living/fixtures/8km-grid8 .local-living/fixtures/8km-restored
+node scripts/living/compare-coarse.cjs .local-living/fixtures/8km .local-living/fixtures/8km-restored
+node scripts/living/check-hierarchy.cjs .local-living/fixtures/8km-restored
+node --test scripts/living/{clip-triangle,geometry-worker,glb-payload,lbt2-payload,integer-payload,scene-frame,audit-seams}.test.cjs
+npx mocha test/core/geo-reference.test.js test/core/ept*.test.js
+npx eslint scripts/living/{restore-coarse,check-restored}.cjs
+npm run lint
+npm run dist
+node .local-living/check.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=glb node scripts/living/production-startup.cjs
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws LIVING_FIXTURE_DIR=.local-living/fixtures/8km-restored LIVING_CAMERA_SCALE=4 LIVING_REPLACEMENT=1 LIVING_PER_PARENT=1 LIVING_STARTUP_GEOMETRY=1 LIVING_FORMAT=lbt2 node scripts/living/production-startup.cjs
+node scripts/living/summarize-replacement.cjs GLB_DIR LBT2_DIR
+node scripts/living/check-camera.cjs GLB_DIR LBT2_DIR .local-living/evidence/production-startup-1798619143855 .local-living/evidence/production-startup-1798619183793
+```
+
+Use printed directories; browser runs sequentially. Endpoint file required in
+this session, optional elsewhere with portable launch fallback. External traffic
+blocked; contexts closed/client disconnected. No forced GC, paid usage or upload.
+
+Local PR evidence: GLB `production-startup-1798620768120`, LBT2
+`production-startup-1798620810222` under `.local-living/evidence`, raw profile
+JSON, frame/task intervals, PNGs/capture bounds and sanitized traces. Inspected
+GLB desktop delayed/mixed/unloaded; LBT2 desktop mixed and phone-sized delayed.
+Full uncropped footprints retained, fixture absent after unload. No presented
+onset/recognition inference. `cycle41-{restoration,restored-check,coarse,hierarchy,
+negative-check,summary,camera,deltas,screenshot-review,trace-scan}.json` retain
+checks. Restore counts: 407 buildings, 23 land, 254 land-use, 9 water. Independent
+checker verifies exact selected range bytes and unchanged fine GLB/LBT2 bytes;
+corrupted range count is rejected. Zero newly lost nonempty ranges versus 2 m;
+preexisting/partial collapses and topology are not repaired.
+
+Parent triangles 715,952; coarse gzip GLB/LBT2 4,955,727/3,399,836 B. Desktop/phone
+parent callbacks 2341/2479 and 1721/1829 ms; all-child 6335/6565 and 5586/5634 ms.
+Full payload transfer 14,116,296 / 11,571,138 B including headers, excluding
+shell/worker. Both miss budgets. FPS 57.63/57.63 and 57.42/57.33; tasks to 121 ms,
+attribution unresolved. Sampled heap 143–154 MB, post-unload 115–144 MB, seven
+geometries and zero later payload starts in one second. No fixed memory/parity
+claim. Actual Metal M2, M2 / 8 GiB, not midrange; phone-sized is emulation.
+Original Boston common-camera bounded app/data remains unavailable; Google
+parity deferred and required, ledger 0/20, $0. Default fixture unchanged; no
+product changes, public raw data, PR publication or step 1.
+
+Unchanged 2 km GLB control `production-startup-1798620849677`: parent callbacks
+354.8/464.1 ms, −19.6/−33.5 versus cycle40; existing assertions pass, zero errors,
+seven geometries after unload, zero later payload starts. `cycle41-{control-summary,
+last-good}.json`. Camera checker validates 514 samples including retained controls;
+six new traces scan clean. Build 6.77 s, repository/new-script lint, 19 benchmark
+and 21 geo/EPT tests pass. Next: presented-pixel instrumentation separate from
+callbacks; recognition and all remaining acceptance gates stay open.
