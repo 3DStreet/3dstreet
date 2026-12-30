@@ -26,5 +26,7 @@ export function isBackdrop(el) {
 
 /** The data layers of the scene's geospatial entity, in draw order. */
 export function dataLayerEntities(geoEl) {
-  return Array.from(geoEl?.children ?? []).filter(isDataLayer);
+  return Array.from(geoEl?.children ?? []).filter(
+    (el) => isDataLayer(el) && !el.classList?.contains('autocreated')
+  );
 }

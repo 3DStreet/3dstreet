@@ -1,4 +1,8 @@
 import { defineMessages } from 'react-intl';
+import {
+  livingSource,
+  sourceCovers
+} from '../../../tested/geo-data-sources.js';
 import { baseMapType } from '../../../tested/base-map.js';
 
 /** The base maps as the editor names and shows them. */
@@ -21,6 +25,11 @@ const messages = defineMessages({
   osm3dHint: {
     id: 'geoSidebar.mapOsm3d',
     defaultMessage: 'Open Street Map 2.5D Buildings'
+  },
+  living: { id: 'geoSidebar.living', defaultMessage: 'Living Cities' },
+  livingHint: {
+    id: 'geoSidebar.livingHint',
+    defaultMessage: 'Boston · assumed elevation'
   },
   none: { id: 'geoSidebar.mapNone', defaultMessage: 'No Map' }
 });
@@ -46,6 +55,16 @@ export const BASE_MAPS = [
     name: messages.osm3d,
     hint: messages.osm3dHint
   },
+  ...(livingSource
+    ? [
+        {
+          value: livingSource.id,
+          thumb: '/ui_assets/living.svg',
+          name: messages.living,
+          hint: messages.livingHint
+        }
+      ]
+    : []),
   {
     value: NO_BASE_MAP,
     thumb: null,
@@ -80,6 +99,41 @@ export function updateGeo(entity, property, value) {
 
 /** Choose a map. Choosing one also shows it, in the same undo step. */
 export function chooseBaseMap(entity, geo, maps) {
+  const component = entity.components?.['street-geo'];
+  // Stage the real layer before committing the undoable choice. A later
+  // selection or location update removes the pending layer.
+  if (component?.living && geo.maps !== 'living') {
+    component.removeMapType('living');
+  }
+  if (maps === 'living' && geo.maps !== 'living') {
+    if (
+      !livingSource ||
+      !sourceCovers(livingSource, geo.longitude, geo.latitude)
+    ) {
+      return;
+    }
+    if (geo.opacity !== 0 && geo.mapVisible !== false) {
+      component.livingCreate();
+      const layer = component.living;
+      layer.addEventListener(
+        'geo-layer-built',
+        () => {
+          if (layer === component.living) updateGeo(entity, 'maps', maps);
+        },
+        { once: true }
+      );
+      layer.addEventListener(
+        'geo-layer-error',
+        () => {
+          if (layer !== component.living) return;
+          component.removeMapType('living');
+          STREET.notify.errorMessage('Living Cities could not load Boston.');
+        },
+        { once: true }
+      );
+      return;
+    }
+  }
   return geo.mapVisible === false
     ? AFRAME.INSPECTOR.execute('multi', [
         geoUpdate(entity, 'maps', maps),

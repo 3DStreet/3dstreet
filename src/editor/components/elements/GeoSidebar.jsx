@@ -1,3 +1,7 @@
+import {
+  livingSource,
+  sourceCovers
+} from '../../../tested/geo-data-sources.js';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import { FormattedMessage, defineMessages, useIntl } from 'react-intl';
@@ -486,6 +490,9 @@ LocationCard.propTypes = {
 const BaseMapControls = ({ entity, geoData }) => {
   const intl = useIntl();
   const current = currentBaseMap(geoData).value;
+  const outside =
+    livingSource &&
+    !sourceCovers(livingSource, geoData.longitude, geoData.latitude);
   return (
     <>
       <div className={styles.mapTypes} data-tutorial="base-maps">
@@ -496,6 +503,7 @@ const BaseMapControls = ({ entity, geoData }) => {
             className={classNames(styles.mapType, {
               [styles.selected]: current === value
             })}
+            disabled={value === 'living' && outside}
             aria-pressed={current === value}
             title={intl.formatMessage(hint)}
             onClick={() => chooseBaseMap(entity, geoData, value)}
@@ -511,6 +519,7 @@ const BaseMapControls = ({ entity, geoData }) => {
           </button>
         ))}
       </div>
+      {outside && <p>Living Cities is available in downtown Boston only.</p>}
       {current !== NO_BASE_MAP && geoData.mapVisible === false && (
         <div className={styles.hiddenMap}>
           <FormattedMessage
@@ -676,6 +685,27 @@ const GeoSidebar = ({ entity }) => {
     <div className="geo-sidebar">
       <div className="geo-controls">
         <div className="details">
+          {livingSource && !isActivated && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                updateGeo(entity, undefined, {
+                  latitude: 42.3554,
+                  longitude: -71.0605,
+                  ellipsoidalHeight: 0,
+                  maps: 'none'
+                });
+                AFRAME.INSPECTOR.controls.focusCameraState({
+                  position: { x: 0, y: 620, z: 850 },
+                  rotation: { x: -0.62, y: 0, z: 0 },
+                  zoom: 55
+                });
+              }}
+            >
+              Set Boston · assumed height 0 m (dev)
+            </button>
+          )}
           {isActivated ? (
             <>
               <LocationCard

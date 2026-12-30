@@ -50,6 +50,7 @@ export const GEO_LAYER_KINDS = {
   BIKE_LANES: 'bike-lanes',
   // A lidar survey as an octree of points (Entwine Point Tiles), streamed as
   // the camera moves.
+  LIVING: 'living',
   POINT_CLOUD: 'point-cloud'
 };
 
@@ -67,7 +68,39 @@ export const GEO_CONFIDENCE = {
 
 const YELAMU_COMMIT = '57867f1162f368a205718a870963849c55558dd9';
 
+/* global LIVING_INDEX */
+// Only the local development config defines this URL.
+export const livingSource =
+  typeof LIVING_INDEX !== 'undefined' && LIVING_INDEX
+    ? {
+        id: 'living',
+        name: 'Living Cities',
+        provider: 'Living Boston',
+        kind: GEO_LAYER_KINDS.LIVING,
+        format: 'LBT2 int16-local',
+        version: 'Boston 8 km',
+        crs: 'WGS84 local north/up/east',
+        baseUrl: new URL('.', LIVING_INDEX).href,
+        dataUrl: LIVING_INDEX,
+        coverage: {
+          west: -71.109,
+          south: 42.3194,
+          east: -71.012,
+          north: 42.3914
+        },
+        license: 'ODbL 1.0',
+        credit: 'Living Boston · Overture · © OpenStreetMap contributors',
+        attribution:
+          'Overture Maps Foundation, OpenStreetMap contributors, Microsoft, Esri Community Maps, USGS. ODbL 1.0',
+        homepage: 'https://www.openstreetmap.org/copyright',
+        icon: 'terrain',
+        baseMap: true,
+        caveat: 'Assumed elevation. Terrain and alignment unverified.'
+      }
+    : null;
+
 export const GEO_DATA_SOURCES = [
+  ...(livingSource ? [livingSource] : []),
   {
     id: 'yelamu-1769',
     name: 'San Francisco c. 1769 (Yelamu)',
@@ -329,6 +362,9 @@ export function sourcesForLocation(
   registry = allDataSources()
 ) {
   return registry.filter(
-    (s) => sourceIsConfigured(s) && sourceCovers(s, longitude, latitude)
+    (s) =>
+      !s.baseMap &&
+      sourceIsConfigured(s) &&
+      sourceCovers(s, longitude, latitude)
   );
 }

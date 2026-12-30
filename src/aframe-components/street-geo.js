@@ -48,7 +48,7 @@ AFRAME.registerComponent('street-geo', {
       // without warnings: saved scenes are migrated at load (createEntities
       // in json-utils_1.1.js) and a live mapbox2d value is treated as
       // tiles2d by activeMapType().
-      oneOf: ['google3d', 'mapbox2d', 'osm3d', 'tiles2d', 'none']
+      oneOf: ['google3d', 'mapbox2d', 'osm3d', 'tiles2d', 'living', 'none']
     },
     // Style for the tiles2d basemap: hybrid = satellite + street labels
     // (the legacy mapbox2d look), satellite = imagery only, streets =
@@ -199,6 +199,7 @@ AFRAME.registerComponent('street-geo', {
     const data = this.data;
     const updatedData = AFRAME.utils.diff(oldData, data);
     const activeMap = this.activeMapType();
+    if (activeMap === 'living') showBaseMapCredit(false);
 
     for (const mapType of this.mapTypes) {
       if (activeMap === mapType && !this[mapType]) {
@@ -222,12 +223,20 @@ AFRAME.registerComponent('street-geo', {
         }
         // create Map element and save a link to it in this[mapType]
         if (!this.isAR) {
-          if (mapType !== 'none' && !mapTileLayersReady) {
+          if (
+            mapType !== 'none' &&
+            mapType !== 'living' &&
+            !mapTileLayersReady
+          ) {
             this.loadThenApplyMapType();
             continue;
           }
           this[mapType + 'Create']();
-          showBaseMapCredit(activeMap !== 'none' && this.opacityFraction() > 0);
+          showBaseMapCredit(
+            activeMap !== 'none' &&
+              activeMap !== 'living' &&
+              this.opacityFraction() > 0
+          );
         }
       } else if (
         activeMap === mapType &&
@@ -241,10 +250,36 @@ AFRAME.registerComponent('street-geo', {
       ) {
         // call update map function with name: <mapType>Update
         this[mapType + 'Update']();
-        showBaseMapCredit(activeMap !== 'none' && this.opacityFraction() > 0);
+        showBaseMapCredit(
+          activeMap !== 'none' &&
+            activeMap !== 'living' &&
+            this.opacityFraction() > 0
+        );
       } else if (activeMap !== mapType) {
         this.removeMapType(mapType);
       }
+    }
+  },
+  livingCreate: function () {
+    if (!baseMapOpacity(this.data)) return;
+    const layer = document.createElement('a-entity');
+    layer.classList.add('autocreated');
+    layer.setAttribute('data-ignore-raycaster', '');
+    layer.setAttribute('geo-layer', {
+      source: 'living',
+      opacity: baseMapOpacity(this.data)
+    });
+    this.living = layer;
+    this.el.appendChild(layer);
+  },
+  livingUpdate: function () {
+    if (!baseMapOpacity(this.data)) this.removeMapType('living');
+    else {
+      this.living.setAttribute(
+        'geo-layer',
+        'opacity',
+        baseMapOpacity(this.data)
+      );
     }
   },
   noneCreate: function () {

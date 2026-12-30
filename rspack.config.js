@@ -119,6 +119,7 @@ const config = {
     }),
     new rspack.DefinePlugin({
       VERSION: JSON.stringify(buildVersion()),
+      LIVING_INDEX: JSON.stringify(process.env.LIVING_INDEX || ''),
       // Local emulator mode (dev only, never in the prod config): set by
       // `npm run start:emulators`, see src/shared/utils/emulators.js.
       'process.env.FIREBASE_EMULATORS': JSON.stringify(

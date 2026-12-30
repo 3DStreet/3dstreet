@@ -76,6 +76,13 @@ export const GEO_LAYER_KINDS = {
       return (...args) => terrainGridKind.build(grid, ...args);
     }
   },
+  [KIND_IDS.LIVING]: {
+    streams: true,
+    load: async (source) => {
+      const { buildLiving } = await import('../living/layer.js');
+      return (...args) => buildLiving(source, ...args);
+    }
+  },
   [KIND_IDS.POINT_CLOUD]: {
     streams: true,
     load: async (source) => {
