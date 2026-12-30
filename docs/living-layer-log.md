@@ -826,3 +826,67 @@ approach or missing owner input. Next smallest action: pin measured elevation
 and datum for the existing footprint, then equivalent quantized 2/8 km tiles.
 Controlled original Boston/Google baselines remain independently required.
 Format deferred; never step 1.
+
+## Cycle 16 · repeated real-geometry disposal measured
+
+Read four rules/design first, requested guidance/code and cached issue/PR,
+prior-art and Boston bake/engine sources as data. Cached cities index read once.
+Stayed on living/00-proof; municipal route retired; controller untouched.
+First substantive action rendered existing pinned real geometry before edits:
+geometry-1798612581061, 3,286 buildings, 738 ground fragments, 100,516 triangles.
+Inspected desktop-first-geometry.png; initial GLB draw 773.2 / 774.6 ms,
+pixel-identical to cycle 15. No acquisition, public-site or paid requests.
+
+Added optional bounded 0–8 reload/disposal cycles to benchmark harness and
+summarize-lifecycle.cjs. Each reload fetches the same local gzip payload with
+cache disabled, starts/terminates a worker, draws, disposes and observes one
+second without the mesh. Raw natural heap and explicitly forced post-disposal
+GC heap/backing storage are separate. Initial latency/FPS precede forced GC.
+No product implementation, independent viewer, saved-scene or controller change.
+
+Actual GPU check checks/cycle16-gpu.log: Chromium 149.0.7827.55, ANGLE Metal
+Apple M2. Apple M2 / 8 GiB host, not midrange; desktop 1280×800 DPR 1 and
+phone-sized 390×844 DPR 2, not a physical phone. Build completed before final
+sequential runs; fresh contexts, 20 Mbps / 40 ms. Contexts closed/disconnected.
+
+GLB evidence geometry-1798612647697: initial draw 804.9 / 797.4 ms, compute
+16.1 / 16.4 ms, first-render CPU wall 25.6 / 26.0 ms, FPS 59.956 / 59.996.
+LBT2 evidence geometry-1798612689345: draw 1,270.7 / 1,231.9 ms, compute
+29.0 / 28.2 ms, first render 24.5 / 23.6 ms, FPS 59.977 / 59.988.
+Encoded bodies unchanged: 1,099,548 B GLB / 2,265,391 B LBT2; transfer +300 B,
+workers 5,322 / 4,233 B. Initial format screenshots pixel-identical. LBT2
++465.8 / +434.5 ms; single cold samples, no production/noise/parity claim.
+Versus cycle 15 GLB +38.8 / +15.0 ms, LBT2 −48.5 / −36.1 ms. Raw comparisons
+cycle16-payload-comparison.json and cycle16-last-good.json. No regression proven
+from these timing differences; source/dependencies unchanged against c6b93c43.
+
+All 24 reloads drew exactly 100,516 triangles. Geometry counts 4→3 and textures
+4→4 every time. Inspected last-loaded phone GLB, desktop LBT2 and disposed GLB
+screenshots. GLB post-GC heap grew 128,644 / 145,928 B over six cycles; LBT2
+147,212 / 154,044 B. No fixed-memory pass. GLB desktop cycle 3 absent interval
+had one external request attempt, blocked; all other one-second intervals had
+zero attempts. No hidden-layer cancellation or zero-hidden-download pass.
+Reload draw ranges: GLB 538.2–553.8 / 540.1–565.5 ms; LBT2 1,020.5–1,036.9 /
+1,000.8–1,034.4 ms. Warm app state; not cold baseline samples.
+
+No page errors or recorded main-thread long tasks in initial/reload observations.
+Trace audits in both run directories: max HandlePostMessage 27.835 / 28.257 ms
+GLB and 29.701 / 29.907 ms LBT2. Other spans >50 ms remain retained/unresolved;
+historical stall remains open. Key/endpoint pattern scans zero matches. All
+external attempts blocked (GLB 32/29, LBT2 28/29). Recognition, first pixels and
+useful detail stay null; app UI/animation suspended, not production baselines.
+
+Validation: build 4.75 s; repository lint (same three warnings), final script
+lint, 21 geo/EPT and 13 benchmark/budget tests passed. Four invalid lifecycle
+counts rejected before browser access. Inventory 26/26. Logs checks/cycle16-*.
+Google ledger unchanged 0/20, $0 usage; traffic remains disabled. No Git writes,
+uploads, messages, pushes, deployment, bypass or unrelated changes.
+
+Cycle failures: one recovered summary-script lint failure (missing braces).
+No acquisition/render approach failed; no missing owner input. Finite heap
+growth and blocked absent-interval request retained as limitations, not erased.
+Next smallest action: prioritize controlled production baseline harness with
+normal app lifecycle and navigation-start measurement before more payload
+microbenchmarks. Original Boston/Google baselines, measured elevation/datum,
+equivalent quantized 2/8 km replacement LODs still block format review. Never
+step 1; decision remains pending.

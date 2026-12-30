@@ -18,6 +18,14 @@ if (gzipPayload && !withGlb) throw Error('Gzip experiment requires GLB');
 if (withGlb && (!withWorker || !withGround)) {
   throw Error('GLB needs ground and worker');
 }
+const lifecycleCycles = Number(process.env.LIVING_LIFECYCLE_CYCLES || 0);
+if (
+  !Number.isInteger(lifecycleCycles) ||
+  lifecycleCycles < 0 ||
+  lifecycleCycles > 8
+) {
+  throw Error('Lifecycle cycles must be an integer from 0 to 8');
+}
 const sceneFrame = process.env.LIVING_SCENE_FRAME === '1';
 if (sceneFrame && !withGround) throw Error('Scene frame requires ground');
 const fixture = sceneFrame
@@ -131,6 +139,10 @@ async function main() {
       });
       try {
         let blocked = 0;
+        let requests = 0;
+        context.on('request', () => {
+          requests++;
+        });
         await context.route('**/*', (route) => {
           if (new URL(route.request().url()).origin === origin) {
             return route.continue();
@@ -246,125 +258,140 @@ async function main() {
         });
         const heapBefore = await cdp.send('Runtime.getHeapUsage');
         const result = await page.evaluate(
-          async ({ meshReport, withWorker, withGlb, format }) => {
-            const { scene } = proof;
-            const T = AFRAME.THREE;
-            const start = performance.now();
-            proof.fetchStart = start;
-            const bytes = await (
-              await fetch(
-                withGlb ? `/bench/surface.${format}` : '/bench/positions.bin'
-              )
-            ).arrayBuffer();
-            const received = performance.now();
-            const payloadBytes = bytes.byteLength;
-            let positions = bytes;
-            let workerResult = null;
-            const prepareStart = performance.now();
-            if (withWorker) {
-              const worker = new Worker('/bench/geometry-worker.js');
-              try {
-                workerResult = await new Promise((resolve, reject) => {
-                  worker.onmessage = ({ data }) =>
-                    data.error ? reject(Error(data.error)) : resolve(data);
-                  worker.onerror = () => reject(Error('Worker failed'));
-                  worker.postMessage(
-                    withGlb ? { format, buffer: bytes } : bytes,
-                    [bytes]
-                  );
-                });
-                positions = workerResult.positions;
-              } finally {
-                worker.terminate();
-              }
-            }
-            const setupStart = performance.now();
-            performance.mark('living-geometry-setup-start');
-            const geometry = new T.BufferGeometry();
-            geometry.setAttribute(
-              'position',
-              new T.BufferAttribute(new Float32Array(positions), 3)
-            );
-            if (workerResult) {
-              geometry.setAttribute(
-                'normal',
-                new T.BufferAttribute(new Float32Array(workerResult.normals), 3)
-              );
-            } else geometry.computeVertexNormals();
-            const prepareEnd = performance.now();
-            const material = (
-              workerResult?.materials ||
-              meshReport.materials || [0xc5b9a4]
-            ).map(
-              (color) =>
-                new T.MeshStandardMaterial({
-                  color: Array.isArray(color)
-                    ? new T.Color().fromArray(color)
-                    : color,
-                  roughness: 1
-                })
-            );
-            for (const group of workerResult?.groups ||
-              meshReport.groups || [
-                { start: 0, count: meshReport.vertices, materialIndex: 0 }
-              ]) {
-              geometry.addGroup(group.start, group.count, group.materialIndex);
-            }
-            const mesh = new T.Mesh(geometry, material);
-            proof.group.add(mesh);
-            proof.mesh = mesh;
-            const setupEnd = performance.now();
-            performance.mark('living-first-render-start');
-            proof.render();
-            proof.drawSubmitted = performance.now();
-            performance.mark('living-first-render-end');
-            const gl = scene.renderer.getContext();
-            const ext = gl.getExtension('WEBGL_debug_renderer_info');
-            return {
-              fetchStart: start,
-              received,
-              drawSubmitted: proof.drawSubmitted,
-              bytes: positions.byteLength,
-              payloadBytes,
-              materialColors: material.map((m) => m.color.toArray()),
-              expectedMaterialColors: meshReport.materials.map((c) =>
-                new T.Color(c).toArray()
-              ),
-              colorManagement: T.ColorManagement.enabled,
-              format,
-              decodedFeatureRanges: workerResult?.featureRanges ?? null,
-              worker: withWorker,
-              workerPrepareMs: workerResult?.prepareMs ?? null,
-              workerComputeMs: workerResult?.computeMs ?? null,
-              workerDecoderLoadMs: workerResult?.decoderLoadMs ?? null,
-              preparationWallMs: prepareEnd - prepareStart,
-              mainGeometrySetupMs: setupEnd - setupStart,
-              firstRenderCpuWallMs: proof.drawSubmitted - setupEnd,
-              transferredInputDetached: withWorker
-                ? bytes.byteLength === 0
-                : null,
-              triangles: scene.renderer.info.render.triangles,
-              renderer: gl.getParameter(
-                ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER
-              ),
-              resources: performance
-                .getEntriesByType('resource')
-                .filter((e) =>
-                  /\/bench\/(positions.bin|surface.glb|surface.lbt2|geometry-worker.js|glb-payload.js|lbt2-payload.js)$/.test(
-                    e.name
-                  )
+          async (args) => {
+            proof.loadGeometry = async ({
+              meshReport,
+              withWorker,
+              withGlb,
+              format
+            }) => {
+              const { scene } = proof;
+              const T = AFRAME.THREE;
+              const start = performance.now();
+              proof.fetchStart = start;
+              const bytes = await (
+                await fetch(
+                  withGlb ? `/bench/surface.${format}` : '/bench/positions.bin'
                 )
-                .map((e) => ({
-                  startTime: e.startTime,
-                  duration: e.duration,
-                  transferSize: e.transferSize,
-                  encodedBodySize: e.encodedBodySize,
-                  decodedBodySize: e.decodedBodySize
-                })),
-              firstCityPixelsMs: null,
-              recognizableCoverageMs: null,
-              usefulDetailMs: null
+              ).arrayBuffer();
+              const received = performance.now();
+              const payloadBytes = bytes.byteLength;
+              let positions = bytes;
+              let workerResult = null;
+              const prepareStart = performance.now();
+              if (withWorker) {
+                const worker = new Worker('/bench/geometry-worker.js');
+                try {
+                  workerResult = await new Promise((resolve, reject) => {
+                    worker.onmessage = ({ data }) =>
+                      data.error ? reject(Error(data.error)) : resolve(data);
+                    worker.onerror = () => reject(Error('Worker failed'));
+                    worker.postMessage(
+                      withGlb ? { format, buffer: bytes } : bytes,
+                      [bytes]
+                    );
+                  });
+                  positions = workerResult.positions;
+                } finally {
+                  worker.terminate();
+                }
+              }
+              const setupStart = performance.now();
+              performance.mark('living-geometry-setup-start');
+              const geometry = new T.BufferGeometry();
+              geometry.setAttribute(
+                'position',
+                new T.BufferAttribute(new Float32Array(positions), 3)
+              );
+              if (workerResult) {
+                geometry.setAttribute(
+                  'normal',
+                  new T.BufferAttribute(
+                    new Float32Array(workerResult.normals),
+                    3
+                  )
+                );
+              } else geometry.computeVertexNormals();
+              const prepareEnd = performance.now();
+              const material = (
+                workerResult?.materials ||
+                meshReport.materials || [0xc5b9a4]
+              ).map(
+                (color) =>
+                  new T.MeshStandardMaterial({
+                    color: Array.isArray(color)
+                      ? new T.Color().fromArray(color)
+                      : color,
+                    roughness: 1
+                  })
+              );
+              for (const group of workerResult?.groups ||
+                meshReport.groups || [
+                  { start: 0, count: meshReport.vertices, materialIndex: 0 }
+                ]) {
+                geometry.addGroup(
+                  group.start,
+                  group.count,
+                  group.materialIndex
+                );
+              }
+              const mesh = new T.Mesh(geometry, material);
+              proof.group.add(mesh);
+              proof.mesh = mesh;
+              const setupEnd = performance.now();
+              performance.mark('living-first-render-start');
+              proof.render();
+              proof.drawSubmitted = performance.now();
+              performance.mark('living-first-render-end');
+              const gl = scene.renderer.getContext();
+              const ext = gl.getExtension('WEBGL_debug_renderer_info');
+              return {
+                fetchStart: start,
+                received,
+                drawSubmitted: proof.drawSubmitted,
+                bytes: positions.byteLength,
+                payloadBytes,
+                materialColors: material.map((m) => m.color.toArray()),
+                expectedMaterialColors: meshReport.materials.map((c) =>
+                  new T.Color(c).toArray()
+                ),
+                colorManagement: T.ColorManagement.enabled,
+                format,
+                decodedFeatureRanges: workerResult?.featureRanges ?? null,
+                worker: withWorker,
+                workerPrepareMs: workerResult?.prepareMs ?? null,
+                workerComputeMs: workerResult?.computeMs ?? null,
+                workerDecoderLoadMs: workerResult?.decoderLoadMs ?? null,
+                preparationWallMs: prepareEnd - prepareStart,
+                mainGeometrySetupMs: setupEnd - setupStart,
+                firstRenderCpuWallMs: proof.drawSubmitted - setupEnd,
+                transferredInputDetached: withWorker
+                  ? bytes.byteLength === 0
+                  : null,
+                triangles: scene.renderer.info.render.triangles,
+                renderer: gl.getParameter(
+                  ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER
+                ),
+                resources: performance
+                  .getEntriesByType('resource')
+                  .filter((e) =>
+                    /\/bench\/(positions.bin|surface.glb|surface.lbt2|geometry-worker.js|glb-payload.js|lbt2-payload.js)$/.test(
+                      e.name
+                    )
+                  )
+                  .map((e) => ({
+                    startTime: e.startTime,
+                    duration: e.duration,
+                    transferSize: e.transferSize,
+                    encodedBodySize: e.encodedBodySize,
+                    decodedBodySize: e.decodedBodySize
+                  })),
+                firstCityPixelsMs: null,
+                recognizableCoverageMs: null,
+                usefulDetailMs: null
+              };
             };
+            return proof.loadGeometry(args);
           },
           {
             withWorker,
@@ -423,6 +450,84 @@ async function main() {
           return data;
         });
         const heapAfterDispose = await cdp.send('Runtime.getHeapUsage');
+        const lifecycle = [];
+        if (lifecycleCycles) {
+          await cdp.send('HeapProfiler.collectGarbage');
+          lifecycle.push({
+            cycle: 0,
+            phase: 'initial-disposal',
+            heapAfterForcedGC: await cdp.send('Runtime.getHeapUsage'),
+            rendererAfterDispose: raw.memoryAfterDispose
+          });
+          for (let cycle = 1; cycle <= lifecycleCycles; cycle++) {
+            await page.evaluate(() => {
+              performance.clearResourceTimings();
+              proof.tasks = [];
+              proof.observer.observe({ type: 'longtask' });
+            });
+            const loaded = await page.evaluate(
+              (args) => proof.loadGeometry(args),
+              {
+                withWorker,
+                withGlb,
+                format,
+                meshReport: {
+                  materials: meshReport.materials,
+                  groups: meshReport.groups,
+                  vertices: meshReport.vertices
+                }
+              }
+            );
+            const heapLoadedCycle = await cdp.send('Runtime.getHeapUsage');
+            if (cycle === lifecycleCycles) {
+              await page.screenshot({
+                path: path.join(out, `${profile.name}-lifecycle-loaded.png`)
+              });
+            }
+            const rendererState = await page.evaluate(() => {
+              const loaded = { ...proof.scene.renderer.info.memory };
+              proof.group.remove(proof.mesh);
+              proof.mesh.geometry.dispose();
+              for (const material of proof.mesh.material) material.dispose();
+              proof.mesh = null;
+              proof.render();
+              return {
+                loaded,
+                disposed: { ...proof.scene.renderer.info.memory }
+              };
+            });
+            const requestCountAtDispose = requests;
+            const blockedAtDispose = blocked;
+            const idleStart = Date.now();
+            await page.waitForTimeout(1000);
+            const idleObservation = {
+              durationMs: Date.now() - idleStart,
+              requestAttempts: requests - requestCountAtDispose,
+              blockedExternal: blocked - blockedAtDispose
+            };
+            const heapBeforeForcedGC = await cdp.send('Runtime.getHeapUsage');
+            await cdp.send('HeapProfiler.collectGarbage');
+            const heapAfterForcedGC = await cdp.send('Runtime.getHeapUsage');
+            const tasks = await page.evaluate(() => {
+              proof.observer.disconnect();
+              return proof.tasks;
+            });
+            lifecycle.push({
+              cycle,
+              loaded,
+              heapLoaded: heapLoadedCycle,
+              rendererState,
+              idleObservation,
+              heapBeforeForcedGC,
+              heapAfterForcedGC,
+              tasks
+            });
+          }
+          await page.screenshot({
+            path: path.join(out, `${profile.name}-lifecycle-disposed.png`)
+          });
+        }
+
         const done = new Promise((resolve) =>
           cdp.once('Tracing.tracingComplete', resolve)
         );
@@ -451,6 +556,10 @@ async function main() {
           },
           ...result,
           bundledWorker,
+          lifecycleCycles,
+          lifecycle,
+          lifecycleCaveat:
+            'Repeated whole-mesh diagnostic, not tile cache or hidden-layer lifecycle. Forced GC explicitly requested only after disposal; not a production memory budget.',
           framePolicy: meshReport.framePolicy || null,
           payloadContentEncoding: gzipPayload ? 'gzip' : 'identity',
           gzipLevel: gzipPayload ? 6 : null,

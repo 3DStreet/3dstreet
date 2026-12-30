@@ -416,3 +416,31 @@ must not be advertised as a terrain bake or matching Google's elevations.
 The browser label states the assumption. The diagnostic still suspends app
 UI/animation, so it is not either controlled production baseline. No change
 to product code, serialized scenes, source bounds, quantization or LOD.
+
+## Cycle 16: bounded repeated whole-mesh lifecycle
+
+After a production build, add `LIVING_LIFECYCLE_CYCLES=6` to either existing
+scene-frame gzip worker command. The optional count accepts 0–8 (default 0).
+Each profile first records the unchanged five-second orbit diagnostic, then
+repeats local payload fetch, new worker decode, render, disposal and a one-second
+absent-mesh observation six times. Cache stays disabled. This is local-only;
+all external requests remain blocked. No public demo load test is performed.
+
+```sh
+LIVING_LIFECYCLE_CYCLES=6 LIVING_SCENE_FRAME=1 LIVING_FORMAT=glb LIVING_GROUND=1 LIVING_WORKER=1 LIVING_BUNDLED_WORKER=1 LIVING_GZIP=1 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/render-buildings.cjs
+# Repeat sequentially with LIVING_FORMAT=lbt2, then summarize each directory:
+node scripts/living/summarize-lifecycle.cjs <run-directory> <last-good-same-format-directory>
+```
+
+Raw per-cycle results preserve loaded heap, disposed heap before forced GC,
+heap/backing storage after explicitly requested CDP garbage collection, renderer
+geometry/texture counts, fetch/decode/draw timings, resource sizes, main-thread
+long tasks and request-attempt counts during the absent interval. Traces span
+these cycles. Last-loaded and disposed screenshots accompany the original
+first-draw/orbit screenshots. Forced GC occurs only after disposal and is not
+part of the initial latency/FPS control. No timing sample is discarded.
+
+This is a finite whole-mesh diagnostic with the UI/animation suspended, not a
+production baseline, bounded tile cache, peak process/GPU memory measurement,
+hidden-layer cancellation test or proof of a fixed memory limit. The one-second
+observation can establish only requests attempted during that recorded interval.
