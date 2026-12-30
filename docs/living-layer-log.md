@@ -890,3 +890,77 @@ normal app lifecycle and navigation-start measurement before more payload
 microbenchmarks. Original Boston/Google baselines, measured elevation/datum,
 equivalent quantized 2/8 km replacement LODs still block format review. Never
 step 1; decision remains pending.
+
+## Cycle 17 · real geometry in normal production application lifecycle
+
+Read four rules/design first, requested repository guidance/code and cached
+issue/PR, prior-art and Boston bake/engine material as data. Cached cities
+index read once. Stayed on living/00-proof; municipal acquisition retired,
+controller untouched. First substantive action rendered pinned real geometry
+before edits: geometry-1798612814986, 3,286 buildings, 738 ground fragments,
+100,516 triangles. Inspected desktop-first-geometry.png. GLB fetch→draw
+787.7/797.6 ms; versus cycle 16 −17.2/+0.2 ms, pixel-identical in both profiles.
+Raw cycle17-last-good.json. No new acquisition, public-site or paid requests.
+
+Added benchmark-only production-startup.cjs and summarize-startup.cjs. Trace,
+paint/task observers and frame/heap sampling start before navigation. Normal
+editor UI and A-Frame animation loop remain active. Optional real-geometry
+mode clicks New Blank Scene and adds a transient GLB mesh/lights, sets the
+active camera, and records normal-loop draw callbacks. No pause, manual render,
+scene template, saved-scene change, viewer deliverable or product code change.
+Bundled worker and gzip reuse pinned payload. Host metadata preserves fixture
+provenance. All external services blocked. This advances the production
+harness; it does not substitute for either required city baseline.
+
+Actual check.cjs GPU: Chromium 149.0.7827.55, ANGLE Metal Apple M2, saved in
+checks/cycle17-gpu.log. Host Apple M2 / 8 GiB, not midrange. Desktop 1280×800
+DPR 1; separate phone-sized 390×844 DPR 2, not physical phone. Fresh contexts,
+cold caches, 20 Mbps / 40 ms; contexts closed and browser client disconnected.
+Production build preceded browser controls. Shell-only production-startup-
+1798612873622: FCP 2,264/2,176 ms, max main tasks 217/197 ms. UI new-scene
+modal remains, no city. Initial normal geometry run production-startup-
+1798612939197: first draw 3,529.9/3,300.6 ms navigation-relative; max task
+408/215 ms. The desktop trace contains a 407.162 ms FireAnimationFrame /
+407.151 ms FunctionCall overlapping first draw. Root cause unresolved; retain
+as failure, not a fixed historical stall. Screenshots inspected both profiles.
+
+An instrumentation run production-startup-1798612989955 added deduplicated
+rendered-frame timestamps. Its launch overlapped the outstanding lint-session
+boundary; excluded from final timing claims. Final sequential evidence:
+.local-living/evidence/production-startup-1798613028558/. Desktop/phone FCP
+2,264/2,188 ms; first geometry draw 3,321.7/3,143.0 ms; fetch→draw 763.9/756.4 ms;
+worker compute 15.0/15.0 ms. Rendered geometry frames 699/710, static-view FPS
+59.281/59.369. Exactly 100,516 triangles / 4,029 ranges. Zero page errors.
+Main-thread tasks 96/222/50/54 ms desktop and 89/213 ms phone. Initial 408 ms
+stall did not recur; no attribution pass. Background parsing spans up to
+1,752.465 ms are recorded separately, not called main-thread tasks.
+
+Each profile's local resources transferred 6,804,581 B plus 10,029 B navigation;
+GLB encoded 1,099,548 B. Not bytes to recognition. Final heap used
+27,361,136/26,641,560 B, backing storage 13,973,690/13,973,630 B; no fixed-memory
+claim. All 33/32 external attempts blocked. Screenshot 1500 filenames are target
+times only: actual brackets 3269.2–3365.0 / 3087.6–3212.8 ms; no claimed 1.5 s
+capture. Trace filmstrips include earlier navigation. Inspected final 5 s
+screenshots; phone crops coverage, desktop tutorial UI differs from initial
+run. Standardize onboarding before comparisons. No first-pixel/recognition/
+detail, moving-camera parity, unload or hidden-layer cancellation result.
+Raw summaries in each retained run; cycle17-trace-scan.json: zero sensitive
+key/endpoint pattern matches across eight traces.
+
+Validation: production build 3.95 s; repository lint passed (same three
+warnings), both script lints passed; 21 geo/EPT and 13 frame/payload/worker/
+budget tests passed. Inventory 26/26. Logs checks/cycle17-*. Product sources
+and dependencies unchanged against c6b93c43; no product regression to revert.
+Google cumulative ledger unchanged 0/20, $0; traffic disabled pending complete
+dispatch/spend enforcement. No Git writes, uploads, messages, deployment,
+pushes, bypass or unrelated changes.
+
+Cycle failures: three recovered operations (new-script lint braces; unmatched
+optional Mocha glob; unmatched render-on-demand path glob). One timing run
+excluded for possible lint overlap, retained. Performance failure: initial
+408 ms normal-loop task; unresolved, never retried away. No three consecutive
+operational failures, failed acquisition/render approach or missing owner
+input. Next smallest action: pin onboarding/common camera path in this normal
+lifecycle harness, then controlled original Boston/Google baselines with the
+full Google gate before traffic. Elevation/alignment and equivalent quantized
+2/8 km replacement LODs still required. Format deferred; never step 1.

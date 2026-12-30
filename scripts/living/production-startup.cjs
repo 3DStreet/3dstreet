@@ -1,0 +1,370 @@
+/* global startupProof, AFRAME */
+/* Offline production-shell control. No city readiness claim or product changes. */
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const os = require('node:os');
+const { chromium } = require('playwright');
+const root = process.cwd();
+const withGeometry = process.env.LIVING_STARTUP_GEOMETRY === '1';
+const zlib = require('node:zlib');
+const fixturePayload = withGeometry
+  ? zlib.gzipSync(
+      fs.readFileSync('.local-living/fixtures/boston-scene-surface.glb'),
+      { level: 6 }
+    )
+  : null;
+const out = path.resolve(
+  '.local-living/evidence',
+  `production-startup-${Date.now()}`
+);
+fs.mkdirSync(out, { recursive: true });
+const save = (name, value) =>
+  fs.writeFileSync(path.join(out, name), JSON.stringify(value, null, 2));
+const server = http.createServer((req, res) => {
+  const pathname = new URL(req.url, 'http://localhost').pathname;
+  if (withGeometry && pathname === '/bench/surface.glb') {
+    res.writeHead(200, {
+      'Content-Type': 'application/octet-stream',
+      'Content-Encoding': 'gzip',
+      'Content-Length': fixturePayload.length,
+      'Cache-Control': 'no-store'
+    });
+    res.end(fixturePayload);
+    return;
+  }
+  if (withGeometry && pathname === '/bench/geometry-worker.js') {
+    res.writeHead(200, {
+      'Content-Type': 'application/javascript',
+      'Cache-Control': 'no-store'
+    });
+    res.end(
+      fs.readFileSync('scripts/living/glb-payload.js', 'utf8') +
+        '\n' +
+        fs.readFileSync('scripts/living/geometry-worker.js', 'utf8')
+    );
+    return;
+  }
+  const file =
+    pathname === '/'
+      ? 'index.html'
+      : pathname === '/bench/aframe.js'
+        ? 'node_modules/aframe/dist/aframe-master.min.js'
+        : /^\/(dist|ui_assets|assets)\//.test(pathname)
+          ? '.' + pathname
+          : null;
+  const full = file && path.resolve(root, file);
+  if (
+    !full ||
+    !full.startsWith(root + path.sep) ||
+    !fs.existsSync(full) ||
+    !fs.statSync(full).isFile()
+  ) {
+    res.writeHead(404).end();
+    return;
+  }
+  let body = fs.readFileSync(full);
+  if (file === 'index.html') {
+    body = Buffer.from(
+      body
+        .toString()
+        .replace(
+          'https://aframe.io/releases/1.8.0/aframe.min.js',
+          '/bench/aframe.js'
+        )
+    );
+  }
+  const mime = {
+    '.html': 'text/html',
+    '.js': 'application/javascript',
+    '.css': 'text/css',
+    '.png': 'image/png',
+    '.svg': 'image/svg+xml'
+  };
+  res.writeHead(200, {
+    'Content-Type': mime[path.extname(full)] || 'application/octet-stream',
+    'Content-Length': body.length,
+    'Cache-Control': 'no-store'
+  });
+  res.end(body);
+});
+async function main() {
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const endpoint = process.env.LIVING_BROWSER_ENDPOINT_FILE;
+  const browser = endpoint
+    ? await chromium.connect(fs.readFileSync(endpoint, 'utf8'))
+    : await chromium.launch({ headless: true, chromiumSandbox: true });
+  save('host.json', {
+    cpu: os.cpus()[0].model,
+    memoryBytes: os.totalmem(),
+    browser: browser.version(),
+    hardwareTier: 'not classified',
+    build: 'dist',
+    fixture: withGeometry
+      ? JSON.parse(
+          fs.readFileSync(
+            '.local-living/fixtures/boston-scene-surface-mesh.json'
+          )
+        )
+      : null,
+    cameraPolicy: 'unchanged application startup; no common city camera yet'
+  });
+  try {
+    for (const profile of [
+      { name: 'desktop', width: 1280, height: 800, dpr: 1 },
+      { name: 'phone-sized', width: 390, height: 844, dpr: 2 }
+    ]) {
+      const context = await browser.newContext({
+        viewport: { width: profile.width, height: profile.height },
+        deviceScaleFactor: profile.dpr,
+        serviceWorkers: 'block'
+      });
+      try {
+        const blocked = {};
+        const responses = [];
+        let errors = 0;
+        await context.route('**/*', (route) => {
+          const url = new URL(route.request().url());
+          if (url.origin === origin) return route.continue();
+          blocked[url.hostname] = (blocked[url.hostname] || 0) + 1;
+          return route.abort();
+        });
+        const page = await context.newPage();
+        page.on('pageerror', () => {
+          errors++;
+        });
+        page.on('response', (response) => {
+          const url = new URL(response.url());
+          if (url.origin === origin) {
+            responses.push({ path: url.pathname, status: response.status() });
+          }
+        });
+        await page.addInitScript(() => {
+          window.startupProof = { frames: [], tasks: [], samples: [] };
+          new PerformanceObserver((list) =>
+            startupProof.tasks.push(
+              ...list
+                .getEntries()
+                .map((e) => ({ start: e.startTime, duration: e.duration }))
+            )
+          ).observe({ type: 'longtask', buffered: true });
+          const frame = (t) => {
+            startupProof.frames.push(t);
+            requestAnimationFrame(frame);
+          };
+          requestAnimationFrame(frame);
+          setInterval(() => {
+            const scene = document.querySelector('a-scene');
+            startupProof.samples.push({
+              time: performance.now(),
+              scenePlaying: scene?.isPlaying || false,
+              rendererFrame: scene?.renderer?.info.render.frame ?? null,
+              triangles: scene?.renderer?.info.render.triangles ?? null,
+              heap: performance.memory?.usedJSHeapSize ?? null
+            });
+          }, 100);
+        });
+        const cdp = await context.newCDPSession(page);
+        await cdp.send('Network.enable');
+        await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+        await cdp.send('Network.emulateNetworkConditions', {
+          offline: false,
+          latency: 40,
+          downloadThroughput: 20e6 / 8,
+          uploadThroughput: 20e6 / 8
+        });
+        const traceEvents = [];
+        cdp.on('Tracing.dataCollected', (e) => traceEvents.push(...e.value));
+        await cdp.send('Tracing.start', {
+          categories:
+            'devtools.timeline,blink.user_timing,disabled-by-default-devtools.screenshot',
+          transferMode: 'ReportEvents'
+        });
+        await page.goto(origin, {
+          waitUntil: 'domcontentloaded',
+          timeout: 60000
+        });
+        if (withGeometry) {
+          await page
+            .getByRole('button', { name: 'New Blank Scene', exact: true })
+            .click();
+          await page.waitForFunction(
+            () => !!document.querySelector('a-scene')?.camera
+          );
+          await page.evaluate(async () => {
+            const scene = document.querySelector('a-scene');
+            const T = AFRAME.THREE;
+            startupProof.geometry = {
+              fetchStart: performance.now(),
+              renderedFrames: []
+            };
+            const buffer = await (
+              await fetch('/bench/surface.glb')
+            ).arrayBuffer();
+            startupProof.geometry.received = performance.now();
+            const worker = new Worker('/bench/geometry-worker.js');
+            let decoded;
+            try {
+              decoded = await new Promise((resolve, reject) => {
+                worker.onmessage = ({ data }) =>
+                  data.error
+                    ? reject(Error('Fixture decode failed'))
+                    : resolve(data);
+                worker.onerror = () => reject(Error('Fixture worker failed'));
+                worker.postMessage({ format: 'glb', buffer }, [buffer]);
+              });
+            } finally {
+              worker.terminate();
+            }
+            const geometry = new T.BufferGeometry();
+            geometry.setAttribute(
+              'position',
+              new T.BufferAttribute(new Float32Array(decoded.positions), 3)
+            );
+            geometry.setAttribute(
+              'normal',
+              new T.BufferAttribute(new Float32Array(decoded.normals), 3)
+            );
+            for (const g of decoded.groups) {
+              geometry.addGroup(g.start, g.count, g.materialIndex);
+            }
+            const materials = decoded.materials.map(
+              (color) =>
+                new T.MeshStandardMaterial({
+                  color: new T.Color().fromArray(color),
+                  roughness: 1
+                })
+            );
+            const mesh = new T.Mesh(geometry, materials);
+            const group = new T.Group();
+            group.add(mesh, new T.HemisphereLight(0xd9edff, 0x424b53, 3));
+            const light = new T.DirectionalLight(0xffffff, 3);
+            light.position.set(-600, 1800, -800);
+            group.add(light);
+            scene.object3D.add(group);
+            scene.camera.position.set(-2100, 1700, 1500);
+            scene.camera.lookAt(0, 0, 0);
+            scene.camera.far = 12000;
+            scene.camera.updateProjectionMatrix();
+            startupProof.geometry.attached = performance.now();
+            startupProof.geometry.workerComputeMs = decoded.computeMs;
+            startupProof.geometry.triangles =
+              geometry.attributes.position.count / 3;
+            startupProof.geometry.featureRanges = decoded.featureRanges;
+            mesh.onAfterRender = () => {
+              const frames = startupProof.geometry.renderedFrames;
+              const frame = scene.renderer.info.render.frame;
+              if (frames.at(-1)?.frame !== frame) {
+                frames.push({ frame, time: performance.now() });
+              }
+              if (startupProof.geometry.firstDraw === undefined) {
+                startupProof.geometry.firstDraw = performance.now();
+              }
+              startupProof.geometry.lastDraw = performance.now();
+              startupProof.geometry.drawCalls =
+                (startupProof.geometry.drawCalls || 0) + 1;
+            };
+          });
+        }
+        for (const targetMs of [1500, 5000, 15000]) {
+          await page.waitForFunction(
+            (target) => performance.now() >= target,
+            targetMs
+          );
+          const before = await page.evaluate(() => performance.now());
+          await page.screenshot({
+            path: path.join(out, `${profile.name}-${targetMs}.png`)
+          });
+          const after = await page.evaluate(() => performance.now());
+          save(`${profile.name}-screenshot-${targetMs}.json`, {
+            targetMs,
+            before,
+            after,
+            caveat:
+              'Screenshot time is bounded by these observations, not asserted to equal target.'
+          });
+        }
+        const result = await page.evaluate(() => {
+          const scene = document.querySelector('a-scene');
+          const gl = scene?.renderer?.getContext();
+          const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+          return {
+            ...startupProof,
+            observedUntilMs: performance.now(),
+            renderer: gl
+              ? gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)
+              : null,
+            paints: performance
+              .getEntriesByType('paint')
+              .map((e) => e.toJSON()),
+            navigation: performance
+              .getEntriesByType('navigation')
+              .map((e) => e.toJSON()),
+            resources: performance.getEntriesByType('resource').map((e) => ({
+              path: new URL(e.name).pathname,
+              start: e.startTime,
+              end: e.responseEnd,
+              transferSize: e.transferSize,
+              encodedBodySize: e.encodedBodySize,
+              decodedBodySize: e.decodedBodySize
+            })),
+            camera: scene?.camera
+              ? {
+                  position: scene.camera.position.toArray(),
+                  quaternion: scene.camera.quaternion.toArray()
+                }
+              : null
+          };
+        });
+        // Navigation entries can contain URLs. Persist no query strings or keys.
+        for (const entry of result.navigation) entry.name = '/';
+        const heap = await cdp.send('Runtime.getHeapUsage');
+        const done = new Promise((resolve) =>
+          cdp.once('Tracing.tracingComplete', resolve)
+        );
+        await cdp.send('Tracing.end');
+        await done;
+        const clean = JSON.stringify({ traceEvents })
+          .replace(/AIza[\w-]+/g, '[redacted]')
+          .replace(/(https?:\/\/[^\s"?]+)\?[^"\s]*/g, '$1?[redacted]')
+          .replace(/wss?:\/\/[^"\s]+/g, '[private endpoint]');
+        fs.writeFileSync(path.join(out, `${profile.name}-trace.json`), clean);
+        save(`${profile.name}.json`, {
+          kind: withGeometry
+            ? 'normal-app-real-geometry-control'
+            : 'offline-production-shell-control',
+          profile,
+          network: { mbps: 20, latencyMs: 40, coldCache: true, blocked },
+          errors,
+          responses,
+          ...result,
+          heap,
+          firstCityPixelsMs: null,
+          recognizableCoverageMs: null,
+          usefulDetailMs: null,
+          cityFps: null,
+          caveats: [
+            'No base selected; not Google or original Boston baseline',
+            'Normal application UI and render loop retained; external dependencies blocked',
+            'Animation frame cadence is not rendered FPS',
+            'Phone-sized viewport uses the same host GPU, not physical phone hardware'
+          ]
+        });
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+  console.log(path.relative(root, out));
+}
+main().catch(() => {
+  server.close();
+  console.error(
+    'Production startup control failed; private details suppressed.'
+  );
+  process.exitCode = 1;
+});

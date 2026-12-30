@@ -1,63 +1,64 @@
 # Living base: step 0 decision record
 
 **CONTINUE — format decision pending; never step 1.** Standard 3D Tiles + GLB
-remains the comparison default, not a measured winner. Living is ground and
-buildings together, refines without blank replacement frames, keeps runtime
-facts out of saved scenes, and creates overrides only through deliberate edits.
+remains the comparison default, not a measured winner. Living includes ground
+and buildings, refines without blank replacement frames, keeps runtime facts
+out of saved scenes, and creates overrides only through deliberate edits.
 
-**Fixture.** Municipal OBJ/I3S retired per owner resolution. Pinned Overture
-2.2.1 / `2026-12-16.0`, bounded 2 km: 3,286 buildings, 738 ground fragments,
-100,516 triangles, 4,029 typed feature ranges. Equivalent lossless GLB/LBT2
-payloads use production geo-reference WGS84/ECEF north/up/east coordinates.
-Elevation is **assumed ellipsoidal zero**, with relative heights/display offsets;
-terrain, datum and surveyed 1 m alignment remain unresolved. These are neither
-upstream quantized meshes nor TilesRenderer plugins. [Reproduction and
-attribution](../scripts/living/README.md).
+**Fixture and scope.** Municipal OBJ/I3S retired per owner resolution. Pinned
+Overture 2.2.1 / `2026-12-16.0`, bounded 2 km: 3,286 buildings, 738 ground
+fragments, 100,516 triangles, 4,029 typed ranges. Both lossless payloads use
+production WGS84/ECEF scene coordinates. Elevation remains **assumed ellipsoidal
+zero** plus relative heights/display offsets. No measured terrain, surveyed
+1 m alignment, quantized LODs or TilesRenderer plugins yet.
+[Reproduction and attribution](../scripts/living/README.md).
 
-**Conditions.** Chromium 149.0.7827.55; actual ANGLE Metal Apple M2, host Apple
-M2 / 8 GiB, not midrange. Desktop 1280×800 DPR 1; separate phone-sized 390×844
-DPR 2 on the same GPU, not a physical phone. Fresh contexts, cold initial cache,
-20 Mbps / 40 ms, external traffic blocked. Production-build renderer with app
-UI/animation suspended: **not a production baseline**.
+**New milestone: normal application rendering.** The local harness now starts
+observing before navigation, retains the editor UI and A-Frame animation loop,
+clicks New Blank Scene, and attaches the real GLB transiently. No saved scene,
+product implementation or independent viewer. Static camera; external services
+blocked; locally served shell is uncompressed. This is a production-build
+control, **not Google or original Boston's production baseline**.
 
-| Initial HTTP gzip diagnostic: LBT2 / GLB | Desktop | Phone-sized |
+| Navigation-relative measurements | Desktop | Phone-sized |
 | --- | ---: | ---: |
-| Fetch → draw submission | 1,270.7 / 804.9 ms | 1,231.9 / 797.4 ms |
-| Worker decode + normals | 29.0 / 16.1 ms | 28.2 / 16.4 ms |
-| Five-second orbit FPS | 59.977 / 59.956 | 59.988 / 59.996 |
-| Main-thread long tasks | none / none | none / none |
-| Post-GC heap growth over six reloads | 147,212 / 128,644 B | 154,044 / 145,928 B |
+| Shell-only first contentful paint | 2,264 ms | 2,176 ms |
+| Geometry-run first contentful paint | 2,264 ms | 2,188 ms |
+| First geometry draw callback | 3,321.7 ms | 3,143.0 ms |
+| Fixture fetch → first draw | 763.9 ms | 756.4 ms |
+| Worker decode + normals | 15.0 ms | 15.0 ms |
+| Rendered geometry FPS, static view | 59.281 | 59.369 |
+| Maximum main-thread long task | 222 ms | 213 ms |
 
-**Evidence.** `.local-living/evidence/geometry-1798612689345/` (LBT2) and
-`geometry-1798612647697/` (GLB): raw timings/frames, per-cycle heap/resource
-measurements, screenshots, sanitized traces and `lifecycle-summary.json`.
-Initial screenshots pixel-identical. Browser encoded payloads 2,265,391 /
-1,099,548 B; reported transfers add 300 B, workers add 4,233 / 5,322 B; shell
-excluded. Initial LBT2 draws 465.8 / 434.5 ms later. Versus cycle 15, GLB
-+38.8 / +15.0 ms and LBT2 −48.5 / −36.1 ms. Single cold samples: no parity or
-repeatability claim. Raw `cycle16-payload-comparison.json` and
-`cycle16-last-good.json` retain comparisons; product sources unchanged.
+**Conditions/evidence.** Chromium 149.0.7827.55, actual ANGLE Metal Apple M2;
+Apple M2 / 8 GiB host, **not midrange**. Desktop 1280×800 DPR 1; separate
+390×844 DPR 2 emulation, not a physical phone. Fresh contexts/cold caches,
+20 Mbps / 40 ms. Raw screenshots, traces, frame/heap/resource samples and
+summaries: `.local-living/evidence/production-startup-1798613028558/`;
+shell control `production-startup-1798612873622/`. Both profiles transferred
+6,804,581 B in local resources plus 10,029 B navigation. GLB encoded body remains
+1,099,548 B. Recognition bytes are unknown. Zero page errors; 33/32 external
+attempts blocked. Screenshots record actual capture intervals, not nominal
+filename times; the requested 1.5 s captures were late. Phone view crops coverage.
 
-**Lifecycle finding.** Six local reloads per format/profile each drew all
-100,516 triangles; geometry counts consistently 4→3 on disposal, textures 4→4.
-Natural heaps and explicitly forced-GC heaps are separate. Heap still grows;
-fixed memory is **not proven**. One desktop GLB one-second absent interval
-attempted an external request, blocked; other intervals recorded zero attempts.
-This is whole-mesh disposal, not hidden-layer cancellation or bounded tile-cache
-proof. Reloads use warm application state and are not cold baselines. No page
-errors/main-thread long tasks. Maximum traced message spans ≤29.907 ms;
-other >50 ms spans and historical stall attribution remain unresolved.
+**Failures retained.** Initial normal-app run `production-startup-1798612939197`
+drew at 3,529.9/3,300.6 ms and recorded a desktop 408 ms task overlapping first
+draw (407.162 ms traced animation callback). It did not recur in the final
+sample; root cause unresolved, not fixed. First draw already exceeds 1.5 s;
+no recognition/detail pass. Tutorial UI varies between runs and must be
+standardized for comparisons. No memory bound, unload or hidden-download pass.
 
-**Gate and next action.** First pixels, recognizable coverage and useful detail
-remain unmeasured. Keep coarse ≤1.5 s, <10 MB ideally <2 MB, detail ≤5 s, worker
-decode, no attributable tasks >50 ms, fixed memory, unload, zero hidden downloads
-and first pixels/FPS no worse than either baseline. Next prioritize the controlled
-production baseline harness with normal app lifecycle and navigation-start
-measurement; original Boston and gated Google baselines remain absent. Measured
-elevation and equivalent quantized 2/8 km replacement LODs are also required.
-Prefer standard unless repeatable material regressions exceed noise.
+**Prior format evidence.** Cycle 16 lossless LBT2/GLB fetch→draw:
+1,270.7/804.9 ms desktop, 1,231.9/797.4 ms phone; encoded 2,265,391/1,099,548 B.
+Pixel-equivalent isolated renders, single samples, no baseline parity claim.
+This cycle's unchanged GLB control is pixel-identical to last good, with
+−17.2/+0.2 ms draw deltas. Product sources/dependencies unchanged.
 
-**Controls.** Google ledger unchanged 0/20, $0 usage; no traffic enabled before
-complete dispatch/spend enforcement. Build 4.75 s, lint (three existing warnings),
-21 geo/EPT and 13 benchmark tests passed; four invalid cycle counts rejected.
-MIT notice retained. No product/controller changes or Git writes.
+**Gate/next action.** Pin onboarding and common camera path, then obtain the
+original Boston and gated Google baselines. Complete equivalent quantized
+2/8 km replacement LODs and elevation/alignment evidence. Preserve coarse
+≤1.5 s, <10 MB ideally <2 MB, detail ≤5 s, worker decode, no attributable task
+>50 ms, fixed memory, unload, zero hidden downloads, and first pixels/FPS no
+worse than either baseline. Prefer standard unless repeatable material
+regressions exceed noise. Google remains 0/20 roots, $0; dispatch/spend gate
+must be complete before traffic. Build 3.95 s, lint and 34 tests passed.

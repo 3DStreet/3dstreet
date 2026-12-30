@@ -444,3 +444,39 @@ This is a finite whole-mesh diagnostic with the UI/animation suspended, not a
 production baseline, bounded tile cache, peak process/GPU memory measurement,
 hidden-layer cancellation test or proof of a fixed memory limit. The one-second
 observation can establish only requests attempted during that recorded interval.
+
+## Cycle 17: navigation-start production lifecycle control
+
+```sh
+npm run dist
+LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/production-startup.cjs
+LIVING_STARTUP_GEOMETRY=1 LIVING_BROWSER_ENDPOINT_FILE=.local-living/browser.ws node scripts/living/production-startup.cjs
+```
+
+Run sequentially with no concurrent build/test/lint load. The first command
+observes the normal new-scene UI. The second clicks **New Blank Scene**, loads
+the pinned scene-frame GLB through the same bundled worker and HTTP gzip, and
+adds a transient benchmark group to the normal application scene. It sets the
+active camera pose but does not pause A-Frame, replace its animation loop, hide
+UI or manually call render. No scene file is created or saved. Normal app
+lighting/environment remain, so pixels are not equivalent to the earlier
+isolated-renderer diagnostic. This is a local control, not either external
+production baseline or the final TilesRenderer comparison.
+
+Both profiles record navigation-relative paints, main-thread long tasks,
+100 ms renderer/heap samples, resource transfer sizes, camera pose, sanitized
+traces and screenshots. Screenshot filenames identify requested times only:
+sidecars record actual before/after times, including when app loading or fixture
+setup makes capture late. Trace filmstrips start before navigation. Geometry
+`firstDraw` records the first normal-loop mesh callback, not presented city
+pixels, recognition or useful detail. `renderedFrames` deduplicates material
+callbacks by renderer frame number; rAF cadence is kept separately and is not
+called rendered FPS. All external services, including Google, remain blocked.
+No city parity, fixed memory, terrain accuracy or LOD pass follows from this
+static-camera control. Host metadata retains fixture attribution and frame
+caveats. The same GPU runs both profiles; phone-sized is not a physical phone.
+
+Summarize a completed run offline with
+`node scripts/living/summarize-startup.cjs .local-living/evidence/production-startup-<timestamp>`.
+The summary separates document transfer from resource transfer and retains
+long trace spans without asserting that background or nested spans are tasks.
