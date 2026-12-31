@@ -34,6 +34,7 @@ const labels = defineMessages({
     defaultMessage: 'Depth of field'
   },
   bloom: { id: 'living.bloom', defaultMessage: 'Bloom' },
+  sharpen: { id: 'living.sharpen', defaultMessage: 'Sharpen detail' },
   lights: { id: 'living.lights', defaultMessage: 'Night lighting' },
   traffic: { id: 'living.traffic', defaultMessage: 'Animated traffic' },
   winter: { id: 'living.winter', defaultMessage: 'Winter' },

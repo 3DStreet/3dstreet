@@ -76,6 +76,8 @@ describe('Living Cities inspector controls', () => {
     });
     fireEvent.click(screen.getByLabelText('Bloom'));
     expect(citySettings.getState().display.bloom).toBe(true);
+    fireEvent.click(screen.getByLabelText('Sharpen detail'));
+    expect(citySettings.getState().display.sharpen).toBe(true);
     fireEvent.click(screen.getByLabelText('Buildings'));
     expect(screen.queryByLabelText('Facade detail')).toBeNull();
     fireEvent.click(screen.getByText('Reset defaults'));

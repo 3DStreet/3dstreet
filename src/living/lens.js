@@ -1,5 +1,6 @@
-// The source for depth of field and bloom contains only city geometry.
-// Render it once at half resolution, then let WebGL generate the mip chain.
+// The source for camera effects contains only visible city geometry.
+// Focus and bloom share a half-resolution mip chain. Sharpening needs
+// a separate color sample after lighting, focus and tone mapping.
 // The editor still draws the actual tiles, including their regular depth,
 // into the main view. No screen quad or editor color buffer is involved.
 import * as T from 'three';
@@ -73,9 +74,21 @@ export class CityLens {
     }
   }
 
-  update(renderer, camera, groups, sea, u, trees, changed, onDraw) {
+  update(
+    renderer,
+    camera,
+    groups,
+    sea,
+    u,
+    display,
+    changed,
+    onDraw,
+    now = performance.now()
+  ) {
+    const { trees, bloom, depthOfField, sharpen } = display;
     const { x, y } = u.uCityViewport.value;
-    const scale = Math.min(0.5, Math.sqrt(1050000 / (x * y)));
+    const scale =
+      bloom || depthOfField ? Math.min(0.5, Math.sqrt(1050000 / (x * y))) : 0;
     const w = Math.max(1, Math.floor(x * scale));
     const h = Math.max(1, Math.floor(y * scale));
     const content = [
@@ -84,12 +97,25 @@ export class CityLens {
       trees,
       ...groups.map((g) => g.id)
     ].join(',');
+    const view = [
+      x,
+      y,
+      ...camera.matrixWorld.elements,
+      ...camera.projectionMatrix.elements
+    ].join(',');
+    // Leave sharpening out of an orbit or zoom. Retain its buffer but never
+    // project an old frame onto the moving map. Request a final settled draw.
+    if (this.view && view !== this.view) this.settleAt = now + 120;
+    this.view = view;
+    this.sharpReady = sharpen && now >= (this.settleAt ?? 0);
+    if (sharpen && !this.sharpReady) onDraw();
     const key = [
       content,
-      w,
-      h,
-      ...camera.matrixWorld.elements,
-      ...camera.projectionMatrix.elements,
+      view,
+      bloom,
+      depthOfField,
+      sharpen,
+      this.sharpReady,
       ...u.uSunDir.value.toArray(),
       u.uHeight.value.id,
       u.uNight.value,
@@ -107,39 +133,77 @@ export class CityLens {
       u.uPlain.value,
       u.uShadowOn.value,
       u.uShadowTexel.value,
+      u.uCityAOOn.value,
       u.uReflOn.value
     ].join(',');
     if (!changed && key === this.key) return true;
     if (changed || content !== this.content) {
       this.collect(groups, sea);
       this.content = content;
+      this.key = null;
     }
     this.prepare(renderer, camera, onDraw);
     if (this.pending || this.failed) return false;
     this.target.setSize(w, h);
+    if (this.sharpReady) {
+      this.graded ??= new T.WebGLRenderTarget(1, 1, {
+        samples: Math.min(renderer.capabilities.maxSamples, 4)
+      });
+      const ratio = Math.min(1, Math.sqrt(1500000 / (x * y)));
+      this.graded.setSize(
+        Math.max(1, Math.floor(x * ratio)),
+        Math.max(1, Math.floor(y * ratio))
+      );
+    } else if (!sharpen && this.graded) {
+      this.graded.dispose();
+      this.graded = null;
+    }
     const previous = renderer.getRenderTarget();
     const color = renderer.getClearColor(new T.Color());
     const alpha = renderer.getClearAlpha();
     const coverage = u.uA2C.value;
     const px = u.uPx.value;
     const blur = u.uCityBlur.value;
+    const grade = u.uCityGrade.value;
+    const sharp = u.uCitySharpen.value;
+    const optics = u.uCityOptics.value.clone();
     try {
-      // Never sample the destination texture. With no MSAA here, request
-      // the native canopy's dithered coverage mode.
-      u.uBlurPass.value = 1;
+      // Never sample a destination texture while drawing into it.
+      u.uCitySharpen.value = 0;
+      u.uCityGrade.value = null;
       u.uCityBlur.value = null;
-      u.uA2C.value = 0;
-      u.uRes.value.set(w, h);
-      u.uPx.value = (px * y) / h;
-      renderer.setRenderTarget(this.target);
       renderer.setClearColor(0, 0);
-      renderer.clear();
-      renderer.render(this.scene, camera);
+      if (scale) {
+        u.uBlurPass.value = 1;
+        u.uA2C.value = 0;
+        u.uRes.value.set(w, h);
+        u.uPx.value = (px * y) / h;
+        renderer.setRenderTarget(this.target);
+        renderer.clear();
+        renderer.render(this.scene, camera);
+      }
+      if (this.sharpReady) {
+        const { width, height } = this.graded;
+        u.uBlurPass.value = 0;
+        u.uCityBlur.value = scale ? this.target.texture : null;
+        u.uCityOptics.value.set(Number(depthOfField), Number(bloom));
+        u.uA2C.value = Number(this.graded.samples > 0);
+        u.uCityViewport.value.set(width, height);
+        u.uRes.value.set(width, height);
+        u.uPx.value = (px * y) / height;
+        renderer.setRenderTarget(this.graded);
+        renderer.clear();
+        renderer.render(this.scene, camera);
+      }
       this.key = key;
       return true;
     } finally {
       u.uBlurPass.value = 0;
       u.uCityBlur.value = blur;
+      u.uCityGrade.value = grade;
+      u.uCitySharpen.value = sharp;
+      u.uCityOptics.value.copy(optics);
+      u.uCityViewport.value.set(x, y);
       u.uA2C.value = coverage;
       u.uRes.value.copy(u.uCityViewport.value);
       u.uPx.value = px;
@@ -158,5 +222,6 @@ export class CityLens {
     if (!this.pending) this.releasePrograms();
     this.scene.clear();
     this.target.dispose();
+    this.graded?.dispose();
   }
 }

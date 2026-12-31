@@ -10,6 +10,23 @@ export const grade = `    vec3 agx(vec3 v,float night){
 // Adapted from Living Boston post.ts. The city writes its own depth in the
 // shared framebuffer. Only map fragments sample the private blur pyramid.
 export const lens = /* glsl */ `
+// The native contrast-adaptive filter as a per-pixel correction. Applying
+// only the difference preserves the actual geometry and coverage of each
+// fragment when an authored object overlaps the city.
+uniform sampler2D uCityGrade;
+uniform float uCitySharpen;
+vec3 cityContrast(vec2 uv) {
+  vec2 px = 1. / vec2(textureSize(uCityGrade, 0));
+  vec3 c = texture2D(uCityGrade, uv).rgb;
+  vec3 n = texture2D(uCityGrade, uv + vec2(0., px.y)).rgb;
+  vec3 s = texture2D(uCityGrade, uv - vec2(0., px.y)).rgb;
+  vec3 e = texture2D(uCityGrade, uv + vec2(px.x, 0.)).rgb;
+  vec3 w = texture2D(uCityGrade, uv - vec2(px.x, 0.)).rgb;
+  vec3 mn = min(c, min(min(n, s), min(e, w)));
+  vec3 mx = max(c, max(max(n, s), max(e, w)));
+  vec3 k = -sqrt(clamp(min(mn, 1. - mx) / max(mx, vec3(1e-4)), 0., 1.)) / 6.8;
+  return (n + s + e + w - 4. * c) * k / (1. + 4. * k);
+}
 uniform sampler2D uCityBlur;
 uniform vec2 uCityOptics;
 uniform float uBlurPass;

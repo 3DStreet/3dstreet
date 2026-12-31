@@ -145,3 +145,11 @@ Load Newsreader and Instrument Sans from the editor origin when place labels are
 Use the native high-quality camera thresholds for tree geometry, instance count and distant shadow cutoffs. A combined position buffer switches crowns by draw range. Close trees retain their trunks. The contact shading pass shares the canopy depth shader and follows visibility and season. In visible tile groups at the downtown pose the tree vertex count for one pass went from 5,129,730 to 1,888,110. On the Common all 9,838 instances kept full detail. These counts precede final mesh culling and exclude additional render passes.
 
 The updated shared crop differences with the optional camera effects on were 7.12 downtown, 5.51 on the Common and 8.14 at the harbor. Toggling trees and swapping maps produced no GL errors and restored resource counts on exit. 85 focused core and 383 editor tests passed, plus lint, formatting and locale checks.
+
+### Optional sharpening
+
+Sharpen detail uses the native contrast-adaptive correction on city fragments. Its own multisampled color buffer is capped at 1.5 megapixels and released when disabled. It defaults off. With focus and bloom already enabled, sharpening lowered the shared crop differences from 7.12 to 5.40 downtown, 5.51 to 5.13 on the Common and 8.14 to 7.86 at the harbor. Harbor RMS increased from 13.05 to 13.71. This is still an approximation, especially at water edges.
+
+An early all-effects run had a 305 ms task. A follow-up trace found slow frames during navigation and delays in the test's synchronous GL error reads. The editor now pauses the extra detail pass while the camera moves and resumes 120 ms after settling. The zoom and two-view follow-up without synchronous polling showed no long tasks or long frames. GL status was clean on exit.
+
+A fresh 20 Mbps / 40 ms load with all three camera effects enabled in device preferences showed coverage at 1.277 s (2,547,992 encoded bytes), first detail at 1.449 s and visible refinement at 3.485 s. Total was 8,998,646 bytes including labels, fonts and unrelated editor chunks. No long tasks, two slow frames of 63 and 59 ms. All 15 managed street probes matched the dirt plane. With trees enabled, the wide view revealed a city trunk through the pavement that needs to follow the active footprint.

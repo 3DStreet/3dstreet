@@ -121,6 +121,7 @@ function adapt(material, uniforms) {
  vec3 hdr = cityOptics(gl_FragColor.rgb,cityUV,uFocusDist,uNight);
  vec3 cityColor = agx(hdr*uExposure,uNight);
  gl_FragColor.rgb=mix(cityColor,cityColor*vec3(1.025,1.,.965)+vec3(0.,.002,.005),1.-uNight*.6);
+ if(uCitySharpen>.5) gl_FragColor.rgb += cityContrast(cityUV);
  gl_FragColor.a*=cityOpacity;
  }`
       );
@@ -176,6 +177,8 @@ export class NativeBoston {
     u.uCityOptics = { value: new T.Vector2() };
     u.uBlurPass = { value: 0 };
     u.uCityBlur = { value: null };
+    u.uCitySharpen = { value: 0 };
+    u.uCityGrade = { value: null };
     u.uNoise.value = makeNoise();
     this.depth = depthMaterial.clone();
     this.treeDepth = treeDepth.clone();
@@ -440,8 +443,8 @@ export class NativeBoston {
       this.reflections = null;
       u.uReflTex.value = null;
     }
-    const { depthOfField, bloom, trees } = settings.display;
-    if (effects && (depthOfField || bloom)) {
+    const { depthOfField, bloom, sharpen } = settings.display;
+    if (effects && (depthOfField || bloom || sharpen)) {
       this.lens ??= new CityLens(renderer);
       const ready = this.lens.update(
         renderer,
@@ -449,11 +452,15 @@ export class NativeBoston {
         visible,
         this.sea,
         u,
-        trees,
+        settings.display,
         groundChanged || lampsChanged,
         onDraw
       );
-      u.uCityBlur.value = ready ? this.lens.target.texture : null;
+      u.uCityBlur.value =
+        ready && (bloom || depthOfField) ? this.lens.target.texture : null;
+      const sharp = ready && this.lens.sharpReady;
+      u.uCityGrade.value = sharp ? this.lens.graded.texture : null;
+      u.uCitySharpen.value = Number(sharp);
       u.uCityOptics.value.set(
         Number(ready && depthOfField),
         Number(ready && bloom)
@@ -462,6 +469,8 @@ export class NativeBoston {
       this.lens.dispose();
       this.lens = null;
       u.uCityBlur.value = null;
+      u.uCityGrade.value = null;
+      u.uCitySharpen.value = 0;
       u.uCityOptics.value.set(0, 0);
     }
   }

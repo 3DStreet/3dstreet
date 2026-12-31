@@ -2174,6 +2174,9 @@
   "living.shadows": {
     "defaultMessage": "City shadows"
   },
+  "living.sharpen": {
+    "defaultMessage": "Sharpen detail"
+  },
   "living.snow": {
     "defaultMessage": "Snow"
   },
