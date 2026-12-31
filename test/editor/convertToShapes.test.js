@@ -131,6 +131,44 @@ describe('toShapesData', () => {
     expect(striping.class).toBeUndefined();
   });
 
+  it('turns a lane line into a drawn line with two vertices', () => {
+    const line = toShapesData({
+      id: 'line-1',
+      class: ['autocreated'],
+      primitive: 'paint-line',
+      'data-layer-name': 'Cloned Striping • solid-dashed-yellow',
+      components: {
+        position: '-1.5 0.007 0',
+        geometry:
+          'primitive: paint-line; pattern: solid-dashed; dash: 1; dashStart: 2; length: 60',
+        material: 'color: #f7d117; roughness: 0.8',
+        shadow: 'cast: false'
+      }
+    });
+    expect(line).toEqual({
+      element: 'a-entity',
+      id: 'line-1',
+      'data-layer-name': 'Shape • Lane Line',
+      components: {
+        position: '-1.5 0 0',
+        shape: {
+          lineType: 'paint',
+          linePattern: 'solid-dashed',
+          lineWidth: 0.16,
+          lineColor: '#f7d117',
+          lineSpacing: 0.12,
+          lineDash: 1,
+          lineGap: 4,
+          lineDashStart: 2
+        }
+      },
+      children: [30, -30].map((z) => ({
+        element: 'a-entity',
+        components: { 'shape-vertex': '', position: `0 0 ${z}` }
+      }))
+    });
+  });
+
   it('drops entities with no serializable visual form', () => {
     const shapes = convert();
     const segmentChildren = shapes.children[0].children;

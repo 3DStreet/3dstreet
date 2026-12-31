@@ -837,6 +837,12 @@ AFRAME.registerComponent('managed-street', {
     this.scheduleCurveChanged();
   },
 
+  // The path this street follows, in its own frame: the control points and the
+  // curve options they are drawn with. Null for a straight street.
+  getCurveInput: function () {
+    return this.streetCurve ? this._curveInput : null;
+  },
+
   // straight-space z of the street's start (s = z - zStart), from the length
   // alignment: segments centered at zPosition span zPosition ± length/2
   computeZStart: function (length) {

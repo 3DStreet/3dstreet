@@ -1302,6 +1302,8 @@
   "streetPhotos.searchFailed": "Não foi possível carregar fotos aqui. Tente novamente.",
   "streetPhotos.searchHere": "Buscar nesta área",
   "streetPhotos.searching": "Buscando…",
+  "striping.duplicateAsShape": "Duplicar como forma",
+  "striping.duplicateAsShapeTitle": "Copia esta linha para uma forma no mesmo lugar, que você pode estender, curvar e mudar de estilo. A rua mantém a própria linha.",
   "striping.hatched": "Zebrado",
   "striping.none": "Nenhuma",
   "striping.side": "Lado",

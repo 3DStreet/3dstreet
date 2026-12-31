@@ -1302,6 +1302,8 @@
   "streetPhotos.searchFailed": "No se pudieron cargar fotos aquí. Inténtalo de nuevo.",
   "streetPhotos.searchHere": "Buscar en esta zona",
   "streetPhotos.searching": "Buscando…",
+  "striping.duplicateAsShape": "Duplicar como forma",
+  "striping.duplicateAsShapeTitle": "Copia esta línea en una forma en el mismo lugar, que puedes alargar, curvar y cambiar de estilo. La calle conserva su propia línea.",
   "striping.hatched": "Rayado",
   "striping.none": "Ninguna",
   "striping.side": "Lado",

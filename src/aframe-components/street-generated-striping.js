@@ -106,6 +106,7 @@ AFRAME.registerComponent('street-generated-striping', {
     clone.classList.add('autocreated');
     // clone.setAttribute('data-ignore-raycaster', ''); // i still like clicking to zoom to individual clones, but instead this should show the generated-fixed clone settings
     clone.setAttribute('data-no-transform', '');
+    clone.setAttribute('data-parent-component', this.attrName);
     clone.setAttribute('data-layer-name', 'Cloned Striping • ' + data.striping);
 
     this.el.appendChild(clone);

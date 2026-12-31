@@ -10,6 +10,8 @@ vi.mock('../../src/store.js', () => ({
   }
 }));
 
+let buildStripeShape;
+
 beforeAll(async () => {
   window.AFRAME_ASYNC = true;
   await import('aframe');
@@ -22,6 +24,8 @@ beforeAll(async () => {
   await import('../../src/aframe-components/shape.js');
   await import('../../src/aframe-components/shape-vertex.js');
   await import('../../src/aframe-components/street-path.js');
+  ({ buildStripeShape } =
+    await import('../../src/editor/lib/stripeToShape.js'));
   window.AFRAME.emitReady();
 });
 
@@ -129,5 +133,125 @@ describe('street-generated-striping paint', () => {
       },
       { timeout: 8000 }
     );
+  });
+});
+
+// The paint's triangles seen from above in the world, as [x, z] corners.
+function worldTriangles(mesh) {
+  mesh.updateWorldMatrix(true, false);
+  const { attributes, index } = mesh.geometry;
+  const v = new window.THREE.Vector3();
+  const points = Array.from(index.array, (i) => {
+    mesh.localToWorld(v.fromBufferAttribute(attributes.position, i));
+    return [v.x, v.z];
+  });
+  return Array.from({ length: points.length / 3 }, (_, i) =>
+    points.slice(i * 3, i * 3 + 3)
+  );
+}
+
+function distanceToSegment([x, y], [ax, ay], [bx, by]) {
+  const [dx, dy] = [bx - ax, by - ay];
+  const t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1);
+  const c = Math.min(1, Math.max(0, t));
+  return Math.hypot(x - ax - c * dx, y - ay - c * dy);
+}
+
+// How far any corner of `a` is from the nearest triangle edge of `b`. The two
+// sample a bend at different points, so corners need not meet corners.
+const strayFrom = (a, b) =>
+  Math.max(
+    ...a
+      .flat()
+      .map((p) =>
+        Math.min(
+          ...b.flatMap((t) =>
+            t.map((corner, i) => distanceToSegment(p, corner, t[(i + 1) % 3]))
+          )
+        )
+      )
+  );
+
+function addDefinition(definition) {
+  const el = document.createElement('a-entity');
+  Object.entries(definition.components).forEach(([name, value]) =>
+    el.setAttribute(name, value)
+  );
+  definition.children.forEach((child) => {
+    const vertex = document.createElement('a-entity');
+    Object.entries(child.components).forEach(([name, value]) =>
+      vertex.setAttribute(name, value)
+    );
+    el.appendChild(vertex);
+  });
+  definition.parentEl.appendChild(el);
+  return el;
+}
+
+describe('Duplicate as Shape', () => {
+  const PLACED = 'position="7 1 -3" rotation="0 40 0"';
+  const place = (html) => html.replace('<a-entity ', `<a-entity ${PLACED} `);
+
+  it.each([
+    ['a straight street', place(streetHTML('s1')), 's1'],
+    [
+      'a street on a smooth path',
+      `<a-entity id="p2" position="3 0 2" shape="curveType: smooth">
+         <a-entity shape-vertex position="0 0 -20"></a-entity>
+         <a-entity shape-vertex position="9 0 0"></a-entity>
+         <a-entity shape-vertex position="0 0 20"></a-entity>
+       </a-entity>${place(streetHTML('s2', 'path: #p2'))}`,
+      's2'
+    ],
+    [
+      'a street on a path with round corners',
+      `<a-entity id="p3" position="3 0 2" shape="curveType: arc; filletRadius: 8">
+         <a-entity shape-vertex position="0 0 -20"></a-entity>
+         <a-entity shape-vertex position="2 0 5"></a-entity>
+         <a-entity shape-vertex position="24 0 9"></a-entity>
+       </a-entity>${place(streetHTML('s3', 'path: #p3'))}`,
+      's3'
+    ]
+  ])('puts the same paint in the same place: %s', async (_, html, id) => {
+    const el = await elFactory();
+    el.sceneEl.insertAdjacentHTML('beforeend', html);
+    const street = document.getElementById(id);
+    const stripeMesh = () => {
+      const mesh = street
+        .querySelector('[data-layer-name^="Cloned Striping"]')
+        ?.getObject3D('mesh');
+      return mesh?.geometry.attributes.position?.count ? mesh : null;
+    };
+    await vi.waitFor(
+      () => {
+        if (html.includes('path:')) {
+          expect(
+            street.components['managed-street'].isCurveSettled() &&
+              street.components['managed-street'].streetCurve
+          ).toBeTruthy();
+        }
+        expect(stripeMesh()).toBeTruthy();
+      },
+      { timeout: 8000 }
+    );
+    const segment = street.querySelector('[street-segment]');
+    const shapeEl = addDefinition(
+      buildStripeShape(segment, 'street-generated-striping__1')
+    );
+    await vi.waitFor(
+      () => {
+        const drawn = shapeEl.components?.shape?.lineGroup.children[0];
+        expect(drawn).toBeTruthy();
+        const a = worldTriangles(drawn);
+        const b = worldTriangles(stripeMesh());
+        // A street's surface, and so its stripe, is cut into pieces up to 6 m
+        // long, which moves a dash end inside one a few centimeters along the
+        // line. That does not add up, so 10 cm still catches a drift.
+        expect(strayFrom(a, b)).toBeLessThan(0.1);
+        expect(strayFrom(b, a)).toBeLessThan(0.1);
+      },
+      { timeout: 4000 }
+    );
+    expect(shapeEl.getAttribute('shape').lineColor).toBe('#f7d117');
   });
 });

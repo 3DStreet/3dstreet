@@ -2,7 +2,7 @@
 
 // Road paint along a street, for street-generated-striping: the triangles come
 // from paint-line.js, as a drawn shape's do. Everything a straight line needs
-// is in the attribute, so a line baked by Convert to Shapes keeps drawing.
+// is in the attribute, which is what Convert to Shapes reads.
 
 import { buildPaintLine } from '../tested/paint-line.js';
 import { mirrorPattern } from '../tested/street-striping.js';

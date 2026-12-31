@@ -67,11 +67,21 @@ panel (`StripingControls.jsx`) writes them only when no name already says it
 (`stripingFor`). `facing: 180` swaps the sides of a mixed line.
 
 The mesh is the `paint-line` geometry (`paint-line-geometry.js`). On a straight
-street it is measured from the +z end and is complete in its attribute, so
-Convert to Shapes can bake it. On a curved street it follows the ring stations
+street it is measured from the +z end and is complete in its attribute, which
+is all Convert to Shapes needs. On a curved street it follows the ring stations
 of the surface below and is measured from the start of the path. A dash cycle
 starts half a gap in, which is where the textures it replaced had their dashes.
 `hatched` is not a line: it stays a texture across the whole segment.
+
+**Duplicate as Shape** (`src/editor/lib/stripeToShape.js`), in a segment's
+Striping section and on a selected stripe, copies a line into a drawn one, next
+to the street in the scene graph, with its dashes in the same places. On a
+straight street the copy has a vertex at each end. On a street that follows a
+path its vertices and curve are the path's own and `lineOffset` puts the paint
+beside them, because dashes are measured along the path: vertices on the line
+itself would let them drift through every bend. **Convert to Shapes** makes the
+same drawn lines, as children of their baked segment, and calls them
+_Shape • Lane Line_. Both take their style from `paintLineShape`.
 
 The old stripe textures stay in `assets.js`: streets converted to shapes before
 this, and classic streets, still use them.

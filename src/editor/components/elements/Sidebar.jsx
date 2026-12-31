@@ -1,5 +1,9 @@
 import { canRenameEntity } from '../../lib/entity';
 import { isDetachableClone } from '../../lib/detachClone.js';
+import {
+  duplicateStripeAsShape,
+  getLaneLine
+} from '../../lib/stripeToShape.js';
 import { Button } from '../elements';
 import ComponentsContainer from './ComponentsContainer';
 import CommonComponents from './CommonComponents';
@@ -204,6 +208,25 @@ export default class Sidebar extends React.Component {
                           defaultMessage="Edit Settings"
                         />
                       </Button>
+                      {getLaneLine(
+                        entity.parentElement,
+                        this.hasParentComponent(entity)
+                      ) === entity && (
+                        <Button
+                          variant={'toolbtn'}
+                          onClick={() =>
+                            duplicateStripeAsShape(
+                              entity.parentElement,
+                              this.hasParentComponent(entity)
+                            )
+                          }
+                        >
+                          <FormattedMessage
+                            id="striping.duplicateAsShape"
+                            defaultMessage="Duplicate as Shape"
+                          />
+                        </Button>
+                      )}
                     </div>
                   </div>
                 )

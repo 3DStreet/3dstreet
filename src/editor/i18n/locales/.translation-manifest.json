@@ -1508,7 +1508,9 @@
     "striping.side.left": "Left",
     "striping.side.right": "Right",
     "striping.none": "None",
-    "striping.hatched": "Hatched"
+    "striping.hatched": "Hatched",
+    "striping.duplicateAsShape": "Duplicate as Shape",
+    "striping.duplicateAsShapeTitle": "Copy this line into a shape in the same place, which you can extend, bend and restyle. The street keeps its own line."
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -3019,7 +3021,9 @@
     "striping.side.left": "Left",
     "striping.side.right": "Right",
     "striping.none": "None",
-    "striping.hatched": "Hatched"
+    "striping.hatched": "Hatched",
+    "striping.duplicateAsShape": "Duplicate as Shape",
+    "striping.duplicateAsShapeTitle": "Copy this line into a shape in the same place, which you can extend, bend and restyle. The street keeps its own line."
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -4530,6 +4534,8 @@
     "striping.side.left": "Left",
     "striping.side.right": "Right",
     "striping.none": "None",
-    "striping.hatched": "Hatched"
+    "striping.hatched": "Hatched",
+    "striping.duplicateAsShape": "Duplicate as Shape",
+    "striping.duplicateAsShapeTitle": "Copy this line into a shape in the same place, which you can extend, bend and restyle. The street keeps its own line."
   }
 }

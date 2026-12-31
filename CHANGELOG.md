@@ -21,6 +21,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   gap and spacing. Lines are drawn as clean, sharp paint, so lane lines in your
   existing streets lose their worn look but keep their place, color and dashes
   ([#1567](https://github.com/3DStreet/3dstreet/issues/1567)).
+- **Take a lane line off the street.** _Duplicate as Shape_ copies a street's lane
+  line into a line you can extend, bend and restyle, with its dashes in the same
+  places. _Convert to Shapes_ now turns lane lines into the same editable lines
+  ([#2243](https://github.com/3DStreet/3dstreet/issues/2243)).
 - **Start designing before you sign in.** Picking a template, or opening a
   Streetmix or StreetPlan link, now takes you straight to your street. Without
   an account your work stays in the tab, and 3DStreet asks you to sign in when

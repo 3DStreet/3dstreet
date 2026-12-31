@@ -9,7 +9,16 @@
  *
  * Pure module: no three, no DOM.
  */
-import { LINE_PRESETS, ROAD_WHITE, ROAD_YELLOW } from './paint-line.js';
+import {
+  LINE_DASH_DEFAULT,
+  LINE_GAP_DEFAULT,
+  LINE_PRESETS,
+  LINE_SPACING_DEFAULT,
+  ROAD_WHITE,
+  ROAD_YELLOW,
+  patternHasDashes,
+  patternIsDouble
+} from './paint-line.js';
 
 // Paint width of the textures these lines replaced.
 export const STRIPE_WIDTH_DEFAULT = 0.16;
@@ -88,4 +97,33 @@ export function stripingFor(line, color) {
   return exact
     ? { striping: exact, color: '' }
     : { striping: names[0], color: wanted };
+}
+
+/**
+ * The `shape` component that draws the same line as a stripe's `paint-line`
+ * geometry, along vertices in the order the geometry is measured: from +z on a
+ * straight street, along the path on a curved one (`streetId`). There the
+ * vertices are the path's own and the line sits beside them, which keeps every
+ * dash where it is round a bend.
+ */
+export function paintLineShape(geometry, color) {
+  const curved = !!geometry.streetId;
+  const pattern = geometry.pattern || 'solid';
+  const shape = {
+    lineType: 'paint',
+    linePattern: curved ? mirrorPattern(pattern) : pattern,
+    lineWidth: geometry.width ?? STRIPE_WIDTH_DEFAULT,
+    lineColor: color || ROAD_WHITE
+  };
+  if (patternIsDouble(pattern)) {
+    shape.lineSpacing = geometry.spacing ?? LINE_SPACING_DEFAULT;
+  }
+  if (patternHasDashes(pattern)) {
+    shape.lineDash = geometry.dash ?? LINE_DASH_DEFAULT;
+    shape.lineGap = geometry.gap ?? LINE_GAP_DEFAULT;
+    shape.lineDashStart = geometry.dashStart ?? 0;
+  }
+  // +x is on the left of a path, which runs towards +z.
+  if (curved) shape.lineOffset = -(geometry.lateralCenter || 0);
+  return shape;
 }

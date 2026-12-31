@@ -3908,6 +3908,12 @@
   "streetPhotos.searching": {
     "defaultMessage": "Searching…"
   },
+  "striping.duplicateAsShape": {
+    "defaultMessage": "Duplicate as Shape"
+  },
+  "striping.duplicateAsShapeTitle": {
+    "defaultMessage": "Copy this line into a shape in the same place, which you can extend, bend and restyle. The street keeps its own line."
+  },
   "striping.hatched": {
     "defaultMessage": "Hatched"
   },
