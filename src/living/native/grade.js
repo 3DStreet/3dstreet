@@ -30,16 +30,34 @@ vec3 cityContrast(vec2 uv) {
 uniform sampler2D uCityBlur;
 uniform vec2 uCityOptics;
 uniform float uBlurPass;
+// Reconstruct the native 1-2-1 tent from four bilinear taps. Limit the
+// influence of bright windows as in post.ts, without another render target.
+vec4 citySoftFocus(vec2 uv) {
+  vec2 d = .5 / vec2(textureSize(uCityBlur, 0));
+  vec4 sum = vec4(0.);
+  float weight = 0.;
+  for (int i = -1; i <= 1; i += 2) {
+    for (int j = -1; j <= 1; j += 2) {
+      vec4 sampleColor = textureLod(uCityBlur, uv + d * vec2(i, j), 0.);
+      float k = 1. / (1. + dot(sampleColor.rgb, vec3(.3)));
+      sum += sampleColor * k;
+      weight += k;
+    }
+  }
+  return sum / weight;
+}
 vec3 cityOptics(vec3 color, vec2 uv, float focus, float night) {
   vec2 p = uv - .5;
   if (uCityOptics.x > .5) {
     float z = 1. / gl_FragCoord.w;
     float df = .8 * smoothstep(.22, .74, abs(z - focus) / focus * 1.6 + abs(p.y) * .3 - .10);
     if (df > .01) {
-      vec4 m1 = textureLod(uCityBlur, uv, .45);
-      vec4 m2 = textureLod(uCityBlur, uv, 1.45);
+      vec4 m1 = citySoftFocus(uv);
       color = mix(color, m1.rgb, smoothstep(0., .55, df) * min(m1.a, 1.));
-      color = mix(color, m2.rgb, smoothstep(.55, 1.2, df) * min(m2.a, 1.));
+      if (df > .55) {
+        vec4 m2 = textureLod(uCityBlur, uv, 1.45);
+        color = mix(color, m2.rgb, smoothstep(.55, 1.2, df) * min(m2.a, 1.));
+      }
     }
   }
   if (uCityOptics.y > .5) {
