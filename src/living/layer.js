@@ -68,6 +68,10 @@ class LivingPlugin {
   }
   constructor(geo) {
     this.geo = geo;
+  }
+  // A missing manifest or cancelled preview needs no decoder. Terminating
+  // a starting worker can also interrupt its own script imports in dev.
+  startWorker() {
     this.worker = new Worker(new URL('./living.worker.js', import.meta.url), {
       type: 'module'
     });
@@ -78,9 +82,10 @@ class LivingPlugin {
       if (data.error) job.reject(new Error(data.error));
       else job.resolve(data);
     };
-    this.worker.onerror = () => {
+    this.worker.onerror = (event) => {
+      event.preventDefault();
       this.failed = true;
-      this.cancel('Living worker failed');
+      this.cancel(event.message || 'Living worker failed');
     };
   }
   calculateTileViewError(tile, target) {
@@ -100,7 +105,7 @@ class LivingPlugin {
   }
   dispose() {
     this.controller.abort();
-    this.worker.terminate();
+    this.worker?.terminate();
     this.city?.dispose();
     this.cancel('Layer removed');
   }
@@ -111,6 +116,7 @@ class LivingPlugin {
     });
     if (!response.ok) throw Error('Living Cities index unavailable');
     const index = await response.json();
+    this.controller.signal.throwIfAborted();
     const native = index.tile === 1000 && index.tiles?.g;
     const {
       tiles: entries,
@@ -167,7 +173,9 @@ class LivingPlugin {
   }
   async workerJob(buffer, signal, native) {
     if (this.failed) throw new Error('Living worker failed');
+    this.controller.signal.throwIfAborted();
     signal.throwIfAborted();
+    if (!this.worker) this.startWorker();
     const id = ++this.sequence;
     const abort = () => {
       this.pending.get(id)?.reject(signal.reason);
@@ -177,7 +185,10 @@ class LivingPlugin {
       this.pending.set(id, { resolve, reject });
       signal.addEventListener('abort', abort, { once: true });
       this.worker.postMessage({ id, buffer, native }, [buffer]);
-    }).finally(() => signal.removeEventListener('abort', abort));
+    }).finally(() => {
+      this.pending.delete(id);
+      signal.removeEventListener('abort', abort);
+    });
   }
   async decode(buffer, signal) {
     const data = await this.workerJob(buffer, signal);
