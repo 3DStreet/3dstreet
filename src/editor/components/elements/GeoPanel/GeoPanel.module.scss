@@ -258,11 +258,12 @@
   font-size: 13px;
 }
 
+.cityPin,
 .citySun {
   display: grid;
   gap: 8px;
-  margin: 12px 0;
   input {
+    box-sizing: border-box;
     min-width: 0;
     width: 100%;
     padding: 7px;
@@ -273,6 +274,12 @@
     color-scheme: dark;
     font: inherit;
   }
+}
+.cityPin {
+  font-size: 13px;
+}
+.citySun {
+  margin: 12px 0;
   button {
     justify-self: start;
     white-space: normal;

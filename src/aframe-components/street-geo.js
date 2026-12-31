@@ -1,7 +1,7 @@
 /* global AFRAME */
 import { firebaseConfig } from '@shared/services/firebase.js';
 import useStore from '../store.js';
-import { livingPreviewPins } from './geo-origin.js';
+import { previousLivingPin } from './geo-origin.js';
 import {
   livingPreviewOrigin,
   livingSource
@@ -184,7 +184,7 @@ AFRAME.registerComponent('street-geo', {
     const data = this.data;
     this.livingPreview = livingPreviewOrigin(
       data,
-      this.livingPreview ?? livingPreviewPins.get(this.el)
+      previousLivingPin(this.el, data) ?? this.livingPreview
     );
     this.el.sceneEl.emit('newGeo', data);
     this.applyMapType(oldData);

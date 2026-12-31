@@ -2117,6 +2117,12 @@
   "living.byDate": {
     "defaultMessage": "By date"
   },
+  "living.coordinateExample": {
+    "defaultMessage": "Enter two decimal coordinates, e.g. 42.3736, -71.1190."
+  },
+  "living.coordinates": {
+    "defaultMessage": "Latitude, longitude"
+  },
   "living.depthOfField": {
     "defaultMessage": "Depth of field"
   },
@@ -2156,6 +2162,9 @@
   "living.loading": {
     "defaultMessage": "Loading Living Cities…"
   },
+  "living.localArea": {
+    "defaultMessage": "Living Cities · Greater Boston"
+  },
   "living.lowSun": {
     "defaultMessage": "The sun dial stops at 10° above the horizon."
   },
@@ -2166,10 +2175,13 @@
     "defaultMessage": "Ambient occlusion"
   },
   "living.outside": {
-    "defaultMessage": "Living Cities is available in downtown Boston only."
+    "defaultMessage": "This location is outside the available Living Cities terrain."
   },
   "living.preview": {
     "defaultMessage": "Season and surfaces preview the city for this session. The scene preset and sun dial control its lighting."
+  },
+  "living.previewPin": {
+    "defaultMessage": "Local preview with ground at Y = 0 at the pin."
   },
   "living.reflections": {
     "defaultMessage": "Water reflections"
@@ -2179,9 +2191,6 @@
   },
   "living.season": {
     "defaultMessage": "Season"
-  },
-  "living.setBoston": {
-    "defaultMessage": "Set Boston · ground at Y = 0 (dev)"
   },
   "living.setDay": {
     "defaultMessage": "Use Day preset and set sun"

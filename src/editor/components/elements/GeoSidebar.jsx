@@ -15,14 +15,14 @@ import { Button } from '../elements';
 import { AwesomeIcon } from './AwesomeIcon';
 import { useAuthContext } from '@/editor/contexts/index.js';
 import { LivingDisplay } from './LivingControls';
-import { livingPreviewPins } from '../../../aframe-components/geo-origin.js';
+import { rememberLivingPin } from '../../../aframe-components/geo-origin.js';
 import { useStore as usePreferences } from 'zustand';
 import { citySettings, isStreetFootprint } from '../../../living/settings.js';
 import BooleanWidget from '../widgets/BooleanWidget';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
 import GeoDataLayersSection from './GeoDataLayersSection';
 import Collapsible from '../Collapsible';
-import { geoSourcePhrase } from '@shared/constants/geoSources.js';
+import { GEO_SOURCES, geoSourcePhrase } from '@shared/constants/geoSources.js';
 import posthog from 'posthog-js';
 import useStore from '@/store';
 import {
@@ -49,6 +49,11 @@ const messages = defineMessages({
   outOfTokens: {
     id: 'geoSidebar.outOfTokens',
     defaultMessage: "You're out of free geo tokens."
+  },
+  outside: {
+    id: 'living.outside',
+    defaultMessage:
+      'This location is outside the available Living Cities terrain.'
   }
 });
 
@@ -374,6 +379,95 @@ const goToLocation = (geo) => {
   AFRAME.INSPECTOR.controls.flyToDefaultView();
 };
 
+// The local preview can use the loaded terrain as its vertical reference.
+// Keep the normal location picker and its elevation service for other maps.
+export function LivingLocation({ source, geo, onApply, onCancel }) {
+  const [value, setValue] = useState(
+    geo ? geo.latitude + ', ' + geo.longitude : '42.3554, -71.0605'
+  );
+  const parts = value.trim().split(/\s*,\s*|\s+/);
+  const [latitude, longitude] = parts.map(Number);
+  const valid =
+    parts.length === 2 && parts.every((p) => /^[-+]?\d+(?:\.\d+)?$/.test(p));
+  const covered = valid && sourceCovers(source, longitude, latitude);
+  return (
+    <form
+      className={styles.card}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (covered) onApply({ latitude, longitude });
+      }}
+    >
+      <div className={styles.placeText}>
+        <strong className={styles.placeName}>
+          <FormattedMessage
+            id="living.localArea"
+            defaultMessage="Living Cities · Greater Boston"
+          />
+        </strong>
+        <span className={styles.placeDetail}>
+          <FormattedMessage
+            id="living.previewPin"
+            defaultMessage="Local preview with ground at Y = 0 at the pin."
+          />
+        </span>
+      </div>
+      <div className={styles.cityPin}>
+        <label htmlFor="living-pin">
+          <FormattedMessage
+            id="living.coordinates"
+            defaultMessage="Latitude, longitude"
+          />
+        </label>
+        <input
+          id="living-pin"
+          value={value}
+          autoComplete="off"
+          aria-invalid={!covered}
+          aria-describedby={!covered ? 'living-pin-error' : undefined}
+          onChange={(event) => setValue(event.target.value)}
+        />
+        {!covered && (
+          <span
+            className={styles.placeDetail}
+            id="living-pin-error"
+            role="status"
+          >
+            {valid ? (
+              <FormattedMessage {...messages.outside} />
+            ) : (
+              <FormattedMessage
+                id="living.coordinateExample"
+                defaultMessage="Enter two decimal coordinates, e.g. 42.3736, -71.1190."
+              />
+            )}
+          </span>
+        )}
+      </div>
+      <div className={styles.cardActions}>
+        <Button variant="toolbtn" type="submit" disabled={!covered}>
+          <FormattedMessage
+            id="geoModal.setLocation"
+            defaultMessage="Set Location"
+          />
+        </Button>
+        {onCancel && (
+          <Button variant="toolbtn" type="button" onClick={onCancel}>
+            <FormattedMessage {...commonMessages.cancel} />
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+LivingLocation.propTypes = {
+  source: PropTypes.object.isRequired,
+  geo: PropTypes.object,
+  onApply: PropTypes.func.isRequired,
+  onCancel: PropTypes.func
+};
+
 // Where the scene is, first in the panel. When the location picker has just set
 // it (`geoLocationSetAt`), the card marks that once, instead of a message that
 // would cover the map as it loads.
@@ -575,10 +669,7 @@ const BaseMapControls = ({ entity, geoData }) => {
       )}
       {outside && (
         <p>
-          <FormattedMessage
-            id="living.outside"
-            defaultMessage="Living Cities is available in downtown Boston only."
-          />
+          <FormattedMessage {...messages.outside} />
         </p>
       )}
       {current !== NO_BASE_MAP && geoData.mapVisible === false && (
@@ -672,6 +763,7 @@ TerrainFlatteningSection.propTypes = {
 };
 
 const GeoSidebar = ({ entity }) => {
+  const [editingPin, setEditingPin] = useState(false);
   const livingActive = usePreferences(citySettings, (state) => state.active);
   const baseMapSelected = useStore((state) => state.baseMapSelected);
   const setModal = useStore((state) => state.setModal);
@@ -724,6 +816,26 @@ const GeoSidebar = ({ entity }) => {
   const geoData = component?.data;
   const hasLocation = !!component && component.hasSuggestedLocation();
   const isActivated = Boolean(activatedGeo(entity));
+  const preview = !!component?.livingPreview;
+  const setPreviewLocation = (pin) => {
+    rememberLivingPin(entity, pin);
+    const changed =
+      pin.latitude !== geoData?.latitude ||
+      pin.longitude !== geoData?.longitude;
+    updateGeo(entity, undefined, {
+      ...pin,
+      maps: preview && geoData.maps === 'living' ? 'living' : 'none',
+      ...(changed && {
+        source: GEO_SOURCES.MANUAL,
+        locationString: '',
+        intersectionString: '',
+        orthometricHeight: null,
+        geoidHeight: null
+      })
+    });
+    setEditingPin(false);
+    frameBoston();
+  };
 
   const activateFromCallout = () => {
     posthog.capture('geo_activation_callout_clicked');
@@ -749,34 +861,30 @@ const GeoSidebar = ({ entity }) => {
     <div className="geo-sidebar">
       <div className="geo-controls">
         <div className="details">
-          {livingSource && !isActivated && (
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                // The local terrain datum belongs to the renderer. A finite scene
-                // height would count as activation for every map provider.
-                const pin = { latitude: 42.3554, longitude: -71.0605 };
-                livingPreviewPins.set(entity, pin);
-                updateGeo(entity, undefined, { ...pin, maps: 'none' });
-                frameBoston();
-              }}
-            >
-              <FormattedMessage
-                id="living.setBoston"
-                defaultMessage="Set Boston · ground at Y = 0 (dev)"
-              />
-            </button>
+          {livingSource && (!isActivated || (preview && editingPin)) && (
+            <LivingLocation
+              key={
+                hasLocation ? geoData.latitude + ',' + geoData.longitude : 'new'
+              }
+              source={livingSource}
+              geo={hasLocation ? geoData : null}
+              onApply={setPreviewLocation}
+              onCancel={preview ? () => setEditingPin(false) : undefined}
+            />
           )}
           {isActivated ? (
             <>
-              <LocationCard
-                geoData={geoData}
-                isPro={!!currentUser?.isPro}
-                geoToken={tokenProfile?.geoToken}
-                onChangeLocation={openGeoModal}
-                onUpgrade={() => startCheckout('geo')}
-              />
+              {!(preview && editingPin) && (
+                <LocationCard
+                  geoData={geoData}
+                  isPro={!!currentUser?.isPro}
+                  geoToken={preview ? undefined : tokenProfile?.geoToken}
+                  onChangeLocation={
+                    preview ? () => setEditingPin(true) : openGeoModal
+                  }
+                  onUpgrade={() => startCheckout('geo')}
+                />
+              )}
               <BaseMapSection entity={entity} geoData={geoData} />
               <GeoDataLayersSection
                 entity={entity}
