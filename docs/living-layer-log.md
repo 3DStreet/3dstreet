@@ -153,3 +153,9 @@ Sharpen detail uses the native contrast-adaptive correction on city fragments. I
 An early all-effects run had a 305 ms task. A follow-up trace found slow frames during navigation and delays in the test's synchronous GL error reads. The editor now pauses the extra detail pass while the camera moves and resumes 120 ms after settling. The zoom and two-view follow-up without synchronous polling showed no long tasks or long frames. GL status was clean on exit.
 
 A fresh 20 Mbps / 40 ms load with all three camera effects enabled in device preferences showed coverage at 1.277 s (2,547,992 encoded bytes), first detail at 1.449 s and visible refinement at 3.485 s. Total was 8,998,646 bytes including labels, fonts and unrelated editor chunks. No long tasks, two slow frames of 63 and 59 ms. All 15 managed street probes matched the dirt plane. With trees enabled, the wide view revealed a city trunk through the pavement that needs to follow the active footprint.
+
+### Trees and lamps under streets
+
+Street fitting now masks the bases of city trees and lamp points on an active footprint, moves nearby bases along the same 2 m bank and refreshes canopy shadows. It leaves source positions and saved scene data alone. On Boston Common the 100 m road hid one tree and four lamp points and adjusted one edge instance. Disabling flattening restored every instance and the slope. Re-enabling hid the same five bases and all 15 probes returned to grade. Tests cover rotation, translation, tile removal and restoring original coordinates.
+
+With all camera effects and trees enabled, the box kept a 6.418 m gizmo offset, snapped back to Y 11.204 m and retained its coordinates and identical serialization through No Map and back. 87 focused core and 384 editor tests passed with lint, formatting and translation checks.

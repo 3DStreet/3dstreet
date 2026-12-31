@@ -3,6 +3,7 @@ import * as T from 'three';
 import { indexGround } from '@/living/ground-index.js';
 import { castGround } from '@/living/ground.js';
 import { StreetGround } from '@/living/street-ground.js';
+import { NativeBoston } from '@/living/boston.js';
 import {
   pickPlacementSurface,
   managedStreetOrigin
@@ -183,6 +184,46 @@ function streetAt(y) {
 }
 
 describe('managed street grade on Living terrain', () => {
+  it('fits trees and lamps along the bank and restores them when the footprint moves', () => {
+    const road = streetAt(8);
+    const city = new NativeBoston({ group: new T.Group() });
+    // Three roots at Y=10, at the road centre, a metre onto the bank and
+    // clear of both. Native XYZ is east/up/south in sixteenths of a metre.
+    const packed = new Int16Array([
+      0, 160, 0, 100, 0, 160, -96, 80, 0, 160, -160, 60
+    ]);
+    const original = packed.slice();
+    const group = city.build('t/0_0.bin', { t: packed, l: packed.slice() });
+    group.position.set(0, 0, 0);
+    const fits = group.children.map((m) => m.geometry.attributes.streetFit);
+    expect(fits).toHaveLength(2);
+    const update = () => city.streets.update([group], [road]);
+    expect(update()).toBe(true);
+    for (const fit of fits) {
+      expect(fit.getY(0)).toBe(1);
+      expect(fit.getY(1)).toBe(0);
+      expect(fit.getX(1)).toBeCloseTo(-1);
+      expect(fit.getX(2)).toBe(0);
+      expect(fit.getY(2)).toBe(0);
+    }
+    expect(update()).toBe(false);
+    road.mesh.position.x = 10;
+    update();
+    for (const fit of fits) {
+      expect(fit.getY(0)).toBe(0);
+      expect(fit.getY(2)).toBe(1);
+    }
+    city.streets.update([], [road]);
+    for (const fit of fits) expect(fit.array.every((v) => v === 0)).toBe(true);
+    road.mesh.rotation.y = Math.PI / 2;
+    update();
+    for (const fit of fits) expect(fit.getY(0)).toBe(1);
+    city.streets.update([group], []);
+    for (const fit of fits) expect(fit.array.every((v) => v === 0)).toBe(true);
+    expect(packed).toEqual(original);
+    city.dispose();
+  });
+
   it('aligns the road with the cursor without affecting the fallback plane or deliberate offsets', () => {
     tile(9);
     const cursor = pickPlacementSurface(down(), 'street');

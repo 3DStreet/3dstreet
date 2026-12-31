@@ -315,6 +315,10 @@ export class NativeBoston {
     if (kind === 't' && s.l) {
       const g = new T.BufferGeometry();
       g.setAttribute('position', new T.BufferAttribute(s.l, 4, true));
+      g.setAttribute(
+        'streetFit',
+        new T.BufferAttribute(new Float32Array(s.l.length / 2), 2)
+      );
       g.boundingSphere = new T.Sphere(new T.Vector3(), 1050 / scale);
       const material = lampMaterial.clone();
       Object.assign(material.uniforms, this.u);
@@ -376,7 +380,10 @@ export class NativeBoston {
       .map((t) => t.engineData.scene)
       .filter((g) => g?.visible);
     const groundChanged = this.streets.update(visible, flatteners);
-    if (groundChanged) onDraw();
+    if (groundChanged) {
+      this.key = null;
+      onDraw();
+    }
     let lampsChanged = false;
     const angle = camera.isPerspectiveCamera
       ? 2 / camera.projectionMatrix.elements[5]

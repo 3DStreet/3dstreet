@@ -193,11 +193,58 @@ function restore(mesh, { patch, removed }) {
   patch.geometry.dispose();
 }
 
+// Per instance, x is the vertical shift along the bank and y masks the
+// trunk or lamp when its base lies on the pavement. The native positions
+// stay untouched and the same attribute also drives tree shadows.
+function fitInstances(mesh, pads) {
+  const { inst, position, streetFit } = mesh.geometry.attributes;
+  const sphere = mesh.geometry.boundingSphere
+    .clone()
+    .applyMatrix4(mesh.matrixWorld);
+  const nearby = pads.filter((pad) => pad.bounds.intersectsSphere(sphere));
+  if (!nearby.length) return false;
+  const base = new T.Vector3();
+  let touched = false;
+  for (let i = 0; i < streetFit.count; i++) {
+    base.fromBufferAttribute(inst ?? position, i);
+    // Lamp meshes carry this scale in their transform. Trees use it only
+    // for the packed roots, so the canopy can be modelled in metres.
+    if (inst) base.multiplyScalar(32767 / 16);
+    base.applyMatrix4(mesh.matrixWorld);
+    const y = base.y;
+    let hidden = false;
+    for (const pad of nearby) {
+      if (!pad.bounds.containsPoint(base)) continue;
+      const e = pad.inverse.elements;
+      const dy = (e[1] * base.x + e[5] * base.y + e[9] * base.z + e[13]) / e[5];
+      const local = vector
+        .set(base.x, base.y - dy, base.z)
+        .applyMatrix4(pad.inverse);
+      const distance = Math.max(
+        Math.abs(local.x) - pad.x,
+        Math.abs(local.z) - pad.z
+      );
+      if (distance <= 0) {
+        hidden = true;
+        break;
+      }
+      if (distance < BANK) base.y -= dy * (1 - distance / BANK);
+    }
+    if (hidden || y !== base.y) {
+      streetFit.setXY(i, base.y - y, Number(hidden));
+      touched = true;
+    }
+  }
+  if (touched) streetFit.needsUpdate = true;
+  return touched;
+}
+
 // Derived draw geometry only. The tile's source vertices, the street pose
 // and the geo-flatten settings are never rewritten. Discard patches when the
 // LOD changes, the footprint moves, or a gizmo temporarily suspends it.
 export class StreetGround {
   patches = new Map();
+  instances = new Set();
   update(groups, components) {
     if (!components.length && !this.signature) return false;
     const pads = [];
@@ -214,7 +261,11 @@ export class StreetGround {
     }
     const ground = pads.length
       ? groups.filter((g) =>
-          g.children.some((m) => m.geometry?.userData.groundIndex)
+          g.children.some(
+            (m) =>
+              m.geometry?.userData.groundIndex ||
+              m.geometry?.attributes.streetFit
+          )
         )
       : [];
     key.push(...ground.map((g) => g.id));
@@ -226,6 +277,9 @@ export class StreetGround {
     for (const group of ground) {
       group.updateWorldMatrix(true, true);
       for (const mesh of group.children) {
+        if (mesh.geometry?.attributes.streetFit && fitInstances(mesh, pads)) {
+          this.instances.add(mesh.geometry.attributes.streetFit);
+        }
         if (!mesh.geometry?.userData.groundIndex) continue;
         const result = buildPatch(mesh, pads);
         if (result) this.patches.set(mesh, result);
@@ -234,6 +288,11 @@ export class StreetGround {
     return true;
   }
   clear() {
+    for (const attr of this.instances) {
+      attr.array.fill(0);
+      attr.needsUpdate = true;
+    }
+    this.instances.clear();
     this.patches.forEach((entry, mesh) => restore(mesh, entry));
     this.patches.clear();
   }
