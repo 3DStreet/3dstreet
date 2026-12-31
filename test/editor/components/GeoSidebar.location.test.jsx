@@ -155,6 +155,31 @@ describe('the base map', () => {
     });
   });
 
+  it('keeps the assumed Boston preview in place while another map needs activation', () => {
+    const { execute, entity } = showPanel('living', {
+      latitude: 42.3554,
+      longitude: -71.0605,
+      ellipsoidalHeight: null
+    });
+    const component = entity.components['street-geo'];
+    component.isGeospatialActivated = () => false;
+    component.livingPreview = { latitude: 42.3554, longitude: -71.0605 };
+    component.offerGeospatialActivation = vi.fn();
+    for (const map of ['2.5D Buildings', '2D Satellite', 'Google 3D']) {
+      fireEvent.click(screen.getByText(map));
+    }
+    expect(component.offerGeospatialActivation).toHaveBeenCalledTimes(3);
+    expect(execute).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('No Map'));
+    expect(execute).toHaveBeenCalledWith('entityupdate', {
+      entity,
+      component: 'street-geo',
+      property: 'maps',
+      value: 'none',
+      noSelectEntity: true
+    });
+  });
+
   it('shows a hidden map again, by asking or by choosing one', () => {
     const { execute, entity } = showPanel('google3d', { mapVisible: false });
     const update = {

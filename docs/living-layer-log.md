@@ -172,3 +172,13 @@ Matched 1440 × 900 captures from the offline apps on M2 Metal. Both use the sam
 | Common, Jul 1 2026 at 12:15 PM | 27.42 | 6.22 | 2.94 |
 
 The local comparison page checks five views in all three modes. Night uses the shared Night preset direction. Native places its dark sun at 3.2°, with zero direct light in both apps. Time-based grass, foliage and the summer sun match. 91 core and 384 editor tests passed with formatting, lint and translations.
+
+### Preview activation and full street drag
+
+The first local pin wrote an assumed 0 into the scene, which could qualify as activation for other providers. It now leaves the elevation missing, remembers the pin for this entity across undo/redo and lets the local renderer supply its own zero datum. Selecting a different provider invokes normal activation without changing the map. A build without a city source treats a saved Living map as No Map. The existing scene format is unchanged.
+
+The editor kept activation false through the pin, undo/redo, selection and a local scene round trip. Intercepting the other provider's activation prompt kept Boston mounted with identical scene data. A delayed tile and an HTTP 503 kept the preview visible. After removal there were zero workers. Hidden and zero-opacity maps made no requests. 91 core and 385 editor tests passed.
+
+Dragging a 100 m managed street across the Common moved the road surface from 10.854 to 11.387 m with undo/redo within 1 mm. Its vertical handle preserved 6.418 m of clearance through the next move. Snapping back placed the roadway at 11.204 m on the slope. All 15 terrain probes matched the dirt plane 15 cm below that roadway, with three tree and two lamp positions now masked.
+
+Missing manifest trial returned the picker to No Map with the original scene. The first automated retry hit a 3 s click timeout. A follow-up confirmed the button was accessible, cancelled during a delayed parent without a leak, then loaded 52 tiles on the next selection without a page reload.

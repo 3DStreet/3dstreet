@@ -1,7 +1,11 @@
 /* global AFRAME */
 import { firebaseConfig } from '@shared/services/firebase.js';
 import useStore from '../store.js';
-import { livingPreviewOrigin } from '../tested/geo-data-sources.js';
+import { livingPreviewPins } from './geo-origin.js';
+import {
+  livingPreviewOrigin,
+  livingSource
+} from '../tested/geo-data-sources.js';
 import { baseMapOpacity, baseMapType } from '../tested/base-map.js';
 import {
   resolveBasemapSource,
@@ -114,6 +118,7 @@ AFRAME.registerComponent('street-geo', {
   // (e.g. an old URL param or tool call setting the attribute directly,
   // bypassing the load-time migration) render as the tiled 2D basemap.
   activeMapType: function () {
+    if (this.data.maps === 'living' && !livingSource) return 'none';
     return baseMapType(this.data);
   },
   remove: function () {
@@ -177,7 +182,10 @@ AFRAME.registerComponent('street-geo', {
     this.el.setAttribute('data-no-transform', '');
 
     const data = this.data;
-    this.livingPreview = livingPreviewOrigin(data, this.livingPreview);
+    this.livingPreview = livingPreviewOrigin(
+      data,
+      this.livingPreview ?? livingPreviewPins.get(this.el)
+    );
     this.el.sceneEl.emit('newGeo', data);
     this.applyMapType(oldData);
   },

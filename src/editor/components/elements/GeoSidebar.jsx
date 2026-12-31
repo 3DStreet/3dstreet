@@ -15,6 +15,7 @@ import { Button } from '../elements';
 import { AwesomeIcon } from './AwesomeIcon';
 import { useAuthContext } from '@/editor/contexts/index.js';
 import { LivingDisplay } from './LivingControls';
+import { livingPreviewPins } from '../../../aframe-components/geo-origin.js';
 import { useStore as usePreferences } from 'zustand';
 import { citySettings, isStreetFootprint } from '../../../living/settings.js';
 import BooleanWidget from '../widgets/BooleanWidget';
@@ -742,12 +743,11 @@ const GeoSidebar = ({ entity }) => {
               type="button"
               className="btn"
               onClick={() => {
-                updateGeo(entity, undefined, {
-                  latitude: 42.3554,
-                  longitude: -71.0605,
-                  ellipsoidalHeight: 0,
-                  maps: 'none'
-                });
+                // The assumed datum belongs to the renderer. A finite scene
+                // height would count as activation for every map provider.
+                const pin = { latitude: 42.3554, longitude: -71.0605 };
+                livingPreviewPins.set(entity, pin);
+                updateGeo(entity, undefined, { ...pin, maps: 'none' });
                 frameBoston();
               }}
             >

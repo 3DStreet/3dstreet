@@ -107,6 +107,10 @@ export function chooseBaseMap(entity, geo, maps) {
   if (component?.living && geo.maps !== 'living') {
     component.removeMapType('living');
   }
+  if (component?.livingPreview && maps !== 'living' && maps !== NO_BASE_MAP) {
+    component.offerGeospatialActivation();
+    return;
+  }
   if (maps === 'living' && geo.maps !== 'living') {
     if (
       !livingSource ||

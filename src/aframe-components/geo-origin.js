@@ -1,5 +1,9 @@
 /** The scene's geographic origin, as `street-geo` holds it. */
 
+// Keep the dev pin across undo/redo of the street-geo component. It is
+// scoped to this reference entity and never written to the saved scene.
+export const livingPreviewPins = new WeakMap();
+
 // street-geo fields that move what is placed by geography; a change to any
 // other street-geo property (map type, opacity, ...) leaves it as it is.
 export const ORIGIN_FIELDS = [
