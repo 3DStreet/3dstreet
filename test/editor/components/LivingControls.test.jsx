@@ -75,6 +75,9 @@ describe('Living Cities inspector controls', () => {
     expect(screen.queryByLabelText('High-resolution shadows')).toBeNull();
     fireEvent.click(screen.getByLabelText('Ambient occlusion'));
     expect(citySettings.getState().display.occlusion).toBe(false);
+    expect(citySettings.getState().display.skyline).toBe(false);
+    fireEvent.click(screen.getByLabelText('Distant skyline'));
+    expect(citySettings.getState().display.skyline).toBe(true);
     fireEvent.click(screen.getByLabelText('Depth of field'));
     expect(citySettings.getState().display).toMatchObject({
       depthOfField: true,

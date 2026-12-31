@@ -98,6 +98,42 @@ describe('Living Boston native release', () => {
     meta.tiles.b.push([-2, 0]);
     assert.strictEqual(nativeIndex(meta).tiles[0].uri, 'l/-1_0.bin');
   });
+  it('limits the distant skyline to one ring of coarse Boston cells', () => {
+    const cells = [
+      [-3, 0],
+      [-2, 0],
+      [0, 0],
+      [1, 1],
+      [2, 1]
+    ];
+    const meta = {
+      tiles: {
+        f: cells,
+        l: cells,
+        m: [
+          [0, 0],
+          [4, 1]
+        ],
+        b: [
+          [0, 0],
+          [4, 1]
+        ],
+        t: [[4, 1]],
+        g: [[4, 1]]
+      }
+    };
+    const index = nativeIndex(meta);
+    const outer = index.tiles.filter((t) => t.distant);
+    assert.deepStrictEqual(
+      outer.map((t) => t.uri),
+      ['f/-2_0.bin', 'f/1_1.bin', 'l/-2_0.bin', 'l/1_1.bin']
+    );
+    assert(outer.every((t) => t.coarse && t.parent === null));
+    assert.deepStrictEqual(
+      index.tiles.filter((t) => !t.distant).map((t) => t.uri),
+      ['f/0_0.bin', 'm/0_0.bin', 'b/0_0.bin']
+    );
+  });
   it('can draw and dispose preview geometry before regional rasters arrive', () => {
     const group = new Group();
     const city = new NativeBoston({ group });

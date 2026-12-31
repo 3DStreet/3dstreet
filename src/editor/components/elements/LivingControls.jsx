@@ -34,6 +34,7 @@ const labels = defineMessages({
     id: 'living.reflections',
     defaultMessage: 'Water reflections'
   },
+  skyline: { id: 'living.skyline', defaultMessage: 'Distant skyline' },
   depthOfField: {
     id: 'living.depthOfField',
     defaultMessage: 'Depth of field'

@@ -186,3 +186,11 @@ Missing manifest trial returned the picker to No Map with the original scene. Th
 ### Capture readiness
 
 3DStreet's existing capture checks now include the staged city, tile requests, shading, labels, optional lens preparation and applied street footprints. A missing measured elevation stays unactivated. The editor's read-only map status reported loading-root during a delayed manifest, loading at 51 visible tiles with one detail request remaining, then idle and visually ready at 52. A managed street reported one applied volume, then zero with flattening off and one on restore. The local test returned to Properties after each read opened Console. 91 core and 386 editor tests passed with lint, formatting and locale checks.
+
+### Low views and distant skyline
+
+At 12° down, compared Parkman Bandstand from 245 m at 65° and the waterfront from 1,750 m at 255°. The first script passed yaw and pitch using the wrong Euler order. Reconstructed the editor rotation from the native camera and target, then checked the forward vector, up direction, position, FOV, aspect and sun. The corrected focus distances differed by 1.1 mm and 0.07 mm respectively. The seven-view local comparison uses only the corrected poses.
+
+**Distant skyline** is optional and off by default. It allows one ring of coarse native Boston ground and buildings outside the 8 km detail area. Only visible cells may load after the main view appears. They share its cache and worker, have no placement index, and do not expand where the picker is available. The waterfront view used six extra tiles, 1,425,569 encoded bytes and 8,062,056 cache bytes. Switching off hid them, switching back reused them, and exit left zero workers.
+
+The cutoff was above the standard comparison crop. Across two unobstructed strips in the top 68 pixels, the average RGB channel difference fell from 23.13 to 7.63 with skyline on. The standard crop barely changed (7.91 to 7.92). The Bandstand crop scored 5.73 with camera effects. 92 focused core and 386 editor tests passed, plus formatting, lint and translation checks.

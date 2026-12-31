@@ -24,11 +24,11 @@ export function nativeIndex(meta) {
   // The native 1 km medium meshes cover the same cells as the full
   // buildings. A 4 km far mesh can contain many offscreen neighbourhoods.
   // Older releases only have the far set, which remains a usable fallback.
-  const inArea = ([x, y], size) =>
+  const inArea = ([x, y], size, radius = 4000) =>
     Number.isInteger(x) &&
     Number.isInteger(y) &&
-    Math.abs(x + 0.5) * size <= 4000 &&
-    Math.abs(y + 0.5) * size <= 4000;
+    Math.abs(x + 0.5) * size <= radius &&
+    Math.abs(y + 0.5) * size <= radius;
   const medium = new Set(
     meta.tiles.m
       ?.filter((cell) => inArea(cell, 1000))
@@ -42,11 +42,16 @@ export function nativeIndex(meta) {
       ? 'm'
       : 'l';
   const tiles = [];
-  for (const kind of ['f', preview, 'g', 'b', 't']) {
-    const coarse = kind === 'f' || kind === preview;
-    const size = kind === 'f' || kind === 'l' ? 4000 : 1000;
-    for (const [x, y] of meta.tiles[kind]) {
-      if (!inArea([x, y], size)) continue;
+  for (const kind of ['f', 'l', 'm', 'g', 'b', 't']) {
+    if (kind === 'm' && preview !== kind) continue;
+    const far = kind === 'f' || kind === 'l';
+    const size = far ? 4000 : 1000;
+    for (const [x, y] of meta.tiles[kind] ?? []) {
+      // A single outer ring fills the background of low camera angles.
+      // It never has children, a placement index or a role in first paint.
+      const distant = !inArea([x, y], size);
+      if (distant && (!far || !inArea([x, y], size, 8000))) continue;
+      if (!distant && kind === 'l' && preview !== kind) continue;
       const cell = x + '_' + y + '.bin';
       const region = Math.floor(x / 4) + '_' + Math.floor(y / 4) + '.bin';
       let parent = null;
@@ -54,7 +59,8 @@ export function nativeIndex(meta) {
       if (kind === 'g' || kind === 't') parent = 'f/' + region;
       tiles.push({
         uri: kind + '/' + cell,
-        coarse,
+        coarse: far || kind === preview,
+        distant,
         parent,
         boundsEastSouthM: [x * size, -(y + 1) * size, (x + 1) * size, -y * size]
       });
@@ -62,7 +68,7 @@ export function nativeIndex(meta) {
   }
   return {
     tiles,
-    extentKm: 8,
+    extentKm: 16,
     framePolicy: {
       axes: 'north,up,east',
       origin: {
@@ -343,6 +349,8 @@ export class NativeBoston {
     const u = this.u;
     u.cityOpacity.value = opacity;
     this.sea.visible = opacity === 1;
+    const seaScale = settings.display.skyline ? 2 : 1;
+    this.sea.scale.set(seaScale, 1, seaScale);
     const toCity = u.toCity.value
       .makeRotationY(Math.PI / 2)
       .multiply(new T.Matrix4().copy(this.tiles.group.matrixWorld).invert());

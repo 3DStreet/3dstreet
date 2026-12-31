@@ -48,6 +48,7 @@ function volume([w, n, e, s]) {
 }
 function node(tile) {
   return {
+    extras: { distant: !!tile.distant },
     boundingVolume: volume(tile.boundsEastSouthM),
     content: { uri: tile.uri },
     refine: 'ADD',
@@ -83,7 +84,11 @@ class LivingPlugin {
     };
   }
   calculateTileViewError(tile, target) {
-    if (!this.city || wantsTile(tile.content?.uri, this.settings, this.night)) {
+    if (!this.city) return false;
+    const background =
+      !tile.extras?.distant ||
+      (this.tiles.group.visible && this.settings.display.skyline);
+    if (background && wantsTile(tile.content?.uri, this.settings, this.night)) {
       return false;
     }
     target.inView = false;
@@ -151,7 +156,8 @@ class LivingPlugin {
   parseToMesh(buffer, tile, extension, url, signal) {
     if (this.city && extension === 'bin') {
       const kind = tile.content.uri[0];
-      const groundSize = kind === 'f' ? 4000 : kind === 'g' ? 1000 : 0;
+      const groundSize =
+        kind === 'f' && !tile.extras?.distant ? 4000 : kind === 'g' ? 1000 : 0;
       return this.workerJob(buffer, signal, { groundSize }).then(({ s }) =>
         this.city.build(tile.content.uri, s)
       );
@@ -397,7 +403,9 @@ export function buildLiving(
       tiles.update();
       if (!tiles.root) return;
       const parents = tiles.root.children;
-      const needed = parents.filter((t) => t.traversal?.inFrustum);
+      const needed = parents.filter(
+        (t) => !t.extras?.distant && t.traversal?.inFrustum
+      );
       if (needed.length && needed.every((t) => tiles.visibleTiles.has(t))) {
         if (!tiles.group.visible) {
           tiles.group.visible = true;

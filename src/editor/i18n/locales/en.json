@@ -2180,6 +2180,9 @@
   "living.sharpen": {
     "defaultMessage": "Sharpen detail"
   },
+  "living.skyline": {
+    "defaultMessage": "Distant skyline"
+  },
   "living.snow": {
     "defaultMessage": "Snow"
   },
