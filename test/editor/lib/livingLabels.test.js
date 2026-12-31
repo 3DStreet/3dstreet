@@ -24,6 +24,20 @@ describe('Living place labels', () => {
     expect(places.map((p) => p.name)).toEqual(['District', 'Park', 'Street']);
     expect(places[1]).toMatchObject({ east: 15, north: 10, hi: 4 });
   });
+  it('reserves the Boston name for distant views and keeps major squares', () => {
+    const places = [
+      { n: 'Boston', x: 5, y: 5, k: 'city' },
+      { n: 'Copley Square', x: 0, y: 5, k: 'square' },
+      { n: 'Minor Square', x: 5, y: 0, k: 'square' }
+    ];
+    const result = cityPlaces({ places, poi: [], streets: [] }, []);
+    expect(result).toHaveLength(2);
+    expect(result[0]).toMatchObject({ name: 'Boston', kind: 'city', lo: 13 });
+    expect(result[1]).toMatchObject({
+      name: 'Copley Square',
+      kind: 'district'
+    });
+  });
   it('avoids collisions, follows the map transform and detaches DOM on removal', () => {
     const renderer = new CSS2DRenderer();
     renderer.setSize(1440, 900);
@@ -51,6 +65,7 @@ describe('Living place labels', () => {
     expect(children.length).toBe(1);
     expect(children[0].textContent).toBe('Park');
     expect(children[0].style.pointerEvents).toBe('none');
+    expect(children[0].style.fontFamily).toContain('Living Instrument Sans');
     expect(group.children[0].position.toArray()).toEqual([10, 16, 15]);
     const transform = children[0].style.transform;
     group.position.x = 30;

@@ -7,6 +7,7 @@ import { castGround } from './ground.js';
 import { refine } from './refinement.js';
 import { citySettings, wantsTile } from './settings.js';
 import { NativeBoston, nativeIndex } from './boston.js';
+import { loadLabelFonts } from './labels.js';
 const T = AFRAME.THREE;
 
 // Columns of the local north/up/east basis in ECEF.
@@ -257,6 +258,7 @@ export function buildLiving(
     const { signal } = labelRequest;
     report(streaming);
     try {
+      const fonts = loadLabelFonts();
       const response = await fetch(new URL('places.json', tiles.rootURL), {
         signal,
         priority: 'low'
@@ -269,6 +271,7 @@ export function buildLiving(
           hoods: city.hoods
         }
       );
+      await fonts;
       signal.throwIfAborted();
       city.setPlaces(places);
       onDraw();
