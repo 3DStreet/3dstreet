@@ -56,8 +56,25 @@ shape is being drawn or is selected (`setLineOverlayVisible`), so paint never
 shows through the cars on it. Like the fill, a painted line is level across and
 follows its vertices, not the ground between them.
 
-Street stripes (`street-generated-striping`) still use textures; moving them to
-this renderer is a later step of #2243.
+### Street stripes
+
+Lane lines (`street-generated-striping`) are the same paint. The component saves
+a style name, `striping`, and `src/tested/street-striping.js` says which
+`LINE_PRESETS` line and which color each name is, its strips left to right from
+-x to +x. Names are in saved scenes, so never rename or drop one. `color`,
+`dash` and `gap` override the style's own and are empty or 0 otherwise; the
+panel (`StripingControls.jsx`) writes them only when no name already says it
+(`stripingFor`). `facing: 180` swaps the sides of a mixed line.
+
+The mesh is the `paint-line` geometry (`paint-line-geometry.js`). On a straight
+street it is measured from the +z end and is complete in its attribute, so
+Convert to Shapes can bake it. On a curved street it follows the ring stations
+of the surface below and is measured from the start of the path. A dash cycle
+starts half a gap in, which is where the textures it replaced had their dashes.
+`hatched` is not a line: it stays a texture across the whole segment.
+
+The old stripe textures stay in `assets.js`: streets converted to shapes before
+this, and classic streets, still use them.
 
 Worn paint is a planned follow-up, not part of #2243: paint is one flat color
 now, and wear would come from a shader, a texture or both on the same geometry.

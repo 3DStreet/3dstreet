@@ -1503,7 +1503,12 @@
     "shapeSidebar.lineOffset": "Side offset",
     "shapeSidebar.lineDashStart": "Dash start",
     "shapeSidebar.roadWhite": "Road white",
-    "shapeSidebar.roadYellow": "Road yellow"
+    "shapeSidebar.roadYellow": "Road yellow",
+    "striping.side": "Side",
+    "striping.side.left": "Left",
+    "striping.side.right": "Right",
+    "striping.none": "None",
+    "striping.hatched": "Hatched"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -3009,7 +3014,12 @@
     "shapeSidebar.lineOffset": "Side offset",
     "shapeSidebar.lineDashStart": "Dash start",
     "shapeSidebar.roadWhite": "Road white",
-    "shapeSidebar.roadYellow": "Road yellow"
+    "shapeSidebar.roadYellow": "Road yellow",
+    "striping.side": "Side",
+    "striping.side.left": "Left",
+    "striping.side.right": "Right",
+    "striping.none": "None",
+    "striping.hatched": "Hatched"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -4515,6 +4525,11 @@
     "shapeSidebar.lineOffset": "Side offset",
     "shapeSidebar.lineDashStart": "Dash start",
     "shapeSidebar.roadWhite": "Road white",
-    "shapeSidebar.roadYellow": "Road yellow"
+    "shapeSidebar.roadYellow": "Road yellow",
+    "striping.side": "Side",
+    "striping.side.left": "Left",
+    "striping.side.right": "Right",
+    "striping.none": "None",
+    "striping.hatched": "Hatched"
   }
 }

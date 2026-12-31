@@ -16,6 +16,11 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   raised line you had before, set _Line type_ to _3D line_. Shapes in your
   existing scenes don't change
   ([#2243](https://github.com/3DStreet/3dstreet/issues/2243)).
+- **Lane lines in any color and pattern.** A street segment's _Striping_ now has
+  the same choices as a line you draw: pick the line, then its color, width, dash,
+  gap and spacing. Lines are drawn as clean, sharp paint, so lane lines in your
+  existing streets lose their worn look but keep their place, color and dashes
+  ([#1567](https://github.com/3DStreet/3dstreet/issues/1567)).
 - **Start designing before you sign in.** Picking a template, or opening a
   Streetmix or StreetPlan link, now takes you straight to your street. Without
   an account your work stays in the tab, and 3DStreet asks you to sign in when

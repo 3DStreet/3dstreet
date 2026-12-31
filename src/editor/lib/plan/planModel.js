@@ -45,6 +45,7 @@ import {
   buildCenterlinePoints,
   computeRibbonOutline
 } from '../../../tested/street-path-utils.js';
+import { paintLineWidth } from '../../../tested/paint-line.js';
 import { DETACHED_LAYER_PREFIX } from '../detachClone.js';
 
 // AutoCAD Color Index — 1-based palette baked into every AutoCAD install.
@@ -749,6 +750,15 @@ function shapeLocalFootprint(geom) {
         [w / 2, h / 2, 0],
         [-w / 2, h / 2, 0]
       ];
+    }
+    case 'paint-line': {
+      // A straight street stripe, flat already. On a curved street it has no
+      // outline of its own here, like the curved surfaces.
+      const w = paintLineWidth(geom);
+      const l = num(geom.length);
+      return w > 0 && l > 0 && !geom.streetId
+        ? segmentLocalCorners(w, l)
+        : null;
     }
     case 'circle':
       return num(geom.radius) > 0

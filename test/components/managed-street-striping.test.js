@@ -103,11 +103,9 @@ describe('hatched surface migration on json-blob import', () => {
 
     // the texture tiles at a fixed 4m period in both axes (crops to width
     // instead of stretching across it)
-    const material = striping.calculateStripingMaterial('hatched', 40, 1);
-    expect(material.stripingTextureId).toBe('hatched-base');
-    expect(material.stripingWidth).toBe(1);
-    expect(material.repeatX).toBeCloseTo(1 / 4, 5);
-    expect(material.repeatY).toBeCloseTo(40 / 4, 5);
+    const material = striping.createdEntities[0].getAttribute('material');
+    expect(material.repeat.x).toBeCloseTo(1 / 4, 5);
+    expect(material.repeat.y).toBeCloseTo(40 / 4, 5);
   });
 
   it('gives an un-hatched divider an auto edge stripe against adjacent lanes', async () => {

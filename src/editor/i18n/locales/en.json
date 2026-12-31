@@ -3908,6 +3908,21 @@
   "streetPhotos.searching": {
     "defaultMessage": "Searching…"
   },
+  "striping.hatched": {
+    "defaultMessage": "Hatched"
+  },
+  "striping.none": {
+    "defaultMessage": "None"
+  },
+  "striping.side": {
+    "defaultMessage": "Side"
+  },
+  "striping.side.left": {
+    "defaultMessage": "Left"
+  },
+  "striping.side.right": {
+    "defaultMessage": "Right"
+  },
   "sunDial.azimuth": {
     "defaultMessage": "From {azimuth}°"
   },

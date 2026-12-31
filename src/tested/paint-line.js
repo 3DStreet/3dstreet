@@ -228,7 +228,9 @@ export function paintLineWidth({ width, pattern, spacing = 0 }) {
 /**
  * Triangles for a painted line, facing up.
  *
- * @param {{x,y,z}[]} points
+ * @param {{x,y,z}[]|function(number): {x,y,z,s}[]} points or, for a line whose
+ *   sideways offset is not plain (a street's own curve frames), a function that
+ *   gives the path at a sideways distance, each point with its `s`
  * @param {object} options
  * @param {number} options.width full width of one strip
  * @param {string} [options.pattern] one of LINE_PATTERNS; unknown is solid
@@ -243,7 +245,14 @@ export function paintLineWidth({ width, pattern, spacing = 0 }) {
 export function buildPaintLine(points, options) {
   const { width, pattern } = options;
   const out = { positions: [], indices: [] };
-  const base = measurePath(points, options.closed);
+  const pathAt =
+    typeof points === 'function'
+      ? points
+      : (offset) => offsetPath(base, offset, ring);
+  const base =
+    typeof points === 'function'
+      ? points(0)
+      : measurePath(points, options.closed);
   if (!(width > 0) || base.length < 2) return out;
   const ring = !!options.closed && base.length > 3;
 
@@ -257,7 +266,7 @@ export function buildPaintLine(points, options) {
   const strips = stripsOf(pattern);
   strips.forEach((strip, i) => {
     const across = (i - (strips.length - 1) / 2) * (width + spacing);
-    const path = offsetPath(base, number(options.offset, 0) + across, ring);
+    const path = pathAt(number(options.offset, 0) + across);
     if (strip === 'dashed' && cuttable) {
       const start = number(options.dashStart, 0);
       for (const run of splitDashes(path, dash, gap, start)) {

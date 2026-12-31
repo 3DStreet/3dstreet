@@ -12,6 +12,12 @@ import NumberWidget from '../widgets/NumberWidget';
 import SelectWidget from '../widgets/SelectWidget';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
 import { Button } from './Button';
+import {
+  LineOption,
+  RoadColorButtons,
+  SWATCH_BACKGROUND,
+  lineLabels
+} from './LinePaint';
 import Events from '../../lib/Events';
 import { DEFAULT_SHAPE_STYLE } from '../../lib/shapeStyle';
 import useStore from '@/store.js';
@@ -24,8 +30,6 @@ import {
 } from '@/tested/shape-fill.js';
 import {
   LINE_PRESETS,
-  ROAD_WHITE,
-  ROAD_YELLOW,
   linePresetOf,
   patternHasDashes,
   patternIsDouble
@@ -34,72 +38,10 @@ import styles from './PrimaryToolbar/PrimaryToolbar.module.scss';
 
 const COMPONENT = 'shape';
 
-const lineLabels = defineMessages({
-  closed: { id: 'shapeSidebar.closed', defaultMessage: 'Closed' },
-  lineColor: { id: 'shapeSidebar.lineColor', defaultMessage: 'Line color' },
-  lineWidth: { id: 'shapeSidebar.lineWidth', defaultMessage: 'Line width' },
-  lineType: { id: 'shapeSidebar.lineType', defaultMessage: 'Line type' },
-  linePattern: { id: 'shapeSidebar.linePattern', defaultMessage: 'Line' },
-  lineDash: { id: 'shapeSidebar.lineDash', defaultMessage: 'Dash length' },
-  lineGap: { id: 'shapeSidebar.lineGap', defaultMessage: 'Gap length' },
-  lineSpacing: {
-    id: 'shapeSidebar.lineSpacing',
-    defaultMessage: 'Line spacing'
-  },
-  lineOffset: { id: 'shapeSidebar.lineOffset', defaultMessage: 'Side offset' },
-  lineDashStart: {
-    id: 'shapeSidebar.lineDashStart',
-    defaultMessage: 'Dash start'
-  },
-  white: { id: 'shapeSidebar.roadWhite', defaultMessage: 'Road white' },
-  yellow: { id: 'shapeSidebar.roadYellow', defaultMessage: 'Road yellow' }
-});
-
 const lineTypeNames = defineMessages({
   paint: { id: 'shapeSidebar.lineType.paint', defaultMessage: 'Road paint' },
   tube: { id: 'shapeSidebar.lineType.tube', defaultMessage: '3D line' }
 });
-
-const linePatternNames = defineMessages({
-  solid: { id: 'shapeSidebar.linePattern.solid', defaultMessage: 'Solid' },
-  dashed: { id: 'shapeSidebar.linePattern.dashed', defaultMessage: 'Dashed' },
-  'short-dashed': {
-    id: 'shapeSidebar.linePattern.shortDashed',
-    defaultMessage: 'Short dashed'
-  },
-  double: {
-    id: 'shapeSidebar.linePattern.double',
-    defaultMessage: 'Double'
-  },
-  'solid-dashed': {
-    id: 'shapeSidebar.linePattern.solidDashed',
-    defaultMessage: 'Solid + dashed'
-  },
-  'dashed-solid': {
-    id: 'shapeSidebar.linePattern.dashedSolid',
-    defaultMessage: 'Dashed + solid'
-  },
-  'double-dashed': {
-    id: 'shapeSidebar.linePattern.doubleDashed',
-    defaultMessage: 'Double dashed'
-  },
-  custom: {
-    id: 'shapeSidebar.linePattern.custom',
-    defaultMessage: 'Custom dashes'
-  }
-});
-
-// A small picture of each line for its dropdown option: strips seen from
-// above, running up the swatch, left strip first.
-const LINE_SWATCHES = {
-  solid: [''],
-  dashed: ['7 5'],
-  'short-dashed': ['3 3'],
-  double: ['', ''],
-  'solid-dashed': ['', '7 5'],
-  'dashed-solid': ['7 5', ''],
-  'double-dashed': ['7 5', '7 5']
-};
 
 const messages = defineMessages({
   fill: { id: 'shapeSidebar.fill', defaultMessage: 'Fill' },
@@ -244,7 +186,6 @@ const patternNames = defineMessages({
 
 // A small picture of each pattern for its dropdown option, drawn in the
 // swatch's 20 px box (`.surface-swatch`).
-const SWATCH_BACKGROUND = '#555';
 const SWATCH_INK = '#fff';
 // The chip for a texture whose image is not in the scene.
 const MISSING_TEXTURE_CHIP = '#dddddd';
@@ -291,36 +232,6 @@ const PatternSwatch = ({ pattern }) => (
 );
 
 PatternSwatch.propTypes = { pattern: PropTypes.string.isRequired };
-
-const LineSwatch = ({ line, color }) => {
-  const strips = LINE_SWATCHES[line];
-  return (
-    <svg
-      className="surface-swatch"
-      viewBox="0 0 20 20"
-      aria-hidden="true"
-      style={{ background: SWATCH_BACKGROUND }}
-    >
-      {strips.map((dashes, i) => {
-        const x = strips.length > 1 ? 7 + i * 6 : 10;
-        return (
-          <path
-            key={i}
-            d={`M${x} 20 V0`}
-            stroke={color}
-            strokeWidth="3"
-            strokeDasharray={dashes || undefined}
-          />
-        );
-      })}
-    </svg>
-  );
-};
-
-LineSwatch.propTypes = {
-  line: PropTypes.string.isRequired,
-  color: PropTypes.string.isRequired
-};
 
 // The label text is the pointer target for the row's help: hovering it (and
 // resting ~0.4 s) opens the sentence beside the panel. The trigger is a plain
@@ -735,15 +646,11 @@ export const ShapeStyleSectionControls = ({ entity }) => {
             ...(preset === 'custom' ? ['custom'] : [])
           ]}
           formatOptionLabel={(option) => (
-            <span className="surface-option">
-              <LineSwatch
-                line={
-                  option.value === 'custom' ? data.linePattern : option.value
-                }
-                color={data.lineColor}
-              />
-              {t(linePatternNames[option.value])}
-            </span>
+            <LineOption
+              line={option.value}
+              pattern={data.linePattern}
+              color={data.lineColor}
+            />
           )}
           onChange={onPresetChange}
         />
@@ -753,25 +660,11 @@ export const ShapeStyleSectionControls = ({ entity }) => {
   lineRows.push(plainRow('lineColor'));
   if (painted) {
     lineRows.push(
-      <div key="road-colors" className="road-colors">
-        {[
-          [ROAD_WHITE, lineLabels.white],
-          [ROAD_YELLOW, lineLabels.yellow]
-        ].map(([color, label]) => (
-          <button
-            key={color}
-            type="button"
-            className="road-color"
-            style={{ background: color }}
-            title={t(label)}
-            aria-label={t(label)}
-            aria-pressed={data.lineColor === color}
-            onClick={() => {
-              if (data.lineColor !== color) update('lineColor', color);
-            }}
-          />
-        ))}
-      </div>
+      <RoadColorButtons
+        key="road-colors"
+        value={data.lineColor}
+        onPick={(color) => update('lineColor', color)}
+      />
     );
   }
   lineRows.push(lineLengthRow('lineWidth'));
