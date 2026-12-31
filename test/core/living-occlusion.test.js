@@ -1,10 +1,31 @@
 /* global describe, it */
 import assert from 'node:assert/strict';
-import { Group, PerspectiveCamera, Vector3 } from 'three';
+import { Group, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { depthMaterial } from '../../src/living/native/buildings.js';
 import { CityOcclusion } from '../../src/living/occlusion.js';
+import {
+  treeInstances,
+  treeDepth,
+  treeMaterial
+} from '../../src/living/native/trees.js';
 
 describe('Living Cities contact shading', () => {
+  it('uses the canopy depth shader and drops hidden trees', () => {
+    const group = new Group();
+    const mesh = new Mesh(treeInstances(new Int16Array(4)), treeMaterial);
+    mesh.userData.cityCaster = 'tree';
+    group.add(mesh);
+    const ao = new CityOcclusion(depthMaterial, treeDepth);
+    ao.collect([group]);
+    assert.equal(ao.scene.children[0].material, treeDepth);
+    assert.equal(ao.scene.children[0].geometry, mesh.geometry);
+    mesh.visible = false;
+    ao.collect([group]);
+    assert.equal(ao.scene.children.length, 0);
+    ao.dispose();
+    mesh.geometry.dispose();
+  });
+
   it('uses the world pose of a parented editor camera and restores the active target', () => {
     const parent = new Group();
     const camera = new PerspectiveCamera(20, 1.6, 0.01, 20000);

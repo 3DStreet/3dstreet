@@ -6,9 +6,33 @@ import {
   NativeBoston
 } from '../../src/living/boston.js';
 import { decodeTile, decodeHeight } from '../../src/living/native/codec.js';
+import { treeInstances, setTreeDetail } from '../../src/living/native/trees.js';
 import { Group, Vector3 } from 'three';
 
 describe('Living Boston native release', () => {
+  it('switches canopy detail in place and restores every close tree', () => {
+    const geometry = treeInstances(new Int16Array(400));
+    const positions = geometry.attributes.position;
+    const close = geometry.drawRange.count;
+    assert.equal(geometry.instanceCount, 100);
+    assert.equal(geometry.drawRange.start, 0);
+    setTreeDetail(geometry, 1350);
+    assert.equal(geometry.instanceCount, 75);
+    assert.equal(geometry.drawRange.start, close);
+    assert(geometry.drawRange.count < close);
+    assert.equal(
+      geometry.drawRange.start + geometry.drawRange.count,
+      positions.count
+    );
+    setTreeDetail(geometry, 2700);
+    assert.equal(geometry.instanceCount, 0);
+    setTreeDetail(geometry, 500);
+    assert.equal(geometry.instanceCount, 100);
+    assert.deepEqual(geometry.drawRange, { start: 0, count: close });
+    assert.equal(geometry.attributes.position, positions);
+    geometry.dispose();
+  });
+
   it('refines focus with the loaded height field and retains a safe fallback', () => {
     const city = new NativeBoston({ group: new Group() });
     city.init({ gw: 2, gh: 2, gx0: -5, gn0: -5, cell: 10 });

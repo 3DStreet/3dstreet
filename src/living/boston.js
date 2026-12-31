@@ -5,7 +5,8 @@ import { groundMaterial } from './native/ground.js';
 import { waterMaterial } from './native/water.js';
 import {
   lampMaterial,
-  treeGeometry,
+  treeInstances,
+  setTreeDetail,
   treeMaterial,
   treeDepth
 } from './native/trees.js';
@@ -188,7 +189,7 @@ export class NativeBoston {
   }
   prepareOcclusion(renderer) {
     if (!this.occlusion) {
-      this.occlusion = new CityOcclusion(this.depth);
+      this.occlusion = new CityOcclusion(this.depth, this.treeDepth);
       this.occlusion.prepare(renderer);
       this.u.uCityAO.value = this.occlusion.filtered.texture;
     }
@@ -320,11 +321,7 @@ export class NativeBoston {
       group.add(lamps);
     }
     if (kind === 't' && s.t) {
-      const trees = new T.InstancedBufferGeometry();
-      trees.setAttribute('position', treeGeometry(1).getAttribute('position'));
-      trees.setAttribute('inst', new T.InstancedBufferAttribute(s.t, 4, true));
-      trees.instanceCount = s.t.length / 4;
-      add(trees, treeMaterial.clone(), true, true);
+      add(treeInstances(s.t), treeMaterial.clone(), true, true);
     } else if (kind === 'b' || kind === 'l' || kind === 'm') {
       part('', () => buildingMaterial(far), true);
     } else {
@@ -370,13 +367,36 @@ export class NativeBoston {
     const radius =
       Math.max(420, distance * 0.44) * Math.max(1, camera.aspect * 0.62);
     // The far side of a tilted view covers more ground.
-    const focus = eye.addScaledVector(dir, distance + 0.3 * radius);
+    const focus = eye.clone().addScaledVector(dir, distance + 0.3 * radius);
     focus.y = 0;
     const visible = [...this.tiles.visibleTiles]
       .map((t) => t.engineData.scene)
       .filter((g) => g?.visible);
     const groundChanged = this.streets.update(visible, flatteners);
     if (groundChanged) onDraw();
+    let lampsChanged = false;
+    const angle = camera.isPerspectiveCamera
+      ? 2 / camera.projectionMatrix.elements[5]
+      : 0;
+    for (const group of visible) {
+      // The camera is east/up/south, while tile origins are north/up/east.
+      const { x: north, z: east } = group.position;
+      const d = Math.hypot(eye.x - east, eye.y, eye.z + north);
+      const span = Math.max(1, d - 500) * angle;
+      for (const mesh of group.children) {
+        if (mesh.isPoints) {
+          const lit = u.uLamps.value > 0 && span < 2700;
+          if (lit !== mesh.visible) lampsChanged = true;
+          mesh.visible = lit;
+        }
+        if (mesh.userData.cityCaster !== 'tree') continue;
+        mesh.visible = settings.display.trees;
+        const shadow = span < 1620;
+        if (mesh.userData.treeShadow !== shadow) this.key = null;
+        mesh.userData.treeShadow = shadow;
+        setTreeDetail(mesh.geometry, span);
+      }
+    }
     const effects =
       opacity === 1 && camera.isPerspectiveCamera && !renderer.xr.isPresenting;
     const ao = effects && settings.display.occlusion;
@@ -384,7 +404,14 @@ export class NativeBoston {
     renderer.getDrawingBufferSize(u.uCityViewport.value);
     if (ao) {
       this.prepareOcclusion(renderer);
-      this.occlusion.update(renderer, camera, visible, groundChanged, distance);
+      this.occlusion.update(
+        renderer,
+        camera,
+        visible,
+        groundChanged,
+        distance,
+        settings.display.trees
+      );
     } else if (this.occlusion) {
       this.occlusion.dispose();
       this.occlusion = null;
@@ -392,14 +419,6 @@ export class NativeBoston {
     }
     u.uPx.value =
       2 / (camera.projectionMatrix.elements[5] * renderer.domElement.height);
-    for (const group of visible) {
-      for (const mesh of group.children) {
-        if (mesh.isPoints) mesh.visible = u.uLamps.value > 0;
-        if (mesh.userData.cityCaster === 'tree') {
-          mesh.visible = settings.display.trees;
-        }
-      }
-    }
     this.updateShadows(renderer, visible, settings, focus, radius);
     u.uRes.value.copy(u.uCityViewport.value);
     const enabled = effects && settings.display.reflections;
@@ -408,7 +427,13 @@ export class NativeBoston {
     u.uReflOn.value = Number(reflect);
     if (reflect) {
       this.reflections ??= new CityReflections(renderer);
-      this.reflections.update(renderer, camera, visible, u, groundChanged);
+      this.reflections.update(
+        renderer,
+        camera,
+        visible,
+        u,
+        groundChanged || lampsChanged
+      );
       u.uReflTex.value = this.reflections.target.texture;
     } else if (this.reflections && !pending) {
       this.reflections.dispose();
@@ -425,7 +450,7 @@ export class NativeBoston {
         this.sea,
         u,
         trees,
-        groundChanged,
+        groundChanged || lampsChanged,
         onDraw
       );
       u.uCityBlur.value = ready ? this.lens.target.texture : null;
@@ -513,7 +538,13 @@ export class NativeBoston {
     for (const group of visible) {
       group.updateWorldMatrix(true, true);
       for (const mesh of group.children) {
-        if (!mesh.visible || !mesh.userData.cityCaster) continue;
+        if (
+          !mesh.visible ||
+          !mesh.userData.cityCaster ||
+          mesh.userData.treeShadow === false
+        ) {
+          continue;
+        }
         const caster = new T.Mesh(
           mesh.geometry,
           mesh.userData.cityCaster === 'tree' ? this.treeDepth : this.depth

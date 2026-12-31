@@ -36,7 +36,8 @@ function pass(fragmentShader, uniforms) {
 // A depth pass over just the visible city permits native contact shading
 // without sampling the editor framebuffer or changing authored materials.
 export class CityOcclusion {
-  constructor(depthMaterial) {
+  constructor(depthMaterial, treeDepth) {
+    this.treeDepth = treeDepth;
     this.scene = new T.Scene();
     this.camera = new T.PerspectiveCamera();
     this.camera.matrixAutoUpdate = false;
@@ -82,15 +83,19 @@ export class CityOcclusion {
     for (const group of groups) {
       group.updateWorldMatrix(true, true);
       group.traverseVisible((mesh) => {
+        const tree = mesh.userData.cityCaster === 'tree';
         if (
           !mesh.isMesh ||
-          !mesh.geometry.attributes.pos4 ||
+          !(tree ? this.treeDepth : mesh.geometry.attributes.pos4) ||
           mesh.material.uniforms.uInland ||
           mesh.material.defines.CITY_ROAD
         ) {
           return;
         }
-        const proxy = new T.Mesh(mesh.geometry, this.depthMaterial);
+        const proxy = new T.Mesh(
+          mesh.geometry,
+          tree ? this.treeDepth : this.depthMaterial
+        );
         proxy.matrixAutoUpdate = false;
         proxy.matrix.copy(mesh.matrixWorld);
         this.scene.add(proxy);
@@ -98,13 +103,13 @@ export class CityOcclusion {
     }
   }
 
-  update(renderer, camera, groups, changed, distance) {
+  update(renderer, camera, groups, changed, distance, trees) {
     const { width, height } = renderer.domElement;
     // Cap the private buffers independently of the editor's drawing scale.
     const scale = Math.min(1, Math.sqrt(4200000 / (width * height)));
     const w = Math.max(2, 2 * Math.floor((width * scale) / 2));
     const h = Math.max(2, 2 * Math.floor((height * scale) / 2));
-    const key = groups.map((g) => g.id).join(',');
+    const key = [trees, ...groups.map((g) => g.id)].join(',');
     if (changed || key !== this.key) {
       this.collect(groups);
       this.key = key;
@@ -115,6 +120,7 @@ export class CityOcclusion {
       h,
       ...camera.matrixWorld.elements,
       ...camera.projectionMatrix.elements,
+      this.treeDepth?.uniforms.uLeaf.value,
       distance
     ].join(',');
     if (view === this.view) return;

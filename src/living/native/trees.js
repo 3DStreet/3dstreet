@@ -78,6 +78,38 @@ export function treeGeometry(detail) {
   return r;
 }
 
+// Native high-quality thresholds from tiles.ts. Keep both crowns in one
+// buffer so orbiting across the threshold needs no new geometry or uploads.
+const closeTree = treeGeometry(1).getAttribute('position');
+const farTree = treeGeometry(0).getAttribute('position');
+export function treeInstances(instances) {
+  const geometry = new THREE.InstancedBufferGeometry();
+  const positions = new Float32Array(
+    closeTree.array.length + farTree.array.length
+  );
+  positions.set(closeTree.array);
+  positions.set(farTree.array, closeTree.array.length);
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute(
+    'inst',
+    new THREE.InstancedBufferAttribute(instances, 4, true)
+  );
+  setTreeDetail(geometry, 0);
+  return geometry;
+}
+
+export function setTreeDetail(geometry, distance) {
+  const near = distance < 1000;
+  geometry.setDrawRange(
+    near ? 0 : closeTree.count,
+    near ? closeTree.count : farTree.count
+  );
+  const fraction = distance < 2700 ? Math.min(1, 1.25 - distance / 2700) : 0;
+  geometry.instanceCount = Math.round(
+    geometry.attributes.inst.count * fraction
+  );
+}
+
 export const lampMaterial = new THREE.ShaderMaterial({
   uniforms: {},
   transparent: true,

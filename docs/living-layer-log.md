@@ -139,3 +139,9 @@ On the same instrumented route after the change, layer removal took 5.8 ms, cach
 ### Place typography
 
 Load Newsreader and Instrument Sans from the editor origin when place labels are requested. Scope the font family names to the city. The dynamically loaded stylesheet includes both copyright notices and the SIL Open Font License. The four Latin WOFF2 files totaled 100,536 bytes. Browser text measurement replaced character counts for collisions. Matched crop differences with both camera effects enabled improved to 7.86 downtown, 6.33 on the Common and 8.45 at the harbor. Some labels still differ because the two apps reserve different UI regions and Boston's extra hand-placed water labels are outside the tile data. All six captures used the same sun and matching camera transforms. No browser or GL errors. Production build passed with a 3,010,601 byte initial script, below the 3 MiB limit. 83 focused core and 383 editor tests passed.
+
+### Native canopy detail
+
+Use the native high-quality camera thresholds for tree geometry, instance count and distant shadow cutoffs. A combined position buffer switches crowns by draw range. Close trees retain their trunks. The contact shading pass shares the canopy depth shader and follows visibility and season. In visible tile groups at the downtown pose the tree vertex count for one pass went from 5,129,730 to 1,888,110. On the Common all 9,838 instances kept full detail. These counts precede final mesh culling and exclude additional render passes.
+
+The updated shared crop differences with the optional camera effects on were 7.12 downtown, 5.51 on the Common and 8.14 at the harbor. Toggling trees and swapping maps produced no GL errors and restored resource counts on exit. 85 focused core and 383 editor tests passed, plus lint, formatting and locale checks.
