@@ -95,3 +95,65 @@ describe('wheel zoom rate vs tilt (GH-1941)', () => {
     expect(moved).toBeGreaterThan(0); // still moves — capped, not dead
   });
 });
+
+// #2353: the lurch cap scales with height, but the height came only from the
+// solid floor straight below the camera. Map layers are not a solid floor, so
+// off the street the cap fell to its 2 m minimum, and just above a tall roof
+// it was nearly as small. Both slowed angled zooming only: straight down has
+// no horizontal part to cap.
+describe('wheel zoom rate vs tilt over a map or a roof (#2353)', () => {
+  const HEIGHT = 150; // ~500 ft
+
+  function rate(tiltDeg, scene, dy) {
+    const cam = H.makePerspectiveCam();
+    const dom = H.makeDomElement();
+    const rect = dom.getBoundingClientRect();
+    const c = H.makeControls({ camera: cam, dom, scene });
+    const rad = (tiltDeg * Math.PI) / 180;
+    cam.position.set(0, HEIGHT, 0);
+    cam.lookAt(0, 0, -HEIGHT / Math.tan(rad));
+    cam.updateMatrixWorld(true);
+    const before = cam.position.clone();
+    H.wheel(c, {
+      dy,
+      clientX: rect.left + rect.width / 2,
+      clientY: rect.top + rect.height / 2
+    });
+    H.tickInput(c);
+    return before.distanceTo(cam.position) / (HEIGHT / Math.sin(rad));
+  }
+
+  const offStreet = () =>
+    H.representativeScene({
+      groundY: 0,
+      groundSize: 10,
+      building: { cx: 5000, cz: 0, width: 1, depth: 1, base: 0, height: 1 },
+      scatter: null
+    });
+  // A shallow roof edge under the camera; the view ray clears it.
+  const overRoof = () =>
+    H.representativeScene({
+      groundY: 0,
+      groundSize: 4000,
+      building: { cx: 0, cz: 4, width: 10, depth: 10, base: 0, height: 145 },
+      scatter: null
+    });
+
+  for (const [name, makeScene] of [
+    ['off the street, over a map', offStreet],
+    ['just above a tall roof', overRoof]
+  ]) {
+    for (const [dir, dy] of [
+      ['in', -100],
+      ['out', 100]
+    ]) {
+      it(`zooms ${dir} at 45 degrees at the flat rate ${name}`, () => {
+        const scene = makeScene();
+        if (name.startsWith('off')) scene.object3D.position.x = 1000;
+        scene.object3D.updateMatrixWorld(true);
+        expect(rate(45, scene, dy)).toBeGreaterThan(ZOOM_PER_WHEEL_TICK * 0.9);
+        expect(rate(45, scene, dy)).toBeLessThan(ZOOM_PER_WHEEL_TICK * 1.1);
+      });
+    }
+  }
+});

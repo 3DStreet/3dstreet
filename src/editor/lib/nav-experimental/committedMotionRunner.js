@@ -16,17 +16,13 @@ import { ENCLOSURE_PROBE_UP_MARGIN_METRES } from './constants.js';
 const GROUND_PROBE_DIR = Object.freeze(new THREE.Vector3(0, -1, 0));
 
 // The committed-motion runner. Every camera-owning tween the nav system
-// runs — recovery ease-back, double-click teleport, and the four preset-pose
+// runs — double-click teleport, and the four preset-pose
 // motions (pop-to-roof / swoop-to / rise-to-drone / fall-to) — is a "committed
 // motion": only its ENDPOINT is validated; the path may pass through solid.
 // This module concentrates the parts those tweens duplicated — the ownership
 // flags, the anti-stranding cancel, the per-tick write-funnel commit, and the
-// onDone settle epilogue — behind TWO entry points (glossary: Runner entry
-// modes):
+// onDone settle epilogue — behind one entry point:
 //
-//   - runRecovery(pose, durationMs, onHandoff): the recovery ease-back. It is
-//     the ONLY path that re-validates its target every tick and can hand off
-//     mid-tween to a pop-to-roof (the `_tick._currentTween` dance).
 //   - run(policy): the generic committed lerp for the five PRE-validated motions
 //     (teleport + the four presets). No per-tick re-validation; each caller
 //     supplies its own per-tick pose math (`onTick`) + exact endpoint
@@ -40,7 +36,7 @@ const GROUND_PROBE_DIR = Object.freeze(new THREE.Vector3(0, -1, 0));
 export class CommittedMotionRunner {
   constructor(ctx) {
     this._ctx = ctx;
-    // "A recovery ease-back / preset motion owns the camera" and "the double-click
+    // "A preset motion owns the camera" and "the double-click
     // teleport owns the camera" — the two passive-input gates;
     // `ownsCamera()` = their OR.
     this._recoveryActive = false;
@@ -52,15 +48,15 @@ export class CommittedMotionRunner {
     this._raycaster = new THREE.Raycaster();
   }
 
-  // A camera-owning tween (recovery ease-back / preset motion OR the double-click
+  // A camera-owning tween (preset motion OR the double-click
   // teleport) is in flight. The PASSIVE input gates (wheel, WASD, toolbar zoom,
   // the legit-snapshot) read this so neither races the tween.
   ownsCamera() {
     return this._recoveryActive || this._teleportActive;
   }
 
-  // A recovery ease-back / preset motion (NOT the teleport) is in flight. Read
-  // by the gesture-end recovery guard and the context-button busy predicate.
+  // A preset motion (NOT the teleport) is in flight. Read by the context-button
+  // busy predicate.
   isRecovering() {
     return this._recoveryActive;
   }
@@ -81,98 +77,7 @@ export class CommittedMotionRunner {
     this._ctx.cancelFocusGlide?.();
   }
 
-  // Door 1 (glossary: Runner entry modes) — the recovery ease-back. Tween the
-  // camera back to a stored pose
-  // (position + quaternion + center), re-validating the TARGET against current
-  // geometry every tick: a newly-streamed tile can render it no longer legit,
-  // so hand off to `onHandoff` (pop-to-roof) exactly once. On a clean finish,
-  // reseed the legit-pose snapshot from the committed pose (derived grounded).
-  runRecovery(pose, durationMs, onHandoff) {
-    const ctx = this._ctx;
-    const camera = ctx.camera;
-    const center = ctx.center;
-    const funnel = ctx.funnel;
-    const startPos = camera.position.clone();
-    const startQuat = camera.quaternion.clone();
-    const startCenter = center.clone();
-    const endPos = pose.position.clone();
-    const endQuat = pose.quaternion.clone();
-    const endCenter = pose.center.clone();
-    // Route the start through the shared cancel so a prior camera-owning tween
-    // can't strand its flag. No prior tween in the normal recovery flow → no-op
-    // there (behaviour-preserving).
-    this.cancel();
-    this._recoveryActive = true;
-    // Single mid-tween hand-off latch (KD-36). When the hand-off fires on the SAME frame
-    // the tween reaches its final frame, TickAnimator's `sub` still runs its
-    // trailing terminal block AFTER onTick returns — it would (a) null
-    // `_currentTween`, clobbering the just-started pop tween's handle, and (b)
-    // run this stale `onDone`, re-clearing recovery and reseeding to the
-    // superseded ease-back target. `handedOff` short-circuits onDone;
-    // `handoffTween` (the captured pop handle) is restored as `_currentTween` so
-    // the pop tween isn't orphaned.
-    let handedOff = false;
-    let handoffTween = null;
-    ctx.tick.animate({
-      durationMs,
-      onTick: (eased, tRaw) => {
-        // Re-validate the stored TARGET against current geometry each tick
-        // (cheap — the same short probe used at tween start). Hand off to
-        // pop-to-roof exactly once.
-        if (!handedOff && !this.poseStillLegit(pose)) {
-          handedOff = true;
-          ctx.tick.cancel();
-          this._recoveryActive = false;
-          onHandoff();
-          // Capture the pop tween's handle (if the handoff started one) so a
-          // trailing terminal block on this same final frame can't orphan it.
-          handoffTween = ctx.tick.captureCurrent();
-          return;
-        }
-        camera.position.lerpVectors(startPos, endPos, eased);
-        camera.quaternion.slerpQuaternions(startQuat, endQuat, eased);
-        center.lerpVectors(startCenter, endCenter, eased);
-        camera.updateMatrixWorld();
-        // Per-tick commit: the ease-back moves the camera by a non-wheel
-        // mechanism, so clear the wheel zoom-undo memory + resolve the letterbox
-        // (hysteresis, tween-scoped) + dispatch `change`. Skip on the TERMINAL
-        // frame (tRaw >= 1): onDone's funnel.dispatch() resolves the letterbox at
-        // exact-T and fires the one authoritative `change` for the settle. Without
-        // this gate the final frame runs BOTH this hysteresis commit AND onDone's
-        // exact-T dispatch in one tickAnimator sub() call — two resolves, two
-        // `change` events (and a possible contradictory double modechange).
-        if (tRaw < 1) funnel.commitTween('tween');
-      },
-      onDone: () => {
-        // Superseded by a same-frame hand-off — do not run the stale terminal
-        // commit. Restore the pop tween's handle in case the trailing block
-        // nulled it.
-        if (handedOff) {
-          ctx.tick.adoptHandle(handoffTween);
-          return;
-        }
-        camera.position.copy(endPos);
-        camera.quaternion.copy(endQuat);
-        center.copy(endCenter);
-        camera.updateMatrixWorld();
-        funnel.invalidateWheelMemory('tween');
-        this._recoveryActive = false;
-        // A recovery returns to lastLegitPose, but "legit" is at-or-ABOVE the
-        // floor + eye-margin — it can settle you hovering. DERIVE grounded from
-        // the settled pose rather than force-true, so a hover recovery does not
-        // falsely ground.
-        ctx.grounded.deriveFromPose();
-        ctx.sensor.reseedLegitPose();
-        // Refresh the context-button snapshot on the settle frame (uniform with
-        // every other committed-motion settle) so the button icon is correct on
-        // arrival, not one idle tick later.
-        ctx.sensor.refreshContextSnapshot();
-        funnel.dispatch();
-      }
-    });
-  }
-
-  // Door 2 (glossary: Runner entry modes) — the generic committed lerp for the
+  // The generic committed lerp for the
   // five PRE-validated motions
   // (teleport + the four presets). The caller supplies:
   //   - ownership: 'teleport' | 'recovery' (which passive-input gate to hold)
@@ -211,7 +116,7 @@ export class CommittedMotionRunner {
       ease,
       onTick: (eased, tRaw) => {
         onTick(eased);
-        // Terminal-frame gate — see runRecovery: onDone's dispatch() owns the
+        // Terminal-frame gate — onDone's dispatch() owns the
         // settle's single exact-T letterbox resolve + `change`, so skip the
         // per-tick hysteresis commit on the last frame to avoid a double
         // resolve / double `change` emit in the same tickAnimator sub() call.

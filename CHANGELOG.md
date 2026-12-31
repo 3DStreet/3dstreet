@@ -9,6 +9,13 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Buildings no longer trap the camera.** Zoom in on something behind a building
+  and you now pass through instead of slowing to a stop at the wall. Orbit into a
+  building and you keep turning around the same point, and the camera stays where
+  you leave it ([#2345](https://github.com/3DStreet/3dstreet/issues/2345)).
+- **Zooming at an angle is as fast as from above.** On a map, zooming in or out of
+  a tilted view no longer crawls
+  ([#2353](https://github.com/3DStreet/3dstreet/issues/2353)).
 - **Start designing before you sign in.** Picking a template, or opening a
   Streetmix or StreetPlan link, now takes you straight to your street. Without
   an account your work stays in the tab, and 3DStreet asks you to sign in when

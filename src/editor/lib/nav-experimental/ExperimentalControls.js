@@ -61,7 +61,7 @@ import { WasdFlight, MOVEMENT_KEY_CODES } from './wasdFlight.js';
 import { DragGestureController } from './dragGestureController.js';
 import { TouchGestureController } from './touchGestureController.js';
 import { TransitionController } from './transitionController.js';
-import { RecoveryService } from './recoveryService.js';
+import { ViewTarget } from './viewTarget.js';
 import { DoubleClickNav } from './doubleClickNav.js';
 import { CompassController } from './compassController.js';
 import {
@@ -233,6 +233,9 @@ export class ExperimentalControls extends THREE.EventDispatcher {
       get drag() {
         return self._drag;
       },
+      get viewTarget() {
+        return self._viewTarget;
+      },
       get transition() {
         return self._transition;
       },
@@ -296,7 +299,7 @@ export class ExperimentalControls extends THREE.EventDispatcher {
       resolveLetterbox: this._ctx.resolveLetterbox
     });
     // Committed-motion runner: the single home for every camera-owning
-    // tween (recovery ease-back, teleport, and the four preset motions) — the
+    // tween (teleport and the four preset motions) — the
     // ownership flags, the anti-stranding cancel, the per-tick write-funnel
     // commit, and the parameterized settle epilogue.
     this._runner = new CommittedMotionRunner(this._ctx);
@@ -316,9 +319,8 @@ export class ExperimentalControls extends THREE.EventDispatcher {
     // street / rise-to-drone / fall-to) + the context-view-button resolver + the
     // ActionBar zoom. Each preset hands its tween to the runner.
     this._transition = new TransitionController(this._ctx);
-    // Recovery service: the gesture-end ease-back-or-pop policy (uses the runner
-    // + the transition controller's pop-to-roof; reached by the mouseup router).
-    this._recovery = new RecoveryService(this._ctx);
+    // What the user is looking at, kept while a building is in the way (#2345).
+    this._viewTarget = new ViewTarget(this._ctx);
     // Double-click navigation: classify → desired pose → standoff → teleport
     // tween via the runner. Called from viewport.js on the doubleclick event.
     this._dblclick = new DoubleClickNav(this._ctx);
@@ -763,6 +765,7 @@ export class ExperimentalControls extends THREE.EventDispatcher {
     // recovery never tweens back to the pre-reset pose. It re-seeds on the
     // next legit tick.
     this._sensor.lastLegitPose = null;
+    this._viewTarget.forget();
     // Re-derive grounded from the post-reset pose (the reset
     // camera at (0,15,30) is high → not-grounded unless a floor sits near it).
     this._groundedState.deriveFromPose();
@@ -1086,7 +1089,7 @@ export class ExperimentalControls extends THREE.EventDispatcher {
         if (this._isInactive() || this._tweenOwnsCamera()) return;
         this._wheel.accumulatePinch(ticks, point);
       },
-      settle: () => this._recoverAfterDrag()
+      settle: () => this._sensor.refreshContextSnapshot()
     });
     el.addEventListener('mousedown', this._onMouseDown, false);
     el.addEventListener('wheel', this._onWheel, { passive: false });
@@ -1262,7 +1265,7 @@ export class ExperimentalControls extends THREE.EventDispatcher {
   // window listeners bind their identity) but are thin routers over the drag
   // controller: the orchestrator owns only the passive-input guard, the
   // window-listener attach/detach, the mid-tween abort, and the gesture-end
-  // recovery call.
+  // sensor refresh.
   _onMouseDown(event) {
     if (this._isInactive()) return;
     const mode = this._drag.decideMouseMode(event);
@@ -1289,16 +1292,10 @@ export class ExperimentalControls extends THREE.EventDispatcher {
     const endedMode = this._drag.endGesture();
     window.removeEventListener('mousemove', this._onMouseMove, false);
     window.removeEventListener('mouseup', this._onMouseUp, false);
-    if (endedMode === 'pan' || endedMode === 'rotate') this._recoverAfterDrag();
-  }
-
-  _recoverAfterDrag() {
-    // Gesture-end correction — the one bounded automatic motion
-    // the principle allows. If a camera-drag (pan/rotate) ended with the camera
-    // inside a building (not legit), ease it back to the most recent legit pose
-    // (or pop to the roof if none / no longer valid).
-    if (!this._runner.isRecovering()) {
-      this._recovery.maybeRecoverAtGestureEnd();
+    // `enclosed` is held during a drag; read it afresh now. The camera stays
+    // where the drag left it, inside a building or not (KD-17).
+    if (endedMode === 'pan' || endedMode === 'rotate') {
+      this._sensor.refreshContextSnapshot();
     }
   }
 
