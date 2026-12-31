@@ -245,6 +245,7 @@ function fitInstances(mesh, pads) {
 export class StreetGround {
   patches = new Map();
   instances = new Set();
+  footprints = new Set();
   update(groups, components) {
     if (!components.length && !this.signature) return false;
     const pads = [];
@@ -274,6 +275,7 @@ export class StreetGround {
     this.signature = signature;
     this.clear();
     if (!pads.length) return true;
+    for (const pad of pads) this.footprints.add(pad.owner);
     for (const group of ground) {
       group.updateWorldMatrix(true, true);
       for (const mesh of group.children) {
@@ -288,6 +290,7 @@ export class StreetGround {
     return true;
   }
   clear() {
+    this.footprints.clear();
     for (const attr of this.instances) {
       attr.array.fill(0);
       attr.needsUpdate = true;

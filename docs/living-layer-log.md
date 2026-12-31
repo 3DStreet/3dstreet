@@ -182,3 +182,7 @@ The editor kept activation false through the pin, undo/redo, selection and a loc
 Dragging a 100 m managed street across the Common moved the road surface from 10.854 to 11.387 m with undo/redo within 1 mm. Its vertical handle preserved 6.418 m of clearance through the next move. Snapping back placed the roadway at 11.204 m on the slope. All 15 terrain probes matched the dirt plane 15 cm below that roadway, with three tree and two lamp positions now masked.
 
 Missing manifest trial returned the picker to No Map with the original scene. The first automated retry hit a 3 s click timeout. A follow-up confirmed the button was accessible, cancelled during a delayed parent without a leak, then loaded 52 tiles on the next selection without a page reload.
+
+### Capture readiness
+
+3DStreet's existing capture checks now include the staged city, tile requests, shading, labels, optional lens preparation and applied street footprints. A missing measured elevation stays unactivated. The editor's read-only map status reported loading-root during a delayed manifest, loading at 51 visible tiles with one detail request remaining, then idle and visually ready at 52. A managed street reported one applied volume, then zero with flattening off and one on restore. The local test returned to Properties after each read opened Console. 91 core and 386 editor tests passed with lint, formatting and locale checks.

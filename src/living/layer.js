@@ -366,6 +366,23 @@ export function buildLiving(
     tiles,
     info: { status: 'ok' },
     ready,
+    // Capture can start before the picker commits, or between geometry
+    // becoming idle and the last material/label request settling.
+    get preparing() {
+      const city = plugin.city;
+      return Boolean(
+        !tiles.group.visible ||
+        reported ||
+        city?.lens?.pending ||
+        (city?.lens &&
+          plugin.settings.display.sharpen &&
+          !city.lens.sharpReady) ||
+        (city && plugin.settings.display.labels && !city.labels.places)
+      );
+    },
+    get fittedStreets() {
+      return plugin.city?.streets.footprints;
+    },
     tick(active, renderer) {
       webgl = renderer;
       if (camera !== active) {
