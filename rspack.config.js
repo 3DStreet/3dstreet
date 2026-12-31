@@ -1,4 +1,5 @@
 const { rspack } = require('@rspack/core');
+const fs = require('fs');
 const path = require('path');
 const net = require('net');
 const { execSync } = require('child_process');
@@ -6,6 +7,10 @@ const Dotenv = require('dotenv-webpack');
 
 // Optional unpacked Living Boston release. Expose only rendering assets.
 const cityDir = process.env.LIVING_CITY_DIR;
+// Upstream names end in .gz. Staged releases already use the CDN keys.
+// Both layouts store the same gzip bytes.
+const citySuffix =
+  cityDir && fs.existsSync(path.join(cityDir, 'meta.json.gz')) ? '.gz' : '';
 const DEFAULT_PORT = 3333;
 
 // Don't watch dotfiles/dot-directories or node_modules in the static dirs.
@@ -71,8 +76,8 @@ const config = {
             ) {
               return next();
             }
-            const stream = require('fs').createReadStream(
-              path.join(cityDir, file + '.gz')
+            const stream = fs.createReadStream(
+              path.join(cityDir, file + citySuffix)
             );
             stream.on('error', () => res.sendStatus(404));
             stream.on('open', () => {
@@ -294,15 +299,23 @@ const config = {
 };
 
 module.exports = async () => {
+  let coverage;
   if (cityDir) {
     const { cityCoverage } = await import('./src/living/coverage.js');
-    const bytes = require('fs').readFileSync(
-      path.join(cityDir, 'meta.json.gz')
-    );
+    const bytes = fs.readFileSync(path.join(cityDir, 'meta.json' + citySuffix));
     const meta = JSON.parse(require('zlib').gunzipSync(bytes));
+    coverage = cityCoverage(meta);
+  } else if (process.env.LIVING_INDEX && process.env.LIVING_INVENTORY) {
+    // Let a staging operator try a remote version without a second copy of
+    // its data or a manifest request before a user opts into the map.
+    coverage = JSON.parse(
+      fs.readFileSync(process.env.LIVING_INVENTORY)
+    ).coverage;
+  }
+  if (coverage) {
     config.plugins.push(
       new rspack.DefinePlugin({
-        LIVING_COVERAGE: JSON.stringify(cityCoverage(meta))
+        LIVING_COVERAGE: JSON.stringify(coverage)
       })
     );
   }
