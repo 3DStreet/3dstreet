@@ -1485,7 +1485,15 @@
     "statusBar.fixed": "This layer can't be moved",
     "statusBar.release": "Release to finish",
     "statusBar.hand": "Hand tool: drag to move the view, right-drag or Shift-drag to turn it",
-    "statusBar.shape": "Shape tool: click to add points, Enter to finish"
+    "statusBar.shape": "Shape tool: click to add points, Enter to finish",
+    "shapeSidebar.lineType": "Line type",
+    "shapeSidebar.lineType.paint": "Road paint",
+    "shapeSidebar.lineType.tube": "3D line",
+    "shapeSidebar.linePattern": "Line pattern",
+    "shapeSidebar.linePattern.solid": "Solid",
+    "shapeSidebar.linePattern.dashed": "Dashed",
+    "shapeSidebar.lineDash": "Dash length",
+    "shapeSidebar.lineGap": "Gap length"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2973,7 +2981,15 @@
     "statusBar.fixed": "This layer can't be moved",
     "statusBar.release": "Release to finish",
     "statusBar.hand": "Hand tool: drag to move the view, right-drag or Shift-drag to turn it",
-    "statusBar.shape": "Shape tool: click to add points, Enter to finish"
+    "statusBar.shape": "Shape tool: click to add points, Enter to finish",
+    "shapeSidebar.lineType": "Line type",
+    "shapeSidebar.lineType.paint": "Road paint",
+    "shapeSidebar.lineType.tube": "3D line",
+    "shapeSidebar.linePattern": "Line pattern",
+    "shapeSidebar.linePattern.solid": "Solid",
+    "shapeSidebar.linePattern.dashed": "Dashed",
+    "shapeSidebar.lineDash": "Dash length",
+    "shapeSidebar.lineGap": "Gap length"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -4461,6 +4477,14 @@
     "statusBar.fixed": "This layer can't be moved",
     "statusBar.release": "Release to finish",
     "statusBar.hand": "Hand tool: drag to move the view, right-drag or Shift-drag to turn it",
-    "statusBar.shape": "Shape tool: click to add points, Enter to finish"
+    "statusBar.shape": "Shape tool: click to add points, Enter to finish",
+    "shapeSidebar.lineType": "Line type",
+    "shapeSidebar.lineType.paint": "Road paint",
+    "shapeSidebar.lineType.tube": "3D line",
+    "shapeSidebar.linePattern": "Line pattern",
+    "shapeSidebar.linePattern.solid": "Solid",
+    "shapeSidebar.linePattern.dashed": "Dashed",
+    "shapeSidebar.lineDash": "Dash length",
+    "shapeSidebar.lineGap": "Gap length"
   }
 }

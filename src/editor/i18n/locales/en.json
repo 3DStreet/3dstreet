@@ -3257,6 +3257,30 @@
   "shapeSidebar.lineColor": {
     "defaultMessage": "Line color"
   },
+  "shapeSidebar.lineDash": {
+    "defaultMessage": "Dash length"
+  },
+  "shapeSidebar.lineGap": {
+    "defaultMessage": "Gap length"
+  },
+  "shapeSidebar.linePattern": {
+    "defaultMessage": "Line pattern"
+  },
+  "shapeSidebar.linePattern.dashed": {
+    "defaultMessage": "Dashed"
+  },
+  "shapeSidebar.linePattern.solid": {
+    "defaultMessage": "Solid"
+  },
+  "shapeSidebar.lineType": {
+    "defaultMessage": "Line type"
+  },
+  "shapeSidebar.lineType.paint": {
+    "defaultMessage": "Road paint"
+  },
+  "shapeSidebar.lineType.tube": {
+    "defaultMessage": "3D line"
+  },
   "shapeSidebar.lineWidth": {
     "defaultMessage": "Line width"
   },

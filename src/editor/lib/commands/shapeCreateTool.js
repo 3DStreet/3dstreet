@@ -28,6 +28,11 @@
  */
 import { DEFAULT_SHAPE_STYLE } from '../shapeStyle.js';
 import {
+  LINE_DASH_MIN,
+  LINE_PATTERNS,
+  LINE_TYPES
+} from '../../../tested/paint-line.js';
+import {
   FILL_MATERIAL_IDS,
   FILL_PATTERNS,
   fillAngleFromRing
@@ -68,6 +73,10 @@ const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 export const STYLE_RULES = Object.freeze({
   lineColor: 'color',
   lineWidth: { min: 0, max: 50 },
+  lineType: LINE_TYPES,
+  linePattern: LINE_PATTERNS,
+  lineDash: { min: LINE_DASH_MIN, max: 1000 },
+  lineGap: { min: LINE_DASH_MIN, max: 1000 },
   fillColor: 'color',
   fillOpacity: { min: 0, max: 100, int: true },
   fillMaterial: FILL_MATERIAL_IDS,
@@ -673,7 +682,7 @@ const coordinateSchema = {
 
 export const styleSchema = {
   type: 'object',
-  description: `Shape style, the shape component's own property names; omitted ones take the Shape Tool defaults (line #ffe600 0.15 m, fill #ffe600 at 40% opacity, solid). fillMaterial: ${FILL_MATERIAL_IDS.join(', ')}. fillPattern: ${FILL_PATTERNS.join(', ')}. curveType: linear, smooth, arc (filletRadius for arc). Opacities are 0-100.`,
+  description: `Shape style, the shape component's own property names; omitted ones take the Shape Tool defaults (line #ffe600 0.15 m solid paint, fill #ffe600 at 40% opacity, solid). lineType: paint (flat road marking, lineWidth is its full width) or tube (3D pipe, lineWidth is its radius). linePattern dashed uses lineDash and lineGap, in metres, paint only. fillMaterial: ${FILL_MATERIAL_IDS.join(', ')}. fillPattern: ${FILL_PATTERNS.join(', ')}. curveType: linear, smooth, arc (filletRadius for arc). Opacities are 0-100.`,
   properties: Object.fromEntries(
     Object.entries(STYLE_RULES).map(([key, rule]) => [
       key,

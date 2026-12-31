@@ -37,8 +37,12 @@ describe('shape schema defaults vs DEFAULT_SHAPE_STYLE', () => {
   it('agrees on every sticky appearance default', () => {
     const schema = AFRAME.components.shape.schema;
     const keys = Object.keys(DEFAULT_SHAPE_STYLE);
-    expect(keys).toHaveLength(11);
-    for (const key of keys) {
+    expect(keys).toHaveLength(15);
+    // The one deliberate difference: new lines are painted, and a saved shape
+    // that names no type is one of the older tubes.
+    expect(schema.lineType.default).toBe('tube');
+    expect(DEFAULT_SHAPE_STYLE.lineType).toBe('paint');
+    for (const key of keys.filter((k) => k !== 'lineType')) {
       expect(schema[key].default).toBe(DEFAULT_SHAPE_STYLE[key]);
     }
     // Angle and Offset are per shape: schema properties, never sticky.
@@ -102,6 +106,10 @@ describe('shape schema defaults vs DEFAULT_SHAPE_STYLE', () => {
       [
         'lineColor',
         'lineWidth',
+        'lineType',
+        'linePattern',
+        'lineDash',
+        'lineGap',
         'closed',
         'selectInside',
         'fillColor',

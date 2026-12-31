@@ -6,7 +6,7 @@ import { Tooltip } from 'radix-ui';
 import PropertyRow from './PropertyRow';
 import Collapsible from '../Collapsible';
 import SurfaceSwatchOption from './SurfaceSwatchOption';
-import { toDisplay, toMetres } from './LengthPropertyRow';
+import LengthPropertyRow, { toDisplay, toMetres } from './LengthPropertyRow';
 import ColorWidget from '../widgets/ColorWidget';
 import NumberWidget from '../widgets/NumberWidget';
 import SelectWidget from '../widgets/SelectWidget';
@@ -22,6 +22,7 @@ import {
   resolveFillMaterial,
   resolveFillPattern
 } from '@/tested/shape-fill.js';
+import { LINE_PATTERNS } from '@/tested/paint-line.js';
 import styles from './PrimaryToolbar/PrimaryToolbar.module.scss';
 
 const COMPONENT = 'shape';
@@ -29,7 +30,24 @@ const COMPONENT = 'shape';
 const lineLabels = defineMessages({
   closed: { id: 'shapeSidebar.closed', defaultMessage: 'Closed' },
   lineColor: { id: 'shapeSidebar.lineColor', defaultMessage: 'Line color' },
-  lineWidth: { id: 'shapeSidebar.lineWidth', defaultMessage: 'Line width' }
+  lineWidth: { id: 'shapeSidebar.lineWidth', defaultMessage: 'Line width' },
+  lineType: { id: 'shapeSidebar.lineType', defaultMessage: 'Line type' },
+  linePattern: {
+    id: 'shapeSidebar.linePattern',
+    defaultMessage: 'Line pattern'
+  },
+  lineDash: { id: 'shapeSidebar.lineDash', defaultMessage: 'Dash length' },
+  lineGap: { id: 'shapeSidebar.lineGap', defaultMessage: 'Gap length' }
+});
+
+const lineTypeNames = defineMessages({
+  paint: { id: 'shapeSidebar.lineType.paint', defaultMessage: 'Road paint' },
+  tube: { id: 'shapeSidebar.lineType.tube', defaultMessage: '3D line' }
+});
+
+const linePatternNames = defineMessages({
+  solid: { id: 'shapeSidebar.linePattern.solid', defaultMessage: 'Solid' },
+  dashed: { id: 'shapeSidebar.linePattern.dashed', defaultMessage: 'Dashed' }
 });
 
 const messages = defineMessages({
@@ -570,6 +588,47 @@ export const ShapeStyleSectionControls = ({ entity }) => {
     );
   }
 
+  const lineSelectRow = (property, options, names) => {
+    const id = `shape-line-${property}`;
+    return (
+      <FillRow key={property} id={id} label={t(lineLabels[property])}>
+        <SelectWidget
+          id={id}
+          name={property}
+          value={options.includes(data[property]) ? data[property] : options[0]}
+          options={options}
+          formatOptionLabel={(option) => t(names[option.value])}
+          onChange={(_name, value) => update(property, value)}
+        />
+      </FillRow>
+    );
+  };
+
+  const painted = data.lineType === 'paint';
+  const lineRows = [
+    lineSelectRow('lineType', ['paint', 'tube'], lineTypeNames)
+  ];
+  if (painted) {
+    lineRows.push(
+      lineSelectRow('linePattern', LINE_PATTERNS, linePatternNames)
+    );
+    if (data.linePattern === 'dashed') {
+      for (const name of ['lineDash', 'lineGap']) {
+        lineRows.push(
+          <LengthPropertyRow
+            key={name}
+            name={name}
+            label={t(lineLabels[name])}
+            schema={schema[name]}
+            data={data[name]}
+            componentname={COMPONENT}
+            entity={entity}
+          />
+        );
+      }
+    }
+  }
+
   return (
     <div className="shape-style-controls">
       {['closed', 'lineColor', 'lineWidth'].map((name) =>
@@ -586,6 +645,7 @@ export const ShapeStyleSectionControls = ({ entity }) => {
           />
         ) : null
       )}
+      {lineRows}
       {/* Keyed on the shape and its closedness: Collapsible reads its
           starting state once, and an open polyline's group always starts
           collapsed, while a closed shape's remembers the panel preference. */}

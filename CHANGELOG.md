@@ -9,6 +9,12 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Draw road markings.** Lines you draw with the Shape Tool are now flat road
+  paint, in any color and width. Set _Line pattern_ to _Dashed_ and choose the
+  dash and gap lengths; dashes keep their size when you stretch the line. For the
+  raised line you had before, set _Line type_ to _3D line_. Shapes in your
+  existing scenes don't change
+  ([#2243](https://github.com/3DStreet/3dstreet/issues/2243)).
 - **Start designing before you sign in.** Picking a template, or opening a
   Streetmix or StreetPlan link, now takes you straight to your street. Without
   an account your work stays in the tab, and 3DStreet asks you to sign in when

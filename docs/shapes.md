@@ -9,12 +9,40 @@ The code is spread across several directories, so this file is the entry point:
 | Where                             | What                                                                                                                                                                                                                     |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `src/aframe-components/`          | `shape.js` (the component and its schema), `shape-vertex.js`, `shapeFillRender.js`, `shape-fill-textures.js` (a fill's textures)                                                                                         |
-| `src/tested/`                     | `shape-fill.js` (fill catalogues, UV frame, pattern geometry and tile raster)                                                                                                                                            |
+| `src/tested/`                     | `shape-fill.js` (fill catalogues, UV frame, pattern geometry and tile raster), `paint-line.js` (road paint geometry)                                                                                                     |
 | `src/editor/components/elements/` | `ShapeSidebar.jsx` (properties panel), `ShapeStyleSectionControls.jsx` (the Style section), `SurfaceSwatchOption.jsx`, `ShapeToolSection.jsx` (the Shape Tool settings), `ActionBar/ShapeDrawAction.jsx` (the draw tool) |
 | `src/editor/lib/`                 | `shapeStyle.js`, `shapeToolPrefs.js`, `shapeEditRules.js`, `shapeDrawRules.js`, `shapeDrawMessages.js`, `shapeSnap.js`, `shapeMeasure.js`, `ShapeReadouts.js`, `ShapeVertexControls.js`, `convertToShapes.js`            |
 | `src/editor/lib/commands/`        | `ShapeVertex{Insert,Move,Remove}Command.js`, `StreetConvertToShapesCommand.js`                                                                                                                                           |
 | `test/`                           | `editor/shape*.test.js`, `editor/shapeFill*.test.js`, `editor/components/ShapeStyle*.test.jsx`, `components/shape-*.test.js`                                                                                             |
 | `docs/`                           | `shape-vertex-editing.md` — how the on-canvas vertex handles, the measurement chips and the two buttons divide the work between them, and why                                                                            |
+
+## Line appearance
+
+`lineType` picks how the line is drawn (#2243):
+
+- **`paint`** is flat road paint, the default for new shapes. Its geometry comes
+  from `buildPaintLine` (`src/tested/paint-line.js`): a ribbon `lineWidth` metres
+  wide, with mitred corners. With `linePattern: dashed` every dash is cut to
+  `lineDash` metres with `lineGap` between, starting at the first vertex, so
+  lengthening the line adds dashes and never stretches them.
+- **`tube`** is the 3D pipe, for paths and annotations. Its `lineWidth` is the
+  **radius**, so a tube is twice as wide as paint of the same width.
+
+The schema default is `tube` while `DEFAULT_SHAPE_STYLE` says `paint`. That is
+deliberate, and the only key where the two differ: a saved shape omits default
+values, so every scene saved before paint existed has shapes with no `lineType`,
+and they must stay tubes.
+
+Paint is opaque and writes depth. It sits just above the fills
+(`PAINT_LIFT_M`), so stripes drawn on a filled lot show on it. Two helpers exist
+because it is thin and flat: an invisible strip at least 0.3 m wide, covering
+the gaps, takes the clicks; and the x-ray copy of the line shows only while the
+shape is being drawn or is selected (`setLineOverlayVisible`), so paint never
+shows through the cars on it. Like the fill, a painted line is level across and
+follows its vertices, not the ground between them.
+
+Street stripes (`street-generated-striping`) still use textures; moving them to
+this renderer is a later step of #2243.
 
 ## Fill appearance
 
@@ -162,8 +190,8 @@ as controls, and which module owns which gesture — is
 ## Sticky style
 
 The **sticky style** is the appearance a newly drawn shape inherits: every key
-of `SHAPE_STYLE_SPEC` in `src/editor/lib/shapeStyle.js` — the line's colour and
-width and the fill's material, pattern, opacities, colours and sizes. The fill's
+of `SHAPE_STYLE_SPEC` in `src/editor/lib/shapeStyle.js` — the line's colour,
+width, type and dashes and the fill's material, pattern, opacities, colours and sizes. The fill's
 Angle and Offsets are deliberately not in it: each shape takes its Angle from
 its own first side, and an Offset lines a pattern up with one shape's edge.
 
@@ -261,9 +289,7 @@ A pattern's spacing and width are floored the same way, at their schema
 minimums.
 
 Cold start — nothing persisted, nothing restyled — is the `shape` component's
-own schema defaults, so the first shape a user ever draws is identical to what
-they got before this feature existed, and identical to a shape created via Add
-Layer. `DEFAULT_SHAPE_STYLE` mirrors those schema literals rather than reading
+own schema defaults, except that the line is road paint (see Line appearance). `DEFAULT_SHAPE_STYLE` mirrors those schema literals rather than reading
 them, so that an A-Frame schema still carries a literal default; a test in the
 components suite compares the two and fails if either moves.
 

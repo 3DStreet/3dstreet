@@ -327,6 +327,7 @@ export function useShapeDrawTool(changeTransformMode, isActive) {
       // has already nulled the ref and detached the element.
       if (previewElRef.current !== previewEl) return;
       readoutsRef.current = new ShapeReadouts(previewEl);
+      previewEl.components.shape?.setLineOverlayVisible?.(true);
       const state = useStore.getState();
       readoutsRef.current.setUnits(state.unitsPreference);
       readoutsRef.current.setDisplay(state.shapeToolSettings);

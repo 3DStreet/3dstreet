@@ -345,7 +345,7 @@ e.g. reference CAD geometry beside the proposed design.
 {
   "coordinateSystem": "wgs84",
   "parentId": "group-…",
-  "style": { "lineColor": "#ffffff", "lineWidth": 0.15 },
+  "style": { "lineColor": "#ffffff", "lineWidth": 0.15, "lineType": "paint" },
   "shapes": [
     {
       "name": "Island edge",

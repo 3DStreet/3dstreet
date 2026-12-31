@@ -76,6 +76,10 @@ const bool = (def) => ({
 const SCHEMA = {
   lineColor: color('#ffe600'),
   lineWidth: num(0.15, { min: 0 }),
+  lineType: str('tube', { oneOf: ['tube', 'paint'] }),
+  linePattern: str('solid', { oneOf: ['solid', 'dashed'] }),
+  lineDash: num(2, { min: 0.05 }),
+  lineGap: num(4, { min: 0.05 }),
   closed: bool(false),
   selectInside: bool(true),
   fillColor: color('#ffe600'),
@@ -217,7 +221,7 @@ const fillWrites = () =>
     e.type === 'multi' ? e.payload.map(([, p]) => p) : [e.payload]
   );
 
-const LINE = ['Closed', 'Line color', 'Line width'];
+const LINE = ['Closed', 'Line color', 'Line width', 'Line type'];
 const MAT = ['Fill material', 'Material opacity (%)'];
 const PLACE = ['Angle', 'Offset along', 'Offset across'];
 const PAT = ['Pattern opacity (%)', 'Pattern color'];
@@ -280,6 +284,22 @@ describe('the shape Style section', () => {
     }
   });
 
+  it('offers a pattern for paint, and dash lengths for a dashed one', () => {
+    const lineRows = (over) => {
+      const { container, unmount } = renderPanel(makeShape(over));
+      const rows = rowLabels(container);
+      unmount();
+      return rows.slice(LINE.length, rows.indexOf(MAT[0]));
+    };
+    expect(lineRows({ linePattern: 'dashed' })).toEqual([]);
+    expect(lineRows({ lineType: 'paint' })).toEqual(['Line pattern']);
+    expect(lineRows({ lineType: 'paint', linePattern: 'dashed' })).toEqual([
+      'Line pattern',
+      'Dash length',
+      'Gap length'
+    ]);
+  });
+
   it('writes the shared values to their one property', () => {
     const entity = makeShape({ fillPattern: 'checkerboard' });
     const { container } = renderPanel(entity);
@@ -338,7 +358,7 @@ describe('Reset to default', () => {
       ) {
         continue;
       }
-      expect(data[k], k).toBe(s.default);
+      expect(data[k], k).toBe(k === 'lineType' ? 'paint' : s.default);
     }
     expect(data.closed).toBe(true);
     expect(data.fillAngle).toBe(30);
@@ -352,7 +372,9 @@ describe('Reset to default', () => {
   });
 
   it('is disabled when the shape already has the default style', () => {
-    const { container } = renderPanel(makeShape({ fillAngle: 45 }));
+    const { container } = renderPanel(
+      makeShape({ fillAngle: 45, lineType: 'paint' })
+    );
     expect(resetButton(container).disabled).toBe(true);
   });
 });
