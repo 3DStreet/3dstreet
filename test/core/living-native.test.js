@@ -1,6 +1,7 @@
 /* global describe, it */
 import assert from 'assert';
 import {
+  cityBuildDate,
   focusDistance,
   nativeIndex,
   NativeBoston
@@ -10,6 +11,22 @@ import { treeInstances, setTreeDetail } from '../../src/living/native/trees.js';
 import { Group, Vector3 } from 'three';
 
 describe('Living Boston native release', () => {
+  it('preserves only real build dates at the precision recorded by the city', () => {
+    assert.equal(cityBuildDate('2026-11-30'), '2026-11-30');
+    assert.equal(cityBuildDate('2024-02-29'), '2024-02-29');
+    for (const invalid of [
+      undefined,
+      null,
+      0,
+      '2025-02-29',
+      '2026-13-01',
+      '2026-1-2',
+      '2026-10-01T01:00Z'
+    ]) {
+      assert.equal(cityBuildDate(invalid), null);
+    }
+  });
+
   it('switches canopy detail in place and restores every close tree', () => {
     const geometry = treeInstances(new Int16Array(400));
     const positions = geometry.attributes.position;

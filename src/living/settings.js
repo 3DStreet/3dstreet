@@ -51,6 +51,7 @@ function load() {
 }
 export const citySettings = createStore(() => ({
   active: false,
+  built: null,
   origin: null,
   solar: {},
   display: load(),

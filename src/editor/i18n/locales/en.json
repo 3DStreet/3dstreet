@@ -2159,6 +2159,9 @@
   "living.lowSun": {
     "defaultMessage": "The sun dial stops at 10° above the horizon."
   },
+  "living.mapBuilt": {
+    "defaultMessage": "Map built {date}"
+  },
   "living.occlusion": {
     "defaultMessage": "Ambient occlusion"
   },

@@ -719,6 +719,7 @@
   "living.loadError": "Living Cities n’a pas pu charger Boston.",
   "living.loading": "Chargement de Living Cities…",
   "living.lowSun": "Le cadran solaire s’arrête à 10° au-dessus de l’horizon.",
+  "living.mapBuilt": "Carte générée le {date}",
   "living.occlusion": "Occlusion ambiante",
   "living.outside": "Living Cities est disponible uniquement dans le centre de Boston.",
   "living.preview": "La saison et les surfaces ne modifient la ville que pour cette session. Le préréglage de la scène et le cadran solaire contrôlent son éclairage.",

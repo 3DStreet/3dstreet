@@ -59,7 +59,7 @@ const labels = defineMessages({
 
 export function LivingDisplay() {
   const intl = useIntl();
-  const { active, display } = useStore(citySettings);
+  const { active, built, display } = useStore(citySettings);
   if (!active) return null;
   return (
     <div className={styles.cityOptions}>
@@ -85,6 +85,24 @@ export function LivingDisplay() {
           <FormattedMessage id="living.reset" defaultMessage="Reset defaults" />
         </button>
       </div>
+      {built && (
+        <p>
+          <FormattedMessage
+            id="living.mapBuilt"
+            defaultMessage="Map built {date}"
+            values={{
+              date: (
+                <time dateTime={built}>
+                  {intl.formatDate(built, {
+                    dateStyle: 'medium',
+                    timeZone: 'UTC'
+                  })}
+                </time>
+              )
+            }}
+          />
+        </p>
+      )}
       {Object.keys(CITY_DEFAULTS).map((name) => {
         if (name === 'fineShadows' && !display.shadows) return null;
         if (name === 'facades' && !display.buildings) return null;

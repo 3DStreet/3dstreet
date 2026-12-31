@@ -486,6 +486,7 @@ export function buildLiving(
             renderOnDemand?.retain();
             citySettings.setState({
               active: true,
+              built: plugin.city.built,
               origin: { latitude: geo.latitude, longitude: geo.longitude }
             });
             loadShading();
@@ -539,7 +540,7 @@ export function buildLiving(
       tiles.removeEventListener('tile-visibility-change', onDraw);
       if (plugin.city && tiles.group.visible) {
         renderOnDemand?.release();
-        citySettings.setState({ active: false, origin: null });
+        citySettings.setState({ active: false, built: null, origin: null });
       }
       if (!tiles.root || tiles.loadingTiles.size) {
         // Let the renderer abort outstanding tile requests immediately.

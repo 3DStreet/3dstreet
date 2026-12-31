@@ -719,6 +719,7 @@
   "living.loadError": "Living Cities no pudo cargar Boston.",
   "living.loading": "Cargando Living Cities…",
   "living.lowSun": "El control solar se detiene a 10° sobre el horizonte.",
+  "living.mapBuilt": "Mapa generado el {date}",
   "living.occlusion": "Oclusión ambiental",
   "living.outside": "Living Cities solo está disponible en el centro de Boston.",
   "living.preview": "La estación y las superficies solo se aplican a la ciudad durante esta sesión. La iluminación depende del ajuste de la escena y del dial solar.",

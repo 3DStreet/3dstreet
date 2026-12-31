@@ -18,6 +18,19 @@ import { CityOcclusion } from './occlusion.js';
 import { StreetGround } from './street-ground.js';
 import { grade, lens } from './native/grade.js';
 
+// The upstream bake records a calendar date, with no time or zone.
+// Missing or malformed provenance must not stop a map from opening.
+export function cityBuildDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return null;
+  }
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value
+    ? value
+    : null;
+}
+
 // Native grids are indexed east/north. Keep the original 8 km review area.
 // Ground and buildings have independent coarse coverage and refinement.
 export function nativeIndex(meta) {
@@ -208,6 +221,7 @@ export class NativeBoston {
     this.labels.set(places, (x, z) => sampleHeight(this.u, x, z));
   }
   init(meta) {
+    this.built = cityBuildDate(meta.built);
     this.hoods = meta.hoods ?? [];
     const { gw, gh, gx0, gn0, cell } = meta;
     if (

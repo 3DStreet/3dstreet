@@ -27,6 +27,25 @@ describe('Living Cities inspector controls', () => {
     expect(container.childElementCount).toBe(0);
   });
 
+  it('shows the map build date without shifting it into the previous local day', () => {
+    citySettings.setState({ active: true, built: '2026-11-30' });
+    const { container } = render(
+      <IntlProvider locale="en-US" timeZone="America/Los_Angeles">
+        <LivingDisplay />
+      </IntlProvider>
+    );
+    const time = container.querySelector('time');
+    expect(time.dateTime).toBe('2026-11-30');
+    expect(time.parentElement.textContent).toBe('Map built Nov 30, 2026');
+  });
+
+  it('omits the date when the source has no build date', () => {
+    citySettings.setState({ active: true });
+    const { container } = show();
+    expect(container.querySelector('time')).toBeNull();
+    expect(screen.queryByText(/Map built/)).toBeNull();
+  });
+
   it('only applies a valid Boston time on request, keeping the scene sun limits', () => {
     citySettings.setState({
       active: true,
