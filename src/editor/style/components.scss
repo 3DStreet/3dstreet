@@ -2490,6 +2490,26 @@ a.help-linkhover {
     object-fit: cover;
     display: inline-block;
   }
+  // The two road paint colors, under the Line color field.
+  .road-colors {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: 0 0 6px;
+  }
+  .road-color {
+    width: 28px;
+    height: 16px;
+    padding: 0;
+    border: 1px solid variables.$darkgray-700;
+    border-radius: 4px;
+    cursor: pointer;
+    &[aria-pressed='true'],
+    &:focus-visible {
+      outline: 2px solid variables.$lightgray-300;
+      outline-offset: 1px;
+    }
+  }
 }
 
 // A model's width, height and depth (ModelSizeSection): three columns, each

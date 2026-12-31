@@ -458,6 +458,7 @@ describe('Shape Tool settings while drawing', () => {
         'lineDash',
         'lineGap',
         'linePattern',
+        'lineSpacing',
         'lineType',
         'lineWidth'
       ].sort()

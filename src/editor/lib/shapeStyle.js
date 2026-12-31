@@ -22,6 +22,7 @@ import {
   LINE_DASH_MIN,
   LINE_GAP_DEFAULT,
   LINE_PATTERNS,
+  LINE_SPACING_DEFAULT,
   LINE_TYPES
 } from '../../tested/paint-line.js';
 
@@ -42,7 +43,8 @@ const STORAGE_KEY = 'lastShapeStyle';
 // `closed` and `selectInside` are deliberately absent: `closed` is geometry
 // rather than appearance, and `selectInside` is a per-shape escape valve for a
 // fill big enough to swallow clicks — neither is something a user expresses as
-// a drawing preference. So are the fill's Angle and Offsets: Angle is taken
+// a drawing preference. So are the line's offset and dash start, which fit one
+// line to what is beside or before it, and the fill's Angle and Offsets: Angle is taken
 // from each shape's own first side when it is drawn, and an Offset lines a
 // pattern up with one particular shape's edge, so carrying either to the next
 // shape would be wrong for it.
@@ -62,6 +64,7 @@ const SHAPE_STYLE_SPEC = {
   linePattern: { kind: 'enum', default: 'solid', oneOf: LINE_PATTERNS },
   lineDash: { kind: 'number', default: LINE_DASH_DEFAULT, min: LINE_DASH_MIN },
   lineGap: { kind: 'number', default: LINE_GAP_DEFAULT, min: LINE_DASH_MIN },
+  lineSpacing: { kind: 'number', default: LINE_SPACING_DEFAULT, min: 0 },
   fillColor: { kind: 'color', default: '#ffe600' },
   fillOpacity: { kind: 'int', default: 40, min: 0, max: 100 },
   fillMaterial: {

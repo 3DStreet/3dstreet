@@ -3248,9 +3248,6 @@
   "shapeSidebar.fillTintHelp": {
     "defaultMessage": "Colors the texture. White shows it as it is."
   },
-  "shapeSidebar.fillWhenOpen": {
-    "defaultMessage": "Fill (applies when closed)"
-  },
   "shapeSidebar.length": {
     "defaultMessage": "Length {label}"
   },
@@ -3260,17 +3257,44 @@
   "shapeSidebar.lineDash": {
     "defaultMessage": "Dash length"
   },
+  "shapeSidebar.lineDashStart": {
+    "defaultMessage": "Dash start"
+  },
   "shapeSidebar.lineGap": {
     "defaultMessage": "Gap length"
   },
+  "shapeSidebar.lineOffset": {
+    "defaultMessage": "Side offset"
+  },
   "shapeSidebar.linePattern": {
-    "defaultMessage": "Line pattern"
+    "defaultMessage": "Line"
+  },
+  "shapeSidebar.linePattern.custom": {
+    "defaultMessage": "Custom dashes"
   },
   "shapeSidebar.linePattern.dashed": {
     "defaultMessage": "Dashed"
   },
+  "shapeSidebar.linePattern.dashedSolid": {
+    "defaultMessage": "Dashed + solid"
+  },
+  "shapeSidebar.linePattern.double": {
+    "defaultMessage": "Double"
+  },
+  "shapeSidebar.linePattern.doubleDashed": {
+    "defaultMessage": "Double dashed"
+  },
+  "shapeSidebar.linePattern.shortDashed": {
+    "defaultMessage": "Short dashed"
+  },
   "shapeSidebar.linePattern.solid": {
     "defaultMessage": "Solid"
+  },
+  "shapeSidebar.linePattern.solidDashed": {
+    "defaultMessage": "Solid + dashed"
+  },
+  "shapeSidebar.lineSpacing": {
+    "defaultMessage": "Line spacing"
   },
   "shapeSidebar.lineType": {
     "defaultMessage": "Line type"
@@ -3355,6 +3379,12 @@
   },
   "shapeSidebar.reverse": {
     "defaultMessage": "Reverse"
+  },
+  "shapeSidebar.roadWhite": {
+    "defaultMessage": "Road white"
+  },
+  "shapeSidebar.roadYellow": {
+    "defaultMessage": "Road yellow"
   },
   "shapeSidebar.sectionTitle": {
     "defaultMessage": "Shape"

@@ -21,12 +21,27 @@ The code is spread across several directories, so this file is the entry point:
 `lineType` picks how the line is drawn (#2243):
 
 - **`paint`** is flat road paint, the default for new shapes. Its geometry comes
-  from `buildPaintLine` (`src/tested/paint-line.js`): a ribbon `lineWidth` metres
-  wide, with mitred corners. With `linePattern: dashed` every dash is cut to
-  `lineDash` metres with `lineGap` between, starting at the first vertex, so
-  lengthening the line adds dashes and never stretches them.
+  from `buildPaintLine` (`src/tested/paint-line.js`): one or two
+  strips, each `lineWidth` metres wide, with mitred corners. `linePattern` names
+  the strips left to right along the direction drawn (`solid-dashed` has the
+  solid one on the left, so Reverse swaps them); `lineSpacing` is the clear
+  distance between two. A dashed strip is cut into real `lineDash` lengths with
+  `lineGap` between, so lengthening the line adds dashes and never stretches
+  them.
 - **`tube`** is the 3D pipe, for paths and annotations. Its `lineWidth` is the
   **radius**, so a tube is twice as wide as paint of the same width.
+
+`lineOffset` moves the paint right of the vertices (negative: left), and
+`lineDashStart` is where along the line a dash begins, so a line can carry on
+another's rhythm. Both belong to one shape and are never sticky. Dashes are
+measured along the vertices' path and then moved sideways with it, so parallel
+lines keep their dashes side by side round a bend, as street stripes do; on the
+outside of a bend an offset dash is therefore a little longer than `lineDash`.
+
+The panel's **Line** picker offers `LINE_PRESETS`. A preset is only a pattern and
+its dash lengths: picking one keeps color, width and spacing. It is not stored:
+`linePresetOf` finds it from the values, and dashes that match none show as
+Custom.
 
 The schema default is `tube` while `DEFAULT_SHAPE_STYLE` says `paint`. That is
 deliberate, and the only key where the two differ: a saved shape omits default
@@ -43,6 +58,9 @@ follows its vertices, not the ground between them.
 
 Street stripes (`street-generated-striping`) still use textures; moving them to
 this renderer is a later step of #2243.
+
+Worn paint is a planned follow-up, not part of #2243: paint is one flat color
+now, and wear would come from a shader, a texture or both on the same geometry.
 
 ## Fill appearance
 
@@ -191,8 +209,8 @@ as controls, and which module owns which gesture — is
 
 The **sticky style** is the appearance a newly drawn shape inherits: every key
 of `SHAPE_STYLE_SPEC` in `src/editor/lib/shapeStyle.js` — the line's colour,
-width, type and dashes and the fill's material, pattern, opacities, colours and sizes. The fill's
-Angle and Offsets are deliberately not in it: each shape takes its Angle from
+width, type, pattern, dashes and spacing and the fill's material, pattern, opacities, colours and sizes. The line's
+offset and dash start and the fill's Angle and Offsets are deliberately not in it: each shape takes its Angle from
 its own first side, and an Offset lines a pattern up with one shape's edge.
 
 ### The rule

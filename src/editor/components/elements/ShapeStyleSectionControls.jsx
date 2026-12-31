@@ -22,7 +22,14 @@ import {
   resolveFillMaterial,
   resolveFillPattern
 } from '@/tested/shape-fill.js';
-import { LINE_PATTERNS } from '@/tested/paint-line.js';
+import {
+  LINE_PRESETS,
+  ROAD_WHITE,
+  ROAD_YELLOW,
+  linePresetOf,
+  patternHasDashes,
+  patternIsDouble
+} from '@/tested/paint-line.js';
 import styles from './PrimaryToolbar/PrimaryToolbar.module.scss';
 
 const COMPONENT = 'shape';
@@ -32,12 +39,20 @@ const lineLabels = defineMessages({
   lineColor: { id: 'shapeSidebar.lineColor', defaultMessage: 'Line color' },
   lineWidth: { id: 'shapeSidebar.lineWidth', defaultMessage: 'Line width' },
   lineType: { id: 'shapeSidebar.lineType', defaultMessage: 'Line type' },
-  linePattern: {
-    id: 'shapeSidebar.linePattern',
-    defaultMessage: 'Line pattern'
-  },
+  linePattern: { id: 'shapeSidebar.linePattern', defaultMessage: 'Line' },
   lineDash: { id: 'shapeSidebar.lineDash', defaultMessage: 'Dash length' },
-  lineGap: { id: 'shapeSidebar.lineGap', defaultMessage: 'Gap length' }
+  lineGap: { id: 'shapeSidebar.lineGap', defaultMessage: 'Gap length' },
+  lineSpacing: {
+    id: 'shapeSidebar.lineSpacing',
+    defaultMessage: 'Line spacing'
+  },
+  lineOffset: { id: 'shapeSidebar.lineOffset', defaultMessage: 'Side offset' },
+  lineDashStart: {
+    id: 'shapeSidebar.lineDashStart',
+    defaultMessage: 'Dash start'
+  },
+  white: { id: 'shapeSidebar.roadWhite', defaultMessage: 'Road white' },
+  yellow: { id: 'shapeSidebar.roadYellow', defaultMessage: 'Road yellow' }
 });
 
 const lineTypeNames = defineMessages({
@@ -47,15 +62,47 @@ const lineTypeNames = defineMessages({
 
 const linePatternNames = defineMessages({
   solid: { id: 'shapeSidebar.linePattern.solid', defaultMessage: 'Solid' },
-  dashed: { id: 'shapeSidebar.linePattern.dashed', defaultMessage: 'Dashed' }
+  dashed: { id: 'shapeSidebar.linePattern.dashed', defaultMessage: 'Dashed' },
+  'short-dashed': {
+    id: 'shapeSidebar.linePattern.shortDashed',
+    defaultMessage: 'Short dashed'
+  },
+  double: {
+    id: 'shapeSidebar.linePattern.double',
+    defaultMessage: 'Double'
+  },
+  'solid-dashed': {
+    id: 'shapeSidebar.linePattern.solidDashed',
+    defaultMessage: 'Solid + dashed'
+  },
+  'dashed-solid': {
+    id: 'shapeSidebar.linePattern.dashedSolid',
+    defaultMessage: 'Dashed + solid'
+  },
+  'double-dashed': {
+    id: 'shapeSidebar.linePattern.doubleDashed',
+    defaultMessage: 'Double dashed'
+  },
+  custom: {
+    id: 'shapeSidebar.linePattern.custom',
+    defaultMessage: 'Custom dashes'
+  }
 });
+
+// A small picture of each line for its dropdown option: strips seen from
+// above, running up the swatch, left strip first.
+const LINE_SWATCHES = {
+  solid: [''],
+  dashed: ['7 5'],
+  'short-dashed': ['3 3'],
+  double: ['', ''],
+  'solid-dashed': ['', '7 5'],
+  'dashed-solid': ['7 5', ''],
+  'double-dashed': ['7 5', '7 5']
+};
 
 const messages = defineMessages({
   fill: { id: 'shapeSidebar.fill', defaultMessage: 'Fill' },
-  fillWhenOpen: {
-    id: 'shapeSidebar.fillWhenOpen',
-    defaultMessage: 'Fill (applies when closed)'
-  },
   material: {
     id: 'shapeSidebar.fillMaterial',
     defaultMessage: 'Fill material'
@@ -245,6 +292,36 @@ const PatternSwatch = ({ pattern }) => (
 
 PatternSwatch.propTypes = { pattern: PropTypes.string.isRequired };
 
+const LineSwatch = ({ line, color }) => {
+  const strips = LINE_SWATCHES[line];
+  return (
+    <svg
+      className="surface-swatch"
+      viewBox="0 0 20 20"
+      aria-hidden="true"
+      style={{ background: SWATCH_BACKGROUND }}
+    >
+      {strips.map((dashes, i) => {
+        const x = strips.length > 1 ? 7 + i * 6 : 10;
+        return (
+          <path
+            key={i}
+            d={`M${x} 20 V0`}
+            stroke={color}
+            strokeWidth="3"
+            strokeDasharray={dashes || undefined}
+          />
+        );
+      })}
+    </svg>
+  );
+};
+
+LineSwatch.propTypes = {
+  line: PropTypes.string.isRequired,
+  color: PropTypes.string.isRequired
+};
+
 // The label text is the pointer target for the row's help: hovering it (and
 // resting ~0.4 s) opens the sentence beside the panel. The trigger is a plain
 // span, so it adds no tab stop; keyboard and screen-reader users get the same
@@ -314,8 +391,8 @@ FillRow.propTypes = {
  * section's collapsible header): the line rows, then a Fill group whose rows
  * follow the choices made in it - Color for a solid material and Tint for a
  * texture, the pattern's rows only once a pattern is chosen, and Angle and
- * Offset once there is something for them to place. On an open polyline the
- * group starts collapsed under a heading that says it does nothing yet.
+ * Offset once there is something for them to place. An open polyline has no
+ * Fill group.
  *
  * Every write is one undoable entityupdate, except that choosing a texture
  * when the material was Solid color also raises the material opacity to 100%
@@ -588,87 +665,154 @@ export const ShapeStyleSectionControls = ({ entity }) => {
     );
   }
 
-  const lineSelectRow = (property, options, names) => {
-    const id = `shape-line-${property}`;
-    return (
-      <FillRow key={property} id={id} label={t(lineLabels[property])}>
-        <SelectWidget
-          id={id}
-          name={property}
-          value={options.includes(data[property]) ? data[property] : options[0]}
-          options={options}
-          formatOptionLabel={(option) => t(names[option.value])}
-          onChange={(_name, value) => update(property, value)}
-        />
-      </FillRow>
-    );
+  const painted = data.lineType === 'paint';
+  const preset = linePresetOf(data) || 'custom';
+
+  // A preset's properties in one undo step, skipping those already set.
+  const onPresetChange = (_name, id) => {
+    const writes = Object.entries(LINE_PRESETS[id] || {})
+      .filter(([property, value]) => data[property] !== value)
+      .map(([property, value]) => [
+        'entityupdate',
+        { entity, component: COMPONENT, property, value }
+      ]);
+    if (writes.length) AFRAME.INSPECTOR.execute('multi', writes);
   };
 
-  const painted = data.lineType === 'paint';
+  const plainRow = (name) => (
+    <PropertyRow
+      key={name}
+      name={name}
+      label={t(lineLabels[name])}
+      schema={schema[name]}
+      data={data[name]}
+      componentname={COMPONENT}
+      isSingle={false}
+      entity={entity}
+    />
+  );
+  const lineLengthRow = (name) => (
+    <LengthPropertyRow
+      key={name}
+      name={name}
+      label={t(lineLabels[name])}
+      schema={schema[name]}
+      data={data[name]}
+      componentname={COMPONENT}
+      entity={entity}
+    />
+  );
+
   const lineRows = [
-    lineSelectRow('lineType', ['paint', 'tube'], lineTypeNames)
+    <FillRow
+      key="lineType"
+      id="shape-line-lineType"
+      label={t(lineLabels.lineType)}
+    >
+      <SelectWidget
+        id="shape-line-lineType"
+        name="lineType"
+        value={painted ? 'paint' : 'tube'}
+        options={['paint', 'tube']}
+        formatOptionLabel={(option) => t(lineTypeNames[option.value])}
+        onChange={(_name, value) => update('lineType', value)}
+      />
+    </FillRow>
   ];
   if (painted) {
     lineRows.push(
-      lineSelectRow('linePattern', LINE_PATTERNS, linePatternNames)
+      <FillRow
+        key="linePattern"
+        id="shape-line-linePattern"
+        label={t(lineLabels.linePattern)}
+      >
+        <SelectWidget
+          id="shape-line-linePattern"
+          name="linePattern"
+          value={preset}
+          options={[
+            ...Object.keys(LINE_PRESETS),
+            ...(preset === 'custom' ? ['custom'] : [])
+          ]}
+          formatOptionLabel={(option) => (
+            <span className="surface-option">
+              <LineSwatch
+                line={
+                  option.value === 'custom' ? data.linePattern : option.value
+                }
+                color={data.lineColor}
+              />
+              {t(linePatternNames[option.value])}
+            </span>
+          )}
+          onChange={onPresetChange}
+        />
+      </FillRow>
     );
-    if (data.linePattern === 'dashed') {
-      for (const name of ['lineDash', 'lineGap']) {
-        lineRows.push(
-          <LengthPropertyRow
-            key={name}
-            name={name}
-            label={t(lineLabels[name])}
-            schema={schema[name]}
-            data={data[name]}
-            componentname={COMPONENT}
-            entity={entity}
+  }
+  lineRows.push(plainRow('lineColor'));
+  if (painted) {
+    lineRows.push(
+      <div key="road-colors" className="road-colors">
+        {[
+          [ROAD_WHITE, lineLabels.white],
+          [ROAD_YELLOW, lineLabels.yellow]
+        ].map(([color, label]) => (
+          <button
+            key={color}
+            type="button"
+            className="road-color"
+            style={{ background: color }}
+            title={t(label)}
+            aria-label={t(label)}
+            aria-pressed={data.lineColor === color}
+            onClick={() => {
+              if (data.lineColor !== color) update('lineColor', color);
+            }}
           />
-        );
-      }
+        ))}
+      </div>
+    );
+  }
+  lineRows.push(lineLengthRow('lineWidth'));
+  if (painted) {
+    if (patternIsDouble(data.linePattern)) {
+      lineRows.push(lineLengthRow('lineSpacing'));
     }
+    if (patternHasDashes(data.linePattern)) {
+      lineRows.push(
+        ...['lineDash', 'lineGap', 'lineDashStart'].map(lineLengthRow)
+      );
+    }
+    lineRows.push(lineLengthRow('lineOffset'));
   }
 
   return (
     <div className="shape-style-controls">
-      {['closed', 'lineColor', 'lineWidth'].map((name) =>
-        schema[name] ? (
-          <PropertyRow
-            key={name}
-            name={name}
-            label={t(lineLabels[name])}
-            schema={schema[name]}
-            data={data[name]}
-            componentname={COMPONENT}
-            isSingle={false}
-            entity={entity}
-          />
-        ) : null
-      )}
+      {plainRow('closed')}
       {lineRows}
-      {/* Keyed on the shape and its closedness: Collapsible reads its
-          starting state once, and an open polyline's group always starts
-          collapsed, while a closed shape's remembers the panel preference. */}
-      <Collapsible
-        key={`${entity.object3D?.uuid}:${closed}`}
-        className="fill-subsection"
-        sectionKey={closed ? 'shape-fill' : undefined}
-        collapsed={!closed}
-      >
-        <div className="componentHeader collapsible-header">
-          <span className="componentTitle">
-            <span>{t(closed ? messages.fill : messages.fillWhenOpen)}</span>
-          </span>
-        </div>
-        <div>
-          {/* Its own provider: the panel's default lets the next label open
-              at once after the first, which in a column of labels means
-              tooltips chase the pointer down the panel. */}
-          <Tooltip.Provider delayDuration={400} skipDelayDuration={0}>
-            {fillRows}
-          </Tooltip.Provider>
-        </div>
-      </Collapsible>
+      {/* An open line has no inside to fill. */}
+      {closed && (
+        <Collapsible
+          key={entity.object3D?.uuid}
+          className="fill-subsection"
+          sectionKey="shape-fill"
+        >
+          <div className="componentHeader collapsible-header">
+            <span className="componentTitle">
+              <span>{t(messages.fill)}</span>
+            </span>
+          </div>
+          <div>
+            {/* Its own provider: the panel's default lets the next label open
+                at once after the first, which in a column of labels means
+                tooltips chase the pointer down the panel. */}
+            <Tooltip.Provider delayDuration={400} skipDelayDuration={0}>
+              {fillRows}
+            </Tooltip.Provider>
+          </div>
+        </Collapsible>
+      )}
       <div className="propertyRow">
         <div className="fakePropertyRowLabel">{t(messages.style)}</div>
         <div className="fakePropertyRowValue">

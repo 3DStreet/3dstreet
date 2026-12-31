@@ -82,6 +82,15 @@ describe('shape line type', () => {
     expect(count()).toBe(solid * 4); // dashes at 0, 6, 12 and 18 m
   });
 
+  it('takes clicks where an offset double line is painted', async () => {
+    const el = await makeLine(
+      'lineType: paint; linePattern: double; lineOffset: 3'
+    );
+    expect(hitsAt(el, 4)).toHaveLength(0);
+    el.object3D.position.z = -3; // the line runs along +x, so right is +z
+    expect(hitsAt(el, 4).length).toBeGreaterThan(0);
+  });
+
   it('can be clicked in the gap between dashes', async () => {
     const el = await makeLine('lineType: paint; linePattern: dashed');
     const hits = hitsAt(el, 4);

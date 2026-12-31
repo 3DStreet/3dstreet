@@ -10,13 +10,58 @@
  */
 
 export const LINE_TYPES = ['tube', 'paint'];
-export const LINE_PATTERNS = ['solid', 'dashed'];
+// The strips of paint in each pattern, left to right as the line was drawn.
+const PATTERN_STRIPS = {
+  solid: ['solid'],
+  dashed: ['dashed'],
+  double: ['solid', 'solid'],
+  'solid-dashed': ['solid', 'dashed'],
+  'dashed-solid': ['dashed', 'solid'],
+  'double-dashed': ['dashed', 'dashed']
+};
+export const LINE_PATTERNS = Object.keys(PATTERN_STRIPS);
 
-// The street "Dashed" stripe, measured from its texture.
+const stripsOf = (pattern) => PATTERN_STRIPS[pattern] || PATTERN_STRIPS.solid;
+export const patternHasDashes = (pattern) =>
+  stripsOf(pattern).includes('dashed');
+export const patternIsDouble = (pattern) => stripsOf(pattern).length > 1;
+
+// The street "Dashed" stripe and "Double yellow", measured from their textures.
 export const LINE_DASH_DEFAULT = 2;
 export const LINE_GAP_DEFAULT = 4;
+export const LINE_SPACING_DEFAULT = 0.12;
 // Shortest dash or gap drawn; the schema and the style store share it.
 export const LINE_DASH_MIN = 0.05;
+
+// The yellow of the streets' own stripes.
+export const ROAD_WHITE = '#ffffff';
+export const ROAD_YELLOW = '#f7d117';
+
+// The line picker's choices. Color, width and spacing are not part of one, so
+// picking another keeps them.
+const DASHED = { lineDash: LINE_DASH_DEFAULT, lineGap: LINE_GAP_DEFAULT };
+export const LINE_PRESETS = {
+  solid: { linePattern: 'solid' },
+  dashed: { linePattern: 'dashed', ...DASHED },
+  'short-dashed': { linePattern: 'dashed', lineDash: 1, lineGap: 2 },
+  double: { linePattern: 'double' },
+  'solid-dashed': { linePattern: 'solid-dashed', ...DASHED },
+  'dashed-solid': { linePattern: 'dashed-solid', ...DASHED },
+  'double-dashed': { linePattern: 'double-dashed', ...DASHED }
+};
+
+/** The preset a shape's line matches, or null when its dashes are its own. */
+export function linePresetOf(data) {
+  const linePattern = PATTERN_STRIPS[data.linePattern]
+    ? data.linePattern
+    : 'solid';
+  const line = { ...data, linePattern };
+  return (
+    Object.keys(LINE_PRESETS).find((id) =>
+      Object.entries(LINE_PRESETS[id]).every(([k, v]) => line[k] === v)
+    ) || null
+  );
+}
 
 // Past this many dashes the line is drawn solid: a short cycle on a line
 // kilometres long would build millions of triangles nobody could tell apart.
@@ -36,56 +81,83 @@ const lerp = (a, b, t) => ({
   z: a.z + (b.z - a.z) * t
 });
 
-// The points with repeats dropped, and the first one again at the end when
-// closed. Repeats would give a segment with no direction.
-function cleanPath(points, closed) {
+// The points with repeats dropped, each with `s`, its distance along the line,
+// and the first one again at the end when closed. Repeats would give a segment
+// with no direction.
+export function measurePath(points, closed = false) {
   const path = [];
-  for (const p of points) {
-    if (!path.length || distance(path[path.length - 1], p) > MIN_LENGTH) {
-      path.push(p);
-    }
-  }
-  if (closed && path.length >= 3) {
-    if (distance(path[path.length - 1], path[0]) <= MIN_LENGTH) path.pop();
-    path.push(path[0]);
-  }
+  const add = (p) => {
+    const last = path[path.length - 1];
+    const step = last ? distance(last, p) : 0;
+    if (last && step <= MIN_LENGTH) return;
+    path.push({ x: p.x, y: p.y, z: p.z, s: last ? last.s + step : 0 });
+  };
+  points.forEach(add);
+  if (closed && path.length >= 3) add(path[0]);
   return path;
 }
 
 /**
- * Cut a path into its dashes, each a list of points that keeps the corners it
- * runs through. The first dash starts at the first point.
+ * A measured path moved sideways, right of its direction when positive, with
+ * its corners kept sharp. Points keep the `s` of the path they came from, so
+ * the dashes of parallel lines stay side by side round a bend, as on a street.
  */
-export function splitDashes(path, dash, gap) {
-  const cycle = dash + gap;
-  const dashes = [];
-  let current = [path[0]];
-  let walked = 0; // distance to the start of the segment
-  let index = 0; // cycle in progress
-  let painting = true;
+export function offsetPath(path, offset, closed = false) {
+  if (!offset) return path;
+  const dirs = [];
   for (let i = 0; i < path.length - 1; i++) {
-    const a = path[i];
-    const b = path[i + 1];
-    const length = distance(a, b);
-    for (;;) {
-      // From the cycle's index, not by adding up, so long lines do not drift.
-      const next = index * cycle + (painting ? dash : cycle);
-      if (next >= walked + length - MIN_LENGTH) break;
-      const point = lerp(a, b, (next - walked) / length);
-      if (painting) {
-        current.push(point);
-        dashes.push(current);
-        current = null;
-      } else {
-        current = [point];
-        index++;
-      }
-      painting = !painting;
-    }
-    if (painting) current.push(b);
-    walked += length;
+    const dx = path[i + 1].x - path[i].x;
+    const dz = path[i + 1].z - path[i].z;
+    const run = Math.hypot(dx, dz);
+    dirs.push(run > MIN_LENGTH ? [dx / run, dz / run] : null);
   }
-  if (painting && current.length > 1) dashes.push(current);
+  // A vertical step has no direction of its own: use its neighbor's.
+  for (let i = 1; i < dirs.length; i++) dirs[i] ||= dirs[i - 1];
+  for (let i = dirs.length - 2; i >= 0; i--) dirs[i] ||= dirs[i + 1];
+  if (!dirs[0]) return path;
+  const last = dirs.length - 1;
+  return path.map((p, i) => {
+    const from = dirs[i > 0 ? i - 1 : closed ? last : 0];
+    const to = dirs[i <= last ? i : closed ? 0 : last];
+    const dot = from[0] * to[0] + from[1] * to[1];
+    // Where the two moved sides meet, but no further than the miter limit.
+    const reach = offset / Math.max(1 + dot, 2 / MITER_LIMIT ** 2);
+    return {
+      x: p.x - (from[1] + to[1]) * reach,
+      y: p.y,
+      z: p.z + (from[0] + to[0]) * reach,
+      s: p.s
+    };
+  });
+}
+
+/**
+ * Cut a measured path into its dashes, each a list of points that keeps the
+ * corners it runs through. A dash begins `start` metres along, and the cycle
+ * runs both ways from there.
+ */
+export function splitDashes(path, dash, gap, start = 0) {
+  const cycle = dash + gap;
+  const total = path[path.length - 1].s;
+  const first = (((start % cycle) + cycle) % cycle) - cycle;
+  const dashes = [];
+  let i = 0;
+  const at = (s) => {
+    const t = (s - path[i].s) / (path[i + 1].s - path[i].s);
+    return { ...lerp(path[i], path[i + 1], t), s };
+  };
+  for (let k = 0; ; k++) {
+    // From the index, not by adding up, so long lines do not drift.
+    const from = Math.max(0, first + k * cycle);
+    const to = Math.min(total, first + k * cycle + dash);
+    if (from >= total - MIN_LENGTH) break;
+    if (to - from <= MIN_LENGTH) continue;
+    while (path[i + 1].s <= from + MIN_LENGTH) i++;
+    const points = [at(from)];
+    while (path[i + 1].s < to - MIN_LENGTH) points.push(path[++i]);
+    points.push(at(to));
+    dashes.push(points);
+  }
   return dashes;
 }
 
@@ -105,11 +177,11 @@ function pushRun(out, path, half, closed) {
     segments.push({ a, b, dx, dz });
     const sx = -dz * half;
     const sz = dx * half;
-    const r0 = add(a.x - sx, a.y, a.z - sz);
-    const l0 = add(a.x + sx, a.y, a.z + sz);
-    const r1 = add(b.x - sx, b.y, b.z - sz);
-    const l1 = add(b.x + sx, b.y, b.z + sz);
-    out.indices.push(r0, l0, r1, r1, l0, l1);
+    const l0 = add(a.x - sx, a.y, a.z - sz);
+    const r0 = add(a.x + sx, a.y, a.z + sz);
+    const l1 = add(b.x - sx, b.y, b.z - sz);
+    const r1 = add(b.x + sx, b.y, b.z + sz);
+    out.indices.push(l0, r0, l1, l1, r0, r1);
   }
 
   const corner = (from, to) => {
@@ -147,40 +219,53 @@ function pushRun(out, path, half, closed) {
   }
 }
 
+/** Full width of a line's paint, across both strips when it is double. */
+export function paintLineWidth({ width, pattern, spacing = 0 }) {
+  if (!(width > 0)) return 0;
+  return patternIsDouble(pattern) ? 2 * width + Math.max(0, spacing) : width;
+}
+
 /**
  * Triangles for a painted line, facing up.
  *
  * @param {{x,y,z}[]} points
  * @param {object} options
- * @param {number} options.width full width of the line
+ * @param {number} options.width full width of one strip
  * @param {string} [options.pattern] one of LINE_PATTERNS; unknown is solid
  * @param {number} [options.dash] painted length
  * @param {number} [options.gap] length between dashes
+ * @param {number} [options.dashStart] where along the line a dash begins
+ * @param {number} [options.spacing] clear distance between two strips
+ * @param {number} [options.offset] sideways, to the right when positive
  * @param {boolean} [options.closed] also paint from the last point to the first
  * @returns {{ positions: number[], indices: number[] }}
  */
 export function buildPaintLine(points, options) {
-  const { width, pattern = 'solid', closed = false } = options;
+  const { width, pattern } = options;
   const out = { positions: [], indices: [] };
-  const path = cleanPath(points, closed);
-  if (!(width > 0) || path.length < 2) return out;
+  const base = measurePath(points, options.closed);
+  if (!(width > 0) || base.length < 2) return out;
+  const ring = !!options.closed && base.length > 3;
 
-  if (pattern === 'dashed') {
-    const length = (value, fallback) =>
-      Math.max(LINE_DASH_MIN, Number.isFinite(value) ? value : fallback);
-    const dash = length(options.dash, LINE_DASH_DEFAULT);
-    const gap = length(options.gap, LINE_GAP_DEFAULT);
-    let total = 0;
-    for (let i = 1; i < path.length; i++) {
-      total += distance(path[i - 1], path[i]);
-    }
-    if (total / (dash + gap) <= MAX_DASHES) {
-      for (const run of splitDashes(path, dash, gap)) {
+  const number = (value, fallback) =>
+    Number.isFinite(value) ? value : fallback;
+  const dash = Math.max(LINE_DASH_MIN, number(options.dash, LINE_DASH_DEFAULT));
+  const gap = Math.max(LINE_DASH_MIN, number(options.gap, LINE_GAP_DEFAULT));
+  const spacing = Math.max(0, number(options.spacing, LINE_SPACING_DEFAULT));
+  const cuttable = base[base.length - 1].s / (dash + gap) <= MAX_DASHES;
+
+  const strips = stripsOf(pattern);
+  strips.forEach((strip, i) => {
+    const across = (i - (strips.length - 1) / 2) * (width + spacing);
+    const path = offsetPath(base, number(options.offset, 0) + across, ring);
+    if (strip === 'dashed' && cuttable) {
+      const start = number(options.dashStart, 0);
+      for (const run of splitDashes(path, dash, gap, start)) {
         pushRun(out, run, width / 2, false);
       }
-      return out;
+    } else {
+      pushRun(out, path, width / 2, ring);
     }
-  }
-  pushRun(out, path, width / 2, closed && path.length > 3);
+  });
   return out;
 }

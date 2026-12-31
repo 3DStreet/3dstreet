@@ -58,8 +58,10 @@ import {
   LINE_DASH_MIN,
   LINE_GAP_DEFAULT,
   LINE_PATTERNS,
+  LINE_SPACING_DEFAULT,
   LINE_TYPES,
-  buildPaintLine
+  buildPaintLine,
+  paintLineWidth
 } from '../tested/paint-line.js';
 import { getAssetPlaceholderColor } from '../lazy-textures.js';
 import { buildCenterlinePoints } from '../tested/street-path-utils.js';
@@ -92,7 +94,10 @@ const LINE_GEOMETRY_PROPS = [
   'lineWidth',
   'linePattern',
   'lineDash',
-  'lineGap'
+  'lineGap',
+  'lineSpacing',
+  'lineOffset',
+  'lineDashStart'
 ];
 
 // The colour a shape takes while an editing tool is signalling that what the
@@ -232,7 +237,8 @@ AFRAME.registerComponent('shape', {
     // every shape saved before paint existed is a tube. New shapes are painted:
     // DEFAULT_SHAPE_STYLE sets it.
     lineType: { type: 'string', default: 'tube', oneOf: LINE_TYPES },
-    // Paint only: solid, or dashes of `lineDash` metres `lineGap` metres apart.
+    // Paint only: one or two strips, each solid or in dashes of `lineDash`
+    // metres `lineGap` metres apart.
     linePattern: { type: 'string', default: 'solid', oneOf: LINE_PATTERNS },
     lineDash: {
       type: 'number',
@@ -240,7 +246,14 @@ AFRAME.registerComponent('shape', {
       min: LINE_DASH_MIN
     },
     lineGap: { type: 'number', default: LINE_GAP_DEFAULT, min: LINE_DASH_MIN },
-    // The full width of a painted line, but the RADIUS of a tube (kept so that
+    // Clear distance between the two strips of a double line.
+    lineSpacing: { type: 'number', default: LINE_SPACING_DEFAULT, min: 0 },
+    // Per shape, never sticky: how far the paint sits to the right of the
+    // vertices, seen along the direction drawn, and where along the line a dash
+    // begins (so it can carry on another line's rhythm).
+    lineOffset: { type: 'number', default: 0 },
+    lineDashStart: { type: 'number', default: 0 },
+    // The full width of a painted strip, but the RADIUS of a tube (kept so that
     // saved tubes look the same).
     // min: 0 — the properties panel clamps to it, and a negative radius would
     // build inside-out spheres with no cylinders between them.
@@ -1087,19 +1100,20 @@ AFRAME.registerComponent('shape', {
     );
   },
 
-  // The line as flat road paint of full width `width`, plus its click target.
+  // The line as flat road paint, strips `width` wide, plus its click target.
   _addPaint: function (points, width, closed) {
-    const { linePattern, lineDash, lineGap } = this.data;
-    const paint = this._paintMesh(
-      buildPaintLine(points, {
-        width,
-        pattern: linePattern,
-        dash: lineDash,
-        gap: lineGap,
-        closed
-      }),
-      this.material
-    );
+    const data = this.data;
+    const line = {
+      width,
+      pattern: data.linePattern,
+      dash: data.lineDash,
+      gap: data.lineGap,
+      dashStart: data.lineDashStart,
+      spacing: data.lineSpacing,
+      offset: data.lineOffset,
+      closed
+    };
+    const paint = this._paintMesh(buildPaintLine(points, line), this.material);
     if (!paint) return;
     // Under shadows like the road it is on, and casting none of its own.
     paint.receiveShadow = true;
@@ -1108,7 +1122,8 @@ AFRAME.registerComponent('shape', {
 
     const pick = this._paintMesh(
       buildPaintLine(points, {
-        width: Math.max(width, PAINT_PICK_WIDTH_M),
+        width: Math.max(paintLineWidth(line), PAINT_PICK_WIDTH_M),
+        offset: data.lineOffset,
         closed
       }),
       this.linePickMaterial
