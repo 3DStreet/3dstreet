@@ -11,6 +11,8 @@ export const CITY_DEFAULTS = Object.freeze({
   fineShadows: true,
   occlusion: true,
   reflections: true,
+  depthOfField: false,
+  bloom: false,
   lights: true,
   traffic: false
 });

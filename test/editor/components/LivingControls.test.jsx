@@ -69,6 +69,13 @@ describe('Living Cities inspector controls', () => {
     expect(screen.queryByLabelText('High-resolution shadows')).toBeNull();
     fireEvent.click(screen.getByLabelText('Ambient occlusion'));
     expect(citySettings.getState().display.occlusion).toBe(false);
+    fireEvent.click(screen.getByLabelText('Depth of field'));
+    expect(citySettings.getState().display).toMatchObject({
+      depthOfField: true,
+      bloom: false
+    });
+    fireEvent.click(screen.getByLabelText('Bloom'));
+    expect(citySettings.getState().display.bloom).toBe(true);
     fireEvent.click(screen.getByLabelText('Buildings'));
     expect(screen.queryByLabelText('Facade detail')).toBeNull();
     fireEvent.click(screen.getByText('Reset defaults'));

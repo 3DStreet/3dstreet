@@ -29,6 +29,11 @@ const labels = defineMessages({
     id: 'living.reflections',
     defaultMessage: 'Water reflections'
   },
+  depthOfField: {
+    id: 'living.depthOfField',
+    defaultMessage: 'Depth of field'
+  },
+  bloom: { id: 'living.bloom', defaultMessage: 'Bloom' },
   lights: { id: 'living.lights', defaultMessage: 'Night lighting' },
   traffic: { id: 'living.traffic', defaultMessage: 'Animated traffic' },
   winter: { id: 'living.winter', defaultMessage: 'Winter' },

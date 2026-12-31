@@ -12,9 +12,10 @@ import {
 import { syncEnvironment } from './environment.js';
 import { CityReflections, seesWater } from './reflections.js';
 import { CityLabels } from './labels.js';
+import { CityLens } from './lens.js';
 import { CityOcclusion } from './occlusion.js';
 import { StreetGround } from './street-ground.js';
-import { grade } from './native/grade.js';
+import { grade, lens } from './native/grade.js';
 
 // Native grids are indexed east/north. Keep the original 8 km review area.
 // Ground and buildings have independent coarse coverage and refinement.
@@ -92,6 +93,7 @@ function adapt(material, uniforms) {
   material.fragmentShader =
     '#include <logdepthbuf_pars_fragment>\nuniform mat4 toCity; uniform float cityOpacity,uExposure,uCityAOOn; uniform sampler2D uCityAO; uniform vec2 uCityViewport;\n' +
     grade +
+    lens +
     material.fragmentShader
       .replaceAll('cameraPosition', '(toCity*vec4(cameraPosition,1.)).xyz')
       .replace(
@@ -106,11 +108,17 @@ function adapt(material, uniforms) {
  gl_FragDepth -= 2.5*slope + 10./16777216.;
  #endif
  if(uRefl>.5) return;
+ if(uBlurPass>.5) {
+   gl_FragColor = vec4(min(gl_FragColor.rgb, vec3(16.)), 1.);
+   return;
+ }
+ vec2 cityUV = gl_FragCoord.xy/uCityViewport;
  if(uCityAOOn>.5) {
-   float shade=mix(1.,texture2D(uCityAO,gl_FragCoord.xy/uCityViewport).r,1.-.4*uNight);
+   float shade=mix(1.,texture2D(uCityAO,cityUV).r,1.-.4*uNight);
    gl_FragColor.rgb *= vec3(shade,shade*.985+.015,shade*.96+.04);
  }
- vec3 cityColor = agx(gl_FragColor.rgb*uExposure,uNight);
+ vec3 hdr = cityOptics(gl_FragColor.rgb,cityUV,uFocusDist,uNight);
+ vec3 cityColor = agx(hdr*uExposure,uNight);
  gl_FragColor.rgb=mix(cityColor,cityColor*vec3(1.025,1.,.965)+vec3(0.,.002,.005),1.-uNight*.6);
  gl_FragColor.a*=cityOpacity;
  }`
@@ -164,6 +172,9 @@ export class NativeBoston {
     u.uCityAOOn = { value: 0 };
     u.uCityAO = { value: null };
     u.uCityViewport = { value: new T.Vector2() };
+    u.uCityOptics = { value: new T.Vector2() };
+    u.uBlurPass = { value: 0 };
+    u.uCityBlur = { value: null };
     u.uNoise.value = makeNoise();
     this.depth = depthMaterial.clone();
     this.treeDepth = treeDepth.clone();
@@ -404,6 +415,30 @@ export class NativeBoston {
       this.reflections = null;
       u.uReflTex.value = null;
     }
+    const { depthOfField, bloom, trees } = settings.display;
+    if (effects && (depthOfField || bloom)) {
+      this.lens ??= new CityLens(renderer);
+      const ready = this.lens.update(
+        renderer,
+        camera,
+        visible,
+        this.sea,
+        u,
+        trees,
+        groundChanged,
+        onDraw
+      );
+      u.uCityBlur.value = ready ? this.lens.target.texture : null;
+      u.uCityOptics.value.set(
+        Number(ready && depthOfField),
+        Number(ready && bloom)
+      );
+    } else if (this.lens) {
+      this.lens.dispose();
+      this.lens = null;
+      u.uCityBlur.value = null;
+      u.uCityOptics.value.set(0, 0);
+    }
   }
   updateShadows(renderer, visible, settings, focus, radius) {
     const u = this.u;
@@ -501,6 +536,7 @@ export class NativeBoston {
     this.labels.clear();
     this.streets.clear();
     this.reflections?.dispose();
+    this.lens?.dispose();
     this.occlusion?.dispose();
     this.shadow.dispose();
     this.depth.dispose();

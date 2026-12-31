@@ -2108,8 +2108,14 @@
   "living.autumn": {
     "defaultMessage": "Autumn"
   },
+  "living.bloom": {
+    "defaultMessage": "Bloom"
+  },
   "living.buildings": {
     "defaultMessage": "Buildings"
+  },
+  "living.depthOfField": {
+    "defaultMessage": "Depth of field"
   },
   "living.details": {
     "defaultMessage": "City detail"
