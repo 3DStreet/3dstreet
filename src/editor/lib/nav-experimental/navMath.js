@@ -1067,10 +1067,9 @@ export const shiftRotateStep = (() => {
 // Final zoom polish helpers (pure).
 // ---------------------------------------------------------------------------
 
-// Per-tick horizontal lurch cap (KD-15). Scales with height above ground so
-// the lurch is bounded proportionally rather than by a fixed metre value; a
-// lower bound keeps it usable near the ground and on the no-AGL Ctrl+wheel /
-// out-of-bounds path (where `yAgl` is non-finite). Pure.
+// Per-tick horizontal lurch cap (KD-15). Scales with height so the lurch is
+// bounded proportionally rather than by a fixed metre value; a lower bound
+// keeps it usable near the ground, and covers a non-finite height. Pure.
 export function lateralCap(yAgl, lowerBound, coeff) {
   if (!Number.isFinite(yAgl)) return lowerBound;
   return Math.max(lowerBound, coeff * yAgl);

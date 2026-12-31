@@ -83,7 +83,7 @@ export const WASD_FACING_HYSTERESIS = 0.1;
 //   this far above the camera.
 export const ENCLOSURE_PROBE_UP_MARGIN_METRES = 500;
 // Recovery tweens.
-export const FALL_DURATION_MS = 600; // fall / swoop / gesture-end tween
+export const FALL_DURATION_MS = 600; // fall / swoop / teleport tween
 export const POP_TO_ROOF_DURATION_MS = 400;
 // Discoverability cue (TH-52/TH-53) — show/hide hysteresis (a 2 m dead-band) so the
 // cue doesn't strobe at the boundary. Keyed off height above the collision
@@ -174,6 +174,18 @@ export const ZOOM_PER_WHEEL_TICK = 0.05;
 // overshoots through the anchor), which deliberately trades exact in/out
 // reversibility inside this radius for never getting stuck.
 export const WHEEL_ZOOM_OUT_MIN_ANCHOR_DIST_METRES = 16;
+
+// Zooming through buildings (#2345, KD-39; see viewTarget.js).
+// Minimum anchor distance while a building is under the cursor (TH-82): 0.8 m
+// a tick, so zooming in passes through a wall instead of stopping at it.
+export const BUILDING_PASS_MIN_ANCHOR_DIST_METRES = 16;
+// How near the cursor must be to the view target, as an angle at the camera,
+// for the zoom to go at the target's distance (TH-83).
+export const VIEW_TARGET_CURSOR_ANGLE_DEGREES = 10;
+// A flat surface with something at least this far below it is a roof, else it
+// is the ground (TH-84). Above the usual few metres between a street and
+// misaligned map terrain.
+export const ROOF_MIN_DROP_METRES = 8;
 
 // Sustained wheel-zoom acceleration (#1966, #1967). FEEL EXPERIMENT — set
 // BOOST_MAX back to 1 to disable entirely if accelerated zoom overshoots or
@@ -288,10 +300,10 @@ export const FALLBACK_FORWARD_DIST = 30;
 // Separate knob from the orbit-pivot bounds (different origin: camera nadir vs
 // screen-centre ground point). Live-tunable via nav-experimental-tuning.
 //
-// The cap scales with height (KD-15): `lateralCap(yAgl) = max(LOWER_BOUND,
-// COEFF × yAgl)` (see navMath.lateralCap). The lower bound keeps it usable
-// near the ground (and on the Ctrl+wheel / out-of-bounds path that has no AGL
-// — it falls back to the lower bound). The lower bound is the live-tunable
+// The cap scales with height (KD-15): `lateralCap(height) = max(LOWER_BOUND,
+// COEFF × height)` (see navMath.lateralCap), where height is measured from the
+// lower of the floor below the camera and the zoom anchor (#2353). The lower
+// bound keeps it usable near the ground. The lower bound is the live-tunable
 // knob (`wheelZoomLateralCapLowerBoundMetres`); the coefficient is a constant
 // re-tuned here.
 //

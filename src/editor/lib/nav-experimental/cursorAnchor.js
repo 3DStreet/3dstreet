@@ -290,6 +290,7 @@ export class CursorAnchor {
     this._domElement = domElement;
     this._raycaster = new THREE.Raycaster();
     this._ndc = new THREE.Vector2();
+    this._hits = []; // every hit of the latest scene raycast, near to far
     this._groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     // worldPointAt scratch — pure-local position temps, reused each call. None
     // escape: their values are copied out as primitive x/y/z into the return
@@ -394,16 +395,36 @@ export class CursorAnchor {
     };
   }
 
+  // The farthest non-excluded hit of the latest `worldPointAt` ray, or null.
+  lastHit() {
+    for (let i = this._hits.length - 1; i >= 0; i--) {
+      if (!_isExcludedObject(this._hits[i].object)) return this._hits[i];
+    }
+    return null;
+  }
+
+  // Nearest non-excluded scene hit from the camera toward `point`, or null.
+  firstHitToward(point) {
+    const origin = this._camera.position;
+    this._raycaster.set(
+      origin,
+      this._tmpForward.subVectors(point, origin).normalize()
+    );
+    return this._raycastScene();
+  }
+
   // Returns the full THREE.Intersection of the nearest non-excluded
   // scene mesh hit, or null. The extra fields (face, object,
   // distance) feed worldHitNormal + isSolidFloorHit for the swoop
   // break-out classifier (KD-14).
   _raycastScene() {
+    this._hits = [];
     if (!this._sceneEl || !this._sceneEl.object3D) return null;
     const intersects = this._raycaster.intersectObject(
       this._sceneEl.object3D,
       true
     );
+    this._hits = intersects;
     for (const hit of intersects) {
       if (!_isExcludedObject(hit.object)) {
         return hit;
@@ -413,6 +434,7 @@ export class CursorAnchor {
   }
 
   dispose() {
+    this._hits = [];
     this._sceneEl = null;
     this._domElement = null;
     this._camera = null;

@@ -36,7 +36,7 @@ const _WORLD_UP = Object.freeze(new THREE.Vector3(0, 1, 0));
 // orbit around a cursor pivot / Street rotate-in-place). The orchestrator keeps
 // the mouse entry points (_onMouseDown / _onMouseMove / _onMouseUp) as thin
 // routers that own only the window-listener attach/detach + the gesture-end
-// recovery call; everything gesture-specific lives here behind
+// sensor refresh; everything gesture-specific lives here behind
 // beginGesture / onMove / endGesture.
 //
 // Reads the live camera / DOM / scene / services through the shared controls
@@ -150,8 +150,8 @@ export class DragGestureController {
   }
 
   // End the active gesture; returns the ended mode ('pan' | 'rotate' | null) so
-  // the orchestrator can decide gesture-end recovery. Window-listener detach +
-  // the recovery call stay on the orchestrator.
+  // the orchestrator can refresh the situation sensor. Window-listener detach
+  // stays on the orchestrator.
   endGesture() {
     this._gestureButton = null;
     let endedMode = null;
@@ -288,9 +288,15 @@ export class DragGestureController {
     this._indicator.hide();
     this.flushRotateGesture();
     const subMode = this._decideLbModeLive();
-    const anchor = this._capAnchorReach(
-      this._ctx.cursorAnchor.worldPointAt(clientX, clientY)
-    );
+    let hit = this._ctx.cursorAnchor.worldPointAt(clientX, clientY);
+    // Inside a building, pan at the view target's distance, not the wall's.
+    // Outside, a pan moves on from the last orbit pivot (#2345).
+    if (this._ctx.sensor.contextSnapshot.enclosed) {
+      hit = this._ctx.viewTarget.throughAnchor(hit);
+    } else {
+      this._ctx.viewTarget.forget();
+    }
+    const anchor = this._capAnchorReach(hit);
 
     if (subMode === 'pan-screen') {
       // Street-level-off screen-space pan: plane through the anchor whose normal is
@@ -691,9 +697,13 @@ export class DragGestureController {
     let center;
     let pivotSource;
     if (isMap) {
-      const sel = this._selectionPivot(camera);
+      const sel = this.selectionPivot(camera);
       pivotSource = sel.source;
-      center = sel.center || this._mapModePivot(pivotX, pivotY);
+      center =
+        sel.center ||
+        this._ctx.viewTarget.heldPivot() ||
+        this._mapModePivot(pivotX, pivotY);
+      this._ctx.viewTarget.rememberPivot(center);
     } else {
       pivotSource = 'street_inplace';
       center = camera.position.clone(); // street: rotate-in-place
@@ -737,7 +747,7 @@ export class DragGestureController {
   //   fallback_offscreen — origin behind the camera or outside the margin
   // Unlike `_mapModePivot` this pivot is NOT forced to the ground: the point
   // the user picked is the one that stays pinned on screen.
-  _selectionPivot(camera) {
+  selectionPivot(camera) {
     const none = { center: null, source: 'fallback_none' };
     const el = this._ctx.selectedEntity;
     if (!el || el.isScene || !el.object3D || !el.isConnected) return none;
@@ -817,8 +827,8 @@ export class DragGestureController {
     const sc = viewRayGroundPoint(camPos, fwd);
     // Street-level mode off: Map rotation runs at EVERY tilt, and at shallow
     // tilt sc races toward the horizon — orbiting that far point (or a far
-    // accepted hit) from a low camera is a violent swing, which then trips
-    // gesture-end recovery (read as a position jump on mouseup). Two guards,
+    // accepted hit) from a low camera is a violent swing, which can
+    // end far from where the user was looking. Two guards,
     // both computed with the tilt FLOORED at the threshold T ("as if looking
     // down at least T-steep"), so with tilt ≥ T and a near click this path
     // is identical to the unguarded one:

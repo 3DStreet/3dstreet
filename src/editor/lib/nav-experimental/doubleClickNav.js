@@ -187,7 +187,7 @@ export class DoubleClickNav {
     scratch.lookAt(finalLook);
     const endQuat = scratch.quaternion.clone();
 
-    // (8) Commit the motion (runner Door 2, teleport). A mid-tween re-click
+    // (8) Commit the motion (runner.run, teleport). A mid-tween re-click
     // cancels the in-flight tween and restarts from the current (in-flight)
     // pose — the live reads above already used the mid-flight camera, so no
     // jump. `run()` does the cancel + ownership set internally.
