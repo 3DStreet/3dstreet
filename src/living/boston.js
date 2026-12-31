@@ -71,11 +71,7 @@ export function nativeIndex(meta) {
     extentKm: 16,
     framePolicy: {
       axes: 'north,up,east',
-      origin: {
-        longitude: meta.lon0,
-        latitude: meta.lat0,
-        ellipsoidalHeight: 0
-      }
+      origin: { longitude: meta.lon0, latitude: meta.lat0 }
     }
   };
 }

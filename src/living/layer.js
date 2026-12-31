@@ -4,6 +4,12 @@ import { createSceneFrame } from '../tested/geo-reference.js';
 import { sourceCovers } from '../tested/geo-data-sources.js';
 import { applyReferenceLayerOpacity } from '../tested/transparent-layering.js';
 import { castGround } from './ground.js';
+import {
+  anchorCity,
+  cityPin,
+  sceneGroundHeight,
+  terrainHeight
+} from './elevation.js';
 import { refine } from './refinement.js';
 import { citySettings, wantsTile } from './settings.js';
 import { NativeBoston, nativeIndex } from './boston.js';
@@ -90,6 +96,22 @@ class LivingPlugin {
   }
   calculateTileViewError(tile, target) {
     if (!this.city) return false;
+    // A saved camera can face away from the pin. Ask the renderer for its
+    // terrain once, using the normal worker, cancellation and cache.
+    if (this.pin && tile.content) {
+      const uri = tile.content.uri;
+      if (uri === this.pin.coarse || uri === this.pin.detail) {
+        target.inView = true;
+        target.distance = 0;
+        target.error =
+          uri === this.pin.coarse && this.pin.detail ? Infinity : 0;
+        return true;
+      }
+      if (tile.parent?.content) {
+        target.inView = false;
+        return true;
+      }
+    }
     const background =
       !tile.extras?.distant ||
       (this.tiles.group.visible && this.settings.display.skyline);
@@ -131,17 +153,30 @@ class LivingPlugin {
       throw Error('Unsupported Living Cities manifest');
     }
     const origin = framePolicy.origin;
-    const frame = createSceneFrame(this.geo);
-    tiles.group.position.fromArray(
-      frame.toScene(origin.longitude, origin.latitude, origin.ellipsoidalHeight)
-    );
     tiles.group.quaternion.setFromRotationMatrix(
       basis(this.geo).transpose().multiply(basis(origin))
     );
-    tiles.group.updateMatrixWorld(true);
     if (native) {
       this.city = new NativeBoston(tiles);
       this.city.init(index);
+      const pin = cityPin(origin, this.geo);
+      const height = sceneGroundHeight(this.geo);
+      if (height === null && entries.some((tile) => tile.uri === pin.coarse)) {
+        if (!entries.some((tile) => tile.uri === pin.detail)) pin.detail = null;
+        this.pin = pin;
+      }
+      anchorCity(tiles.group, pin, height ?? 0);
+    } else {
+      // Research meshes are already in their baked ECEF tangent frame.
+      const frame = createSceneFrame(this.geo);
+      tiles.group.position.fromArray(
+        frame.toScene(
+          origin.longitude,
+          origin.latitude,
+          origin.ellipsoidalHeight
+        )
+      );
+      tiles.group.updateMatrixWorld(true);
     }
     const r = extentKm * 500;
     const root = {
@@ -159,14 +194,34 @@ class LivingPlugin {
     await tiles.preprocessTileset(set, tiles.rootURL);
     return set;
   }
+  // Wait for the detailed sample, or keep the parent on a missing child.
+  // Either tile can finish first. Never re-anchor a visible layer.
+  samplePin(uri, scene, sections) {
+    const { pin } = this;
+    if (!pin || (uri !== pin.coarse && uri !== pin.detail)) return;
+    if (scene) {
+      pin.height = terrainHeight(
+        sections,
+        pin.east - scene.position.z,
+        scene.position.x - pin.north
+      );
+    }
+    if (uri === pin.detail) pin.detail = null;
+    if (!pin.detail && pin.height !== undefined) {
+      anchorCity(this.tiles.group, pin, pin.height);
+      this.pin = null;
+    }
+  }
   parseToMesh(buffer, tile, extension, url, signal) {
     if (this.city && extension === 'bin') {
       const kind = tile.content.uri[0];
       const groundSize =
         kind === 'f' && !tile.extras?.distant ? 4000 : kind === 'g' ? 1000 : 0;
-      return this.workerJob(buffer, signal, { groundSize }).then(({ s }) =>
-        this.city.build(tile.content.uri, s)
-      );
+      return this.workerJob(buffer, signal, { groundSize }).then(({ s }) => {
+        const scene = this.city.build(tile.content.uri, s);
+        this.samplePin(tile.content.uri, scene, s);
+        return scene;
+      });
     }
     if (extension !== 'lbt2') return null;
     return this.decode(buffer, signal);
@@ -365,12 +420,14 @@ export function buildLiving(
   let reveal;
   const ready = new Promise((resolve, reject) => {
     reveal = resolve;
-    tiles.addEventListener('load-root-tileset', () => {
-      onDraw();
-    });
+    tiles.addEventListener('load-root-tileset', () => onDraw());
     tiles.addEventListener('load-error', ({ tile, error }) => {
-      if (!tile || tile.children.length) reject(error);
-      else console.warn('Living tile unavailable', error);
+      if (!tile || tile.parent === tiles.root) reject(error);
+      else {
+        plugin.samplePin(tile.content.uri);
+        console.warn('Living tile unavailable', error);
+        onDraw();
+      }
     });
   });
   // Keep the layer out of the draw pass until every visible quadrant has
@@ -417,7 +474,11 @@ export function buildLiving(
       const needed = parents.filter(
         (t) => !t.extras?.distant && t.traversal?.inFrustum
       );
-      if (needed.length && needed.every((t) => tiles.visibleTiles.has(t))) {
+      if (
+        !plugin.pin &&
+        needed.length &&
+        needed.every((t) => tiles.visibleTiles.has(t))
+      ) {
         if (!tiles.group.visible) {
           tiles.group.visible = true;
           if (plugin.city) {

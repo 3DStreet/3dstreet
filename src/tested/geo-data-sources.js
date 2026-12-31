@@ -95,13 +95,13 @@ export const livingSource =
         homepage: 'https://www.openstreetmap.org/copyright',
         icon: 'terrain',
         baseMap: true,
-        caveat: 'Assumed elevation. Terrain and alignment unverified.'
+        caveat:
+          'Uses local terrain at the pin when scene elevation is unavailable. Alignment unverified.'
       }
     : null;
 
-// The existing scene writer omits 0 when the schema default is null.
-// A scene explicitly saved with the dev city's assumed height can still
-// reopen that local source. Remember only that origin while toggling No Map.
+// An explicitly saved Living map can use its local terrain on reload.
+// Remember only that origin while toggling No Map.
 // Never supply a measured height or authorize another provider.
 export function livingPreviewOrigin(geo, previous, source = livingSource) {
   const { maps, longitude, latitude, ellipsoidalHeight } = geo;

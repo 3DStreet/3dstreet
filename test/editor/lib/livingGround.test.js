@@ -86,6 +86,24 @@ afterEach(() => {
 });
 
 describe('Living Cities terrain in the editor', () => {
+  it('finds ground at the four-way seam under the Boston pin', () => {
+    tiles.group.position.y = -8.375;
+    for (const x of [-50, 50]) {
+      for (const z of [-50, 50]) {
+        const group = tile(8.375, { x });
+        group.position.z = z;
+        group.rotation.y = -Math.PI / 2;
+      }
+    }
+    scene.object3D.updateMatrixWorld(true);
+    const hits = down(0, 0).intersectObject(tiles.group);
+    expect(new Set(hits.map((hit) => hit.object)).size).toBe(4);
+    for (const hit of hits) expect(hit.point.y).toBeCloseTo(0, 8);
+    expect(down(0.000001, -0.000002).intersectObject(tiles.group)).toHaveLength(
+      1
+    );
+  });
+
   it('uses the same sloping surface for drops, streets and the gizmo across a seam', () => {
     tile(5, { x: -50, slope: 5 });
     tile(15, { x: 50, slope: 5 });
@@ -107,6 +125,20 @@ describe('Living Cities terrain in the editor', () => {
     });
     expect(path.continuous).toBe(true);
     expect(path.supportY).toBeCloseTo(10.3);
+  });
+
+  it('follows the hillside across scene zero and keeps the pavement at ground level', () => {
+    tile(8.375, { slope: 5 });
+    tiles.group.position.y = -8.375;
+    scene.object3D.updateMatrixWorld(true);
+    for (const x of [-10, 0, 10]) {
+      const y = x / 10;
+      const cursor = pickPlacementSurface(down(x), 'street');
+      expect(cursor.y).toBeCloseTo(y);
+      expect(managedStreetOrigin(cursor).y).toBeCloseTo(y - 0.15);
+      expect(pickPlacementSurface(down(x)).y).toBeCloseTo(y);
+      expect(probe.probeColumn(x, 1, 2).below.y).toBeCloseTo(y);
+    }
   });
 
   it('follows the rendered LOD, hidden parents and unloaded coverage', () => {

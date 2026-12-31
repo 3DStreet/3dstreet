@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { cityPin } from '@/living/elevation.js';
 
 describe('Living Cities decoder lifecycle', () => {
   let layer, plugin, workers;
@@ -33,6 +34,37 @@ describe('Living Cities decoder lifecycle', () => {
   afterEach(() => {
     layer?.dispose();
     vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['parent first', ['coarse', 'detail'], 6],
+    ['detail first', ['detail', 'coarse'], 6],
+    ['failed detail first', ['error', 'coarse'], 8],
+    ['failed detail last', ['coarse', 'error'], 8]
+  ])('fixes the terrain datum once with %s', (_, order, height) => {
+    const origin = plugin.geo;
+    const pin = cityPin(origin, { ...origin, longitude: -71.06 });
+    plugin.pin = pin;
+    const { coarse, detail } = pin;
+    const sample = (kind) => {
+      if (kind === 'error') return plugin.samplePin(detail);
+      const parent = kind === 'coarse';
+      const offset = parent ? 2000 : 500;
+      const scene = new THREE.Group();
+      scene.position.set(offset, 0, offset);
+      const w = offset * 16;
+      const y = (parent ? 8 : 6) * 16;
+      plugin.samplePin(parent ? coarse : detail, scene, {
+        bp: new Int16Array([-w, y, w, 0, -w, y, -w, 0, w, y, w, 0]),
+        bi: new Uint16Array([0, 1, 2])
+      });
+    };
+    for (const kind of order) sample(kind);
+    expect(plugin.pin).toBeNull();
+    expect(layer.tiles.group.position.y).toBe(-height);
+    sample('coarse');
+    sample('detail');
+    expect(layer.tiles.group.position.y).toBe(-height);
   });
 
   it('never starts a worker for an unavailable index or cancelled tile', async () => {

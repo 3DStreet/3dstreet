@@ -8,6 +8,13 @@ const a = new T.Vector3();
 const b = new T.Vector3();
 const c = new T.Vector3();
 
+// Inverting the tile's quarter turn can put a ray through a shared vertex
+// a few ulps outside every adjoining tile. Remove sub-nanometre drift only.
+function alignVertex(value) {
+  const nearest = Math.round(value);
+  return Math.abs(nearest - value) < 1e-8 ? nearest : value;
+}
+
 // pos4 is a normalized signed short. Work in the worker's integer units,
 // applying the same model transform as the shader (including a moved origin).
 function castMesh(mesh, blocks, raycaster, hits, entry) {
@@ -26,6 +33,8 @@ function castMesh(mesh, blocks, raycaster, hits, entry) {
     for (let i = start; i < hits.length; i++) hits[i].livingGround = true;
   }
   ray.origin.multiplyScalar(32767);
+  ray.origin.x = alignVertex(ray.origin.x);
+  ray.origin.z = alignVertex(ray.origin.z);
   for (let i = 0; i < blocks.length; ) {
     box.min.fromArray(blocks, i);
     box.max.fromArray(blocks, i + 3);

@@ -1785,7 +1785,7 @@
     "defaultMessage": "Living Cities"
   },
   "geoSidebar.livingHint": {
-    "defaultMessage": "Boston · assumed elevation"
+    "defaultMessage": "Boston · terrain elevation"
   },
   "geoSidebar.locationSet": {
     "defaultMessage": "Location Set"
@@ -2178,7 +2178,7 @@
     "defaultMessage": "Season"
   },
   "living.setBoston": {
-    "defaultMessage": "Set Boston · assumed height 0 m (dev)"
+    "defaultMessage": "Set Boston · ground at Y = 0 (dev)"
   },
   "living.setDay": {
     "defaultMessage": "Use Day preset and set sun"

@@ -29,7 +29,7 @@ const messages = defineMessages({
   living: { id: 'geoSidebar.living', defaultMessage: 'Living Cities' },
   livingHint: {
     id: 'geoSidebar.livingHint',
-    defaultMessage: 'Boston · assumed elevation'
+    defaultMessage: 'Boston · terrain elevation'
   },
   none: { id: 'geoSidebar.mapNone', defaultMessage: 'No Map' }
 });

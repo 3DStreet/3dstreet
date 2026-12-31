@@ -357,11 +357,10 @@ GeoHero.propTypes = {
 function frameBoston() {
   const tilt = Math.PI / 5;
   const distance = 3000;
-  const ground = 8.375; // Native terrain at the pinned origin, not surveyed.
   AFRAME.INSPECTOR.controls.focusCameraState({
     position: {
       x: 0,
-      y: ground + distance * Math.sin(tilt),
+      y: distance * Math.sin(tilt),
       z: distance * Math.cos(tilt)
     },
     rotation: { x: -tilt, y: 0, z: 0 },
@@ -755,7 +754,7 @@ const GeoSidebar = ({ entity }) => {
               type="button"
               className="btn"
               onClick={() => {
-                // The assumed datum belongs to the renderer. A finite scene
+                // The local terrain datum belongs to the renderer. A finite scene
                 // height would count as activation for every map provider.
                 const pin = { latitude: 42.3554, longitude: -71.0605 };
                 livingPreviewPins.set(entity, pin);
@@ -765,7 +764,7 @@ const GeoSidebar = ({ entity }) => {
             >
               <FormattedMessage
                 id="living.setBoston"
-                defaultMessage="Set Boston · assumed height 0 m (dev)"
+                defaultMessage="Set Boston · ground at Y = 0 (dev)"
               />
             </button>
           )}
