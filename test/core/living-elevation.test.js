@@ -1,6 +1,7 @@
 /* global describe, it */
 import assert from 'node:assert/strict';
 import { Group, Vector3 } from 'three';
+import { coversCell } from '../../src/living/coverage.js';
 import {
   anchorCity,
   cityPin,
@@ -102,6 +103,22 @@ describe('Living Cities elevation at the scene pin', () => {
     assert.equal(pin.detail, 'g/-20_18.bin');
     assert(Math.abs(pin.east + 19000.5) < 1e-7);
     assert(Math.abs(pin.north - 18999.5) < 1e-7);
+  });
+
+  it('keeps the picker and terrain sample on the same side of a grid corner', () => {
+    const cells = { ...grid, tile: 1000, rows: { 1: [[-20, -19]] } };
+    const at = (offset) => ({
+      longitude: origin.longitude + (-20000 + offset) / grid.mLon,
+      latitude: origin.latitude + (1000 + offset) / grid.mLat
+    });
+    for (const offset of [-0.001, 0, 0.001]) {
+      const geo = at(offset);
+      const pin = cityPin(grid, geo);
+      const inside = offset >= 0;
+      assert.equal(coversCell(cells, geo.longitude, geo.latitude), inside);
+      assert.equal(pin.detail, inside ? 'g/-20_1.bin' : 'g/-21_0.bin');
+      assert.equal(pin.coarse, inside ? 'f/-5_0.bin' : 'f/-6_0.bin');
+    }
   });
 
   it('maps the reference height to scene zero while retaining real terrain differences', () => {

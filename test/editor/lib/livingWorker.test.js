@@ -36,6 +36,28 @@ describe('Living Cities decoder lifecycle', () => {
     vi.unstubAllGlobals();
   });
 
+  it('tracks a distant aerial target in the grid of an off-center pin', () => {
+    plugin.city = { dispose: vi.fn() };
+    layer.tiles.group.position.set(-3100, -8, 12500);
+    const camera = new THREE.PerspectiveCamera();
+    camera.position.set(0, 6000, 9000);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    plugin.updateView(camera);
+    expect(plugin.city.view).toEqual({ east: -12000, north: 4000 });
+  });
+
+  it('keeps nearby ground loaded when looking toward the horizon', () => {
+    const view = { east: 0, north: 0 };
+    plugin.city = { view, dispose: vi.fn() };
+    const camera = new THREE.PerspectiveCamera();
+    camera.position.set(0, 100, 800);
+    camera.lookAt(0, 0, -5000);
+    camera.updateMatrixWorld();
+    plugin.updateView(camera);
+    expect(plugin.city.view).toBe(view);
+  });
+
   it.each([
     ['parent first', ['coarse', 'detail'], 6],
     ['detail first', ['detail', 'coarse'], 6],

@@ -1,10 +1,18 @@
+// Converting an exact grid corner to degrees and back can land a fraction
+// of a nanometre inside the wrong cell. Snap only that round-off so the
+// picker and the terrain sampler agree at shared edges.
+function gridMetres(value) {
+  const nearest = Math.round(value);
+  return Math.abs(nearest - value) < 1e-8 ? nearest : value;
+}
+
 // The native bake uses a flat east/north grid with constant metres per
 // degree. Projecting the pin onto an ECEF tangent plane instead moves it
 // into the wrong street (or tile) near the edge of the region.
 export function cityOffset({ lon0, lat0, mLon, mLat }, longitude, latitude) {
   return {
-    east: (longitude - lon0) * mLon,
-    north: (latitude - lat0) * mLat
+    east: gridMetres((longitude - lon0) * mLon),
+    north: gridMetres((latitude - lat0) * mLat)
   };
 }
 

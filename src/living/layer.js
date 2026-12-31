@@ -115,10 +115,11 @@ class LivingPlugin {
     if (!this.city) return;
     const eye = new T.Vector3().setFromMatrixPosition(camera.matrixWorld);
     const dir = camera.getWorldDirection(new T.Vector3());
-    // Follow the camera's target on the editor plane. Limit shallow rays
-    // so looking towards the horizon never hides the street underfoot.
+    // Keep the street underfoot in the nearest regions at shallow angles.
+    // From high above, the target can be several regions away from the eye.
     const distance = dir.y < -0.01 ? Math.max(0, -eye.y / dir.y) : 0;
-    eye.addScaledVector(dir, Math.min(distance, 3500));
+    const reach = Math.max(1800, eye.y * 4);
+    eye.addScaledVector(dir, Math.min(distance, reach));
     this.tiles.group.worldToLocal(eye);
     this.city.view = viewWindow(eye.z, eye.x, this.city.view);
   }
