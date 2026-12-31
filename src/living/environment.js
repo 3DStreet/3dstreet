@@ -126,6 +126,18 @@ export function syncEnvironment(u, env, settings) {
       : preset.endsWith('afternoon')
         ? 16
         : 12;
+  // A time is a shortcut for setting the shared scene sun. Once the dial
+  // moves independently or resets, use the preset's representative hour.
+  const clock = settings.solar?.[night ? 'night' : 'day'];
+  if (
+    clock &&
+    (night ||
+      (env?.data.sunCustom &&
+        env.data.sunAzimuth === clock.azimuth &&
+        env.data.sunElevation === clock.elevation))
+  ) {
+    u.uHour.value = clock.hour;
+  }
   u.uLamps.value = Number(night && display.lights);
   u.uShadowOn.value = Number(display.shadows && !night && !fog);
   u.uPlain.value = Number(!display.facades);

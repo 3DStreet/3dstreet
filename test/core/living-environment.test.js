@@ -51,6 +51,26 @@ describe('Living Cities environment', () => {
     assert.equal(u.uWet.value, 1);
     assert.equal(u.uLeaf.value, 1);
   });
+  it('keeps separate window hours across preset changes and follows a manual sun', () => {
+    const { env, settings, update, u } = setup();
+    settings.solar = {
+      day: { hour: 12.25, azimuth: 135, elevation: 38 },
+      night: { hour: 19.5 }
+    };
+    Object.assign(env.data, {
+      sunCustom: true,
+      sunAzimuth: 135,
+      sunElevation: 38
+    });
+    update();
+    assert.equal(u.uHour.value, 12.25);
+    env.data.sunAzimuth = 90;
+    update();
+    assert.equal(u.uHour.value, 12);
+    env.data.preset = 'night';
+    update();
+    assert.equal(u.uHour.value, 19.5);
+  });
   it('matches the native clear winter sky at the same sun elevation', () => {
     const { u, env, light, update } = setup();
     const angle = (22.811054149 * Math.PI) / 180;

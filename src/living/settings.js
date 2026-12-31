@@ -32,6 +32,8 @@ function load() {
 }
 export const citySettings = createStore(() => ({
   active: false,
+  origin: null,
+  solar: {},
   display: load(),
   season: 'winter',
   surface: 'dry'

@@ -251,3 +251,24 @@
 :global(#aframeInspector) .cityOptions .textLink {
   font-size: 13px;
 }
+
+.citySun {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  input {
+    min-width: 0;
+    width: 100%;
+    padding: 7px;
+    background: variables.$darkgray-100;
+    color: inherit;
+    border: 1px solid variables.$gray-700;
+    border-radius: 6px;
+    color-scheme: dark;
+    font: inherit;
+  }
+  button {
+    justify-self: start;
+    white-space: normal;
+  }
+}

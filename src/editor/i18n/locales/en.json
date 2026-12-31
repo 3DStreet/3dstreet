@@ -2129,11 +2129,17 @@
   "living.fineShadows": {
     "defaultMessage": "High-resolution shadows"
   },
+  "living.invalidTime": {
+    "defaultMessage": "Enter a valid Boston time."
+  },
   "living.labels": {
     "defaultMessage": "Place labels"
   },
   "living.lights": {
     "defaultMessage": "Night lighting"
+  },
+  "living.lowSun": {
+    "defaultMessage": "The sun dial stops at 10° above the horizon."
   },
   "living.occlusion": {
     "defaultMessage": "Ambient occlusion"
@@ -2150,6 +2156,15 @@
   "living.season": {
     "defaultMessage": "Season"
   },
+  "living.setDay": {
+    "defaultMessage": "Use Day preset and set sun"
+  },
+  "living.setNight": {
+    "defaultMessage": "Use Night preset"
+  },
+  "living.setSun": {
+    "defaultMessage": "Set scene sun"
+  },
   "living.shadows": {
     "defaultMessage": "City shadows"
   },
@@ -2164,6 +2179,9 @@
   },
   "living.surface": {
     "defaultMessage": "Surfaces"
+  },
+  "living.time": {
+    "defaultMessage": "Boston date and time"
   },
   "living.traffic": {
     "defaultMessage": "Animated traffic"

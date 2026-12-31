@@ -1,3 +1,7 @@
+import { useState } from 'react';
+import PropTypes from 'prop-types';
+import { bostonInstant, bostonTime, sunAtTime } from '../../../living/solar.js';
+import { MIN_SUN_ELEVATION } from '../../../tested/sun-direction.js';
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 import { useStore } from 'zustand';
 import {
@@ -5,6 +9,7 @@ import {
   citySettings,
   setDisplay
 } from '../../../living/settings.js';
+import { Button } from './Button';
 import BooleanWidget from '../widgets/BooleanWidget';
 import SelectWidget from '../widgets/SelectWidget';
 import styles from './GeoPanel/GeoPanel.module.scss';
@@ -88,7 +93,93 @@ const options = {
   season: ['winter', 'spring', 'summer', 'autumn'],
   surface: ['dry', 'wet', 'snow']
 };
-export function LivingEnvironment() {
+function BostonSun({ origin, night, onSetSun }) {
+  const [local, setLocal] = useState(
+    () =>
+      citySettings.getState().solar[night ? 'night' : 'day']?.local ??
+      bostonTime(Date.now())
+  );
+  const ms = bostonInstant(local);
+  const sun =
+    ms === null ? null : sunAtTime(ms, origin.latitude, origin.longitude);
+  const dark = sun && sun.elevation < 0;
+  const low = sun && !dark && sun.elevation < MIN_SUN_ELEVATION;
+  async function apply() {
+    const time = {
+      local,
+      night: dark,
+      azimuth: sun.azimuth,
+      elevation: Math.max(sun.elevation, MIN_SUN_ELEVATION),
+      hour: Number(local.slice(11, 13)) + Number(local.slice(14, 16)) / 60
+    };
+    // Keep the two sessions independent. Undoing a day/night preset change
+    // should also restore the previous window-lighting hour.
+    citySettings.setState(({ solar }) => ({
+      solar: { ...solar, [dark ? 'night' : 'day']: time }
+    }));
+    await onSetSun(time);
+  }
+  return (
+    <div className={styles.citySun}>
+      <label htmlFor="living-time">
+        <FormattedMessage
+          id="living.time"
+          defaultMessage="Boston date and time"
+        />
+      </label>
+      <input
+        id="living-time"
+        type="datetime-local"
+        value={local}
+        onChange={(e) => setLocal(e.currentTarget.value)}
+      />
+      {ms === null && (
+        <span role="status">
+          <FormattedMessage
+            id="living.invalidTime"
+            defaultMessage="Enter a valid Boston time."
+          />
+        </span>
+      )}
+      {low && (
+        <span role="status">
+          <FormattedMessage
+            id="living.lowSun"
+            defaultMessage="The sun dial stops at 10° above the horizon."
+          />
+        </span>
+      )}
+      <Button
+        type="button"
+        disabled={!sun}
+        variant="toolbtn"
+        className={styles.fullButton}
+        onClick={apply}
+      >
+        {dark ? (
+          <FormattedMessage
+            id="living.setNight"
+            defaultMessage="Use Night preset"
+          />
+        ) : night ? (
+          <FormattedMessage
+            id="living.setDay"
+            defaultMessage="Use Day preset and set sun"
+          />
+        ) : (
+          <FormattedMessage id="living.setSun" defaultMessage="Set scene sun" />
+        )}
+      </Button>
+    </div>
+  );
+}
+BostonSun.propTypes = {
+  origin: PropTypes.object.isRequired,
+  night: PropTypes.bool.isRequired,
+  onSetSun: PropTypes.func.isRequired
+};
+
+export function LivingEnvironment({ night, onSetSun }) {
   const intl = useIntl();
   const settings = useStore(citySettings);
   if (!settings.active) return null;
@@ -100,6 +191,14 @@ export function LivingEnvironment() {
           defaultMessage="Living Cities"
         />
       </strong>
+      {settings.origin && (
+        <BostonSun
+          key={night ? 'night' : 'day'}
+          origin={settings.origin}
+          night={night}
+          onSetSun={onSetSun}
+        />
+      )}
       {Object.entries(options).map(([name, choices]) => (
         <div className="propertyRow" key={name}>
           <label className="text" htmlFor={'living-' + name}>
@@ -124,3 +223,8 @@ export function LivingEnvironment() {
     </div>
   );
 }
+
+LivingEnvironment.propTypes = {
+  night: PropTypes.bool,
+  onSetSun: PropTypes.func
+};

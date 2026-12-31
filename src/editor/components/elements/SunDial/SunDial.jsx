@@ -24,7 +24,7 @@ const messages = defineMessages({
   west: { id: 'sunDial.west', defaultMessage: 'W' }
 });
 
-function commitSun(entity, { azimuth, elevation }) {
+export function commitSun(entity, { azimuth, elevation }, preset) {
   const update = (property, value) => [
     'entityupdate',
     {
@@ -36,6 +36,7 @@ function commitSun(entity, { azimuth, elevation }) {
     }
   ];
   AFRAME.INSPECTOR.execute('multi', [
+    ...(preset ? [update('preset', preset)] : []),
     update('sunCustom', true),
     update('sunAzimuth', azimuth),
     update('sunElevation', elevation)

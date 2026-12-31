@@ -382,7 +382,10 @@ export function buildLiving(
         if (!tiles.group.visible) {
           tiles.group.visible = true;
           if (plugin.city) {
-            citySettings.setState({ active: true });
+            citySettings.setState({
+              active: true,
+              origin: { latitude: geo.latitude, longitude: geo.longitude }
+            });
             loadShading();
           }
           reveal();
@@ -432,7 +435,7 @@ export function buildLiving(
       unsubscribe();
       labelRequest?.abort();
       if (plugin.city && tiles.group.visible) {
-        citySettings.setState({ active: false });
+        citySettings.setState({ active: false, origin: null });
       }
       tiles.dispose();
     }

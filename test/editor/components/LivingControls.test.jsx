@@ -27,6 +27,36 @@ describe('Living Cities inspector controls', () => {
     expect(container.childElementCount).toBe(0);
   });
 
+  it('only applies a valid Boston time on request, keeping the scene sun limits', () => {
+    citySettings.setState({
+      active: true,
+      origin: { latitude: 42.3554, longitude: -71.0605 }
+    });
+    const applied = [];
+    render(
+      <IntlProvider locale="en">
+        <LivingEnvironment
+          night={false}
+          onSetSun={(value) => applied.push(value)}
+        />
+      </IntlProvider>
+    );
+    const input = screen.getByLabelText('Boston date and time');
+    const change = (value) => fireEvent.change(input, { target: { value } });
+    change('2026-03-08T02:10');
+    expect(screen.getByText('Set scene sun').closest('button').disabled).toBe(
+      true
+    );
+    change('2026-12-30T07:40');
+    expect(applied).toHaveLength(0);
+    fireEvent.click(screen.getByText('Set scene sun'));
+    expect(applied[0]).toMatchObject({ elevation: 10, night: false });
+    change('2026-12-30T19:30');
+    fireEvent.click(screen.getByText('Use Night preset'));
+    expect(applied[1]).toMatchObject({ hour: 19.5, night: true });
+    expect(citySettings.getState().solar.day).toEqual(applied[0]);
+  });
+
   it('labels every device preference and resets without changing the weather', () => {
     citySettings.setState({ active: true, season: 'summer', surface: 'wet' });
     show();
