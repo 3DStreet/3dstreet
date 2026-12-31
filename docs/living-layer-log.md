@@ -159,3 +159,16 @@ A fresh 20 Mbps / 40 ms load with all three camera effects enabled in device pre
 Street fitting now masks the bases of city trees and lamp points on an active footprint, moves nearby bases along the same 2 m bank and refreshes canopy shadows. It leaves source positions and saved scene data alone. On Boston Common the 100 m road hid one tree and four lamp points and adjusted one edge instance. Disabling flattening restored every instance and the slope. Re-enabling hid the same five bases and all 15 probes returned to grade. Tests cover rotation, translation, tile removal and restoring original coordinates.
 
 With all camera effects and trees enabled, the box kept a 6.418 m gizmo offset, snapped back to Y 11.204 m and retained its coordinates and identical serialization through No Map and back. 87 focused core and 384 editor tests passed with lint, formatting and translation checks.
+
+### Night and summer at the same camera poses
+
+The native 7:32 PM view exposed blue haze and excess direct light in the editor. At 12:15 PM in July the sun matched but winter foliage remained. The Environment season now defaults to **By date**, following the applied Boston calendar date, or today at startup. Manual seasons take precedence. The native twilight palette, moon, lamp fade and exposure use the chosen night time. The scene light still supplies the direction and the editor's Night preset still controls the background. These preview details remain in memory.
+
+Matched 1440 × 900 captures from the offline apps on M2 Metal. Both use the same positions, rotations, FOV and local times. The table gives mean absolute RGB channel differences on the common 635 × 581 crop, 0–255. Effects include depth of field, bloom and sharpening.
+
+| Boston view | Before, effects on | Current defaults | Current effects on |
+| --- | ---: | ---: | ---: |
+| Downtown, Dec 30 2026 at 7:32 PM | 23.52 | 12.94 | 5.21 |
+| Common, Jul 1 2026 at 12:15 PM | 27.42 | 6.22 | 2.94 |
+
+The local comparison page checks five views in all three modes. Night uses the shared Night preset direction. Native places its dark sun at 3.2°, with zero direct light in both apps. Time-based grass, foliage and the summer sun match. 91 core and 384 editor tests passed with formatting, lint and translations.

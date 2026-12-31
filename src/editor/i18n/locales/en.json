@@ -2114,6 +2114,9 @@
   "living.buildings": {
     "defaultMessage": "Buildings"
   },
+  "living.byDate": {
+    "defaultMessage": "By date"
+  },
   "living.depthOfField": {
     "defaultMessage": "Depth of field"
   },

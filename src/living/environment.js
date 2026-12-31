@@ -1,13 +1,48 @@
-// Daylight colors adapted from Living Boston engine/sky.ts (MIT, see
+// Sky colors adapted from Living Boston engine/sky.ts (MIT, see
 // LIVING-BOSTON-LICENSE.txt). Use the editor's actual light, not a second
 // ephemeris or a stored direction that would miss SunDial drag previews.
+import { bostonTime, foliageAtDate, smooth } from './solar.js';
+
 const seasons = {
+  auto: foliageAtDate(bostonTime(Date.now())),
   winter: [0, 1, 0, 0.15],
   spring: [0.7, 0, 1, 0.9],
   summer: [1, 0, 0, 1],
   autumn: [0.95, 1, 0, 0.8]
 };
-const daylight = [
+const sky = [
+  [
+    -20,
+    [0, 0, 0],
+    [0.014, 0.021, 0.042],
+    [0.016, 0.014, 0.016],
+    [0.02, 0.026, 0.046],
+    [0.004, 0.008, 0.02]
+  ],
+  [
+    -11,
+    [0, 0, 0],
+    [0.024, 0.035, 0.07],
+    [0.024, 0.023, 0.032],
+    [0.06, 0.064, 0.115],
+    [0.012, 0.022, 0.058]
+  ],
+  [
+    -5,
+    [0.1, 0.055, 0.07],
+    [0.085, 0.115, 0.215],
+    [0.05, 0.043, 0.055],
+    [0.46, 0.27, 0.25],
+    [0.05, 0.09, 0.22]
+  ],
+  [
+    -0.5,
+    [2.1, 0.86, 0.36],
+    [0.12, 0.165, 0.3],
+    [0.12, 0.085, 0.075],
+    [0.95, 0.5, 0.3],
+    [0.11, 0.2, 0.44]
+  ],
   [
     4,
     [4.2, 2.05, 0.92],
@@ -41,10 +76,6 @@ const daylight = [
     [0.26, 0.5, 0.78]
   ]
 ];
-function smooth(a, b, x) {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-}
 
 function tint(color, amount, gain) {
   const l = color.x * 0.3 + color.y * 0.59 + color.z * 0.11;
@@ -60,9 +91,9 @@ function tint(color, amount, gain) {
 
 function palette(u, angle, cloudy) {
   let i = 1;
-  while (i < daylight.length - 1 && angle > daylight[i][0]) i++;
-  const low = daylight[i - 1];
-  const high = daylight[i];
+  while (i < sky.length - 1 && angle > sky[i][0]) i++;
+  const low = sky[i - 1];
+  const high = sky[i];
   const t = Math.max(0, Math.min(1, (angle - low[0]) / (high[0] - low[0])));
   [u.uSunCol, u.uSkyCol, u.uGndCol, u.uHorizon, u.uZenith].forEach(
     ({ value }, j) => {
@@ -79,7 +110,8 @@ function palette(u, angle, cloudy) {
   const cover = cloudy ? (1 - 0.6 / 2.2) / 0.86 : 0;
   u.uFogCol.value.copy(u.uHorizon.value);
   tint(u.uFogCol.value, cover * 0.8 + 0.1, 0.92 - cover * 0.12);
-  u.uFogCol.value.lerp(u.uZenith.value, 0.28);
+  const twilight = 0.34 * smooth(9, 1, angle) * smooth(-12, -4, angle);
+  u.uFogCol.value.lerp(u.uZenith.value, 0.28 + twilight);
   if (cloudy) {
     tint(u.uSunCol.value, cover * 0.8, 0.6 / 2.2);
     tint(u.uSkyCol.value, cover * 0.75, 1 + cover * 0.5);
@@ -87,8 +119,12 @@ function palette(u, angle, cloudy) {
     tint(u.uHorizon.value, cover * 0.85, 1 - cover * 0.2);
     tint(u.uZenith.value, cover * 0.85, 1 + cover * 0.2);
   }
+  u.uNight.value = smooth(0, -10, angle);
   u.uExposure.value =
-    1.16 + 0.55 * (1 - smooth(2, 30, angle)) + 0.3 * (1 - smooth(6, 18, angle));
+    1.16 +
+    0.55 * (1 - smooth(2, 30, angle)) +
+    0.2 * u.uNight.value +
+    0.3 * smooth(-6, 1, angle) * (1 - smooth(6, 18, angle));
 }
 
 export function syncEnvironment(u, env, settings) {
@@ -104,21 +140,17 @@ export function syncEnvironment(u, env, settings) {
   else u.uSunDir.value.set(-40, 56, -43);
   u.uSunDir.value.transformDirection(u.toCity.value);
   const elevation = (Math.asin(u.uSunDir.value.y) * 180) / Math.PI;
-  if (night) {
-    u.uSunCol.value.set(0.035, 0.04, 0.065);
-    u.uSkyCol.value.set(0.035, 0.046, 0.087);
-    u.uGndCol.value.set(0.026, 0.022, 0.03);
-    u.uHorizon.value.set(0.065, 0.074, 0.123);
-    u.uZenith.value.set(0.01, 0.018, 0.046);
-    u.uFogCol.value.copy(u.uHorizon.value).lerp(u.uZenith.value, 0.28);
-    u.uExposure.value = 1.91;
-  } else {
-    palette(u, elevation, cloudy);
-  }
+  const clock = settings.solar?.[night ? 'night' : 'day'];
+  // The Night preset has no negative dial elevations. Use the applied
+  // altitude for sky colour and twilight without moving the scene light.
+  const angle = night ? (clock?.altitude ?? -20) : elevation;
+  palette(u, angle, cloudy);
+  const moon = night && clock?.moon;
+  if (moon) u.uMoonDir.value.fromArray(moon.direction);
+  u.uMoon.value = moon ? moon.intensity : 0;
   u.uFogDen.value = fog ? 0.00048 : 0.000016;
   u.uHaze.value = fog ? 0.68 : 0;
   u.uCloud.value = cloudy ? 0.9 : 0.3;
-  u.uNight.value = Number(night);
   u.uHour.value = night
     ? 21
     : preset === 'sunny-morning'
@@ -128,7 +160,6 @@ export function syncEnvironment(u, env, settings) {
         : 12;
   // A time is a shortcut for setting the shared scene sun. Once the dial
   // moves independently or resets, use the preset's representative hour.
-  const clock = settings.solar?.[night ? 'night' : 'day'];
   if (
     clock &&
     (night ||
@@ -138,11 +169,12 @@ export function syncEnvironment(u, env, settings) {
   ) {
     u.uHour.value = clock.hour;
   }
-  u.uLamps.value = Number(night && display.lights);
+  u.uLamps.value = night && display.lights ? smooth(3.5, -3.5, angle) : 0;
   u.uShadowOn.value = Number(display.shadows && !night && !fog);
   u.uPlain.value = Number(!display.facades);
   u.uTrafficOn.value = Number(display.traffic);
-  const [leaf, autumn, spring, grass] = seasons[season];
+  const [leaf, autumn, spring, grass] =
+    season === 'auto' && clock?.foliage ? clock.foliage : seasons[season];
   u.uLeaf.value = leaf;
   u.uAutumn.value = autumn;
   u.uSpring.value = spring;

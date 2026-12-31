@@ -512,7 +512,7 @@ export class NativeBoston {
     const key = [
       ...u.uSunDir.value.toArray(),
       settings.display.trees,
-      settings.season,
+      u.uLeaf.value,
       Math.round(focus.x / 25),
       Math.round(focus.z / 25),
       Math.round(radius / 20),

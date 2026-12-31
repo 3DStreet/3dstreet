@@ -71,6 +71,45 @@ describe('Living Cities environment', () => {
     update();
     assert.equal(u.uHour.value, 19.5);
   });
+  it('follows applied dates unless the user picks a specific season', () => {
+    const { settings, update, u } = setup();
+    settings.solar = { day: { foliage: [1, 0, 0, 1] } };
+    settings.season = 'auto';
+    update();
+    assert.equal(u.uLeaf.value, 1);
+    assert.equal(u.uGrass.value, 1);
+    settings.season = 'winter';
+    update();
+    assert.equal(u.uLeaf.value, 0);
+    assert.equal(u.uGrass.value, 0.15);
+  });
+  it('uses native twilight and night colors without overriding the shared light', () => {
+    const { settings, env, update, u } = setup();
+    const sun = u.uSunDir.value.clone();
+    env.data.preset = 'night';
+    settings.solar = {
+      night: {
+        altitude: -2,
+        hour: 16.5,
+        moon: { direction: [0, 1, 0], intensity: 0.45 }
+      }
+    };
+    update();
+    assert(u.uNight.value > 0 && u.uNight.value < 1);
+    assert(u.uLamps.value > 0.5 && u.uLamps.value < 1);
+    assert(u.uSunDir.value.equals(sun));
+    assert.equal(u.uMoon.value, 0.45);
+    assert.equal(u.uMoonDir.value.y, 1);
+    settings.solar.night.altitude = -34;
+    update();
+    assert.equal(u.uSunCol.value.length(), 0);
+    assert(Math.abs(u.uFogCol.value.y - 0.019488896) < 1e-8);
+    assert.equal(u.uNight.value, 1);
+    env.data.preset = 'day';
+    update();
+    assert.equal(u.uMoon.value, 0);
+    assert.equal(u.uNight.value, 0);
+  });
   it('matches the native clear winter sky at the same sun elevation', () => {
     const { u, env, light, update } = setup();
     const angle = (22.811054149 * Math.PI) / 180;

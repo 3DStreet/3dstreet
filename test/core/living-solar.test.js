@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   bostonInstant,
   bostonTime,
+  foliageAtDate,
   sunAtTime
 } from '../../src/living/solar.js';
 
@@ -30,5 +31,21 @@ describe('Boston solar time', () => {
     );
     assert.equal(bostonInstant('2026-02-30T12:00'), null);
     assert.equal(bostonInstant(''), null);
+  });
+  it('tracks the native moon and suppresses it below the horizon', () => {
+    const at = (local) => sunAtTime(bostonInstant(local), 42.3554, -71.0605);
+    const { moon } = at('2026-12-30T19:32');
+    assert.equal(moon.intensity, 0);
+    assert(Math.abs(moon.direction[1] + 0.73399686) < 1e-7);
+    assert(at('2026-12-24T20:00').moon.intensity > 0.98);
+    assert.equal(at('2026-12-24T12:00').moon.intensity, 0);
+  });
+  it('varies foliage gradually through the Boston calendar year', () => {
+    assert.deepEqual(foliageAtDate('2026-07-01T12:15'), [1, 0, 0, 1]);
+    const spring = foliageAtDate('2026-05-01T23:55');
+    assert.deepEqual(spring, foliageAtDate('2026-05-01T00:05'));
+    assert(spring[0] > 0 && spring[0] < 1 && spring[2] === 1);
+    assert(foliageAtDate('2026-10-20')[1] === 1);
+    assert(foliageAtDate('2026-12-30')[0] === 0);
   });
 });

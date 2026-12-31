@@ -42,6 +42,7 @@ describe('Living Cities inspector controls', () => {
       </IntlProvider>
     );
     const input = screen.getByLabelText('Boston date and time');
+    expect(screen.getByText('By date')).toBeTruthy();
     const change = (value) => fireEvent.change(input, { target: { value } });
     change('2026-03-08T02:10');
     expect(screen.getByText('Set scene sun').closest('button').disabled).toBe(
@@ -55,6 +56,11 @@ describe('Living Cities inspector controls', () => {
     fireEvent.click(screen.getByText('Use Night preset'));
     expect(applied[1]).toMatchObject({ hour: 19.5, night: true });
     expect(citySettings.getState().solar.day).toEqual(applied[0]);
+    expect(applied[1].altitude).toBeLessThan(-20);
+    change('2026-07-01T12:15');
+    expect(citySettings.getState().solar.day).toEqual(applied[0]);
+    fireEvent.click(screen.getByText('Set scene sun'));
+    expect(citySettings.getState().solar.day.foliage).toEqual([1, 0, 0, 1]);
   });
 
   it('labels every device preference and resets without changing the weather', () => {

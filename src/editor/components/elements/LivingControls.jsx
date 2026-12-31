@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
-import { bostonInstant, bostonTime, sunAtTime } from '../../../living/solar.js';
+import {
+  bostonInstant,
+  bostonTime,
+  foliageAtDate,
+  sunAtTime
+} from '../../../living/solar.js';
 import { MIN_SUN_ELEVATION } from '../../../tested/sun-direction.js';
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 import { useStore } from 'zustand';
@@ -37,6 +42,7 @@ const labels = defineMessages({
   sharpen: { id: 'living.sharpen', defaultMessage: 'Sharpen detail' },
   lights: { id: 'living.lights', defaultMessage: 'Night lighting' },
   traffic: { id: 'living.traffic', defaultMessage: 'Animated traffic' },
+  auto: { id: 'living.byDate', defaultMessage: 'By date' },
   winter: { id: 'living.winter', defaultMessage: 'Winter' },
   spring: { id: 'living.spring', defaultMessage: 'Spring' },
   summer: { id: 'living.summer', defaultMessage: 'Summer' },
@@ -96,7 +102,7 @@ export function LivingDisplay() {
 }
 
 const options = {
-  season: ['winter', 'spring', 'summer', 'autumn'],
+  season: ['auto', 'winter', 'spring', 'summer', 'autumn'],
   surface: ['dry', 'wet', 'snow']
 };
 function BostonSun({ origin, night, onSetSun }) {
@@ -114,6 +120,9 @@ function BostonSun({ origin, night, onSetSun }) {
     const time = {
       local,
       night: dark,
+      altitude: sun.elevation,
+      moon: sun.moon,
+      foliage: foliageAtDate(local),
       azimuth: sun.azimuth,
       elevation: Math.max(sun.elevation, MIN_SUN_ELEVATION),
       hour: Number(local.slice(11, 13)) + Number(local.slice(14, 16)) / 60

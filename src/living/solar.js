@@ -1,6 +1,28 @@
-// Solar position adapted from Living Boston engine/sky.ts (MIT).
+// Solar, lunar and seasonal calculations adapted from Living Boston
+// engine/sky.ts (MIT).
 // See LIVING-BOSTON-LICENSE.txt. Angles use the editor's compass convention.
 const radians = Math.PI / 180;
+
+export function smooth(a, b, x) {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+// Use the Boston calendar day even after UTC midnight. Calculated when a
+// time is applied, never in the renderer's frame loop.
+export function foliageAtDate(local) {
+  const day =
+    (Date.parse(local.slice(0, 10)) -
+      Date.parse(local.slice(0, 4) + '-01-01')) /
+      86400000 +
+    1;
+  return [
+    Math.min(smooth(108, 140, day), 1 - smooth(298, 332, day)),
+    smooth(262, 292, day),
+    smooth(104, 118, day) * (1 - smooth(125, 148, day)),
+    Math.min(smooth(88, 122, day), 1 - 0.85 * smooth(305, 345, day))
+  ];
+}
 
 export function sunAtTime(ms, latitude, longitude) {
   const days = ms / 86400000 - 10957.5;
@@ -10,26 +32,52 @@ export function sunAtTime(ms, latitude, longitude) {
     (meanLongitude + 1.915 * Math.sin(anomaly) + 0.02 * Math.sin(2 * anomaly)) *
     radians;
   const tilt = (23.439 - 0.00000036 * days) * radians;
-  const rightAscension = Math.atan2(
-    Math.sin(lambda) * Math.cos(tilt),
-    Math.cos(lambda)
-  );
-  const declination = Math.asin(Math.sin(tilt) * Math.sin(lambda));
   const sidereal =
     ((18.697374558 + 24.06570982441908 * days) * 15 + longitude) * radians;
-  const hourAngle = sidereal - rightAscension;
   const phi = latitude * radians;
-  const elevation = Math.asin(
-    Math.sin(phi) * Math.sin(declination) +
-      Math.cos(phi) * Math.cos(declination) * Math.cos(hourAngle)
-  );
-  const azimuth = Math.atan2(
-    -Math.sin(hourAngle),
-    Math.tan(declination) * Math.cos(phi) - Math.sin(phi) * Math.cos(hourAngle)
-  );
+  function horizontal(lon, lat) {
+    const rightAscension = Math.atan2(
+      Math.sin(lon) * Math.cos(tilt) - Math.tan(lat) * Math.sin(tilt),
+      Math.cos(lon)
+    );
+    const declination = Math.asin(
+      Math.sin(lat) * Math.cos(tilt) +
+        Math.cos(lat) * Math.sin(tilt) * Math.sin(lon)
+    );
+    const hourAngle = sidereal - rightAscension;
+    const elevation = Math.asin(
+      Math.sin(phi) * Math.sin(declination) +
+        Math.cos(phi) * Math.cos(declination) * Math.cos(hourAngle)
+    );
+    const azimuth = Math.atan2(
+      -Math.sin(hourAngle),
+      Math.tan(declination) * Math.cos(phi) -
+        Math.sin(phi) * Math.cos(hourAngle)
+    );
+    return { azimuth, elevation };
+  }
+  const { azimuth, elevation } = horizontal(lambda, 0);
+  const meanMoon = 218.316 + 13.176396 * days;
+  const moonAnomaly = (134.963 + 13.064993 * days) * radians;
+  const moonLongitude = (meanMoon + 6.289 * Math.sin(moonAnomaly)) * radians;
+  const moonLatitude =
+    5.128 * Math.sin((93.272 + 13.22935 * days) * radians) * radians;
+  const moon = horizontal(moonLongitude, moonLatitude);
+  const lit = (1 - Math.cos(moonLongitude - lambda)) / 2;
   return {
     azimuth: (azimuth / radians + 360) % 360,
-    elevation: elevation / radians
+    elevation: elevation / radians,
+    moon: {
+      direction: [
+        Math.cos(moon.elevation) * Math.sin(moon.azimuth),
+        Math.sin(moon.elevation),
+        -Math.cos(moon.elevation) * Math.cos(moon.azimuth)
+      ],
+      intensity:
+        smooth(-2, 12, moon.elevation / radians) *
+        lit *
+        (1 - smooth(-4, 10, elevation / radians))
+    }
   };
 }
 
