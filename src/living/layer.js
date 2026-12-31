@@ -12,7 +12,8 @@ import {
 } from './elevation.js';
 import { refine } from './refinement.js';
 import { citySettings, wantsTile } from './settings.js';
-import { NativeBoston, nativeIndex } from './boston.js';
+import { NativeBoston } from './boston.js';
+import { nativeIndex, regionDistance, viewWindow } from './native-index.js';
 import { loadLabelFonts } from './labels.js';
 const T = AFRAME.THREE;
 
@@ -54,13 +55,48 @@ function volume([w, n, e, s]) {
 }
 function node(tile) {
   return {
-    extras: { distant: !!tile.distant },
+    extras: { skylineOnly: !!tile.skylineOnly },
     boundingVolume: volume(tile.boundsEastSouthM),
     content: { uri: tile.uri },
     refine: 'ADD',
     geometricError: 0,
     children: []
   };
+}
+
+// Keep spatial groups separate from the independent terrain and building
+// refinement trees. One linear pass, even for the full regional archive.
+function tileHierarchy(entries, native) {
+  const parents = new Map();
+  const regions = new Map();
+  for (const entry of entries) {
+    if (!entry.coarse) continue;
+    const parent = node(entry);
+    parents.set(entry.uri, parent);
+    if (!native) continue;
+    if (!regions.has(entry.region)) {
+      const [x, y] = entry.region.split('_').map(Number);
+      const east = (x + 0.5) * 4000;
+      const north = (y + 0.5) * 4000;
+      regions.set(entry.region, {
+        extras: { east, north, coarse: 'f/' + entry.region + '.bin' },
+        boundingVolume: volume([
+          east - 2000,
+          -north - 2000,
+          east + 2000,
+          -north + 2000
+        ]),
+        geometricError: Infinity,
+        refine: 'ADD',
+        children: []
+      });
+    }
+    regions.get(entry.region).children.push(parent);
+  }
+  for (const entry of entries) {
+    if (!entry.coarse) parents.get(entry.parent).children.push(node(entry));
+  }
+  return [...(native ? regions : parents).values()];
 }
 
 class LivingPlugin {
@@ -74,6 +110,17 @@ class LivingPlugin {
   }
   constructor(geo) {
     this.geo = geo;
+  }
+  updateView(camera) {
+    if (!this.city) return;
+    const eye = new T.Vector3().setFromMatrixPosition(camera.matrixWorld);
+    const dir = camera.getWorldDirection(new T.Vector3());
+    // Follow the camera's target on the editor plane. Limit shallow rays
+    // so looking towards the horizon never hides the street underfoot.
+    const distance = dir.y < -0.01 ? Math.max(0, -eye.y / dir.y) : 0;
+    eye.addScaledVector(dir, Math.min(distance, 3500));
+    this.tiles.group.worldToLocal(eye);
+    this.city.view = viewWindow(eye.z, eye.x, this.city.view);
   }
   // A missing manifest or cancelled preview needs no decoder. Terminating
   // a starting worker can also interrupt its own script imports in dev.
@@ -96,6 +143,28 @@ class LivingPlugin {
   }
   calculateTileViewError(tile, target) {
     if (!this.city) return false;
+    if (!tile.content) {
+      if (!tile.parent) return false;
+      const region = tile.extras;
+      const distance = regionDistance(region, this.city.view);
+      region.distant = distance > 4000;
+      if (region.coarse === this.pin?.coarse) {
+        target.inView = true;
+        target.error = Infinity;
+        target.distance = 0;
+        return true;
+      }
+      if (
+        !region.distant ||
+        (distance <= 8000 &&
+          this.tiles.group.visible &&
+          this.settings.display.skyline)
+      ) {
+        return false;
+      }
+      target.inView = false;
+      return true;
+    }
     // A saved camera can face away from the pin. Ask the renderer for its
     // terrain once, using the normal worker, cancellation and cache.
     if (this.pin && tile.content) {
@@ -112,10 +181,11 @@ class LivingPlugin {
         return true;
       }
     }
-    const background =
-      !tile.extras?.distant ||
-      (this.tiles.group.visible && this.settings.display.skyline);
-    if (background && wantsTile(tile.content?.uri, this.settings, this.night)) {
+    const parent = tile.parent;
+    const distant = (parent.content ? parent.parent : parent).extras.distant;
+    const uri = tile.content.uri;
+    const allowed = distant ? /^[fl]\//.test(uri) : !tile.extras.skylineOnly;
+    if (allowed && wantsTile(uri, this.settings, this.night)) {
       return false;
     }
     target.inView = false;
@@ -153,21 +223,27 @@ class LivingPlugin {
       throw Error('Unsupported Living Cities manifest');
     }
     const origin = framePolicy.origin;
-    tiles.group.quaternion.setFromRotationMatrix(
-      basis(this.geo).transpose().multiply(basis(origin))
-    );
     if (native) {
       this.city = new NativeBoston(tiles);
       this.city.init(index);
-      const pin = cityPin(origin, this.geo);
-      const height = sceneGroundHeight(this.geo);
-      if (height === null && entries.some((tile) => tile.uri === pin.coarse)) {
-        if (!entries.some((tile) => tile.uri === pin.detail)) pin.detail = null;
-        this.pin = pin;
+      const pin = cityPin(index, this.geo);
+      this.city.view = viewWindow(pin.east, pin.north);
+      if (
+        !entries.some((tile) => tile.uri === pin.coarse) ||
+        (pin.detail && !entries.some((tile) => tile.uri === pin.detail))
+      ) {
+        throw Error('No Living Cities ground at this location');
       }
+      const height = sceneGroundHeight(this.geo);
+      if (height === null) this.pin = pin;
+      // Native north/up/east is flat everywhere. Tilting the entire plane
+      // by the ECEF basis at a distant pin would also tilt the ocean.
       anchorCity(tiles.group, pin, height ?? 0);
     } else {
       // Research meshes are already in their baked ECEF tangent frame.
+      tiles.group.quaternion.setFromRotationMatrix(
+        basis(this.geo).transpose().multiply(basis(origin))
+      );
       const frame = createSceneFrame(this.geo);
       tiles.group.position.fromArray(
         frame.toScene(
@@ -183,12 +259,7 @@ class LivingPlugin {
       boundingVolume: volume([-r, -r, r, r]),
       geometricError: Infinity,
       refine: 'ADD',
-      children: entries
-        .filter((t) => t.coarse)
-        .map((t) => ({
-          ...node(t),
-          children: entries.filter((c) => c.parent === t.uri).map(node)
-        }))
+      children: tileHierarchy(entries, native)
     };
     const set = { asset: { version: '1.1' }, geometricError: Infinity, root };
     await tiles.preprocessTileset(set, tiles.rootURL);
@@ -215,8 +286,7 @@ class LivingPlugin {
   parseToMesh(buffer, tile, extension, url, signal) {
     if (this.city && extension === 'bin') {
       const kind = tile.content.uri[0];
-      const groundSize =
-        kind === 'f' && !tile.extras?.distant ? 4000 : kind === 'g' ? 1000 : 0;
+      const groundSize = kind === 'f' ? 4000 : kind === 'g' ? 1000 : 0;
       return this.workerJob(buffer, signal, { groundSize }).then(({ s }) => {
         const scene = this.city.build(tile.content.uri, s);
         this.samplePin(tile.content.uri, scene, s);
@@ -239,7 +309,7 @@ class LivingPlugin {
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
       signal.addEventListener('abort', abort, { once: true });
-      this.worker.postMessage({ id, buffer, native }, [buffer]);
+      this.worker.postMessage({ id, buffer, native }, buffer ? [buffer] : []);
     }).finally(() => {
       this.pending.delete(id);
       signal.removeEventListener('abort', abort);
@@ -290,6 +360,16 @@ export function buildLiving(
   let camera;
   let webgl;
   const prepared = new Set();
+  // Three links on compile(), but discovers uniforms on first use. Warm
+  // one completed program per loading frame rather than stalling the reveal
+  // on every material. This is optional on renderers without a program cache.
+  const programs = new Set();
+  function queuePrograms(materials) {
+    for (const material of materials ?? []) {
+      const program = webgl.properties?.get(material)?.currentProgram;
+      if (program?.isReady && program.getUniforms) programs.add(program);
+    }
+  }
   const reflected = new Set();
   const unsubscribe = citySettings.subscribe(onDraw);
   let opacity = options.opacity / 100;
@@ -326,29 +406,34 @@ export function buildLiving(
     }
   }
   async function loadLabels(city) {
+    const { view } = city;
     labelRequest = new AbortController();
     const { signal } = labelRequest;
     report(streaming);
     try {
       const fonts = loadLabelFonts();
-      const response = await fetch(new URL('places.json', tiles.rootURL), {
-        signal,
-        priority: 'low'
+      let buffer;
+      if (!city.hasGazetteer) {
+        const response = await fetch(new URL('places.json', tiles.rootURL), {
+          signal,
+          priority: 'low'
+        });
+        if (!response.ok) throw Error('Missing place labels');
+        buffer = await response.arrayBuffer();
+      }
+      const { places } = await plugin.workerJob(buffer, signal, {
+        hoods: city.hoods,
+        view
       });
-      if (!response.ok) throw Error('Missing place labels');
-      const { places } = await plugin.workerJob(
-        await response.arrayBuffer(),
-        signal,
-        {
-          hoods: city.hoods
-        }
-      );
+      city.hasGazetteer = true;
       await fonts;
       signal.throwIfAborted();
+      city.labelView = view;
       city.setPlaces(places);
       onDraw();
     } catch (error) {
       if (!signal.aborted) {
+        city.labelView = view;
         city.setPlaces([]);
         console.warn('Living Cities labels unavailable', error);
       }
@@ -392,12 +477,12 @@ export function buildLiving(
         let root = object;
         while (root.parent) root = root.parent;
         if (!prepared.size) {
-          webgl.compile(plugin.city.sea, camera, root);
+          queuePrograms(webgl.compile(plugin.city.sea, camera, root));
           if (plugin.settings.display.occlusion && opacity === 1) {
-            plugin.city.prepareOcclusion(webgl);
+            plugin.city.prepareOcclusion(webgl, queuePrograms);
           }
         }
-        webgl.compile(scene, camera, root);
+        queuePrograms(webgl.compile(scene, camera, root));
         prepared.add(kind);
       }
     }
@@ -422,7 +507,7 @@ export function buildLiving(
     reveal = resolve;
     tiles.addEventListener('load-root-tileset', () => onDraw());
     tiles.addEventListener('load-error', ({ tile, error }) => {
-      if (!tile || tile.parent === tiles.root) reject(error);
+      if (!tile?.parent?.content) reject(error);
       else {
         plugin.samplePin(tile.content.uri);
         console.warn('Living tile unavailable', error);
@@ -451,7 +536,7 @@ export function buildLiving(
         (city?.lens &&
           plugin.settings.display.sharpen &&
           !city.lens.sharpReady) ||
-        (city && plugin.settings.display.labels && !city.labels.places)
+        (city && plugin.settings.display.labels && city.labelView !== city.view)
       );
     },
     get fittedStreets() {
@@ -468,18 +553,24 @@ export function buildLiving(
       const env = getEnvironment?.();
       plugin.settings = citySettings.getState();
       plugin.night = env?.data.preset === 'night';
+      plugin.updateView(camera);
       tiles.update();
       if (!tiles.root) return;
-      const parents = tiles.root.children;
-      const needed = parents.filter(
-        (t) => !t.extras?.distant && t.traversal?.inFrustum
-      );
+      const visible = (t) =>
+        t.traversal?.lastFrameVisited === tiles.frameCount &&
+        t.traversal.inFrustum;
+      const needed = plugin.city
+        ? tiles.root.children
+            .filter((t) => visible(t) && !t.extras.distant)
+            .flatMap((region) => region.children.filter(visible))
+        : tiles.root.children.filter(visible);
       if (
         !plugin.pin &&
         needed.length &&
         needed.every((t) => tiles.visibleTiles.has(t))
       ) {
         if (!tiles.group.visible) {
+          programs.clear();
           tiles.group.visible = true;
           if (plugin.city) {
             renderOnDemand?.activate();
@@ -502,8 +593,21 @@ export function buildLiving(
           }
         }
       }
-      for (const parent of parents) {
-        refine(parent, tiles.visibleTiles, tiles.frameCount);
+      if (programs.size) {
+        for (const program of programs) {
+          if (!program.program) programs.delete(program);
+          else if (program.isReady()) {
+            programs.delete(program);
+            program.getUniforms();
+            break;
+          }
+        }
+        if (programs.size) onDraw();
+      }
+      for (const parent of tiles.visibleTiles) {
+        if (parent.children.length) {
+          refine(parent, tiles.visibleTiles, tiles.frameCount);
+        }
       }
       if (tiles.group.visible && plugin.city) {
         const mirror = plugin.city.reflections;
@@ -515,7 +619,7 @@ export function buildLiving(
         else if (
           !reported &&
           !mirror?.pending.length &&
-          !plugin.city.labels.places
+          plugin.city.labelView !== plugin.city.view
         ) {
           loadLabels(plugin.city);
         }

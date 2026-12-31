@@ -34,6 +34,7 @@
 
 import { LANE_CLASSES } from './street-layer-settings.js';
 import { areaContains } from './usgs-lidar.js';
+import { coversCell } from '../living/coverage.js';
 
 /** Layer kinds: how a normalized model is drawn. */
 export const GEO_LAYER_KINDS = {
@@ -68,8 +69,10 @@ export const GEO_CONFIDENCE = {
 
 const YELAMU_COMMIT = '57867f1162f368a205718a870963849c55558dd9';
 
-/* global LIVING_INDEX */
+/* global LIVING_INDEX, LIVING_COVERAGE */
 // Only the local development config defines this URL.
+const cityArea =
+  typeof LIVING_COVERAGE !== 'undefined' ? LIVING_COVERAGE : null;
 export const livingSource =
   typeof LIVING_INDEX !== 'undefined' && LIVING_INDEX
     ? {
@@ -78,11 +81,12 @@ export const livingSource =
         provider: 'Living Boston',
         kind: GEO_LAYER_KINDS.LIVING,
         format: 'LBT2 (native or int16-local)',
-        version: 'Boston 8 km',
+        version: cityArea ? 'Greater Boston' : 'Boston 8 km',
         crs: 'WGS84 local metric',
         baseUrl: new URL('.', new URL(LIVING_INDEX, document.baseURI)).href,
         dataUrl: new URL(LIVING_INDEX, document.baseURI).href,
-        coverage: {
+        // A standalone research index has its own smaller extent.
+        coverage: cityArea ?? {
           west: -71.109,
           south: 42.3194,
           east: -71.012,
@@ -370,6 +374,7 @@ export function sourceCovers(source, longitude, latitude) {
     longitude <= c.east &&
     latitude >= c.south &&
     latitude <= c.north &&
+    (!c.grid || coversCell(c.grid, longitude, latitude)) &&
     (!source.area || areaContains(source.area, longitude, latitude))
   );
 }

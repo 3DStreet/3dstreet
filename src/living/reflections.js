@@ -23,7 +23,6 @@ export function seesWater(camera, u) {
       const t = (u.uTide.value - ray.origin.y) / ray.direction.y;
       if (t < 0) continue;
       ray.at(t, point);
-      if (Math.max(Math.abs(point.x), Math.abs(point.z)) > 4000) continue;
       const x = Math.floor(((point.x - box.x) * width) / box.z);
       const z = Math.floor(((point.z - box.y) * height) / box.w);
       if (

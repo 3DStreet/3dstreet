@@ -48,12 +48,17 @@ function bounds(positions) {
   }
   return { center, radius: Math.sqrt(radiusSquared), min, max };
 }
+// One worker per layer. Reuse the parsed gazetteer across neighbourhoods.
+let gazetteer;
 self.onmessage = ({ data: { id, buffer, native } }) => {
   try {
     if (native) {
       if (native.hoods) {
-        const data = JSON.parse(new TextDecoder().decode(buffer));
-        self.postMessage({ id, places: cityPlaces(data, native.hoods) });
+        if (buffer) gazetteer = JSON.parse(new TextDecoder().decode(buffer));
+        self.postMessage({
+          id,
+          places: cityPlaces(gazetteer, native.hoods, native.view)
+        });
         return;
       }
       if (native.gw) {

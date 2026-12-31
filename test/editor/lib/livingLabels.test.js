@@ -24,6 +24,11 @@ describe('Living place labels', () => {
     expect(places.map((p) => p.name)).toEqual(['District', 'Park', 'Street']);
     expect(places[1]).toMatchObject({ east: 15, north: 10, hi: 4 });
   });
+  it('filters the same gazetteer around a view outside downtown', () => {
+    const places = cityPlaces(data, [], { east: 0, north: -8000 });
+    expect(places.map((p) => p.name)).toEqual(['Far']);
+    expect(places[0]).toMatchObject({ east: 0, north: -4100 });
+  });
   it('reserves the Boston name for distant views and keeps major squares', () => {
     const places = [
       { n: 'Boston', x: 5, y: 5, k: 'city' },

@@ -10,6 +10,30 @@ import {
 } from '../../src/living/native/trees.js';
 
 describe('Living Cities contact shading', () => {
+  it('warms both linear shader passes and restores the editor target on failure', () => {
+    const ao = new CityOcclusion(depthMaterial);
+    const previous = {};
+    let target = previous;
+    const materials = [];
+    const renderer = {
+      getRenderTarget: () => target,
+      setRenderTarget: (value) => (target = value),
+      compile(mesh) {
+        assert.equal(target, ao.raw);
+        return new Set([mesh.material]);
+      }
+    };
+    ao.prepare(renderer, (list) => materials.push(...list));
+    assert.deepEqual(materials, [ao.sample, ao.blur]);
+    assert.equal(target, previous);
+    renderer.compile = () => {
+      throw Error('interrupted');
+    };
+    assert.throws(() => ao.prepare(renderer), /interrupted/);
+    assert.equal(target, previous);
+    ao.dispose();
+  });
+
   it('uses the canopy depth shader and drops hidden trees', () => {
     const group = new Group();
     const mesh = new Mesh(treeInstances(new Int16Array(4)), treeMaterial);

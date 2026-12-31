@@ -1,11 +1,12 @@
 /* global describe, it */
 import assert from 'assert';
+import { focusDistance, NativeBoston } from '../../src/living/boston.js';
 import {
   cityBuildDate,
-  focusDistance,
   nativeIndex,
-  NativeBoston
-} from '../../src/living/boston.js';
+  viewWindow,
+  regionDistance
+} from '../../src/living/native-index.js';
 import { decodeTile, decodeHeight } from '../../src/living/native/codec.js';
 import { treeInstances, setTreeDetail } from '../../src/living/native/trees.js';
 import { Group, Vector3 } from 'three';
@@ -66,13 +67,16 @@ describe('Living Boston native release', () => {
     assert.strictEqual(focusDistance(city.u, eye, dir), 1000);
     city.dispose();
   });
-  it('matches negative north/east cells to their 4 km parents and clips the review area', () => {
+  it('matches negative north/east cells to their 4 km parents across the entire region', () => {
     const index = nativeIndex({
       lat0: 42.3554,
       lon0: -71.0605,
       tiles: {
         f: [[-1, -1]],
-        l: [[-1, -1]],
+        l: [
+          [-1, -1],
+          [1, 0]
+        ],
         g: [[-1, -2]],
         b: [
           [-1, -2],
@@ -84,72 +88,53 @@ describe('Living Boston native release', () => {
     const detail = index.tiles.filter((t) => !t.coarse);
     assert.deepStrictEqual(
       detail.map((t) => t.parent),
-      ['f/-1_-1.bin', 'l/-1_-1.bin', 'f/-1_-1.bin']
+      ['f/-1_-1.bin', 'l/-1_-1.bin', 'l/1_0.bin', 'f/-1_-1.bin']
     );
     assert.deepStrictEqual(detail[0].boundsEastSouthM, [-1000, 1000, 0, 2000]);
   });
-  it('uses medium previews when the reviewed area is complete, regardless of missing distant cells', () => {
-    const meta = {
+  it('keeps medium previews and renders isolated buildings even without a medium mesh', () => {
+    const { tiles } = nativeIndex({
       tiles: {
         m: [[-1, 0]],
         b: [
           [-1, 0],
           [8, -6]
         ],
-        l: [[-1, 0]],
-        g: [],
-        t: [],
-        f: []
+        l: [[-1, 0]]
       }
-    };
-    const { tiles } = nativeIndex(meta);
+    });
     assert.deepStrictEqual(
       tiles.map((t) => t.uri),
-      ['m/-1_0.bin', 'b/-1_0.bin']
+      ['l/-1_0.bin', 'm/-1_0.bin', 'b/-1_0.bin', 'b/8_-6.bin']
     );
-    assert.strictEqual(tiles[1].parent, tiles[0].uri);
+    assert(tiles[0].skylineOnly);
+    assert.strictEqual(tiles[2].parent, tiles[1].uri);
     assert.deepStrictEqual(
-      tiles[0].boundsEastSouthM,
-      tiles[1].boundsEastSouthM
+      tiles[1].boundsEastSouthM,
+      tiles[2].boundsEastSouthM
     );
-    meta.tiles.b.push([-2, 0]);
-    assert.strictEqual(nativeIndex(meta).tiles[0].uri, 'l/-1_0.bin');
+    assert(tiles[3].coarse);
+    assert.strictEqual(tiles[3].region, '2_-2');
   });
-  it('limits the distant skyline to one ring of coarse Boston cells', () => {
-    const cells = [
-      [-3, 0],
-      [-2, 0],
-      [0, 0],
-      [1, 1],
-      [2, 1]
-    ];
-    const meta = {
-      tiles: {
-        f: cells,
-        l: cells,
-        m: [
-          [0, 0],
-          [4, 1]
-        ],
-        b: [
-          [0, 0],
-          [4, 1]
-        ],
-        t: [[4, 1]],
-        g: [[4, 1]]
+  it('moves the 4 near blocks and optional 12 skyline blocks with the view', () => {
+    const regions = [];
+    for (let x = -6; x < 7; x++) {
+      for (let y = -6; y < 7; y++) {
+        regions.push({ east: x * 4000 + 2000, north: y * 4000 + 2000 });
       }
-    };
-    const index = nativeIndex(meta);
-    const outer = index.tiles.filter((t) => t.distant);
-    assert.deepStrictEqual(
-      outer.map((t) => t.uri),
-      ['f/-2_0.bin', 'f/1_1.bin', 'l/-2_0.bin', 'l/1_1.bin']
-    );
-    assert(outer.every((t) => t.coarse && t.parent === null));
-    assert.deepStrictEqual(
-      index.tiles.filter((t) => !t.distant).map((t) => t.uri),
-      ['f/0_0.bin', 'm/0_0.bin', 'b/0_0.bin']
-    );
+    }
+    const centre = viewWindow(0, 0);
+    const moved = viewWindow(-15500, 8200, centre);
+    assert.deepStrictEqual(moved, { east: -16000, north: 8000 });
+    assert.deepStrictEqual(viewWindow(-13950, 8200, moved), moved);
+    for (const view of [centre, moved]) {
+      const visible = regions.map((r) => regionDistance(r, view));
+      assert.strictEqual(visible.filter((d) => d <= 4000).length, 4);
+      assert.strictEqual(
+        visible.filter((d) => d > 4000 && d <= 8000).length,
+        12
+      );
+    }
   });
   it('can draw and dispose preview geometry before regional rasters arrive', () => {
     const group = new Group();

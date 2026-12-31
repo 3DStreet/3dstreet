@@ -43,7 +43,15 @@ describe('Living Cities decoder lifecycle', () => {
     ['failed detail last', ['coarse', 'error'], 8]
   ])('fixes the terrain datum once with %s', (_, order, height) => {
     const origin = plugin.geo;
-    const pin = cityPin(origin, { ...origin, longitude: -71.06 });
+    const pin = cityPin(
+      {
+        lat0: origin.latitude,
+        lon0: origin.longitude,
+        mLon: 82388,
+        mLat: 111080
+      },
+      { ...origin, longitude: -71.06 }
+    );
     plugin.pin = pin;
     const { coarse, detail } = pin;
     const sample = (kind) => {

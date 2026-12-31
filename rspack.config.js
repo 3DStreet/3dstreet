@@ -294,6 +294,18 @@ const config = {
 };
 
 module.exports = async () => {
+  if (cityDir) {
+    const { cityCoverage } = await import('./src/living/coverage.js');
+    const bytes = require('fs').readFileSync(
+      path.join(cityDir, 'meta.json.gz')
+    );
+    const meta = JSON.parse(require('zlib').gunzipSync(bytes));
+    config.plugins.push(
+      new rspack.DefinePlugin({
+        LIVING_COVERAGE: JSON.stringify(cityCoverage(meta))
+      })
+    );
+  }
   config.devServer.port = await findFreePort(DEFAULT_PORT);
   return config;
 };

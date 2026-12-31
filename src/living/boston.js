@@ -18,76 +18,7 @@ import { CityOcclusion } from './occlusion.js';
 import { StreetGround } from './street-ground.js';
 import { grade, lens } from './native/grade.js';
 
-// The upstream bake records a calendar date, with no time or zone.
-// Missing or malformed provenance must not stop a map from opening.
-export function cityBuildDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return null;
-  }
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) &&
-    date.toISOString().slice(0, 10) === value
-    ? value
-    : null;
-}
-
-// Native grids are indexed east/north. Keep the original 8 km review area.
-// Ground and buildings have independent coarse coverage and refinement.
-export function nativeIndex(meta) {
-  // The native 1 km medium meshes cover the same cells as the full
-  // buildings. A 4 km far mesh can contain many offscreen neighbourhoods.
-  // Older releases only have the far set, which remains a usable fallback.
-  const inArea = ([x, y], size, radius = 4000) =>
-    Number.isInteger(x) &&
-    Number.isInteger(y) &&
-    Math.abs(x + 0.5) * size <= radius &&
-    Math.abs(y + 0.5) * size <= radius;
-  const medium = new Set(
-    meta.tiles.m
-      ?.filter((cell) => inArea(cell, 1000))
-      .map(([x, y]) => x + '_' + y)
-  );
-  const preview =
-    medium.size &&
-    meta.tiles.b
-      .filter((cell) => inArea(cell, 1000))
-      .every(([x, y]) => medium.has(x + '_' + y))
-      ? 'm'
-      : 'l';
-  const tiles = [];
-  for (const kind of ['f', 'l', 'm', 'g', 'b', 't']) {
-    if (kind === 'm' && preview !== kind) continue;
-    const far = kind === 'f' || kind === 'l';
-    const size = far ? 4000 : 1000;
-    for (const [x, y] of meta.tiles[kind] ?? []) {
-      // A single outer ring fills the background of low camera angles.
-      // It never has children, a placement index or a role in first paint.
-      const distant = !inArea([x, y], size);
-      if (distant && (!far || !inArea([x, y], size, 8000))) continue;
-      if (!distant && kind === 'l' && preview !== kind) continue;
-      const cell = x + '_' + y + '.bin';
-      const region = Math.floor(x / 4) + '_' + Math.floor(y / 4) + '.bin';
-      let parent = null;
-      if (kind === 'b') parent = preview === 'm' ? 'm/' + cell : 'l/' + region;
-      if (kind === 'g' || kind === 't') parent = 'f/' + region;
-      tiles.push({
-        uri: kind + '/' + cell,
-        coarse: far || kind === preview,
-        distant,
-        parent,
-        boundsEastSouthM: [x * size, -(y + 1) * size, (x + 1) * size, -y * size]
-      });
-    }
-  }
-  return {
-    tiles,
-    extentKm: 16,
-    framePolicy: {
-      axes: 'north,up,east',
-      origin: { longitude: meta.lon0, latitude: meta.lat0 }
-    }
-  };
-}
+import { cityBuildDate } from './native-index.js';
 
 const scale = 32767 / 16;
 function texture(data, w, h, type) {
@@ -179,6 +110,7 @@ export function focusDistance(u, eye, dir) {
 
 export class NativeBoston {
   constructor(tiles) {
+    this.view = { east: 0, north: 0 };
     this.tiles = tiles;
     this.labels = new CityLabels();
     this.streets = new StreetGround();
@@ -205,10 +137,10 @@ export class NativeBoston {
     this.shadow.depthTexture = d;
     u.uShadowMap.value = d;
   }
-  prepareOcclusion(renderer) {
+  prepareOcclusion(renderer, queuePrograms) {
     if (!this.occlusion) {
       this.occlusion = new CityOcclusion(this.depth, this.treeDepth);
-      this.occlusion.prepare(renderer);
+      this.occlusion.prepare(renderer, queuePrograms);
       this.u.uCityAO.value = this.occlusion.filtered.texture;
     }
   }
@@ -359,6 +291,7 @@ export class NativeBoston {
     const u = this.u;
     u.cityOpacity.value = opacity;
     this.sea.visible = opacity === 1;
+    this.sea.position.set(this.view.north, 0, this.view.east);
     const seaScale = settings.display.skyline ? 2 : 1;
     this.sea.scale.set(seaScale, 1, seaScale);
     const toCity = u.toCity.value

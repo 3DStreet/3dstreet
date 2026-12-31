@@ -6,7 +6,11 @@ const landmark =
 const square =
   /^(Kenmore|Copley|Harvard|Central|Inman|Kendall|Davis|Union|Porter|Nubian|Post Office|Maverick|Day|Andrew|Edward Everett|Teele|Ball|Magoun|Cleveland|Coolidge|Bowdoin|Scollay|Park Street|Powder House|Winter Hill|Bell)\b/;
 
-export function cityPlaces({ places, poi, streets }, hoods) {
+export function cityPlaces(
+  { places, poi, streets },
+  hoods,
+  view = { east: 0, north: 0 }
+) {
   const labels = [];
   const inside = ({ x, y, n }) =>
     typeof n === 'string' &&
@@ -14,7 +18,7 @@ export function cityPlaces({ places, poi, streets }, hoods) {
     n.length < 80 &&
     Number.isFinite(x) &&
     Number.isFinite(y) &&
-    Math.max(Math.abs(x), Math.abs(y)) <= 4000;
+    Math.max(Math.abs(x - view.east), Math.abs(y - view.north)) <= 4000;
   function add(point, kind, rank, lo, hi, pad = 0) {
     if (!inside(point)) return;
     labels.push({

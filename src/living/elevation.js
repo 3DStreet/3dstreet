@@ -1,5 +1,5 @@
 import { Ray, Vector3 } from 'three';
-import { createSceneFrame } from '../tested/geo-reference.js';
+import { cityOffset } from './coverage.js';
 import { resolveVerticalAnchor } from '../tested/terrain-grid.js';
 
 // Living's local Y is a terrain height above its water datum. street-geo
@@ -44,12 +44,8 @@ export function terrainHeight(sections, east, south) {
 // Express the pin in the city's local metre grid. Re-centre the native
 // plane at the pin, so changing the camera or the active LOD can never
 // change the vertical reference of an already visible map.
-export function cityPin(origin, geo) {
-  const [north, , east] = createSceneFrame(origin).toScene(
-    geo.longitude,
-    geo.latitude,
-    0
-  );
+export function cityPin(meta, geo) {
+  const { north, east } = cityOffset(meta, geo.longitude, geo.latitude);
   const tile = (kind, size) =>
     `${kind}/${Math.floor(east / size)}_${Math.floor(north / size)}.bin`;
   return {

@@ -71,10 +71,18 @@ export class CityOcclusion {
     this.quad.frustumCulled = false;
   }
 
-  prepare(renderer) {
-    for (const material of [this.sample, this.blur]) {
-      this.quad.material = material;
-      renderer.compile(this.quad, this.screen);
+  prepare(renderer, queuePrograms) {
+    // The on-screen shader variant differs from our linear texture passes.
+    const previous = renderer.getRenderTarget();
+    try {
+      renderer.setRenderTarget(this.raw);
+      for (const material of [this.sample, this.blur]) {
+        this.quad.material = material;
+        const materials = renderer.compile(this.quad, this.screen);
+        queuePrograms?.(materials);
+      }
+    } finally {
+      renderer.setRenderTarget(previous);
     }
   }
 

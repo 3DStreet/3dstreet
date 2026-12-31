@@ -9,6 +9,12 @@ import {
 } from '../../src/living/elevation.js';
 
 const origin = { longitude: -71.0605, latitude: 42.3554 };
+const grid = {
+  lon0: origin.longitude,
+  lat0: origin.latitude,
+  mLon: 82388.11671264576,
+  mLat: 111080.1929562896
+};
 
 // One sloping half of a 1 km tile, in signed 1/16 m units.
 const positions = new Int16Array([
@@ -77,14 +83,25 @@ describe('Living Cities elevation at the scene pin', () => {
   });
 
   it('uses the shared vertex at the native pin and the correct child after a move', () => {
-    const centre = cityPin(origin, origin);
+    const centre = cityPin(grid, origin);
     assert.equal(centre.coarse, 'f/0_0.bin');
     assert.equal(centre.detail, null);
-    const pin = cityPin(origin, { longitude: -71.061, latitude: 42.3454 });
+    const pin = cityPin(grid, { longitude: -71.061, latitude: 42.3454 });
     assert.equal(pin.coarse, 'f/-1_-1.bin');
     assert.equal(pin.detail, 'g/-1_-2.bin');
     assert(Math.abs(pin.east + 41.2) < 0.1);
     assert(Math.abs(pin.north + 1111) < 1);
+  });
+
+  it('uses the bake projection for a distant pin close to a tile boundary', () => {
+    const pin = cityPin(grid, {
+      longitude: origin.longitude - 19000.5 / grid.mLon,
+      latitude: origin.latitude + 18999.5 / grid.mLat
+    });
+    assert.equal(pin.coarse, 'f/-5_4.bin');
+    assert.equal(pin.detail, 'g/-20_18.bin');
+    assert(Math.abs(pin.east + 19000.5) < 1e-7);
+    assert(Math.abs(pin.north - 18999.5) < 1e-7);
   });
 
   it('maps the reference height to scene zero while retaining real terrain differences', () => {

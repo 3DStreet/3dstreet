@@ -50,6 +50,9 @@ describe('Living Cities reflections', () => {
     assert(seesWater(camera, u));
     camera.position.x = 5200;
     camera.updateMatrixWorld(true);
+    assert(seesWater(camera, u));
+    camera.position.x = 6200;
+    camera.updateMatrixWorld(true);
     assert(!seesWater(camera, u));
     camera.position.x = 0;
     camera.rotation.x = Math.PI / 2;
