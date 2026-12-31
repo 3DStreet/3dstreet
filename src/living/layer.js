@@ -434,10 +434,20 @@ export function buildLiving(
     dispose() {
       unsubscribe();
       labelRequest?.abort();
+      tiles.removeEventListener('tile-visibility-change', onDraw);
       if (plugin.city && tiles.group.visible) {
         citySettings.setState({ active: false, origin: null });
       }
-      tiles.dispose();
+      if (!tiles.root || tiles.loadingTiles.size) {
+        // Let the renderer abort outstanding tile requests immediately.
+        tiles.dispose();
+      } else {
+        // Detach now, including the worker, labels and shared render targets.
+        // Freeing hundreds of cached meshes can wait until after this click.
+        tiles.group.removeFromParent();
+        tiles.unregisterPlugin(plugin);
+        setTimeout(() => tiles.dispose(), 0);
+      }
     }
   };
 }
