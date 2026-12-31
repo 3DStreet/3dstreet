@@ -1,7 +1,19 @@
 # Living Cities · Boston editor
 
+## Current demo
+
+Use the [local city directory](#run-the-editor) with the normal editor. Choose **New Blank Scene → Geospatial → Set Boston → Living Cities**. **Go to Location** restores the downtown camera. The Boston shortcut uses an assumed elevation of 0 m. Measured elevation and other provider activation still follow the normal editor flow.
+
+- **City detail → Full detail** enables the static detail options, including distant skyline, depth of field, bloom and sharpening. These four and both motion switches default off. Tree and water motion and animated traffic stay independent of the preset. Preferences stay on this device.
+- **Environment** controls the sun and shadows. For the winter comparison enter Dec 30, 2026 at 12:52 PM Boston time and choose **Set scene sun**. Season, surface weather and local lighting time are session previews. The scene retains its existing sun and preset settings.
+- Place an object or managed street at Boston Common. The move handle follows the hill and the vertical handle changes clearance. The landing target returns the base to the ground. A street can flatten a footprint under its level pavement.
+
+The entries below are chronological. Early measurements refer to the adapted LBT2 fixture. [Serving Boston and future releases](#serving-boston-and-future-releases) covers same-origin development and a shared static host for a future release.
+
+## Initial decoder
+
 - Adapted the MIT Living Boston integer decoder for the local research tiles. Only render geometry is decoded. Feature records and editing are out of scope.
-- Synthetic signed delta and truncated payload regression passes. Next, connect the streaming layer and exercise the picker.
+- Synthetic signed delta and truncated payload regression passed.
 
 ## Editor integration
 
@@ -194,3 +206,11 @@ At 12° down, compared Parkman Bandstand from 245 m at 65° and the waterfront f
 **Distant skyline** is optional and off by default. It allows one ring of coarse native Boston ground and buildings outside the 8 km detail area. Only visible cells may load after the main view appears. They share its cache and worker, have no placement index, and do not expand where the picker is available. The waterfront view used six extra tiles, 1,425,569 encoded bytes and 8,062,056 cache bytes. Switching off hid them, switching back reused them, and exit left zero workers.
 
 The cutoff was above the standard comparison crop. Across two unobstructed strips in the top 68 pixels, the average RGB channel difference fell from 23.13 to 7.63 with skyline on. The standard crop barely changed (7.91 to 7.92). The Bandstand crop scored 5.73 with camera effects. 92 focused core and 386 editor tests passed, plus formatting, lint and translation checks.
+
+### Full detail, motion and idle rendering
+
+The two motion clocks advance independently. In the editor, Full detail kept traffic running when selected and left both clocks still from defaults. Reset restored defaults. Scene serialization stayed unchanged. Sun previews, time, undo/redo, and dragging and landing a street on the slope passed again. The picker messages and new controls are localized. 107 focused core tests and 387 editor tests passed.
+
+The first water program status check could block for 119 ms behind queued GPU work. The city now uses the editor's existing idle rendering and polls a WebGL fence with zero timeout before drawing the optional camera effects. On the same waterfront view the check took 3.2 ms with one 52 ms frame and no long tasks. Motion still requests continuous frames.
+
+In 110 s on M2 Metal, Full detail reached 222 cache entries and 96,832,294 tracked bytes, excluding the shared textures and effect buffers. No long tasks during movement through 16 views. In 12 s at rest the editor skipped 715 draws and rendered six. Three exits each restored scene data, three geometries, three textures, four programs, zero workers and zero render holders. Array buffer storage was 21.2 MB before and 22.2 MB after collection. The first reload recorded a 52 ms browser task and the second exit a 72 ms task. Attribution is open.

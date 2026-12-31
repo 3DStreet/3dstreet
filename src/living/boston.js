@@ -358,10 +358,11 @@ export class NativeBoston {
     // The native canopy falls back to coverage dithering without MSAA.
     this.msaa ??= renderer.getContextAttributes().antialias;
     u.uA2C.value = Number(this.msaa);
-    if (settings.display.traffic) {
-      u.uTime.value = (performance.now() / 1000) % 3600;
-      onDraw();
-    }
+    const { wind, traffic } = settings.display;
+    const time = (performance.now() / 1000) % 3600;
+    if (wind) u.uTime.value = time;
+    if (traffic) u.uTrafficTime.value = time;
+    if (wind || traffic) onDraw();
     const eye = new T.Vector3()
       .setFromMatrixPosition(camera.matrixWorld)
       .applyMatrix4(toCity);

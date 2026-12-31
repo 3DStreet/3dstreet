@@ -100,7 +100,7 @@ export function updateGeo(entity, property, value) {
 }
 
 /** Choose a map. Choosing one also shows it, in the same undo step. */
-export function chooseBaseMap(entity, geo, maps) {
+export function chooseBaseMap(entity, geo, maps, intl) {
   const component = entity.components?.['street-geo'];
   // Stage the real layer before committing the undoable choice. A later
   // selection or location update removes the pending layer.
@@ -133,7 +133,12 @@ export function chooseBaseMap(entity, geo, maps) {
         () => {
           if (layer !== component.living) return;
           component.removeMapType('living');
-          STREET.notify.errorMessage('Living Cities could not load Boston.');
+          STREET.notify.errorMessage(
+            intl.formatMessage({
+              id: 'living.loadError',
+              defaultMessage: 'Living Cities could not load Boston.'
+            })
+          );
         },
         { once: true }
       );

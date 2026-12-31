@@ -4,6 +4,7 @@
 // The editor still draws the actual tiles, including their regular depth,
 // into the main view. No screen quad or editor color buffer is involved.
 import * as T from 'three';
+import { SETTLE_MS } from '../tested/render-on-demand.js';
 
 export class CityLens {
   scene = new T.Scene();
@@ -61,6 +62,7 @@ export class CityLens {
       renderer.setRenderTarget(this.target);
       this.pending = renderer
         .compileAsync(variants, camera, this.scene)
+        .then(() => this.waitForDraws(renderer))
         .catch(() => {
           this.failed = true;
         })
@@ -71,6 +73,30 @@ export class CityLens {
         });
     } finally {
       renderer.setRenderTarget(previous);
+    }
+  }
+
+  // Three checks program logs on the first real draw. Even a linked
+  // shader can block there behind earlier GPU work. Poll without waiting
+  // on the main thread, allowing ordinary editor draws to settle first.
+  async waitForDraws(renderer) {
+    const gl = renderer.getContext?.();
+    if (!gl?.fenceSync) return;
+    const deadline = performance.now() + SETTLE_MS * 2;
+    while (!this.disposed && performance.now() < deadline) {
+      const frame = renderer.info.render.frame;
+      const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (!fence) return;
+      try {
+        gl.flush();
+        do {
+          await new Promise((resolve) => setTimeout(resolve, 16));
+          if (this.disposed || performance.now() >= deadline) return;
+        } while (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED);
+      } finally {
+        gl.deleteSync(fence);
+      }
+      if (frame === renderer.info.render.frame) return;
     }
   }
 
@@ -124,6 +150,7 @@ export class CityLens {
       ...u.uMoonDir.value.toArray(),
       u.uHour.value,
       u.uTime.value,
+      u.uTrafficTime.value,
       u.uTrafficOn.value,
       u.uSnow.value,
       u.uWet.value,

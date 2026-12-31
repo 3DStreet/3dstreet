@@ -99,4 +99,31 @@ describe('Living Cities inspector controls', () => {
       CITY_DEFAULTS
     );
   });
+
+  it('restores full static detail without starting or stopping motion', () => {
+    citySettings.setState({ active: true });
+    show();
+    fireEvent.click(screen.getByLabelText('Trees'));
+    fireEvent.click(screen.getByLabelText('City shadows'));
+    fireEvent.click(screen.getByText('Full detail'));
+    expect(citySettings.getState().display).toMatchObject({
+      trees: true,
+      shadows: true,
+      fineShadows: true,
+      depthOfField: true,
+      bloom: true,
+      sharpen: true,
+      skyline: true,
+      wind: false,
+      traffic: false
+    });
+    fireEvent.click(screen.getByLabelText('Tree and water motion'));
+    fireEvent.click(screen.getByText('Full detail'));
+    expect(citySettings.getState().display).toMatchObject({
+      wind: true,
+      traffic: false
+    });
+    fireEvent.click(screen.getByText('Reset defaults'));
+    expect(citySettings.getState().display).toEqual(CITY_DEFAULTS);
+  });
 });

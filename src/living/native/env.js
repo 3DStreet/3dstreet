@@ -22,6 +22,7 @@ export function makeUniforms() {
     uA2C: f(1),
     uLamps: f(0),
     uTime: f(0),
+    uTrafficTime: f(0),
     uHour: f(12),
     uWet: f(0),
     uSnow: f(0),

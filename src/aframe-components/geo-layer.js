@@ -380,6 +380,7 @@ AFRAME.registerComponent('geo-layer', {
             ? (el.sceneEl.systems['geo-flatten']?.getActiveComponents() ?? [])
             : [],
         getEnvironment: () => el.sceneEl.systems['street-environment']?.env,
+        renderOnDemand: el.sceneEl.systems['render-on-demand'],
         onDraw: () => el.sceneEl.systems['render-on-demand']?.requestFrame()
       });
       const { object, info, drape } = layer;

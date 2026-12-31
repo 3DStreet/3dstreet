@@ -78,6 +78,53 @@ function setup() {
 }
 
 describe('Living Cities camera effects', () => {
+  it('polls submitted frames without blocking and releases every GPU fence', async () => {
+    const { city, lens, renderer } = setup();
+    renderer.info = { render: { frame: 1 } };
+    let polls = 0;
+    const deleted = [];
+    renderer.getContext = () => ({
+      SYNC_GPU_COMMANDS_COMPLETE: 1,
+      TIMEOUT_EXPIRED: 2,
+      fenceSync: () => renderer.info.render.frame,
+      flush() {},
+      clientWaitSync(fence, flags, timeout) {
+        assert.equal(flags, 0);
+        assert.equal(timeout, 0);
+        if (++polls === 1) return this.TIMEOUT_EXPIRED;
+        renderer.info.render.frame = 2;
+        return 3;
+      },
+      deleteSync: (fence) => deleted.push(fence)
+    });
+    await lens.waitForDraws(renderer);
+    assert.equal(polls, 3);
+    assert.deepEqual(deleted, [1, 2]);
+    const waiting = lens.waitForDraws(renderer);
+    lens.dispose();
+    await waiting;
+    assert.deepEqual(deleted, [1, 2, 2]);
+    assert.equal(polls, 3);
+    city.dispose();
+  });
+  it('reuses a still image until traffic or environmental motion changes', async () => {
+    const { city, lens, u, renderer, update } = setup();
+    update();
+    await lens.pending;
+    let count = 0;
+    renderer.render = () => count++;
+    update();
+    update();
+    assert.equal(count, 1);
+    u.uTrafficTime.value = 5;
+    update();
+    assert.equal(count, 2);
+    u.uTime.value = 12;
+    update();
+    assert.equal(count, 3);
+    lens.dispose();
+    city.dispose();
+  });
   it('omits the detail pass while the camera moves and reuses its buffer after settling', async () => {
     const { city, lens, renderer, display, camera, update } = setup();
     display.sharpen = true;

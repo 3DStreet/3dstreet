@@ -205,7 +205,7 @@ export function buildLiving(
   source,
   geo,
   options,
-  { getEnvironment, getFlatteners, onDraw, onStreaming }
+  { getEnvironment, getFlatteners, onDraw, onStreaming, renderOnDemand }
 ) {
   if (!sourceCovers(source, geo.longitude, geo.latitude)) {
     return { object: null, info: { status: 'outside' } };
@@ -410,6 +410,8 @@ export function buildLiving(
         if (!tiles.group.visible) {
           tiles.group.visible = true;
           if (plugin.city) {
+            renderOnDemand?.activate();
+            renderOnDemand?.retain();
             citySettings.setState({
               active: true,
               origin: { latitude: geo.latitude, longitude: geo.longitude }
@@ -464,6 +466,7 @@ export function buildLiving(
       labelRequest?.abort();
       tiles.removeEventListener('tile-visibility-change', onDraw);
       if (plugin.city && tiles.group.visible) {
+        renderOnDemand?.release();
         citySettings.setState({ active: false, origin: null });
       }
       if (!tiles.root || tiles.loadingTiles.size) {

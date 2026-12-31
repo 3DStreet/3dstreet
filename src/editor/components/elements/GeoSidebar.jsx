@@ -547,7 +547,7 @@ const BaseMapControls = ({ entity, geoData }) => {
             aria-pressed={current === value}
             title={intl.formatMessage(hint)}
             onClick={() => {
-              chooseBaseMap(entity, geoData, value);
+              chooseBaseMap(entity, geoData, value, intl);
               setLoadingLiving(
                 value === 'living' &&
                   !!entity.components?.['street-geo']?.living &&
@@ -567,9 +567,21 @@ const BaseMapControls = ({ entity, geoData }) => {
         ))}
       </div>
       {loadingLiving && current !== 'living' && (
-        <p role="status">Loading Living Cities…</p>
+        <p role="status">
+          <FormattedMessage
+            id="living.loading"
+            defaultMessage="Loading Living Cities…"
+          />
+        </p>
       )}
-      {outside && <p>Living Cities is available in downtown Boston only.</p>}
+      {outside && (
+        <p>
+          <FormattedMessage
+            id="living.outside"
+            defaultMessage="Living Cities is available in downtown Boston only."
+          />
+        </p>
+      )}
       {current !== NO_BASE_MAP && geoData.mapVisible === false && (
         <div className={styles.hiddenMap}>
           <FormattedMessage
@@ -751,7 +763,10 @@ const GeoSidebar = ({ entity }) => {
                 frameBoston();
               }}
             >
-              Set Boston · assumed height 0 m (dev)
+              <FormattedMessage
+                id="living.setBoston"
+                defaultMessage="Set Boston · assumed height 0 m (dev)"
+              />
             </button>
           )}
           {isActivated ? (

@@ -2138,6 +2138,9 @@
   "living.fineShadows": {
     "defaultMessage": "High-resolution shadows"
   },
+  "living.fullDetail": {
+    "defaultMessage": "Full detail"
+  },
   "living.invalidTime": {
     "defaultMessage": "Enter a valid Boston time."
   },
@@ -2147,11 +2150,20 @@
   "living.lights": {
     "defaultMessage": "Night lighting"
   },
+  "living.loadError": {
+    "defaultMessage": "Living Cities could not load Boston."
+  },
+  "living.loading": {
+    "defaultMessage": "Loading Living Cities…"
+  },
   "living.lowSun": {
     "defaultMessage": "The sun dial stops at 10° above the horizon."
   },
   "living.occlusion": {
     "defaultMessage": "Ambient occlusion"
+  },
+  "living.outside": {
+    "defaultMessage": "Living Cities is available in downtown Boston only."
   },
   "living.preview": {
     "defaultMessage": "Season and surfaces preview the city for this session. The scene preset and sun dial control its lighting."
@@ -2164,6 +2176,9 @@
   },
   "living.season": {
     "defaultMessage": "Season"
+  },
+  "living.setBoston": {
+    "defaultMessage": "Set Boston · assumed height 0 m (dev)"
   },
   "living.setDay": {
     "defaultMessage": "Use Day preset and set sun"
@@ -2206,6 +2221,9 @@
   },
   "living.wet": {
     "defaultMessage": "Wet"
+  },
+  "living.wind": {
+    "defaultMessage": "Tree and water motion"
   },
   "living.winter": {
     "defaultMessage": "Winter"

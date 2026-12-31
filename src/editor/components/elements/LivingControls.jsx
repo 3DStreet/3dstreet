@@ -12,6 +12,7 @@ import { useStore } from 'zustand';
 import {
   CITY_DEFAULTS,
   citySettings,
+  fullDetail,
   setDisplay
 } from '../../../living/settings.js';
 import { Button } from './Button';
@@ -42,6 +43,7 @@ const labels = defineMessages({
   bloom: { id: 'living.bloom', defaultMessage: 'Bloom' },
   sharpen: { id: 'living.sharpen', defaultMessage: 'Sharpen detail' },
   lights: { id: 'living.lights', defaultMessage: 'Night lighting' },
+  wind: { id: 'living.wind', defaultMessage: 'Tree and water motion' },
   traffic: { id: 'living.traffic', defaultMessage: 'Animated traffic' },
   auto: { id: 'living.byDate', defaultMessage: 'By date' },
   winter: { id: 'living.winter', defaultMessage: 'Winter' },
@@ -65,6 +67,16 @@ export function LivingDisplay() {
         <strong>
           <FormattedMessage id="living.details" defaultMessage="City detail" />
         </strong>
+        <button
+          className={styles.textLink}
+          type="button"
+          onClick={() => setDisplay(fullDetail(display))}
+        >
+          <FormattedMessage
+            id="living.fullDetail"
+            defaultMessage="Full detail"
+          />
+        </button>
         <button
           className={styles.textLink}
           type="button"

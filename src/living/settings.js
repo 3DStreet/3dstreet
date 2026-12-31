@@ -16,8 +16,23 @@ export const CITY_DEFAULTS = Object.freeze({
   bloom: false,
   sharpen: false,
   lights: true,
+  wind: false,
   traffic: false
 });
+
+// A single action to get the full static view. Continuous redraw is an
+// independent choice even on devices that can handle the extra detail.
+export function fullDetail(display) {
+  return {
+    ...CITY_DEFAULTS,
+    skyline: true,
+    depthOfField: true,
+    bloom: true,
+    sharpen: true,
+    wind: display.wind,
+    traffic: display.traffic
+  };
+}
 const key = '3dstreet-living-display';
 export function displayOptions(values) {
   return Object.fromEntries(

@@ -4,12 +4,10 @@
  * render-on-demand system (#2047): skip the editor viewport's draw while
  * nothing on screen is changing.
  *
- * Inert until activate() is called; the `splat` system activates it when the
- * first splat creates the SparkRenderer, because a streamed splat is what
- * makes an idle redraw expensive. Frames are only skipped while at least one
- * holder retains it (each `splat` component, retain() / release()), so a
- * scene whose splats were all deleted draws every frame again. Policy (when a frame must draw, which modes
- * qualify) lives in src/tested/render-on-demand.js.
+ * Inert until activate() is called. Streamed splats and the native Living
+ * Cities layer retain it while mounted, as both make idle draws expensive.
+ * Once the last holder releases it, the scene draws every frame again.
+ * Policy lives in src/tested/render-on-demand.js.
  *
  * Mechanism: the A-Frame animation loop is re-registered through a thin
  * wrapper that marks "inside the loop", and renderer.render returns early for
@@ -177,13 +175,13 @@ AFRAME.registerSystem('render-on-demand', {
     this.frameRequested = true;
   },
 
-  /** A splat entered the scene: idle draws may be skipped. */
+  /** A layer entered the scene: idle draws may be skipped. */
   retain: function () {
     this.holders++;
     this.invalidate();
   },
 
-  /** A splat left the scene. */
+  /** A layer left the scene. */
   release: function () {
     this.holders = Math.max(0, this.holders - 1);
     this.invalidate();

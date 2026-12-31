@@ -227,6 +227,12 @@
     font-size: 12px;
   }
 }
+.cityHeading {
+  flex-wrap: wrap;
+  strong {
+    margin-right: auto;
+  }
+}
 .cityHeading,
 .cityRow {
   display: flex;
