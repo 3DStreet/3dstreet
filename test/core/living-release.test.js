@@ -1,5 +1,6 @@
 /* global describe, it, beforeEach, afterEach */
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import {
   existsSync,
   mkdirSync,
@@ -9,9 +10,11 @@ import {
   symlinkSync,
   writeFileSync
 } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
+import { openLivingCity } from '../../scripts/geo/living-city-files.mjs';
 import { prepareLivingRelease } from '../../scripts/geo/prepare-living-release.mjs';
 
 // One synthetic triangle in the native section layout. The validator
@@ -119,6 +122,37 @@ describe('Living Boston offline release', () => {
     write('g/0_0.bin', tile('b', 3));
     assert.throws(prepare, /Bad triangle/);
     assert(!existsSync(join(out, 'inventory.json')));
+  });
+
+  it('keeps serving a map after a missing tile in either directory layout', async () => {
+    const { coverage } = prepare();
+    for (const dir of [city, join(out, 'city')]) {
+      const local = openLivingCity(dir);
+      assert.deepEqual(local.coverage, coverage);
+      const server = createServer(local.middleware);
+      server.listen(0, '127.0.0.1');
+      await once(server, 'listening');
+      const base = 'http://127.0.0.1:' + server.address().port;
+      try {
+        for (const key of ['/g/-3_2.bin', '/shapes.json']) {
+          const missing = await fetch(base + key);
+          assert.equal(missing.status, 404);
+          assert.equal(missing.headers.get('content-encoding'), null);
+        }
+        const json = await fetch(base + '/meta.json');
+        assert.equal(json.headers.get('content-type'), 'application/json');
+        assert.deepEqual(await json.json(), meta);
+        const ground = await fetch(base + '/g/6_2.bin?v=1');
+        assert.equal(ground.headers.get('content-encoding'), 'gzip');
+        assert.equal(
+          ground.headers.get('content-type'),
+          'application/octet-stream'
+        );
+        assert.deepEqual(Buffer.from(await ground.arrayBuffer()), tile('b'));
+      } finally {
+        server.close();
+      }
+    }
   });
 
   it('rejects a wrong city, invalid calendar date or an orphaned child', () => {
