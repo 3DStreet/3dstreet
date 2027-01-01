@@ -202,6 +202,7 @@ export async function runConsoleAgent({
   let messageId = null;
   // One try per run: a declined or failed save must not be nagged about.
   let triedSaving = false;
+  let dailyUsage = null;
 
   const onEvent = (event) => {
     if (!isCurrent()) return;
@@ -306,15 +307,22 @@ export async function runConsoleAgent({
       signal: run.controller.signal,
       approve: (call) => approve(call, currentUser),
       onEvent,
-      sendStep: ({ contents, allowTools, note }) =>
-        sendAgentStep({
+      sendStep: async ({ contents, allowTools, note, step }) => {
+        const reply = await sendAgentStep({
           contents,
           tools,
           allowTools,
+          runStep: step,
           systemPrompt: note
             ? `${systemPrompt}\n\n## Now\n${note}`
             : systemPrompt
-        }),
+        });
+        if (!reply.dailyUsage) return reply;
+        dailyUsage = reply.dailyUsage;
+        if (isCurrent()) patchSession({ agentUsage: dailyUsage });
+        const { used, limit, grace } = dailyUsage;
+        return { ...reply, isNextLast: used === limit + grace - 1 };
+      },
       callTool: async (call, { signal }) => {
         if (!allowed.has(call.name)) {
           throw new Error(`Unknown tool: ${call.name}`);
@@ -346,10 +354,14 @@ export async function runConsoleAgent({
     if (!isCurrent()) return;
 
     const { steps, toolCalls, toolErrors, tokens, workMs, error } = outcome;
-    // The day's steps are used up (ai-chat-limits.js): not a fault.
-    const dailyLimit =
+    // The day's steps are used up (ai-chat-limits.js): not a fault. Either a
+    // step was refused, or this run finished on the last ones.
+    const refusal =
       error?.details?.reason === 'agent-daily-limit' ? error.details : null;
-    const stopReason = dailyLimit ? 'dailyLimit' : outcome.stopReason;
+    if (refusal) patchSession({ agentUsage: refusal });
+    const dailyLimit =
+      refusal || (dailyUsage?.used >= dailyUsage?.limit ? dailyUsage : null);
+    const stopReason = refusal ? 'dailyLimit' : outcome.stopReason;
     // The next request brings its own scene and picture: keep only the words
     // of this one, so an old scene never contradicts the current one.
     const kept = [...outcome.contents];
@@ -370,7 +382,8 @@ export async function runConsoleAgent({
         plan: dailyLimit.tier,
         membership: dailyLimit.membership
       });
-    } else if (error) {
+    }
+    if (error && !refusal) {
       console.error('Console agent step failed:', error);
       const reason =
         error.message && error.message.toLowerCase() !== 'internal'
@@ -406,13 +419,14 @@ export async function runConsoleAgent({
       undoIdAfter: lastUndoId()
     };
     // Nothing ran when the limit was reached before the first step.
-    if (steps || !dailyLimit) {
+    if (steps || !refusal) {
       addMessage({ type: 'agentRun', id: uid(), ...summary });
+    }
+    if (stopReason !== 'dailyLimit') {
+      addMessage({ type: 'rating', id: uid(), isRated: false });
     }
     if (dailyLimit) {
       addMessage({ type: 'agentLimit', id: uid(), limit: dailyLimit });
-    } else {
-      addMessage({ type: 'rating', id: uid(), isRated: false });
     }
     logEntry({
       type: 'end',

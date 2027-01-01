@@ -599,6 +599,18 @@
   "assetInfo.upgradeStorage": {
     "defaultMessage": "Upgrade for {storage} storage"
   },
+  "assistantUsage.hint": {
+    "defaultMessage": "One request can take several steps."
+  },
+  "assistantUsage.left": {
+    "defaultMessage": "{left} of {limit} assistant steps left"
+  },
+  "assistantUsage.reset": {
+    "defaultMessage": "Resets at {time}"
+  },
+  "assistantUsage.resetTomorrow": {
+    "defaultMessage": "Resets tomorrow at {time}"
+  },
   "catalog.Bicycle_1.name": {
     "defaultMessage": "Bicycle Model 1"
   },
