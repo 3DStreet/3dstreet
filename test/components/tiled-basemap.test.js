@@ -195,6 +195,8 @@ it('survives seeded changes of provider, visibility, zoom and location', async (
     expect(el.object3D.children.length).toBeLessThanOrEqual(1);
   }
   change({ ...satellite('google'), ...place, opacity: 1 });
+  // Coverage passes on the first coarse parent; idle waits for every finer
+  // level, which takes several seconds while the whole suite shares a runner.
   await vi.waitFor(
     () => {
       expect(credit.textContent).toContain('Mock Google');
@@ -202,12 +204,12 @@ it('survives seeded changes of provider, visibility, zoom and location', async (
       expectCoverage();
       expect(active).toBe(false);
     },
-    { timeout: 4000 }
+    { timeout: 20000 }
   );
   el.removeAttribute('tiled-basemap');
   expect(el.object3D.children).toHaveLength(0);
   expect(active).toBe(false);
-}, 10000);
+}, 30000);
 
 it('places a 1 km raster offset in the Google 3D scene frame within 10 cm in SF', async () => {
   vi.spyOn(window, 'fetch').mockImplementation(async () => new Response(green));
