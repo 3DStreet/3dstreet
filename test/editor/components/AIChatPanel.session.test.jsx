@@ -5,7 +5,13 @@
  * pills stand for survives.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen
+} from '@testing-library/react';
 import { Tooltip } from 'radix-ui';
 import { IntlProvider } from 'react-intl';
 
@@ -130,4 +136,26 @@ it('starts over when a scene loads while the panel is unmounted', () => {
   history.clear();
   mount();
   expect(screen.queryByText('Move bench')).toBeNull();
+});
+
+it('scrolls to a picture once it has loaded and has its height', () => {
+  const { container } = mount();
+  act(() =>
+    useConsoleSessionStore.setState({
+      messages: [
+        {
+          type: 'snapshot',
+          id: 'shot',
+          caption: 'Pass 1/1: composite',
+          imageData: 'data:image/png;base64,',
+          timestamp: new Date()
+        }
+      ]
+    })
+  );
+  const list = container.querySelector('[class*="chatMessages"]');
+  Object.defineProperty(list, 'scrollHeight', { value: 900 });
+  expect(list.scrollTop).toBe(0);
+  fireEvent.load(screen.getByAltText('Pass 1/1: composite'));
+  expect(list.scrollTop).toBe(900);
 });
