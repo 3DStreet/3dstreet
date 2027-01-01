@@ -1320,6 +1320,7 @@
   "teamModal.revoke": "Revogar",
   "teamModal.roleOf": "Função de {name}",
   "teamModal.save": "Salvar",
+  "teamModal.viewScenes": "Ver cenas da equipe",
   "teamModal.welcome": "Boas-vindas a {team}! Você entrou como {role}.",
   "teamModal.welcomeSeat": "O plano {plan} da equipe agora vale em todo o seu trabalho, e a equipe paga pela sua IA.",
   "teamModal.you": "(você)",

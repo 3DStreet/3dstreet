@@ -111,8 +111,22 @@
     align-items: center;
     margin: 32px 0px 0px;
 
+    // Someone in many teams gets several rows of tabs, then a scrolling list,
+    // so the scenes below keep their room.
     .tabs {
+      flex-wrap: wrap;
+      row-gap: 4px;
       margin: 0px;
+      max-height: min(144px, 25vh);
+      overflow-y: auto;
+      scrollbar-width: thin;
+
+      button {
+        max-width: 240px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
 
     .buttons {

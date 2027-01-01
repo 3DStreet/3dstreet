@@ -291,6 +291,10 @@
   font-size: 13px;
 }
 
+.welcomeAction {
+  margin-top: 10px;
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -436,7 +440,7 @@
   }
 
   p.line,
-  p.welcome,
+  .welcome,
   p.banner {
     font-size: 14px;
   }

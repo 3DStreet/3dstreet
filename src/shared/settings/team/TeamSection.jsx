@@ -119,7 +119,7 @@ function RoleSelect({ value, roles, disabled, onChange, label }) {
 
 function TeamSection({ orgId, joined = false }) {
   const intl = useIntl();
-  const { notify, confirm, close } = useSettingsHost();
+  const { notify, confirm, close, onOpenTeamScenes } = useSettingsHost();
   const { currentUser, setCurrentUser } = useAuthContext();
 
   const [org, setOrg] = useState(null);
@@ -368,7 +368,7 @@ function TeamSection({ orgId, joined = false }) {
           )}
 
           {joined && myRole && (
-            <p className={styles.welcome} role="status">
+            <div className={styles.welcome} role="status">
               <FormattedMessage
                 id="teamModal.welcome"
                 defaultMessage="Welcome to {team}! You joined as {role}."
@@ -384,7 +384,17 @@ function TeamSection({ orgId, joined = false }) {
                   values={{ plan: org.plan }}
                 />
               )}
-            </p>
+              {onOpenTeamScenes && (
+                <div className={styles.welcomeAction}>
+                  <Button size="small" onClick={() => onOpenTeamScenes(orgId)}>
+                    <FormattedMessage
+                      id="teamModal.viewScenes"
+                      defaultMessage="View team scenes"
+                    />
+                  </Button>
+                </div>
+              )}
+            </div>
           )}
 
           <header className={styles.header}>

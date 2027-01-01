@@ -39,12 +39,12 @@ comes from all their plans; only the label follows the workspace.
 a default, never a permission: an open team scene always follows its own
 team. It sets:
 
-| What                             | Where                                                                                                                          |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Who pays AI generations          | a team where the user holds a seat, the active one first; their own tokens only without one ([team-wallet.md](team-wallet.md)) |
-| Where a brand-new scene is saved | the active team, in no project, team-only, when they can edit there (`activeTeamTarget` in `sceneAccess.js`)                   |
-| The Assets panel's first library | the open team scene's team, else the active team's (`AssetsPanelBody`)                                                         |
-| The scenes modal's first tab     | the active team's                                                                                                              |
+| What                             | Where                                                                                                                                           |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who pays AI generations          | a team where the user holds a seat, the active one first; their own tokens only without one ([team-wallet.md](team-wallet.md))                  |
+| Where a brand-new scene is saved | the active team, in no project, team-only, when they can edit there (`activeTeamTarget` in `sceneAccess.js`)                                    |
+| The Assets panel's first library | the open team scene's team, else the active team's (`AssetsPanelBody`)                                                                          |
+| The scenes modal's first tab     | the active team's, until the user picks another tab there; that one is then remembered, until they switch teams (`src/editor/lib/scenesTab.js`) |
 
 Joining a first team makes it active; after that only the user switches.
 Leaving the active team goes back to Personal (`userOrgsPatch`,
@@ -77,6 +77,7 @@ under Personal, the team's page under a team.
 
 It's shared: it never touches an app's store. The app passes what's
 app-specific (`SettingsHost.js`): `notify`, `onUpgrade`, `onOpenInvitation`,
+`onOpenTeamScenes` (the editor only: the button that welcomes a new member),
 `onClose`, the section and `onSectionChange`. Confirmations use the shared
 `ConfirmModal`. Its text is react-intl (the editor catalogs, extracted as
 usual); in the generator, which has no IntlProvider, `loadMessages` loads
