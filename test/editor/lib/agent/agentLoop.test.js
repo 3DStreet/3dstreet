@@ -85,6 +85,18 @@ describe('runAgentLoop', () => {
     expect(out.contents.at(-1).parts[0].text).toBe('half done');
   });
 
+  it('sums up on the last step the day has left', async () => {
+    const { sendStep, seen } = scripted(({ allowTools, step }) => ({
+      ...(allowTools ? reply(call('more')) : say('half done')),
+      isNextLast: step === 2
+    }));
+    const out = await run({ sendStep });
+    expect(out).toMatchObject({ stopReason: 'dailyLimit', steps: 3 });
+    expect(seen.map((request) => request.step)).toEqual([1, 2, 3]);
+    expect(seen.at(-1)).toMatchObject({ allowTools: false });
+    expect(seen.at(-1).note).toMatch(/today/);
+  });
+
   it('ends when tokens run out', async () => {
     const { sendStep } = scripted(({ allowTools }) => ({
       ...(allowTools ? reply(call('more')) : say('x')),

@@ -28,6 +28,8 @@ export const DEFAULT_LIMITS = {
 };
 
 const WRAP_UP = {
+  dailyLimit:
+    "The user's assistant steps for today are used up and you cannot call tools now. Say briefly what is done and what is not. Do not claim anything you have not checked. The user can carry on once they have more steps.",
   limit:
     'You have reached the limit for one run and cannot call tools now. Say briefly what is done, what is not, and what you would do next. Do not claim anything you have not checked. The user can press Continue.',
   oversized:
@@ -65,13 +67,15 @@ function orAborted(promise, signal) {
 /**
  * @param {object} options
  * @param {object[]} options.contents   Transcript ending in the user's request.
- * @param {(step: { contents, allowTools, note }) => Promise<{ content, usage, finishReason }>} options.sendStep
+ * @param {(step: { contents, allowTools, note, step }) => Promise<{ content, usage, finishReason, isNextLast? }>} options.sendStep
+ *   `step` counts from 1. `isNextLast`: only one more will be answered, so the
+ *   loop uses it for the closing summary.
  * @param {(call, opts: { signal }) => Promise<object[]>} options.callTool  Returns MCP content blocks; throws on failure.
  * @param {(call) => Promise<boolean>} [options.approve]  Ask the user before a call; false declines it.
  * @param {(event) => void} [options.onEvent]
  * @param {AbortSignal} [options.signal]
  * @returns {Promise<{ contents, stopReason, steps, toolCalls, toolErrors, tokens, workMs, error? }>}
- *   `stopReason`: done | limit | stuck | empty | truncated | stopped | error.
+ *   `stopReason`: done | limit | dailyLimit | stuck | empty | truncated | stopped | error.
  *   `contents` always ends in a model turn, so the next request can follow it.
  */
 export async function runAgentLoop({
@@ -97,6 +101,7 @@ export async function runAgentLoop({
   let emptyTurns = 0;
   let oversizedTurns = 0;
   let retryNote = '';
+  let isNextLast = false;
 
   const workMs = () => now() - startedAt - waitedMs;
   const finish = (stopReason, extra = {}) => {
@@ -118,10 +123,16 @@ export async function runAgentLoop({
   const step = async ({ allowTools, note = '' }) => {
     const stepStartedAt = now();
     const reply = await orAborted(
-      sendStep({ contents: fitTranscript(contents), allowTools, note }),
+      sendStep({
+        contents: fitTranscript(contents),
+        allowTools,
+        note,
+        step: steps + 1
+      }),
       signal
     );
     steps++;
+    isNextLast = !!reply.isNextLast;
     const usage = reply.usage || {};
     tokens +=
       (usage.promptTokenCount || 0) +
@@ -243,6 +254,7 @@ export async function runAgentLoop({
   try {
     for (;;) {
       if (signal?.aborted) return finish('stopped');
+      if (isNextLast) return await wrapUp('dailyLimit');
       if (
         steps >= limits.maxSteps ||
         workMs() >= limits.maxMs ||
