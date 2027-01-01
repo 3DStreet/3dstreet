@@ -53,4 +53,22 @@ describe('lazyPart', () => {
     expect(report).toHaveBeenCalled();
     expect(globalThis.STREET.notify.errorMessage).toHaveBeenCalledTimes(1);
   });
+
+  it('reports the first error, not what the retries found', async () => {
+    const report = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const cause = new TypeError('n[e] is not a function');
+    const load = vi
+      .fn()
+      .mockRejectedValueOnce(cause)
+      .mockRejectedValue(
+        new ReferenceError("Cannot access 'x' before initialization")
+      );
+    show(lazyPart('test panel', load));
+    await act(() => vi.runAllTimersAsync());
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(report).toHaveBeenCalledWith(
+      'Loading the test panel failed:',
+      cause
+    );
+  });
 });

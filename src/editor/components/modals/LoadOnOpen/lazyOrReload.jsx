@@ -5,9 +5,9 @@ import { loadFailedMessage } from './loadFailedMessage.js';
 /**
  * React.lazy for code that loads when a window opens. A failed load closes the
  * window with a message instead of throwing, which would replace the whole
- * editor with the ErrorBoundary. It fails in a tab left open across a deploy:
- * chunk names don't change between builds, so the old page gets a new file.
- * Only a reload helps then, and React.lazy never loads again anyway.
+ * editor with the ErrorBoundary. It can fail in a tab left open across a
+ * deploy, once its build's chunks are gone from the server. Only a reload
+ * helps then, and React.lazy never loads again anyway.
  *
  * @param {() => Promise<{default: React.ComponentType}>} load
  * @param {() => void} close closes what was opening
