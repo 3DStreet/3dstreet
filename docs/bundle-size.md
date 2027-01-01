@@ -19,9 +19,17 @@ A click must be answered at once, before the code arrives. `LoadOnOpen` shows a
 window meanwhile: a plain one, or pass a `skeleton` shaped like the modal. With
 `lazyOrReload`, give the `Suspense` around it a fallback that shows something.
 
-Never bare `React.lazy`: chunk names are the same in every build, so a tab left
-open across a deploy can fail to load one, and the uncaught error replaces the
-whole editor.
+Never bare `React.lazy`: a tab left open across a deploy can fail to load a
+chunk, and the uncaught error replaces the whole editor.
+
+## Tabs left open across a deploy
+
+Chunk names contain a hash of their content, so an old page never runs a chunk
+from a newer build. With fixed names it did, and the chunk failed on modules the
+old page doesn't have. `npm run prefirebase` keeps chunks from earlier builds in
+`public/dist` for 14 days, so the old page usually still finds its own. That
+folder is local: after a deploy from another machine or a fresh checkout, the old
+page gets the "save your work, then reload" message instead.
 
 ## Things that are easy to undo by accident
 
