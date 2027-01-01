@@ -54,6 +54,7 @@ stays stateless and rebuilds every part from a whitelist
 | Same call failing    | 3 times                   | `agentLoop.js`      |
 | Steps per user       | 40 a minute               | `ai-chat-proxy.js`  |
 | Steps per user a day | Free 50, Pro 125, Max 500 | `ai-chat-limits.js` |
+| Extra to finish      | 10 steps                  | `ai-chat-limits.js` |
 | Transcript           | 200k characters, 4 images | `agentContents.js`  |
 
 The run limits live in the client and only shape behaviour. What bounds cost is
@@ -62,6 +63,15 @@ assistant's. Team seats, team domains and Project Passes count as the plan they
 give (`resolvePlanForUser`). Thinking runs at `MEDIUM` with a 16,384-token output ceiling for
 agent mode (vs `LOW` / 8,192 for one-shot chat) so spatial geometry math and
 visual checks have room to reason without starving replies.
+
+The day starts with its first step and lasts 24 hours. Every agent reply carries
+the count (`dailyUsage`), and `mode: 'usage'` returns it without using a step.
+The ring beside Send (`AssistantUsageRing.jsx`) shows it: amber from 80%, red
+when it is used up.
+
+A run under way when the steps run out may take up to 10 more, so it doesn't
+leave a half-edited scene; the last one is a summary without tools. The card
+below then follows the run. A new request is refused.
 
 When the day's steps are used up, the proxy refuses with `details` (`reason:
 'agent-daily-limit'`, plan, limits, `resetAt`) and the chat shows
@@ -95,7 +105,8 @@ the plan afresh on every step, so a new plan counts at once.
 
 PostHog: `ai_agent_run` per run (`ai_stop_reason`, steps, tool calls, errors,
 tokens, time), `ai_agent_limit_reached`, `ai_agent_run_undone`, and `$ai_generation` per step with
-`ai_step: 'agent'`. Cloud Logging: `ai_chat_outcome` has `kind: chat | agent`.
+`ai_step: 'agent'`. Cloud Logging: `ai_chat_outcome` has `kind: chat | agent`, and
+for the agent the plan and the day's count (`tier`, `stepsToday`, `dailyLimit`).
 
 Sentry: "Assistant daily limit reached", one issue per user and limit day, so that
 each sends an email (production only: other builds have no DSN).

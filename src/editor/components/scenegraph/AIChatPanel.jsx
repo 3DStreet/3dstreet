@@ -53,6 +53,7 @@ import {
 import { isConsoleAgentEnabled } from '../../lib/agent/agentFlag.js';
 import { undoRun, undoableEdits } from '../../lib/agent/agentUndo.js';
 import { lazyOrReload } from '../modals/LoadOnOpen/lazyOrReload.jsx';
+import { AssistantUsageRing } from './AssistantUsageRing.jsx';
 
 // Few sessions reach the daily limit, so its card is a chunk of its own.
 const AgentLimitCard = lazyOrReload(
@@ -329,7 +330,7 @@ const FunctionCallMessage = ({ functionCall }) => {
 };
 
 // Snapshot message component
-const SnapshotMessage = ({ snapshot }) => {
+const SnapshotMessage = ({ snapshot, onImageLoad }) => {
   const { caption, imageData, timestamp } = snapshot;
   const [copied, setCopied] = useState(false);
 
@@ -400,7 +401,12 @@ const SnapshotMessage = ({ snapshot }) => {
     >
       <div className={styles.snapshotCaption}>{caption}</div>
       <div className={styles.snapshotImageWrapper}>
-        <img src={imageData} className={styles.snapshotImage} alt={caption} />
+        <img
+          src={imageData}
+          className={styles.snapshotImage}
+          alt={caption}
+          onLoad={onImageLoad}
+        />
         <div className={styles.snapshotActions}>
           <button
             onClick={handleCopy}
@@ -1828,12 +1834,17 @@ function AIChatPanel() {
     await processMessage(currentInput);
   };
 
-  // Scroll to bottom when new messages are added (includes MCP frames).
-  useEffect(() => {
+  const scrollToLatest = () => {
     if (chatContainerRef.current) {
       chatContainerRef.current.scrollTop =
         chatContainerRef.current.scrollHeight;
     }
+  };
+
+  // Scroll to bottom when new messages are added (includes MCP frames). A
+  // picture has no height until it loads, so it scrolls again then.
+  useEffect(() => {
+    scrollToLatest();
   }, [messages, mcp.transcript, webmcp.transcript]);
 
   const resetConversation = () => {
@@ -1985,7 +1996,13 @@ function AIChatPanel() {
             } else if (message.type === 'mcpFrame') {
               return <MCPFrameMessage key={message.id} frame={message} />;
             } else if (message.type === 'snapshot') {
-              return <SnapshotMessage key={message.id} snapshot={message} />;
+              return (
+                <SnapshotMessage
+                  key={message.id}
+                  snapshot={message}
+                  onImageLoad={scrollToLatest}
+                />
+              );
             } else if (message.type === 'help') {
               return (
                 <div key={message.id} className={styles.helpMessage}>
@@ -2228,6 +2245,12 @@ function AIChatPanel() {
             />
             <div className={styles.actionButtons}>
               <div className={styles.rightButtons}>
+                {currentUser && isConsoleAgentEnabled() && (
+                  <AssistantUsageRing
+                    currentUser={currentUser}
+                    isVisible={rightPanelTab === 'console'}
+                  />
+                )}
                 {messages.length > 0 && (
                   <button
                     onClick={() => setShowResetConfirm(true)}
