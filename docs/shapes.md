@@ -49,7 +49,10 @@ values, so every scene saved before paint existed has shapes with no `lineType`,
 and they must stay tubes.
 
 Paint is opaque and writes depth. It sits just above the fills
-(`PAINT_LIFT_M`), so stripes drawn on a filled lot show on it. Two helpers exist
+(`PAINT_LIFT_M`), so stripes drawn on a filled lot show on it. Where two painted
+shapes cross, the later one in the scene graph is on top: a tiny depth bias per
+shape (`setPaintRank`) keeps them from flickering. glTF cannot carry it, so
+crossing lines may still shimmer in an exported file. Two helpers exist
 because it is thin and flat: an invisible strip at least 0.3 m wide, covering
 the gaps, takes the clicks; and the x-ray copy of the line shows only while the
 shape is being drawn or is selected (`setLineOverlayVisible`), so paint never
@@ -61,7 +64,8 @@ follows its vertices, not the ground between them.
 Lane lines (`street-generated-striping`) are the same paint. The component saves
 a style name, `striping`, and `src/tested/street-striping.js` says which
 `LINE_PRESETS` line and which color each name is, its strips left to right from
--x to +x. Names are in saved scenes, so never rename or drop one. `color`,
+-x to +x. Names are in saved scenes, so never rename or drop one
+(`solid`, from old Streetmix imports, is read as `solid-stripe`). `color`,
 `dash` and `gap` override the style's own and are empty or 0 otherwise; the
 panel (`StripingControls.jsx`) writes them only when no name already says it
 (`stripingFor`). `facing: 180` swaps the sides of a mixed line.

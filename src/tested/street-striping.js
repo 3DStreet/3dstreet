@@ -40,6 +40,11 @@ const STYLES = {
   'double-dashed': { line: 'double-dashed' }
 };
 
+// Written by the Streetmix importer beside a flex zone until 2027, and saved in
+// scenes. Read as the style it meant, never written or offered.
+const LEGACY_NAMES = { solid: 'solid-stripe' };
+const styleOf = (striping) => STYLES[LEGACY_NAMES[striping] || striping];
+
 export const HATCHED = 'hatched';
 export const STRIPING_STYLES = ['none', ...Object.keys(STYLES), HATCHED];
 
@@ -62,14 +67,14 @@ const isHalfTurn = (degrees) =>
 
 /** The style's own color, before any override. */
 export const stripingBaseColor = (striping) =>
-  STYLES[striping]?.yellow ? ROAD_YELLOW : ROAD_WHITE;
+  styleOf(striping)?.yellow ? ROAD_YELLOW : ROAD_WHITE;
 
 /**
  * The line a striping component paints, or null when its style is not a line
  * (none, hatched, unknown). `facing: 180` swaps the two sides of a line.
  */
 export function resolveStriping(data) {
-  const style = STYLES[data.striping];
+  const style = styleOf(data.striping);
   if (!style) return null;
   const line = isHalfTurn(data.facing) ? mirrorPattern(style.line) : style.line;
   const preset = LINE_PRESETS[line];

@@ -19,17 +19,19 @@ const base = {
 let execute;
 const show = (data) => {
   const entity = {};
-  const view = render(
+  const ui = (values) => (
     <IntlProvider locale="en">
       <StripingControls
         entity={entity}
         name={NAME}
-        data={{ ...base, ...data }}
+        data={{ ...base, ...values }}
       />
     </IntlProvider>
   );
+  const view = render(ui(data));
   return {
     ...view,
+    rerenderWith: (values) => view.rerender(ui(values)),
     field: (name) => view.container.querySelector(`[id="${NAME}:${name}"]`),
     pick: (label) => {
       fireEvent.keyDown(view.getAllByRole('combobox')[0], { key: 'ArrowDown' });
@@ -105,7 +107,29 @@ describe('StripingControls', () => {
     expect(field('color').value).toBe('#00ff0');
     fireEvent.change(field('color'), { target: { value: '#00ff00' } });
     fireEvent.keyUp(field('color'));
-    expect(written()).toEqual({ striping: 'solid-stripe', color: '#00ff00' });
+    expect(written()).toEqual({
+      striping: 'solid-stripe',
+      color: '#00ff00',
+      facing: 0
+    });
+  });
+
+  it('merges a drag in the color picker into one undo step', () => {
+    // From a named color to shades no style has: the same writes each time.
+    const { field, rerenderWith } = show({ striping: 'solid-stripe-yellow' });
+    for (const color of ['#f7d118', '#f7d119']) {
+      fireEvent.change(field('color'), { target: { value: color } });
+      fireEvent.keyUp(field('color'));
+      rerenderWith({ striping: 'solid-stripe', color });
+    }
+    expect(execute).toHaveBeenCalledTimes(2);
+    const batches = execute.mock.calls.map(([, writes]) => writes);
+    const properties = batches.map((b) => b.map(([, w]) => w.property));
+    expect(properties[0]).toEqual(properties[1]);
+    for (const [type, payload] of batches.flat()) {
+      expect(type).toBe('entityupdate');
+      expect(payload.mergeKey).toBe('striping-color');
+    }
   });
 
   it('shows changed dashes as custom, and picking a line resets them', () => {
@@ -121,6 +145,7 @@ describe('StripingControls', () => {
     fireEvent.click(view.getByRole('button', { name: 'Road yellow' }));
     expect(written()).toEqual({
       striping: 'solid-dashed-yellow-mirror',
+      color: '',
       facing: 0
     });
   });

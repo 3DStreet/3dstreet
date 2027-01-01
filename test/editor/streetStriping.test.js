@@ -42,6 +42,11 @@ describe('striping styles', () => {
     }
   });
 
+  it('draws the old importer\'s "solid" as a solid stripe, but never offers it', () => {
+    expect(resolve('solid')).toEqual(resolve('solid-stripe'));
+    expect(STRIPING_STYLES).not.toContain('solid');
+  });
+
   it('swaps the sides of a mixed line when facing 180', () => {
     expect(resolve('solid-dashed', { facing: 180 }).line).toBe('dashed-solid');
     expect(resolve('solid-dashed', { facing: -180 }).line).toBe('dashed-solid');

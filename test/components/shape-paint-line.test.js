@@ -71,6 +71,21 @@ describe('shape line type', () => {
     expect(box.min.y).toBeGreaterThan(0.015);
   });
 
+  it('ranks paint by scene graph order, so crossing lines do not flicker', async () => {
+    const first = await makeLine('lineType: paint');
+    const later = document.createElement('a-entity');
+    later.setAttribute('shape', 'lineType: paint');
+    first.sceneEl.appendChild(later);
+    const between = document.createElement('a-entity');
+    between.setAttribute('shape', 'lineType: paint');
+    await nextFrame();
+    first.sceneEl.insertBefore(between, later);
+    await nextFrame();
+    first.sceneEl.systems.shape.tick();
+    const rank = (el) => el.components.shape.material.userData.paintRank.value;
+    expect([first, between, later].map(rank)).toEqual([0, 1, 2]);
+  });
+
   it('redraws when the pattern changes', async () => {
     const el = await makeLine('lineType: paint');
     const count = () =>

@@ -1475,7 +1475,7 @@ function getSeparatorMixinId(previousSegment, currentSegment) {
       currentSegment.type === 'flex-zone' ||
       previousSegment.type === 'flex-zone'
     ) {
-      variantString = 'solid';
+      variantString = 'solid-stripe';
     }
   } else {
     // Same direction cases

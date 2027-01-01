@@ -57,6 +57,26 @@ const StripingControls = ({ entity, name, data }) => {
     if (writes.length) AFRAME.INSPECTOR.execute('multi', writes);
   };
 
+  // A drag in the color picker reports every shade. To merge into one undo step
+  // its writes share a key and always name the same properties.
+  const writeColor = (values) => {
+    const entries = Object.entries(values);
+    if (entries.every(([property, value]) => data[property] === value)) return;
+    AFRAME.INSPECTOR.execute(
+      'multi',
+      entries.map(([property, value]) => [
+        'entityupdate',
+        {
+          entity,
+          component: name,
+          property,
+          value,
+          mergeKey: 'striping-color'
+        }
+      ])
+    );
+  };
+
   const onPick = (_name, id) => {
     if (id === 'custom') return;
     if (LINE_PRESETS[id]) {
@@ -74,7 +94,7 @@ const StripingControls = ({ entity, name, data }) => {
     // The text field reports every key: wait for a whole color, or a cleared
     // field would count as white and refill under the user's typing.
     if (!HEX_COLOR.test(value)) return;
-    write(
+    writeColor(
       line
         ? { ...stripingFor(line.line, value), facing: 0 }
         : { color: value === stripingBaseColor(HATCHED) ? '' : value }

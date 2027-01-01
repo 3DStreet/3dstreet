@@ -84,6 +84,33 @@ const OVERLAY_RENDER_ORDER = 999;
 // stripes drawn on a filled lot show on it, and clear of a street's own
 // markings. Real height, not a depth bias, for the reasons given at FILL_LIFT_M.
 const PAINT_LIFT_M = FILL_LIFT_M + 0.005;
+// Painted lines all lie at that one height, so where two cross the depth buffer
+// cannot tell them apart and they would flicker. Each shape's paint is drawn a
+// hair nearer than the paint before it in the scene graph: by a few steps of
+// the depth buffer, plus a fraction of the depth one pixel spans, which covers
+// the GPU rounding vertices to its pixel grid. That holds at every distance,
+// which a height does not. Done in the shader because the logarithmic depth
+// buffer ignores polygonOffset. Ranks repeat after PAINT_RANKS, so paint never
+// shows more than about two pixels past the edge of something standing on it.
+const PAINT_RANKS = 32;
+
+// One function for every shape's line material, so they share a program; the
+// rank itself is a uniform.
+function biasPaintDepth(shader) {
+  shader.uniforms.paintRank = this.userData.paintRank;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('void main() {', 'uniform float paintRank;\nvoid main() {')
+    .replace(
+      '#include <logdepthbuf_fragment>',
+      `#include <logdepthbuf_fragment>
+      #if defined( USE_LOGARITHMIC_DEPTH_BUFFER )
+        float paintDepth = gl_FragDepth;
+        gl_FragDepth = paintDepth -
+          paintRank * ( 2.5e-7 + 0.0625 * fwidth( paintDepth ) );
+      #endif`
+    );
+}
+
 // Narrowest strip that takes a click on a painted line. It also covers the
 // gaps between dashes.
 const PAINT_PICK_WIDTH_M = 0.3;
@@ -153,16 +180,31 @@ AFRAME.registerSystem('shape', {
     this.shapes = new Set();
     // Set by a shape whose fill's order or solidity may have changed.
     this.fillRanksDirty = false;
+    // Set when a shape comes or goes.
+    this.paintRanksDirty = false;
     this.referenceOpacity = 1;
   },
 
   register: function (shape) {
     this.shapes.add(shape);
+    this.paintRanksDirty = true;
   },
 
   unregister: function (shape) {
     this.shapes.delete(shape);
+    this.paintRanksDirty = true;
     this.fillRanksDirty = true;
+  },
+
+  // Later in the scene graph paints on top, which a reload keeps.
+  _rankPaint: function () {
+    [...this.shapes]
+      .sort((a, b) =>
+        a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING
+          ? -1
+          : 1
+      )
+      .forEach((shape, i) => shape.setPaintRank(i % PAINT_RANKS));
   },
 
   // Number the solid fills in paint order. Each one's depth pass stencils its
@@ -219,6 +261,10 @@ AFRAME.registerSystem('shape', {
     if (this.fillRanksDirty) {
       this.fillRanksDirty = false;
       this._rankFills();
+    }
+    if (this.paintRanksDirty) {
+      this.paintRanksDirty = false;
+      this._rankPaint();
     }
   }
 });
@@ -412,6 +458,8 @@ AFRAME.registerComponent('shape', {
       roughness: SHAPE_ROUGHNESS,
       metalness: SHAPE_METALNESS
     });
+    this.material.userData.paintRank = { value: 0 };
+    this.material.onBeforeCompile = biasPaintDepth;
 
     // The fill is one mesh with two materials, [material layer, pattern
     // layer], drawn as two geometry groups, so nothing can sort between a
@@ -761,6 +809,11 @@ AFRAME.registerComponent('shape', {
     if (mesh) mesh.renderOrder = fillCapOrder(order, this.fillSolid);
     if (this.fillOverMesh) this.fillOverMesh.renderOrder = order;
     this.el.sceneEl.systems.shape.fillRanksDirty = true;
+  },
+
+  // Where this shape's paint goes among crossing lines, 0 at the bottom.
+  setPaintRank: function (rank) {
+    this.material.userData.paintRank.value = rank;
   },
 
   // The solid fill this one paints over last, or a solid fill's own rank. See
