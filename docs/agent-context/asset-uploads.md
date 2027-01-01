@@ -16,6 +16,8 @@ The cloud URL lives in `gltf-model` / `src`. Firebase Storage download tokens al
 
 **All other metadata** (`size`, `originalFilename`, etc.) lives in Firestore and is fetched on demand — never saved in the scene JSON. That includes `bounds` (`{ min, max }`, model-space meters), written by the optimizer at upload and refreshed by Reoptimize, which the scene loader registers per entity so `model-placeholder` can draw a ghost box before the GLB downloads; the owner's client backfills it for older assets on first load (see [asset loading](../asset-loading.md)).
 
+**Unit auto-scale (#1923):** glTF is in meters by definition, but CAD, FBX and SketchUp exports often arrive in mm or cm, 100 to 1000 times too big, and read as _invisible_ because the camera ends up inside them. `autoScaleModel.js` measures a user model once, when it first loads after an upload or a placement from the library, and outside 1 cm to 300 m reads it in the nearest likely unit (km, m, cm, mm, µm; never decimeters). The correction is an ordinary `scale`, one history entry, with a toast. Scale about the origin, never with `resizeModel`, which would leave a centered model's base underground. Not covered: splats, Replace, feet and inches, and centimeter models under 3 m (they measure under 300 m, so they look plausible).
+
 **PDFs** become an image of one page before the upload starts and are never stored; see [plan layers](../plan-layers.md).
 
 **Cloud Functions:**

@@ -57,6 +57,7 @@ import {
   analyzeGltfFile,
   gltfRejectionMessage
 } from '@shared/asset-upload';
+import { autoScaleOnLoad } from './autoScaleModel.js';
 import { isPdfFile, pdfToImageFile } from './planFile.js';
 import useAssetUploadStore from '@/editor/state/assetUploadStore.js';
 import Events from '@/editor/lib/Events.js';
@@ -373,7 +374,17 @@ export function placeCloudAsset(asset, position, ticket = beginPlacement()) {
   if (position == null) {
     definition.components.position = defaultPosition(ticket);
   }
-  executePlacedCreate(definition, { ticket });
+  // A redo of the creation runs the callback again; the size is judged once,
+  // so a correction the user has undone stays undone.
+  let judged = false;
+  executePlacedCreate(definition, {
+    ticket,
+    callback: (entity) => {
+      if (!isMesh || judged) return;
+      judged = true;
+      autoScaleOnLoad(entity.id, { source: 'gallery' });
+    }
+  });
 }
 
 async function preflightQuota(proposedBytes, orgId = null) {
@@ -507,6 +518,7 @@ export async function uploadAndPlaceAsset(
       currentUploadStore.clear();
       return { entity: null, assetId: null, kind };
     }
+    if (kind === 'glb') autoScaleOnLoad(entity.id, { source: 'upload' });
   }
   const entityId = entity.id;
   // Start watching the local preview's load outcome immediately — before any
