@@ -1,5 +1,5 @@
 /* global AFRAME */
-import { tilesWithinRadius, EQUATOR_M } from '../tested/osm-tile-math.js';
+import { tilesWithinRadius } from '../tested/osm-tile-math.js';
 import { decodeTransportation } from '../tested/vector-tile-buildings.js';
 import { cacheGet, cachePut } from '../osm/overpass-cache.js';
 import { fetchOverpass } from '../osm/overpass-fetch.js';
@@ -14,6 +14,7 @@ import {
   encodeStretchPoints,
   junctionsAlongStretch,
   localPolylineFromLatLon,
+  localToLatLon,
   nearestWay,
   splitStretchAtJunctions,
   stretchForWindow,
@@ -342,10 +343,10 @@ AFRAME.registerComponent('osm-streets', {
   cameraLatLon: function () {
     const focus = this.focusPoint();
     if (!focus) return null;
-    const lat = this.data.latitude + (focus.x / EQUATOR_M) * 360;
-    const cosLat = Math.cos((this.data.latitude * Math.PI) / 180);
-    const lon = this.data.longitude + (focus.z / (EQUATOR_M * cosLat)) * 360;
-    return { lat, lon };
+    return localToLatLon(
+      { lat: this.data.latitude, lon: this.data.longitude },
+      focus
+    );
   },
 
   tick: function () {

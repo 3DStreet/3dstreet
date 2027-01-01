@@ -9,12 +9,12 @@
  */
 
 import assert from 'assert';
+import { createSceneFrame } from '../../src/tested/geo-reference.js';
 import { crossSectionFromTags } from '../../src/tested/osm-way-tags.js';
 import {
   clipStretchToUncovered,
   trimStretchEndsAtWays,
   decodeStretchPoints,
-  eastMPerDeg,
   encodeStretchPoints,
   importedCarriagewayMeters,
   importedWidthMeters,
@@ -28,8 +28,7 @@ import {
   splitWayIntoChords,
   stretchForWindow,
   streetJsonForClass,
-  streetJsonForWay,
-  NORTH_M_PER_DEG
+  streetJsonForWay
 } from '../../src/tested/osm-street-import.js';
 
 const ORIGIN = { lat: 37.7876, lon: -122.4008 };
@@ -37,17 +36,27 @@ const ORIGIN = { lat: 37.7876, lon: -122.4008 };
 describe('latLonToLocal', () => {
   it('maps the origin to 0,0 and north/east to +x/+z', () => {
     assert.deepStrictEqual(latLonToLocal(ORIGIN, ORIGIN), { x: 0, z: 0 });
+    const frame = createSceneFrame({
+      longitude: ORIGIN.lon,
+      latitude: ORIGIN.lat
+    });
     const north = latLonToLocal(ORIGIN, {
       lat: ORIGIN.lat + 0.001,
       lon: ORIGIN.lon
     });
-    assert.ok(Math.abs(north.x - 0.001 * NORTH_M_PER_DEG) < 1e-9);
+    assert.ok(
+      Math.abs(north.x - frame.toScene(ORIGIN.lon, ORIGIN.lat + 0.001)[0]) <
+        0.001
+    );
     assert.strictEqual(north.z, 0);
     const east = latLonToLocal(ORIGIN, {
       lat: ORIGIN.lat,
       lon: ORIGIN.lon + 0.001
     });
-    assert.ok(Math.abs(east.z - 0.001 * eastMPerDeg(ORIGIN.lat)) < 1e-9);
+    assert.ok(
+      Math.abs(east.z - frame.toScene(ORIGIN.lon + 0.001, ORIGIN.lat)[2]) <
+        0.001
+    );
   });
 
   it('converts polylines pointwise', () => {

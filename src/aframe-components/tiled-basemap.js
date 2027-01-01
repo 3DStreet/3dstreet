@@ -10,13 +10,7 @@ import {
   setReferenceOpacity
 } from '../tested/transparent-layering.js';
 
-// Web Mercator equatorial circumference in meters. GeneratedSurfacePlugin's
-// planar mode emits the whole world as a 1×1 normalized square centered at
-// the origin in the XY plane, so scaling the tile group by
-// CIRCUMFERENCE × cos(latitude) yields locally true meters at the scene's
-// latitude (the cos term cancels Mercator's latitude stretch). Accuracy
-// degrades with distance from the scene center — negligible at street scale.
-const WEB_MERCATOR_CIRCUMFERENCE_M = 40075016.686;
+import { localMapScale } from '../tested/geo-reference.js';
 
 const MathUtils = AFRAME.THREE.MathUtils;
 const Vector3 = AFRAME.THREE.Vector3;
@@ -156,15 +150,20 @@ AFRAME.registerComponent('tiled-basemap', {
   // Requires the root tileset (the plugin's tiling scheme is derived from
   // the overlay during loadRootTileset), hence the rootLoaded gate.
   positionSurface: function () {
-    if (!this.tiles || !this.surfacePlugin || !this.rootLoaded) {
+    if (!this.tiles || !this.rootLoaded) {
       return;
     }
     const latRad = this.data.latitude * MathUtils.DEG2RAD;
     const lonRad = this.data.longitude * MathUtils.DEG2RAD;
-    const scale = WEB_MERCATOR_CIRCUMFERENCE_M * Math.cos(latRad);
-    this.surfacePlugin.getPositionFromCartographic(latRad, lonRad, _pos);
-    this.tiles.group.scale.setScalar(scale);
-    this.tiles.group.position.set(-_pos.x * scale, -_pos.y * scale, 0);
+    const { worldWidth, worldHeight } = localMapScale(this.data.latitude);
+    this.tiles.surface.getCartographicToPosition(latRad, lonRad, 0, _pos);
+    // Before the entity rotation, plane X is east and Y is north.
+    this.tiles.group.scale.set(worldWidth, worldHeight, worldWidth);
+    this.tiles.group.position.set(
+      -_pos.x * worldWidth,
+      -_pos.y * worldHeight,
+      0
+    );
   },
 
   // Set opacity on every material under `object`, once — tiles keep their
