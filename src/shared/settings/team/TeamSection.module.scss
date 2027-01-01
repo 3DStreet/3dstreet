@@ -224,6 +224,11 @@
   min-width: 0;
 }
 
+.viewScenes {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
 .teamName {
   margin: 0;
   overflow: hidden;
@@ -289,10 +294,6 @@
   background: rgba(74, 222, 128, 0.08);
   color: #bbf7d0;
   font-size: 13px;
-}
-
-.welcomeAction {
-  margin-top: 10px;
 }
 
 .tiles {
@@ -440,7 +441,7 @@
   }
 
   p.line,
-  .welcome,
+  p.welcome,
   p.banner {
     font-size: 14px;
   }

@@ -17,8 +17,8 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   a tilted view no longer crawls
   ([#2353](https://github.com/3DStreet/3dstreet/issues/2353)).
 - **Easier to work in several teams.** _Open_ remembers the tab you picked last,
-  long lists of teams scroll instead of running off the screen, and joining a
-  team now offers a button straight to its scenes
+  long lists of teams scroll instead of running off the screen, and a team's
+  page in Settings has a button straight to its scenes
   ([#2220](https://github.com/3DStreet/3dstreet/issues/2220),
   [#2221](https://github.com/3DStreet/3dstreet/issues/2221),
   [#2222](https://github.com/3DStreet/3dstreet/issues/2222)).

@@ -368,7 +368,7 @@ function TeamSection({ orgId, joined = false }) {
           )}
 
           {joined && myRole && (
-            <div className={styles.welcome} role="status">
+            <p className={styles.welcome} role="status">
               <FormattedMessage
                 id="teamModal.welcome"
                 defaultMessage="Welcome to {team}! You joined as {role}."
@@ -384,17 +384,7 @@ function TeamSection({ orgId, joined = false }) {
                   values={{ plan: org.plan }}
                 />
               )}
-              {onOpenTeamScenes && (
-                <div className={styles.welcomeAction}>
-                  <Button size="small" onClick={() => onOpenTeamScenes(orgId)}>
-                    <FormattedMessage
-                      id="teamModal.viewScenes"
-                      defaultMessage="View team scenes"
-                    />
-                  </Button>
-                </div>
-              )}
-            </div>
+            </p>
           )}
 
           <header className={styles.header}>
@@ -410,6 +400,20 @@ function TeamSection({ orgId, joined = false }) {
                   >
                     <FormattedMessage {...settingsMessages.rename} />
                   </button>
+                )}
+                {/* For every role: viewers open the team's scenes too. */}
+                {onOpenTeamScenes && (
+                  <div className={styles.viewScenes}>
+                    <Button
+                      size="small"
+                      onClick={() => onOpenTeamScenes(orgId)}
+                    >
+                      <FormattedMessage
+                        id="teamModal.viewScenes"
+                        defaultMessage="View team scenes"
+                      />
+                    </Button>
+                  </div>
                 )}
               </div>
             ) : (

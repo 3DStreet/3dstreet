@@ -77,7 +77,7 @@ under Personal, the team's page under a team.
 
 It's shared: it never touches an app's store. The app passes what's
 app-specific (`SettingsHost.js`): `notify`, `onUpgrade`, `onOpenInvitation`,
-`onOpenTeamScenes` (the editor only: the button that welcomes a new member),
+`onOpenTeamScenes` (the editor only: **View team scenes** on a team's page),
 `onClose`, the section and `onSectionChange`. Confirmations use the shared
 `ConfirmModal`. Its text is react-intl (the editor catalogs, extracted as
 usual); in the generator, which has no IntlProvider, `loadMessages` loads
