@@ -5,7 +5,9 @@ import { baseMapOpacity, baseMapType } from '../tested/base-map.js';
 import {
   resolveBasemapSource,
   resolveVectorTileSource,
-  DEFAULT_BASEMAP_STYLE,
+  DEFAULT_BASEMAP_PROVIDER,
+  BASEMAP_PROVIDERS,
+  DEFAULT_IMAGERY,
   BASEMAP_STYLES
 } from '../tested/basemap-providers.js';
 
@@ -17,6 +19,8 @@ import {
 // substituted at build time.
 const BASEMAP_KEYS = {
   maptiler: process.env.MAPTILER_API_KEY,
+  google: firebaseConfig.apiKey,
+  arcgis: process.env.ARCGIS_API_KEY,
   mapbox: process.env.MAPBOX_ACCESS_TOKEN
 };
 
@@ -54,9 +58,14 @@ AFRAME.registerComponent('street-geo', {
     // (the legacy mapbox2d look), satellite = imagery only, streets =
     // cartography. The 2.5D ground shares the tiled-basemap component but
     // pins the 'streets' style (see osm3dCreate).
+    basemapProvider: {
+      type: 'string',
+      default: DEFAULT_IMAGERY.provider,
+      oneOf: Object.keys(BASEMAP_PROVIDERS)
+    },
     basemapStyle: {
       type: 'string',
-      default: DEFAULT_BASEMAP_STYLE,
+      default: DEFAULT_IMAGERY.style,
       oneOf: BASEMAP_STYLES
     },
     // Master switch for terrain flattening (#1476). Default on: any entity
@@ -237,6 +246,7 @@ AFRAME.registerComponent('street-geo', {
           updatedData.enableFlattening !== undefined ||
           updatedData.opacity !== undefined ||
           updatedData.mapVisible !== undefined ||
+          updatedData.basemapProvider !== undefined ||
           updatedData.basemapStyle !== undefined)
       ) {
         // call update map function with name: <mapType>Update
@@ -310,17 +320,17 @@ AFRAME.registerComponent('street-geo', {
   // without a provider key fall back to OSM dev tiles (with a console note);
   // production builds without a key render nothing rather than pointing
   // traffic at the OSMF server against its usage policy.
-  resolveTiledSource: function (style) {
+  resolveTiledSource: function (style, provider = DEFAULT_BASEMAP_PROVIDER) {
     const source = resolveBasemapSource({
-      style,
+      provider,
+      style: BASEMAP_PROVIDERS[provider]?.styles[style] ? style : 'satellite',
       keys: BASEMAP_KEYS,
-      allowDevFallback: process.env.NODE_ENV === 'development'
+      allowDevFallback:
+        provider === DEFAULT_BASEMAP_PROVIDER &&
+        process.env.NODE_ENV === 'development'
     });
     if (!source) {
-      console.warn(
-        'street-geo: no basemap provider key configured ' +
-          '(set MAPTILER_API_KEY in config/.env.*) — tiles2d layer disabled.'
-      );
+      console.warn('street-geo: unavailable imagery provider', provider);
     } else if (source.isDevFallback) {
       console.warn(
         'street-geo: MAPTILER_API_KEY not set — using OSM dev-only tiles ' +
@@ -345,8 +355,14 @@ AFRAME.registerComponent('street-geo', {
     const data = this.data;
     const el = this.el;
 
-    const source = this.resolveTiledSource(this.data.basemapStyle);
+    const source = this.resolveTiledSource(
+      data.basemapStyle,
+      data.basemapProvider
+    );
     if (!source) {
+      this.removeMapType('tiles2d');
+      document.getElementById('map-copyright').textContent =
+        'Imagery unavailable. Try another map source.';
       return;
     }
 
@@ -358,6 +374,7 @@ AFRAME.registerComponent('street-geo', {
     tiles2dElement.setAttribute('rotation', '-90 -90 0');
     tiles2dElement.setAttribute('tiled-basemap', {
       urlTemplate: source.urlTemplate,
+      attribution: source.attribution,
       maxLevel: source.maxLevel,
       latitude: data.latitude,
       longitude: data.longitude,
@@ -383,25 +400,28 @@ AFRAME.registerComponent('street-geo', {
     }
     el.appendChild(tiles2dElement);
     this['tiles2d'] = tiles2dElement;
-    document.getElementById('map-copyright').textContent = source.attribution;
   },
   tiles2dUpdate: function () {
     const data = this.data;
-    // Style switches resolve a new source; tiled-basemap rebuilds its
-    // tileset when urlTemplate/maxLevel change and no-ops when they do not.
-    const source = this.resolveTiledSource(this.data.basemapStyle);
+    const source = this.resolveTiledSource(
+      data.basemapStyle,
+      data.basemapProvider
+    );
     if (!source) {
+      this.removeMapType('tiles2d');
+      document.getElementById('map-copyright').textContent =
+        'Imagery unavailable. Try another map source.';
       return;
     }
     this.tiles2d.setAttribute('tiled-basemap', {
       urlTemplate: source.urlTemplate,
+      attribution: source.attribution,
       maxLevel: source.maxLevel,
       latitude: data.latitude,
       longitude: data.longitude,
       opacity: this.opacityFraction()
     });
     this.tiles2d.setAttribute('visible', this.opacityFraction() > 0);
-    document.getElementById('map-copyright').textContent = source.attribution;
   },
   osm3dCreate: function () {
     const data = this.data;

@@ -1,4 +1,6 @@
 /* global AFRAME */
+import { ArcGISSurface } from '../tested/arcgis-surface.js';
+import { googleSatellite } from '../tested/google-satellite.js';
 import { TilesRenderer } from '3d-tiles-renderer';
 import {
   GeneratedSurfacePlugin,
@@ -47,6 +49,7 @@ AFRAME.registerComponent('tiled-basemap', {
     // XYZ URL template with {z}/{x}/{y} placeholders. Provider/API-key
     // handling arrives with the provider registry (#1962 step B); until
     // then callers pass a full template.
+    attribution: { type: 'string', default: '' },
     urlTemplate: { type: 'string', default: '' },
     latitude: { type: 'number', default: 0 },
     longitude: { type: 'number', default: 0 },
@@ -73,11 +76,24 @@ AFRAME.registerComponent('tiled-basemap', {
       this.el.emit('stream-active', { kind: 'tiles' });
     this.onTilesLoadEnd = () => this.el.emit('stream-idle', { kind: 'tiles' });
 
+    // The renderer counts failed children as finished and can hide their
+    // valid parent. Stop refinement on that branch until the next retry.
+    this.onLoadError = ({ tile }) => {
+      const parent = tile?.parent;
+      if (!parent?.content || this.limitedParents.has(parent)) return;
+      this.limitedParents.set(parent, parent.geometricError);
+      parent.geometricError = 0;
+    };
+
     // Tiles whose fetch failed while the tab was hidden are marked FAILED
     // and never retried; clear them when the tab becomes visible again so
     // the next update() re-queues them (#1882, same as google3d).
     this.onVisibilityChange = () => {
       if (document.visibilityState === 'visible' && this.tiles) {
+        for (const [tile, error] of this.limitedParents) {
+          tile.geometricError = error;
+        }
+        this.limitedParents.clear();
         this.tiles.resetFailedTiles();
       }
     };
@@ -97,21 +113,100 @@ AFRAME.registerComponent('tiled-basemap', {
       return;
     }
 
-    this.overlay = new XYZTilesOverlay({
-      url: data.urlTemplate,
-      levels: data.maxLevel,
+    if (data.attribution) this.showCredit(data.attribution);
+    if (data.opacity <= 0) return;
+    if (!data.urlTemplate.includes('{session}')) {
+      this.startRenderer(data);
+      return;
+    }
+    this.onTilesLoadStart();
+    this.sessionController = new AbortController();
+    const { signal } = this.sessionController;
+    googleSatellite(data, signal)
+      .then((source) => {
+        if (signal.aborted) return;
+        this.onTilesLoadEnd();
+        this.showCredit(source.attribution);
+        this.startRenderer(source);
+      })
+      .catch(() => {
+        if (!signal.aborted) {
+          this.onTilesLoadEnd();
+          this.showCredit(
+            'Google Maps · Imagery unavailable. Try another map source.'
+          );
+        }
+      });
+  },
+
+  showCredit: function (text) {
+    const credit = document.getElementById('map-copyright');
+    if (credit) credit.textContent = text;
+  },
+
+  startRenderer: function (source) {
+    const overlay = new XYZTilesOverlay({
+      url: source.urlTemplate,
+      // XYZ levels include zero.
+      levels: source.maxLevel + 1,
       tileDimension: 256
     });
-    this.surfacePlugin = new GeneratedSurfacePlugin({
-      overlay: this.overlay,
-      shape: 'planar',
+    if (this.data.attribution) {
+      const fetchTile = overlay.fetch.bind(overlay);
+      overlay.fetch = async (...args) => {
+        const response = await fetchTile(...args);
+        if (
+          this.active?.overlay === overlay &&
+          [401, 403, 429].includes(response.status)
+        ) {
+          this.showCredit(
+            this.active.attribution +
+              ' · Imagery unavailable. Try another map source.'
+          );
+        }
+        return response;
+      };
+    }
+    const surfaceOptions = {
+      overlay,
+      projection: 'source',
       applyOverlayTexture: true
-    });
+    };
+    const surfacePlugin = source.urlTemplate.startsWith(
+      'https://ibasemaps-api.arcgis.com/'
+    )
+      ? new ArcGISSurface(surfaceOptions, source.urlTemplate)
+      : new GeneratedSurfacePlugin(surfaceOptions);
 
-    this.tiles = new TilesRenderer();
-    this.tiles.registerPlugin(this.surfacePlugin);
-    this.tiles.registerPlugin(new TilesFadePlugin());
+    const tiles = new TilesRenderer();
+    tiles.registerPlugin(surfacePlugin);
+    tiles.registerPlugin(new TilesFadePlugin());
+    this.attachRenderer({
+      tiles,
+      overlay,
+      limitedParents: new Map(),
+      attribution: source.attribution,
+      expiry: source.expiry
+    });
+  },
+
+  attachRenderer: function (entry) {
+    this.active = entry;
+    this.tiles = entry.tiles;
+    this.limitedParents = entry.limitedParents;
+    this.rootLoaded = false;
+    if (entry.attribution) this.showCredit(entry.attribution);
+    if (Number.isFinite(entry.expiry)) {
+      this.renewal = setTimeout(
+        () => {
+          this.disposeTiles();
+          this.createTiles();
+        },
+        Math.max(60000, entry.expiry - Date.now() - 60000)
+      );
+    }
     this.tiles.addEventListener('load-root-tileset', this.onLoadRootTileSet);
+    this.tiles.addEventListener('load-error', this.onLoadError);
     this.tiles.addEventListener('load-model', this.onLoadModel);
     this.tiles.addEventListener('tiles-load-start', this.onTilesLoadStart);
     this.tiles.addEventListener('tiles-load-end', this.onTilesLoadEnd);
@@ -127,22 +222,33 @@ AFRAME.registerComponent('tiled-basemap', {
     this.tiles.update();
   },
 
-  disposeTiles: function () {
+  detachRenderer: function () {
+    this.sessionController?.abort();
+    this.sessionController = null;
+    clearTimeout(this.renewal);
     if (!this.tiles) {
+      this.onTilesLoadEnd();
       return;
     }
     this.rootLoaded = false;
     this.tiles.removeEventListener('load-root-tileset', this.onLoadRootTileSet);
+    this.tiles.removeEventListener('load-error', this.onLoadError);
     this.tiles.removeEventListener('load-model', this.onLoadModel);
     this.tiles.removeEventListener('tiles-load-start', this.onTilesLoadStart);
     this.tiles.removeEventListener('tiles-load-end', this.onTilesLoadEnd);
     this.el.emit('stream-idle', { kind: 'tiles' });
     this.el.object3D.remove(this.tiles.group);
-    this.tiles.dispose();
+    if (this.activeCamera) this.tiles.deleteCamera(this.activeCamera);
+    const entry = this.active;
+    this.active = null;
     this.tiles = null;
-    this.surfacePlugin = null;
-    this.overlay = null;
+    this.limitedParents = null;
     this.activeCamera = null;
+    return entry;
+  },
+
+  disposeTiles: function () {
+    this.detachRenderer()?.tiles.dispose();
   },
 
   // Scale the normalized world-square to true meters at the scene latitude
@@ -187,22 +293,28 @@ AFRAME.registerComponent('tiled-basemap', {
     setReferenceOpacity(this, this.data.opacity);
     const data = this.data;
 
-    // A changed tile source invalidates every loaded tile: rebuild.
-    if (
-      oldData.urlTemplate !== undefined &&
-      (oldData.urlTemplate !== data.urlTemplate ||
-        oldData.maxLevel !== data.maxLevel)
-    ) {
-      this.disposeTiles();
-      this.createTiles();
-      return;
-    }
+    if (oldData.urlTemplate === undefined) return;
 
     if (
       oldData.latitude !== data.latitude ||
       oldData.longitude !== data.longitude
     ) {
-      this.positionSurface();
+      this.disposeTiles();
+      this.createTiles();
+      return;
+    }
+    if (
+      oldData.urlTemplate !== data.urlTemplate ||
+      oldData.maxLevel !== data.maxLevel ||
+      (oldData.opacity === 0 && data.opacity > 0 && !this.tiles)
+    ) {
+      this.disposeTiles();
+      this.createTiles();
+      return;
+    }
+    if (data.opacity === 0 && !this.tiles && this.sessionController) {
+      this.disposeTiles();
+      return;
     }
 
     if (this.tiles && oldData.opacity !== data.opacity) {
