@@ -9,6 +9,11 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Models in the wrong units show up at a sensible size.** A 3D model exported in
+  millimeters or centimeters could land so large that you were inside it and saw
+  nothing. 3DStreet now scales it down when you add it and tells you so; you can
+  change its Size in Properties
+  ([#1923](https://github.com/3DStreet/3dstreet/issues/1923)).
 - **Buildings no longer trap the camera.** Zoom in on something behind a building
   and you now pass through instead of slowing to a stop at the wall. Orbit into a
   building and you keep turning around the same point, and the camera stays where
