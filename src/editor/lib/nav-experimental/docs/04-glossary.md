@@ -290,14 +290,8 @@ recovery) whose **endpoint** is collision-validated but whose **path** is
 not per-frame clamped — so it can pass *through* solid geometry to reach a
 clear destination, but never *ends* inside solid.
 
-**Runner entry modes ("Door 1" / "Door 2").** The committed-motion runner
-has two entry points. **Door 1** = the re-validating recovery ease-back
-(`runRecovery`), whose endpoint is re-checked each frame so it can bail or
-hand off if the target stops being legit. **Door 2** = the generic
-committed lerp for the five pre-validated motions (double-click teleport,
-drone rise, swoop-to-street, fall, pop) whose endpoint is validated once up
-front (see **Committed motion**). Named here so call sites can reference
-the modes instead of a bare "Door N".
+**View target.** What the user is looking at: the selected entity when in
+view, else the last orbit pivot. Kept while a building is in the way (KD-39).
 
 **Scatter.** Thin scene objects ignored entirely by the collision/floor
 probes: traffic control, signs, plants, fixtures, people, bicycles,

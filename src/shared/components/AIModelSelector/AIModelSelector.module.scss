@@ -55,11 +55,8 @@
 
 .content {
   min-width: 240px;
-  // Scroll rather than run off a short window.
-  max-height: min(
-    400px,
-    var(--radix-dropdown-menu-content-available-height, 400px)
-  );
+  // Show every model; scroll only when the window is too short for the list.
+  max-height: var(--radix-dropdown-menu-content-available-height, 90vh);
   overflow-y: auto;
   background-color: rgba(30, 30, 30, 0.95);
   color: white;

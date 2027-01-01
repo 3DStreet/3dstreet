@@ -360,8 +360,8 @@ swoops (scatter must never break the swoop). The broke-out dolly is a
 
 A shallow-tilt wheel-zoom tick can translate the camera tens of metres
 sideways (the "lurch"). The horizontal component of one tick is capped to
-`max(TH-16, TH-17 × AGL)` — proportional to height, with `TH-16` as the
-floor near the ground and on the no-AGL paths. The cap scales the whole
+`max(TH-16, TH-17 × height)` — proportional to height, with `TH-16` as the
+floor near the ground. The cap scales the whole
 step vector, preserving the H:V ratio so the move stays on the
 camera→target ray (target stays under the cursor, reversibility exact). A
 straight-down step has ~0 horizontal component, so the cap never throttles
@@ -373,6 +373,10 @@ step's cap budget scales with the tick count it applies (floored at one
 tick's budget for the sub-tick steps a high-fps frame carries). A flat
 per-frame cap would make the maximum zoom rate `cap × fps` — proportional
 to frame rate, glacial on low-fps scenes (GH-1858).
+
+Height is measured from the lower of the floor below the camera and the zoom
+anchor. The floor alone made angled zoom crawl just above a tall roof, and
+anywhere off the street, since map layers are not a floor (#2353).
 
 ---
 
@@ -422,12 +426,12 @@ descend through a floor, and a Map-orbit's downward swing is
 **pitch-clamped** to keep the camera above the floor beneath its pivot
 (KD-29 — a reversible cap on the gesture's input range, not a correction
 of the output pose). But because that clamp references only the *pivot's*
-floor, an arc can still swing the camera into a *different* mass; that
-residual is handled by the single bounded exception — **gesture-end
-correction**: a drag that *finishes* inside a building eases back to the
-most-recent legit pose it passed through, acceptable because it's the tail
-of the gesture you just made, not a disconnected spring. Any other "fix"
-(scene loaded inside a building, a teleport, a streamed-in tile) is
+floor, an arc can still swing the camera into a *different* mass. The camera
+stays there, so the drag can carry on out the other side. An earlier
+exception eased it back to the last pose outside; it dropped the camera in
+front of a wall, which then became the next pivot (#2345), so it was
+removed. Any other way of ending up inside
+(scene loaded inside a building, a teleport, a streamed-in tile) is also
 **user-invoked** — nothing moves until you press the recovery control. A "legit" pose requires **both** not-enclosed **and** above the
 collision floor by the eye margin (neither alone). This principle is the
 direct lesson behind KD-29 (the rejected camera-shove).
@@ -475,6 +479,27 @@ them even though it need not *accommodate* them now. The steepness-based
 WASD rule (KD-18) and the AGL probes are inherently slope-agnostic as a
 result; the swoop landing stays horizontal for now but keeps the hit
 normal available so orient-to-slope can be added later without a rewrite.
+
+### KD-39 — A building in the way does not replace what the user is looking at
+
+Pivot, pan speed and zoom speed all come from the nearest surface under the
+cursor. With a tower in between, that made the tower the pivot and slowed
+every movement toward it to nothing (#2345). `viewTarget.js` remembers the
+**view target**: the selected entity when it is in view, else the last orbit
+pivot.
+
+- **Orbit** keeps the last pivot while a building blocks the view of it and
+  the camera is inside one or still looking straight at the pivot. A pan
+  outside a building forgets it.
+- **Zoom** onto a building goes at the target's distance when the cursor is
+  within `TH-83` of it or the camera is inside, and never slower than
+  `TH-82`, so it always comes out the far side.
+- **Pan** inside a building goes at the target's distance.
+
+Buildings are Google 3D Tiles, 2.5D Buildings and catalog buildings; benches,
+signs and streets still slow the zoom down as you near them. 3D Tiles have no
+ground or building labels, so a flat surface is passed through only when
+something lies at least `TH-84` below it on the cursor ray.
 
 ### KD-33 — The collision-probe ground cache is refreshed only at the camera's own column
 
@@ -752,9 +777,8 @@ returns and would otherwise null `_currentTween` (orphaning the
 just-started follow-on) and re-run a stale `onDone`. A
 `handedOff`/`handoffTween` latch suppresses both, so the hand-off survives
 a same-frame boundary. This is the intra-frame ordering invariant behind
-KD-17's recovery policy: a recovery that starts on the exact frame the
-prior motion ends must not be silently dropped by the animator's own
-end-of-tween cleanup.
+the animator's `captureCurrent` / `adoptHandle`. The drag ease-back that used
+it is gone (#2345); a future hand-off needs it again.
 
 ### KD-37 — Swoop phase-boundary hand-off is active, not clamp-and-re-dispatch
 

@@ -157,6 +157,7 @@ const AIModelSelector = ({
           className={styles.content}
           align="start"
           sideOffset={5}
+          collisionPadding={8}
         >
           {sortedGroups.map(([groupKey, groupConfig]) => {
             const models = groupedModels[groupKey];

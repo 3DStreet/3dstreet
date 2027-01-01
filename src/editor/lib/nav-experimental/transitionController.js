@@ -64,8 +64,7 @@ export class TransitionController {
     // threshold so it can't oscillate).
     const RETARGET_EPS = 0.1; // metres
     let retargeted = false;
-    // Committed via Runner Door 2 (preset motion — glossary: Runner entry
-    // modes). y-delta center follow; per-tick commit.
+    // Committed via runner.run (preset motion). y-delta center follow; per-tick commit.
     // Settle: a pop-to-roof / pop-to-daylight lands you standing on that roof →
     // grounded; reseed; refresh the context snapshot. The letterbox is resolved
     // at exact T by the runner's terminal funnel.dispatch() (a no-op here — pop
@@ -276,8 +275,7 @@ export class TransitionController {
       startCenter.y + (endY - startPos.y),
       startCenter.z + (endZ - startPos.z)
     );
-    // Committed via Runner Door 2 (preset motion — glossary: Runner entry
-    // modes). Full-vector center lerp; per-tick commit;
+    // Committed via runner.run (preset motion). Full-vector center lerp; per-tick commit;
     // lands at collisionFloor + eye-margin → grounded by construction, mirroring
     // `_fallTo`'s street landing (reseed, re-eval letterbox, refresh snapshot).
     this._ctx.runner.run({
@@ -409,8 +407,7 @@ export class TransitionController {
       startCenter.z + (endZ - startPos.z)
     );
 
-    // Committed via Runner Door 2 (preset motion — glossary: Runner entry
-    // modes). Full-vector center lerp + FOV lerp;
+    // Committed via runner.run (preset motion). Full-vector center lerp + FOV lerp;
     // per-tick commit; suspends WASD / holds the busy gate via the 'recovery'
     // ownership. Settle: drone deliberately leaves the surface upward → flying,
     // re-capture the cruise height (the ungrounded rise path), reseed, and
@@ -478,8 +475,7 @@ export class TransitionController {
     // so it can't oscillate. The level-out orientation above stays valid.
     const RETARGET_EPS = 0.1; // metres
     let retargeted = false;
-    // Committed via Runner Door 2 (preset motion — glossary: Runner entry
-    // modes). Per-tick commit (clears zoom-undo + the
+    // Committed via runner.run (preset motion). Per-tick commit (clears zoom-undo + the
     // Space fall / level-out swoop is a non-wheel descent — callers early-return
     // on noop/pop/already-below, so a no-op Space never reaches here). Settle:
     // grounded by construction (lands at collisionFloor + eye-margin), reseed,
