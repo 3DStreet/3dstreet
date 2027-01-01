@@ -53,6 +53,7 @@ import {
 import { isConsoleAgentEnabled } from '../../lib/agent/agentFlag.js';
 import { undoRun, undoableEdits } from '../../lib/agent/agentUndo.js';
 import { lazyOrReload } from '../modals/LoadOnOpen/lazyOrReload.jsx';
+import { AssistantUsageRing } from './AssistantUsageRing.jsx';
 
 // Few sessions reach the daily limit, so its card is a chunk of its own.
 const AgentLimitCard = lazyOrReload(
@@ -2228,6 +2229,12 @@ function AIChatPanel() {
             />
             <div className={styles.actionButtons}>
               <div className={styles.rightButtons}>
+                {currentUser && isConsoleAgentEnabled() && (
+                  <AssistantUsageRing
+                    currentUser={currentUser}
+                    isVisible={rightPanelTab === 'console'}
+                  />
+                )}
                 {messages.length > 0 && (
                   <button
                     onClick={() => setShowResetConfirm(true)}

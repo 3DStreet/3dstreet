@@ -308,6 +308,47 @@ it('shows the limit card, not an error, when the day is used up', async () => {
   ]);
 });
 
+it('finishes a request that crosses the daily limit, then shows the card', async () => {
+  const day = { tier: 'FREE', limit: 50, grace: 10, resetAt: 123 };
+  const withUsage = (reply, used) => ({
+    ...reply,
+    dailyUsage: { ...day, used }
+  });
+  script(
+    withUsage(turn(call('entityCreate', { mixin: 'tree3' })), 50),
+    withUsage(turn({ text: 'Done.' }), 51)
+  );
+  await ask();
+  expect(requests.map((request) => request.runStep)).toEqual([1, 2]);
+  expect(state().agentUsage.used).toBe(51);
+  expect(ofType('agentRun')[0]).toMatchObject({ stopReason: 'done', steps: 2 });
+  expect(ofType('rating')).toHaveLength(1);
+  expect(ofType('agentLimit')[0].limit).toMatchObject(day);
+});
+
+it('uses the last extra step for a summary', async () => {
+  const usage = (used) => ({
+    dailyUsage: { tier: 'FREE', limit: 50, grace: 10, resetAt: 123, used }
+  });
+  script(
+    { ...turn(call('entityCreate', { mixin: 'tree3' })), ...usage(59) },
+    { ...turn({ text: 'Half done.' }), ...usage(60) }
+  );
+  await ask();
+  expect(requests[1].allowTools).toBe(false);
+  expect(ofType('agentRun')[0].stopReason).toBe('dailyLimit');
+  expect(ofType('agentLimit')).toHaveLength(1);
+});
+
+it('shows no card while there are steps left', async () => {
+  script({
+    ...turn({ text: 'Hi.' }),
+    dailyUsage: { limit: 50, grace: 10, used: 49 }
+  });
+  await ask();
+  expect(ofType('agentLimit')).toHaveLength(0);
+});
+
 it('is on unless the URL says otherwise', () => {
   expect(isConsoleAgentEnabled('')).toBe(true);
   expect(isConsoleAgentEnabled('?agent=on')).toBe(true);

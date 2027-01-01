@@ -848,6 +848,41 @@
   }
 }
 
+// The day's assistant steps, beside Send (AssistantUsageRing.jsx).
+.usageRing {
+  display: flex;
+  padding: 4px;
+  border-radius: 50%;
+  color: variables.$purple-100;
+
+  &[data-level='low'] {
+    color: #f5a623;
+  }
+
+  &[data-level='used'] {
+    color: variables.$red-300;
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  circle {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.2);
+    stroke-width: 3;
+  }
+
+  .usageRingUsed {
+    stroke: currentColor;
+  }
+}
+
+.usageRingHint {
+  color: variables.$gray-300;
+}
+
 // The day's assistant steps are used up (AgentLimitCard.jsx).
 .agentLimit {
   margin: 4px 0;
