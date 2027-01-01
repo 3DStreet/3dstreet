@@ -16,10 +16,9 @@
  * transform exactly with plain doubles, including earth curvature (about 8 m
  * of drop 10 km out), without needing the tiles to be loaded.
  *
- * The 2.5D / 2D map path (`osm-*`, `tiled-basemap`) uses a Mercator-conformal
- * approximation (`latLonToLocal` in osm-street-import.js). The two agree to
- * well under a metre within a couple of kilometres of the origin; new layers
- * should use this module.
+ * Flat raster and OSM maps use the first-order scale of this frame at
+ * the origin (localMapScale). For geospatial layers use createSceneFrame
+ * to account for curvature and the changing direction of true north.
  *
  * **Why reproject per vertex.** A projected CRS is not the scene frame: UTM's
  * grid north is rotated from true north by the meridian convergence (about
@@ -37,6 +36,28 @@ const WGS84_E2 = WGS84_F * (2 - WGS84_F);
 
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
+
+/**
+ * WGS84 tangent scale at a scene origin, at ellipsoid height zero.
+ * The prime vertical and meridional radii differ: a single cos(latitude)
+ * multiplier for both axes of Web Mercator introduces metres of drift per km.
+ * Web Mercator's normalized y derivative is sec(latitude) / 360 per degree.
+ */
+export function localMapScale(latitude) {
+  const lat = latitude * DEG2RAD;
+  const cos = Math.cos(lat);
+  const d = 1 - WGS84_E2 * Math.sin(lat) ** 2;
+  const primeVertical = WGS84_A / Math.sqrt(d);
+  const meridional = (primeVertical * (1 - WGS84_E2)) / d;
+  const eastPerDeg = primeVertical * cos * DEG2RAD;
+  const northPerDeg = meridional * DEG2RAD;
+  return {
+    eastPerDeg,
+    northPerDeg,
+    worldWidth: 360 * eastPerDeg,
+    worldHeight: 360 * cos * northPerDeg
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Projections: each one maps projected (x, y) metres <-> [lon, lat] degrees.

@@ -161,3 +161,22 @@
   background-color: rgba(255, 255, 255, 0.1);
   margin: 4px 4px 6px;
 }
+
+.badge {
+  padding: 3px 6px;
+  border-radius: 4px;
+  color: #ddd6fe;
+  background: rgba(119, 77, 238, 0.26);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.item[data-disabled] {
+  opacity: 0.55;
+  cursor: default;
+
+  .badge {
+    color: inherit;
+    background: rgba(255, 255, 255, 0.1);
+  }
+}

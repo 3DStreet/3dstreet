@@ -1688,6 +1688,9 @@
   "geoSidebar.createFlatteningShape": {
     "defaultMessage": "Create Flattening Shape"
   },
+  "geoSidebar.dark": {
+    "defaultMessage": "Dark"
+  },
   "geoSidebar.dropSceneCopy": {
     "defaultMessage": "Drop your scene onto real-world maps with 3D buildings, terrain, and satellite imagery."
   },
@@ -1708,6 +1711,21 @@
   },
   "geoSidebar.goToLocation": {
     "defaultMessage": "Go to Location"
+  },
+  "geoSidebar.hybrid": {
+    "defaultMessage": "Satellite with labels"
+  },
+  "geoSidebar.illustratedMaps": {
+    "defaultMessage": "Illustrated maps"
+  },
+  "geoSidebar.imagery": {
+    "defaultMessage": "2D source"
+  },
+  "geoSidebar.keyRequired": {
+    "defaultMessage": "Key required"
+  },
+  "geoSidebar.light": {
+    "defaultMessage": "Light"
   },
   "geoSidebar.locationSet": {
     "defaultMessage": "Location Set"
@@ -1748,6 +1766,12 @@
   "geoSidebar.preset": {
     "defaultMessage": "Preset"
   },
+  "geoSidebar.recommended": {
+    "defaultMessage": "Recommended"
+  },
+  "geoSidebar.satelliteGroup": {
+    "defaultMessage": "Satellite imagery"
+  },
   "geoSidebar.savedLocation": {
     "defaultMessage": "This scene has a saved location. Add the geo layer to load 3D buildings, terrain, and satellite imagery."
   },
@@ -1759,6 +1783,9 @@
   },
   "geoSidebar.signInToAddLocation": {
     "defaultMessage": "Sign in to add a location"
+  },
+  "geoSidebar.streets": {
+    "defaultMessage": "Streets"
   },
   "geoSidebar.terrainFlattening": {
     "defaultMessage": "Terrain Flattening"

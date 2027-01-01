@@ -6,8 +6,7 @@
  * future OSM fetcher (#1930's street centerlines use the same tiling).
  */
 
-export const EQUATOR_M = 40075017;
-export const POLES_M = 40007863;
+import { localMapScale } from './geo-reference.js';
 
 /** Fractional tile coordinates for a lat/lon at zoom (standard XYZ). */
 export function latLonToTile(lat, lon, zoom) {
@@ -34,7 +33,7 @@ export function tileToBBox(x, y, zoom) {
 
 /** Ground width of one tile in meters at the given latitude. */
 export function tileWidthM(lat, zoom) {
-  return (EQUATOR_M * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+  return localMapScale(lat).worldWidth / 2 ** zoom;
 }
 
 export function tileKey(zoom, x, y) {
@@ -49,9 +48,11 @@ export function tileKey(zoom, x, y) {
  */
 export function tilesWithinRadius(lat, lon, zoom, radiusM) {
   const center = latLonToTile(lat, lon, zoom);
-  const width = tileWidthM(lat, zoom);
-  const tileRadius = radiusM / width;
   const n = 2 ** zoom;
+  const { worldWidth, worldHeight } = localMapScale(lat);
+  const width = worldWidth / n;
+  const height = worldHeight / n;
+  const tileRadius = radiusM / Math.min(width, height);
   const minX = Math.floor(center.x - tileRadius);
   const maxX = Math.floor(center.x + tileRadius);
   const minY = Math.max(0, Math.floor(center.y - tileRadius));
@@ -61,10 +62,13 @@ export function tilesWithinRadius(lat, lon, zoom, radiusM) {
   for (let y = minY; y <= maxY; y++) {
     for (let x = minX; x <= maxX; x++) {
       const dx = (x + 0.5 - center.x) * width;
-      const dy = (y + 0.5 - center.y) * width;
+      const dy = (y + 0.5 - center.y) * height;
       const distM = Math.hypot(dx, dy);
       // Center tile always qualifies even with a tiny radius.
-      if (distM <= radiusM + width * 0.5) {
+      if (
+        (x === Math.floor(center.x) && y === Math.floor(center.y)) ||
+        distM <= radiusM + width * 0.5
+      ) {
         const wrappedX = ((x % n) + n) % n;
         tiles.push({ x: wrappedX, y, key: tileKey(zoom, wrappedX, y), distM });
       }

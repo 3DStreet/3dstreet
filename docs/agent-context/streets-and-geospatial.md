@@ -21,6 +21,14 @@ The base map components load on first use (#2314): `street-geo` imports
 `google-maps-aerial`, `tiled-basemap`, `osm-buildings` and `osm-streets` are not
 registered in a scene without a base map.
 
+**2D source and failed tiles:** read `street-geo`'s provider and style through
+`supportedBasemap` (`src/tested/basemap-providers.js`), never on their own: one
+can be set without the other, and the map and the picker must agree.
+`tiled-basemap` retries brief failures itself (`retryFailed`, with backoff, and
+at once on tab return or reconnect); don't call `tiles.resetFailedTiles()`
+there, it can throw. A tile the provider doesn't have (404) keeps its parent on
+screen and is only asked for again on tab return or reconnect.
+
 **Data layers (#2090):** overlay Geospatial Data Sources (first: Yelamu, SF
 c. 1769) are `geo-layer` entities under `#reference-layers`, saved with the
 scene; their meshes are rebuilt from the source. Registry

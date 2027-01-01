@@ -139,3 +139,17 @@ it('keeps one set of layers at the current location through any edits', async ()
     );
   }
 });
+
+it('uses only the final provider and style in a single edit', async () => {
+  geo.setAttribute('street-geo', located(FOLSOM, 'tiles2d'));
+  await vi.waitFor(() =>
+    expect(layersOf(geo)).toEqual(expected(FOLSOM, 'tiles2d'))
+  );
+  const component = geo.components['street-geo'];
+  const resolve = vi.spyOn(component, 'resolveTiledSource');
+  geo.setAttribute('street-geo', 'basemapStyle', 'dark');
+  geo.setAttribute('street-geo', 'basemapProvider', 'maptiler');
+  await Promise.resolve();
+  expect(resolve).toHaveBeenCalledOnce();
+  expect(resolve).toHaveBeenCalledWith('dark', 'maptiler');
+});

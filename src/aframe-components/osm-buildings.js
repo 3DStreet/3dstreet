@@ -1,5 +1,6 @@
 /* global AFRAME */
-import { tilesWithinRadius, EQUATOR_M } from '../tested/osm-tile-math.js';
+import { localToLatLon } from '../tested/osm-street-import.js';
+import { tilesWithinRadius } from '../tested/osm-tile-math.js';
 import { BuildingTileClient } from '../osm/building-tile-client.js';
 import { VECTOR_TILE_SOURCES } from '../tested/basemap-providers.js';
 import {
@@ -185,18 +186,14 @@ AFRAME.registerComponent('osm-buildings', {
   },
 
   // Focus point → geographic position, via this entity's local frame
-  // (x = north meters, z = east meters at the configured origin). The
-  // inverse of the buildings projection, so EQUATOR_M-based on both axes
-  // (Web Mercator local scale — see projectRing in osm-building-geometry).
+  // (x = north meters, z = east meters at the configured origin).
   cameraLatLon: function () {
     const focus = this.focusPoint();
     if (!focus) return null;
-    const northM = focus.x;
-    const eastM = focus.z;
-    const lat = this.data.latitude + (northM / EQUATOR_M) * 360;
-    const cosLat = Math.cos((this.data.latitude * Math.PI) / 180);
-    const lon = this.data.longitude + (eastM / (EQUATOR_M * cosLat)) * 360;
-    return { lat, lon };
+    return localToLatLon(
+      { lat: this.data.latitude, lon: this.data.longitude },
+      focus
+    );
   },
 
   tick: function () {

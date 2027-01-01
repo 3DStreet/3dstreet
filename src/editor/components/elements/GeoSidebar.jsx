@@ -1,8 +1,14 @@
+import AIModelSelector from '@shared/components/AIModelSelector';
+import { supportedBasemap } from '../../../tested/basemap-providers.js';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import { FormattedMessage, defineMessages, useIntl } from 'react-intl';
 import {
   faBan,
+  faMap,
+  faLayerGroup,
+  faSun,
+  faMoon,
   faCheck,
   faLocationDot
 } from '@fortawesome/free-solid-svg-icons';
@@ -21,6 +27,7 @@ import {
   BASE_MAPS,
   NO_BASE_MAP,
   chooseBaseMap,
+  chooseImagery,
   currentBaseMap,
   updateGeo
 } from '../../lib/geo/baseMaps.js';
@@ -483,9 +490,107 @@ LocationCard.propTypes = {
   onUpgrade: PropTypes.func.isRequired
 };
 
+const imageryLogos = {
+  google: '/ui_assets/cards/icons/google24.png',
+  arcgis: '/ui_assets/cards/icons/arcgis.ico',
+  mapbox: '/ui_assets/cards/icons/mapbox24.png',
+  maptiler: '/ui_assets/cards/icons/maptiler.svg'
+};
+
+function imageryGroups(intl) {
+  const missingKey = !process.env.ARCGIS_API_KEY;
+  return [
+    {
+      label: intl.formatMessage({
+        id: 'geoSidebar.satelliteGroup',
+        defaultMessage: 'Satellite imagery'
+      }),
+      models: [
+        {
+          id: 'google/satellite',
+          name: 'Google Satellite',
+          logo: imageryLogos.google,
+          badge: intl.formatMessage({
+            id: 'geoSidebar.recommended',
+            defaultMessage: 'Recommended'
+          })
+        },
+        {
+          id: 'arcgis/satellite',
+          logo: imageryLogos.arcgis,
+          name: 'ArcGIS World Imagery',
+          disabled: missingKey,
+          badge:
+            missingKey &&
+            intl.formatMessage({
+              id: 'geoSidebar.keyRequired',
+              defaultMessage: 'Key required'
+            })
+        },
+        {
+          id: 'maptiler/satellite',
+          logo: imageryLogos.maptiler,
+          name: 'MapTiler Satellite'
+        },
+        {
+          id: 'mapbox/satellite',
+          logo: imageryLogos.mapbox,
+          name: 'Mapbox Satellite'
+        }
+      ]
+    },
+    {
+      label: intl.formatMessage({
+        id: 'geoSidebar.illustratedMaps',
+        defaultMessage: 'Illustrated maps'
+      }),
+      models: [
+        {
+          id: 'maptiler/streets',
+          icon: faMap,
+          name: intl.formatMessage({
+            id: 'geoSidebar.streets',
+            defaultMessage: 'Streets'
+          })
+        },
+        {
+          id: 'maptiler/hybrid',
+          icon: faLayerGroup,
+          name: intl.formatMessage({
+            id: 'geoSidebar.hybrid',
+            defaultMessage: 'Satellite with labels'
+          })
+        },
+        {
+          id: 'maptiler/light',
+          icon: faSun,
+          name: intl.formatMessage({
+            id: 'geoSidebar.light',
+            defaultMessage: 'Light'
+          })
+        },
+        {
+          id: 'maptiler/dark',
+          icon: faMoon,
+          name: intl.formatMessage({
+            id: 'geoSidebar.dark',
+            defaultMessage: 'Dark'
+          })
+        }
+      ]
+    }
+  ];
+}
+
 const BaseMapControls = ({ entity, geoData }) => {
   const intl = useIntl();
   const current = currentBaseMap(geoData).value;
+  const drawn = supportedBasemap(geoData);
+  const { style } = drawn;
+  // Legacy Mapbox hybrid/streets scenes keep their original tiles until
+  // a new choice is made. Both providers share the same menu labels.
+  const provider = style === 'satellite' ? drawn.provider : 'maptiler';
+  const imageryId = provider + '/' + style;
   return (
     <>
       <div className={styles.mapTypes} data-tutorial="base-maps">
@@ -511,6 +616,21 @@ const BaseMapControls = ({ entity, geoData }) => {
           </button>
         ))}
       </div>
+      {current === 'tiles2d' && (
+        <div className={styles.imagery}>
+          <AIModelSelector
+            ariaLabel={intl.formatMessage({
+              id: 'geoSidebar.imagery',
+              defaultMessage: '2D source'
+            })}
+            value={imageryId}
+            optionGroups={imageryGroups(intl)}
+            onChange={(id) => {
+              if (id !== imageryId) chooseImagery(entity, ...id.split('/'));
+            }}
+          />
+        </div>
+      )}
       {current !== NO_BASE_MAP && geoData.mapVisible === false && (
         <div className={styles.hiddenMap}>
           <FormattedMessage

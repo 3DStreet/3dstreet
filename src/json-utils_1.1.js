@@ -507,6 +507,15 @@ function getModifiedProperty(entity, componentName) {
     ) {
       continue;
     }
+    // Persist both fields even at their defaults so a future recommendation
+    // change cannot silently switch a saved scene to another imagery source.
+    if (
+      componentName === 'street-geo' &&
+      (key === 'basemapStyle' || key === 'basemapProvider')
+    ) {
+      diff[key] = currentValue;
+      continue;
+    }
     // Some parameters could be null and '' like mergeTo
     if (
       (currentValue || defaultValue) &&
@@ -703,6 +712,19 @@ function createEntities(entitiesData, parentEl) {
         // the equivalent tiles2d map type.
         if (parsed.maps === 'mapbox2d') {
           parsed.maps = 'tiles2d';
+        }
+        // Earlier saves omitted MapTiler and hybrid as schema defaults.
+        if (
+          parsed.maps === 'tiles2d' ||
+          parsed.basemapProvider ||
+          parsed.basemapStyle
+        ) {
+          parsed.basemapProvider ??= 'maptiler';
+          parsed.basemapStyle ??= ['arcgis', 'google'].includes(
+            parsed.basemapProvider
+          )
+            ? 'satellite'
+            : 'hybrid';
         }
         if (isString) {
           components['street-geo'] = AFRAME.utils.styleParser.stringify(parsed);
