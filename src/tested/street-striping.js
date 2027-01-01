@@ -43,6 +43,14 @@ const STYLES = {
 export const HATCHED = 'hatched';
 export const STRIPING_STYLES = ['none', ...Object.keys(STYLES), HATCHED];
 
+/** What to write with a new style name, so the old line's look does not stay. */
+export const STRIPING_OVERRIDES_CLEARED = Object.freeze({
+  color: '',
+  dash: 0,
+  gap: 0,
+  facing: 0
+});
+
 const MIRRORED = {
   'solid-dashed': 'dashed-solid',
   'dashed-solid': 'solid-dashed'

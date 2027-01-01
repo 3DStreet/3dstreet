@@ -95,6 +95,19 @@ describe('StripingControls', () => {
     expect(written()).toEqual({ striping: 'dashed-stripe', color: '#f7d117' });
   });
 
+  it('waits for a whole color while one is typed', () => {
+    const { field } = show({ striping: 'solid-stripe-yellow' });
+    for (const text of ['', '#', '#0', '#00ff0']) {
+      fireEvent.change(field('color'), { target: { value: text } });
+      fireEvent.keyUp(field('color'));
+    }
+    expect(execute).not.toHaveBeenCalled();
+    expect(field('color').value).toBe('#00ff0');
+    fireEvent.change(field('color'), { target: { value: '#00ff00' } });
+    fireEvent.keyUp(field('color'));
+    expect(written()).toEqual({ striping: 'solid-stripe', color: '#00ff00' });
+  });
+
   it('shows changed dashes as custom, and picking a line resets them', () => {
     const view = show({ dash: 3 });
     expect(view.getByText('Custom dashes')).toBeTruthy();

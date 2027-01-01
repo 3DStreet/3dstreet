@@ -145,6 +145,78 @@ describe('plan model: curve-styled drawn shape', () => {
   });
 });
 
+describe('plan model: painted line beside its vertices', () => {
+  const exported = (data, points) => {
+    const vertEls = points.map(([x, z]) => ({
+      object3D: { position: new THREE.Vector3(x, 0, z) }
+    }));
+    document.body.appendChild(
+      makeEntity(
+        'a-entity',
+        { shape: {} },
+        {
+          shape: {
+            getVertexEls: () => vertEls,
+            data: { closed: false, curveType: 'linear', ...data }
+          }
+        }
+      )
+    );
+    return buildStreetPlanModel({
+      includeIntersections: false,
+      includeSegments: false
+    }).polylines.find((p) => p.layer === 'C-ANNO').points;
+  };
+  const expectPoints = (points, expected) => {
+    expect(points).toHaveLength(expected.length);
+    points.forEach(([x, y], i) => {
+      expect(x).toBeCloseTo(expected[i][0], 6);
+      expect(y).toBeCloseTo(expected[i][1], 6);
+    });
+  };
+
+  it('exports the line where its offset puts the paint', () => {
+    // Drawn towards -z, so right is +x; the plan's y is -z.
+    const line = [
+      [0, 0],
+      [0, -10]
+    ];
+    expectPoints(exported({ lineType: 'paint', lineOffset: 3 }, line), [
+      [3, 0],
+      [3, 10]
+    ]);
+  });
+
+  it('ignores the offset of a tube, which does not use it', () => {
+    const line = [
+      [0, 0],
+      [0, -10]
+    ];
+    expectPoints(exported({ lineType: 'tube', lineOffset: 3 }, line), [
+      [0, 0],
+      [0, 10]
+    ]);
+  });
+
+  it('moves every side of a closed line', () => {
+    const square = [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [0, 10]
+    ];
+    expectPoints(
+      exported({ lineType: 'paint', lineOffset: 1, closed: true }, square),
+      [
+        [1, -1],
+        [9, -1],
+        [9, -9],
+        [1, -9]
+      ]
+    );
+  });
+});
+
 describe('plan model: drawn shape inside a moved and turned parent', () => {
   it('exports the vertices where they stand in the world, not in the parent', () => {
     const local = [

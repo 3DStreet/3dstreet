@@ -162,8 +162,11 @@ describe('toShapesData', () => {
           lineDashStart: 2
         }
       },
+      // Out of the layer list, and with ids a redo can recreate.
       children: [30, -30].map((z) => ({
+        id: expect.any(String),
         element: 'a-entity',
+        class: ['hideFromSceneGraph'],
         components: { 'shape-vertex': '', position: `0 0 ${z}` }
       }))
     });

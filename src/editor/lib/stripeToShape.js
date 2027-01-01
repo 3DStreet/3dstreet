@@ -1,6 +1,10 @@
 /* global AFRAME, THREE */
 import { paintLineShape } from '@/tested/street-striping.js';
-import { STRIPE_SHAPE_NAME, straightVertices } from './convertToShapes.js';
+import {
+  STRIPE_SHAPE_NAME,
+  lineVertex,
+  straightVertices
+} from './convertToShapes.js';
 
 /**
  * "Duplicate as Shape" (#2243): a street's lane line as a drawn line of its
@@ -50,13 +54,7 @@ export function buildStripeShape(segmentEl, componentName) {
       .setFromPoints(points)
       .getCenter(new THREE.Vector3());
     origin.y = points[0].y;
-    children = points.map((p) => ({
-      element: 'a-entity',
-      components: {
-        'shape-vertex': '',
-        position: p.clone().sub(origin)
-      }
-    }));
+    children = points.map((p) => lineVertex(p.clone().sub(origin)));
     origin.y += segment.y;
   } else {
     origin = segment.clone();

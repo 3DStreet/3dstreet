@@ -45,7 +45,11 @@ import {
   buildCenterlinePoints,
   computeRibbonOutline
 } from '../../../tested/street-path-utils.js';
-import { paintLineWidth } from '../../../tested/paint-line.js';
+import {
+  measurePath,
+  offsetPath,
+  paintLineWidth
+} from '../../../tested/paint-line.js';
 import { DETACHED_LAYER_PREFIX } from '../detachClone.js';
 
 // AutoCAD Color Index — 1-based palette baked into every AutoCAD install.
@@ -924,6 +928,19 @@ function collectDrawnShapes(ctx) {
         const p = v.object3D.position;
         return [p.x, p.y, p.z];
       });
+    }
+
+    // Paint is drawn beside its vertices by `lineOffset`.
+    if (shape.data.lineType === 'paint' && shape.data.lineOffset) {
+      const path = measurePath(
+        localPoints.map(([x, y, z]) => ({ x, y, z })),
+        closed
+      );
+      const ring = closed && path.length > 3;
+      const moved = offsetPath(path, shape.data.lineOffset, ring);
+      // A measured ring ends on its first point; the polyline closes itself.
+      if (ring) moved.pop();
+      localPoints = moved.map((p) => [p.x, p.y, p.z]);
     }
 
     const points = ctx.localPointsToPlan(el, localPoints);

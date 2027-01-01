@@ -1,5 +1,6 @@
 /* global STREET */
 import { paintLineShape } from '@/tested/street-striping.js';
+import { createUniqueId } from './entity.jsx';
 
 /**
  * Convert-to-shapes (#1215): bake a live managed street into plain,
@@ -76,12 +77,21 @@ function parseStyle(text) {
   );
 }
 
+/**
+ * Entity definition of one vertex of a drawn line: no layer of its own, and
+ * with an id, so that the vertex a redo recreates is the one later vertex
+ * commands look for.
+ */
+export const lineVertex = (position) => ({
+  id: createUniqueId(),
+  element: 'a-entity',
+  class: ['hideFromSceneGraph'],
+  components: { 'shape-vertex': '', position }
+});
+
 /** Two vertices, as entity definitions, for a line `length` long from +z. */
 export const straightVertices = (length) =>
-  [length / 2, -length / 2].map((z) => ({
-    element: 'a-entity',
-    components: { 'shape-vertex': '', position: `0 0 ${z}` }
-  }));
+  [length / 2, -length / 2].map((z) => lineVertex(`0 0 ${z}`));
 
 // A straight street's lane line becomes a drawn line (#2243), which has what a
 // mesh does not: vertices to drag and a Style section. Lines of a street on a

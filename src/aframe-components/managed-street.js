@@ -9,6 +9,7 @@ import { GEO_SOURCES } from '@shared/constants/geoSources.js';
 import { listGeneratorSlots } from '../tested/generator-slots.js';
 import { levelToElevation } from '../tested/street-segment-utils';
 import { isBoundarySegment } from './street-layout-utils';
+import { STRIPING_OVERRIDES_CLEARED } from '../tested/street-striping.js';
 import * as streetmixUtils from '../tested/streetmix-utils';
 import { captureStreetmixImport } from '../streetmixAnalytics.js';
 
@@ -573,7 +574,12 @@ AFRAME.registerComponent('managed-street', {
     });
     if (variant) {
       if (separatorSlot) {
-        currentEl.setAttribute(separatorSlot, 'striping', variant);
+        // The variant as named: a color or dashes picked for the old line
+        // would override it.
+        currentEl.setAttribute(separatorSlot, {
+          ...STRIPING_OVERRIDES_CLEARED,
+          striping: variant
+        });
       } else {
         currentEl.setAttribute(
           this.findFreeStripingSlot(currentEl),

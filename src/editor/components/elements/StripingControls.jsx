@@ -25,6 +25,8 @@ const messages = defineMessages({
   hatched: { id: 'striping.hatched', defaultMessage: 'Hatched' }
 });
 
+const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
 /**
  * Body of a street segment's Striping section: the line picker, colors and
  * lengths of a drawn line's Style section, over one street-generated-striping
@@ -68,12 +70,16 @@ const StripingControls = ({ entity, name, data }) => {
     }
   };
 
-  const onColor = (value) =>
+  const onColor = (value) => {
+    // The text field reports every key: wait for a whole color, or a cleared
+    // field would count as white and refill under the user's typing.
+    if (!HEX_COLOR.test(value)) return;
     write(
       line
         ? { ...stripingFor(line.line, value), facing: 0 }
         : { color: value === stripingBaseColor(HATCHED) ? '' : value }
     );
+  };
 
   const selectRow = (id, label, props) => (
     <div className="compact-row">
