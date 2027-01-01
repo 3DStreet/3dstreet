@@ -35,6 +35,7 @@ import {
   resolveRowClick,
   selectionAfterMove
 } from './openGroupRows.js';
+import { showPropertiesOnClickAgain } from './clickAgain.js';
 import { isEditableTarget } from '@shared/utils/dom.js';
 import posthog from 'posthog-js';
 import AssetsPanel from './LazyAssetsPanel.js';
@@ -362,6 +363,7 @@ class SceneGraph extends React.Component {
     // the first click changed (open the group it selected, reopen the group
     // it left).
     if (event.detail > 1) return;
+    showPropertiesOnClickAgain(event, entity === this.props.selectedEntity);
     const scope = AFRAME.INSPECTOR.groupScope;
     const result = resolveRowClick(entity, {
       selected: this.props.selectedEntity,

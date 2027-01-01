@@ -13,6 +13,8 @@ both). Hidden, a panel keeps its header in the same place, menus and title
 included: hiding is only layout. An action whose point is to
 show something in the right panel calls `openRightPanelTab(tab)`, which opens
 the panel; `setRightPanelTab` only picks the tab and may act on a hidden panel.
+Clicking a layer or World row that is already selected turns the Console to
+Properties (`scenegraph/clickAgain.js`); a double-click counts as one click.
 **Narrow windows (#2338):** a phone (below 768px) starts with no panel open and
 opens one at a time over the whole window (`startPanelLayout`,
 `src/editor/lib/panelLayout.js`, a store subscription, so any way of opening a panel

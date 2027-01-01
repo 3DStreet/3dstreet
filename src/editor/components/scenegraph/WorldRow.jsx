@@ -15,6 +15,7 @@ import {
   currentBaseMap,
   updateGeo
 } from '../../lib/geo/baseMaps.js';
+import { showPropertiesOnClickAgain } from './clickAgain.js';
 import BaseMapLabel from './BaseMapLabel';
 import useStore from '@/store';
 
@@ -26,7 +27,10 @@ const DataLayerRow = ({ entity, isSelected }) => (
       active: isSelected,
       novisible: !entity.object3D.visible
     })}
-    onClick={() => AFRAME.INSPECTOR.selectEntity(entity)}
+    onClick={(event) => {
+      showPropertiesOnClickAgain(event, isSelected);
+      AFRAME.INSPECTOR.selectEntity(entity);
+    }}
   >
     <EntityLoadSheen entity={entity} />
     <span>
@@ -58,7 +62,8 @@ const BaseMapRow = ({ geoEl, geo, isSelected }) => {
         active: isSelected,
         novisible: hasMap && !visible
       })}
-      onClick={() => {
+      onClick={(event) => {
+        showPropertiesOnClickAgain(event, isSelected);
         posthog.capture('base_map_row_clicked');
         selectBaseMap();
       }}
@@ -122,8 +127,10 @@ const WorldRow = ({
   const hasRows = !!geo || dataLayers.length > 0;
   const expanded = hasRows && !!isExpanded?.(entity);
   const isSelected = selectedEntity === entity;
+  const isActive = isSelected && !(baseMapSelected && expanded);
 
-  const onClick = () => {
+  const onClick = (event) => {
+    showPropertiesOnClickAgain(event, isActive);
     posthog.capture(clickEvent, { source: 'scene_graph' });
     // Looked up again: loading a scene replaces the element.
     AFRAME.INSPECTOR.selectEntity(document.getElementById(entityId));
@@ -138,7 +145,7 @@ const WorldRow = ({
     <div className="layer world-row">
       <div
         className={classNames('entity option', {
-          active: isSelected && !(baseMapSelected && expanded)
+          active: isActive
         })}
         onClick={onClick}
         data-tutorial={
