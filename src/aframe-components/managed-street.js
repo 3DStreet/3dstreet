@@ -9,6 +9,7 @@ import { GEO_SOURCES } from '@shared/constants/geoSources.js';
 import { listGeneratorSlots } from '../tested/generator-slots.js';
 import { levelToElevation } from '../tested/street-segment-utils';
 import { isBoundarySegment } from './street-layout-utils';
+import { STRIPING_OVERRIDES_CLEARED } from '../tested/street-striping.js';
 import * as streetmixUtils from '../tested/streetmix-utils';
 import { captureStreetmixImport } from '../streetmixAnalytics.js';
 
@@ -573,7 +574,12 @@ AFRAME.registerComponent('managed-street', {
     });
     if (variant) {
       if (separatorSlot) {
-        currentEl.setAttribute(separatorSlot, 'striping', variant);
+        // The variant as named: a color or dashes picked for the old line
+        // would override it.
+        currentEl.setAttribute(separatorSlot, {
+          ...STRIPING_OVERRIDES_CLEARED,
+          striping: variant
+        });
       } else {
         currentEl.setAttribute(
           this.findFreeStripingSlot(currentEl),
@@ -835,6 +841,12 @@ AFRAME.registerComponent('managed-street', {
       this.el.setAttribute('managed-street', 'length', length);
     }
     this.scheduleCurveChanged();
+  },
+
+  // The path this street follows, in its own frame: the control points and the
+  // curve options they are drawn with. Null for a straight street.
+  getCurveInput: function () {
+    return this.streetCurve ? this._curveInput : null;
   },
 
   // straight-space z of the street's start (s = z - zStart), from the length
@@ -1463,7 +1475,7 @@ function getSeparatorMixinId(previousSegment, currentSegment) {
       currentSegment.type === 'flex-zone' ||
       previousSegment.type === 'flex-zone'
     ) {
-      variantString = 'solid';
+      variantString = 'solid-stripe';
     }
   } else {
     // Same direction cases

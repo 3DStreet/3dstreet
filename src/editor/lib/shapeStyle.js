@@ -17,6 +17,14 @@ import {
   PATTERN_SPACING_MIN,
   PATTERN_WIDTH_MIN
 } from '../../tested/shape-fill.js';
+import {
+  LINE_DASH_DEFAULT,
+  LINE_DASH_MIN,
+  LINE_GAP_DEFAULT,
+  LINE_PATTERNS,
+  LINE_SPACING_DEFAULT,
+  LINE_TYPES
+} from '../../tested/paint-line.js';
 
 // Retained deliberately despite reading like "last shape drawn" — which is NOT
 // the rule (see the doc). The key is the identity of every user's already-
@@ -35,7 +43,8 @@ const STORAGE_KEY = 'lastShapeStyle';
 // `closed` and `selectInside` are deliberately absent: `closed` is geometry
 // rather than appearance, and `selectInside` is a per-shape escape valve for a
 // fill big enough to swallow clicks — neither is something a user expresses as
-// a drawing preference. So are the fill's Angle and Offsets: Angle is taken
+// a drawing preference. So are the line's offset and dash start, which fit one
+// line to what is beside or before it, and the fill's Angle and Offsets: Angle is taken
 // from each shape's own first side when it is drawn, and an Offset lines a
 // pattern up with one particular shape's edge, so carrying either to the next
 // shape would be wrong for it.
@@ -49,6 +58,13 @@ const SHAPE_STYLE_SPEC = {
   // zero as the drawing default makes the next shape invisible until its third
   // vertex closes the ring and the fill appears.
   lineWidth: { kind: 'number', default: 0.15, min: 0.05 },
+  // The one default that differs from the schema's: new lines are road paint,
+  // while a saved shape with no `lineType` is one of the older 3D tubes.
+  lineType: { kind: 'enum', default: 'paint', oneOf: LINE_TYPES },
+  linePattern: { kind: 'enum', default: 'solid', oneOf: LINE_PATTERNS },
+  lineDash: { kind: 'number', default: LINE_DASH_DEFAULT, min: LINE_DASH_MIN },
+  lineGap: { kind: 'number', default: LINE_GAP_DEFAULT, min: LINE_DASH_MIN },
+  lineSpacing: { kind: 'number', default: LINE_SPACING_DEFAULT, min: 0 },
   fillColor: { kind: 'color', default: '#ffe600' },
   fillOpacity: { kind: 'int', default: 40, min: 0, max: 100 },
   fillMaterial: {
@@ -77,7 +93,8 @@ const SHAPE_STYLE_KEYS = Object.freeze(Object.keys(SHAPE_STYLE_SPEC));
 /**
  * Cold-start appearance, with nothing persisted and nothing recoloured.
  *
- * These values deliberately MIRROR the `shape` component's schema defaults
+ * Except for `lineType` (see SHAPE_STYLE_SPEC), these values deliberately
+ * MIRROR the `shape` component's schema defaults
  * rather than reading them, so an upstream reader of that schema still sees a
  * literal default in the place A-Frame schemas normally carry one. The two are
  * kept honest by a components-suite test that compares them; change one and

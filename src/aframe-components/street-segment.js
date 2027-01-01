@@ -5,6 +5,7 @@ import {
   calculateSlopedHeights
 } from '../tested/street-segment-utils';
 import { assignGeneratorSlots } from '../tested/generator-slots.js';
+import { STRIPING_OVERRIDES_CLEARED } from '../tested/street-striping.js';
 import { getRibbonGeometryAttr, isStreetCurvePending } from './street-path.js';
 
 /*
@@ -548,10 +549,17 @@ AFRAME.registerComponent('street-segment', {
     if (componentsToGenerate?.striping?.length > 0) {
       const slots = slotsFor('striping');
       componentsToGenerate.striping.forEach((stripe, index) => {
-        this.el.setAttribute(
-          slots[index],
-          buildGeneratedAttributes('street-generated-striping', stripe)
-        );
+        // Setting attributes merges, so a new style must clear the overrides
+        // the slot's old one had.
+        const current = this.el.components[slots[index]]?.data.striping;
+        const restyled =
+          current !== undefined &&
+          stripe.striping !== undefined &&
+          stripe.striping !== current;
+        this.el.setAttribute(slots[index], {
+          ...(restyled && STRIPING_OVERRIDES_CLEARED),
+          ...buildGeneratedAttributes('street-generated-striping', stripe)
+        });
       });
     }
 

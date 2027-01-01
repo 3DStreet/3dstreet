@@ -6,12 +6,18 @@ import { Tooltip } from 'radix-ui';
 import PropertyRow from './PropertyRow';
 import Collapsible from '../Collapsible';
 import SurfaceSwatchOption from './SurfaceSwatchOption';
-import { toDisplay, toMetres } from './LengthPropertyRow';
+import LengthPropertyRow, { toDisplay, toMetres } from './LengthPropertyRow';
 import ColorWidget from '../widgets/ColorWidget';
 import NumberWidget from '../widgets/NumberWidget';
 import SelectWidget from '../widgets/SelectWidget';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
 import { Button } from './Button';
+import {
+  LineOption,
+  RoadColorButtons,
+  SWATCH_BACKGROUND,
+  lineLabels
+} from './LinePaint';
 import Events from '../../lib/Events';
 import { DEFAULT_SHAPE_STYLE } from '../../lib/shapeStyle';
 import useStore from '@/store.js';
@@ -22,22 +28,23 @@ import {
   resolveFillMaterial,
   resolveFillPattern
 } from '@/tested/shape-fill.js';
+import {
+  LINE_PRESETS,
+  linePresetOf,
+  patternHasDashes,
+  patternIsDouble
+} from '@/tested/paint-line.js';
 import styles from './PrimaryToolbar/PrimaryToolbar.module.scss';
 
 const COMPONENT = 'shape';
 
-const lineLabels = defineMessages({
-  closed: { id: 'shapeSidebar.closed', defaultMessage: 'Closed' },
-  lineColor: { id: 'shapeSidebar.lineColor', defaultMessage: 'Line color' },
-  lineWidth: { id: 'shapeSidebar.lineWidth', defaultMessage: 'Line width' }
+const lineTypeNames = defineMessages({
+  paint: { id: 'shapeSidebar.lineType.paint', defaultMessage: 'Road paint' },
+  tube: { id: 'shapeSidebar.lineType.tube', defaultMessage: '3D line' }
 });
 
 const messages = defineMessages({
   fill: { id: 'shapeSidebar.fill', defaultMessage: 'Fill' },
-  fillWhenOpen: {
-    id: 'shapeSidebar.fillWhenOpen',
-    defaultMessage: 'Fill (applies when closed)'
-  },
   material: {
     id: 'shapeSidebar.fillMaterial',
     defaultMessage: 'Fill material'
@@ -179,7 +186,6 @@ const patternNames = defineMessages({
 
 // A small picture of each pattern for its dropdown option, drawn in the
 // swatch's 20 px box (`.surface-swatch`).
-const SWATCH_BACKGROUND = '#555';
 const SWATCH_INK = '#fff';
 // The chip for a texture whose image is not in the scene.
 const MISSING_TEXTURE_CHIP = '#dddddd';
@@ -296,8 +302,8 @@ FillRow.propTypes = {
  * section's collapsible header): the line rows, then a Fill group whose rows
  * follow the choices made in it - Color for a solid material and Tint for a
  * texture, the pattern's rows only once a pattern is chosen, and Angle and
- * Offset once there is something for them to place. On an open polyline the
- * group starts collapsed under a heading that says it does nothing yet.
+ * Offset once there is something for them to place. An open polyline has no
+ * Fill group.
  *
  * Every write is one undoable entityupdate, except that choosing a texture
  * when the material was Solid color also raises the material opacity to 100%
@@ -570,45 +576,136 @@ export const ShapeStyleSectionControls = ({ entity }) => {
     );
   }
 
+  const painted = data.lineType === 'paint';
+  const preset = linePresetOf(data) || 'custom';
+
+  // A preset's properties in one undo step, skipping those already set.
+  const onPresetChange = (_name, id) => {
+    const writes = Object.entries(LINE_PRESETS[id] || {})
+      .filter(([property, value]) => data[property] !== value)
+      .map(([property, value]) => [
+        'entityupdate',
+        { entity, component: COMPONENT, property, value }
+      ]);
+    if (writes.length) AFRAME.INSPECTOR.execute('multi', writes);
+  };
+
+  const plainRow = (name) => (
+    <PropertyRow
+      key={name}
+      name={name}
+      label={t(lineLabels[name])}
+      schema={schema[name]}
+      data={data[name]}
+      componentname={COMPONENT}
+      isSingle={false}
+      entity={entity}
+    />
+  );
+  const lineLengthRow = (name) => (
+    <LengthPropertyRow
+      key={name}
+      name={name}
+      label={t(lineLabels[name])}
+      schema={schema[name]}
+      data={data[name]}
+      componentname={COMPONENT}
+      entity={entity}
+    />
+  );
+
+  const lineRows = [
+    <FillRow
+      key="lineType"
+      id="shape-line-lineType"
+      label={t(lineLabels.lineType)}
+    >
+      <SelectWidget
+        id="shape-line-lineType"
+        name="lineType"
+        value={painted ? 'paint' : 'tube'}
+        options={['paint', 'tube']}
+        formatOptionLabel={(option) => t(lineTypeNames[option.value])}
+        onChange={(_name, value) => update('lineType', value)}
+      />
+    </FillRow>
+  ];
+  if (painted) {
+    lineRows.push(
+      <FillRow
+        key="linePattern"
+        id="shape-line-linePattern"
+        label={t(lineLabels.linePattern)}
+      >
+        <SelectWidget
+          id="shape-line-linePattern"
+          name="linePattern"
+          value={preset}
+          options={[
+            ...Object.keys(LINE_PRESETS),
+            ...(preset === 'custom' ? ['custom'] : [])
+          ]}
+          formatOptionLabel={(option) => (
+            <LineOption
+              line={option.value}
+              pattern={data.linePattern}
+              color={data.lineColor}
+            />
+          )}
+          onChange={onPresetChange}
+        />
+      </FillRow>
+    );
+  }
+  lineRows.push(plainRow('lineColor'));
+  if (painted) {
+    lineRows.push(
+      <RoadColorButtons
+        key="road-colors"
+        value={data.lineColor}
+        onPick={(color) => update('lineColor', color)}
+      />
+    );
+  }
+  lineRows.push(lineLengthRow('lineWidth'));
+  if (painted) {
+    if (patternIsDouble(data.linePattern)) {
+      lineRows.push(lineLengthRow('lineSpacing'));
+    }
+    if (patternHasDashes(data.linePattern)) {
+      lineRows.push(
+        ...['lineDash', 'lineGap', 'lineDashStart'].map(lineLengthRow)
+      );
+    }
+    lineRows.push(lineLengthRow('lineOffset'));
+  }
+
   return (
     <div className="shape-style-controls">
-      {['closed', 'lineColor', 'lineWidth'].map((name) =>
-        schema[name] ? (
-          <PropertyRow
-            key={name}
-            name={name}
-            label={t(lineLabels[name])}
-            schema={schema[name]}
-            data={data[name]}
-            componentname={COMPONENT}
-            isSingle={false}
-            entity={entity}
-          />
-        ) : null
+      {plainRow('closed')}
+      {lineRows}
+      {/* An open line has no inside to fill. */}
+      {closed && (
+        <Collapsible
+          key={entity.object3D?.uuid}
+          className="fill-subsection"
+          sectionKey="shape-fill"
+        >
+          <div className="componentHeader collapsible-header">
+            <span className="componentTitle">
+              <span>{t(messages.fill)}</span>
+            </span>
+          </div>
+          <div>
+            {/* Its own provider: the panel's default lets the next label open
+                at once after the first, which in a column of labels means
+                tooltips chase the pointer down the panel. */}
+            <Tooltip.Provider delayDuration={400} skipDelayDuration={0}>
+              {fillRows}
+            </Tooltip.Provider>
+          </div>
+        </Collapsible>
       )}
-      {/* Keyed on the shape and its closedness: Collapsible reads its
-          starting state once, and an open polyline's group always starts
-          collapsed, while a closed shape's remembers the panel preference. */}
-      <Collapsible
-        key={`${entity.object3D?.uuid}:${closed}`}
-        className="fill-subsection"
-        sectionKey={closed ? 'shape-fill' : undefined}
-        collapsed={!closed}
-      >
-        <div className="componentHeader collapsible-header">
-          <span className="componentTitle">
-            <span>{t(closed ? messages.fill : messages.fillWhenOpen)}</span>
-          </span>
-        </div>
-        <div>
-          {/* Its own provider: the panel's default lets the next label open
-              at once after the first, which in a column of labels means
-              tooltips chase the pointer down the panel. */}
-          <Tooltip.Provider delayDuration={400} skipDelayDuration={0}>
-            {fillRows}
-          </Tooltip.Provider>
-        </div>
-      </Collapsible>
       <div className="propertyRow">
         <div className="fakePropertyRowLabel">{t(messages.style)}</div>
         <div className="fakePropertyRowValue">

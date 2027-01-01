@@ -207,7 +207,12 @@ export class OrientedBoxHelper extends THREE.BoxHelper {
       return mesh?.geometry?.attributes.position?.count > 0 ? mesh : null;
     };
     if (!el || typeof el.getAttribute !== 'function') return null;
-    if (el.getAttribute('geometry')?.primitive === 'street-ribbon') {
+    const geometry = el.getAttribute('geometry');
+    if (
+      geometry?.primitive === 'street-ribbon' ||
+      // a lane line on a curved street
+      (geometry?.primitive === 'paint-line' && geometry.streetId)
+    ) {
       const mesh = ribbonMesh(el);
       return mesh ? [mesh] : null;
     }

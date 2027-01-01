@@ -21,6 +21,9 @@ import ModelsArrayWidget from '../widgets/ModelsArrayWidget';
 import NumberWidget from '../widgets/NumberWidget';
 import SelectWidget from '../widgets/SelectWidget';
 import BooleanWidget from '../widgets/BooleanWidget';
+import StripingControls from './StripingControls';
+import DuplicateStripeButton from './DuplicateStripeButton';
+import { resolveStriping } from '@/tested/street-striping.js';
 import {
   executeSegmentUpdate,
   isMoreOpen,
@@ -348,10 +351,13 @@ export default class Component extends React.Component {
   }
 
   renderStriping() {
-    return this.row('Striping', [
-      this.selectCell('striping'),
-      this.selectCell('side')
-    ]);
+    return (
+      <StripingControls
+        entity={this.props.entity}
+        name={this.props.name}
+        data={this.props.component.data}
+      />
+    );
   }
 
   renderPedestrians() {
@@ -524,6 +530,14 @@ export default class Component extends React.Component {
               componentName={componentName}
             />
           )}
+          {componentName.startsWith('street-generated-striping') &&
+            this.props.component?.data &&
+            resolveStriping(this.props.component.data) && (
+              <DuplicateStripeButton
+                entity={this.props.entity}
+                componentName={componentName}
+              />
+            )}
           <a
             title="Remove component"
             className="generator-remove"

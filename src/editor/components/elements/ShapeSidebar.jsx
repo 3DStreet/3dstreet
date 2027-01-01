@@ -260,6 +260,8 @@ const ShapeSidebar = ({ entity }) => {
     // is selected — the same lifetime as the chips — and only with the
     // area preference on. Off again in the cleanup.
     entity.components.shape?.setAreaLabelVisible(settings.showArea);
+    // A painted line's see-through copy: same lifetime as the label.
+    entity.components.shape?.setLineOverlayVisible?.(true);
 
     const render = (hoverPoint) =>
       renderReadouts(readouts, entity, hoverPoint, lastRenderElsRef);
@@ -436,6 +438,7 @@ const ShapeSidebar = ({ entity }) => {
       readoutsRef.current = null;
       lastRenderElsRef.current = null;
       entity.components.shape?.setAreaLabelVisible(false);
+      entity.components.shape?.setLineOverlayVisible?.(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entity, intl.locale]);

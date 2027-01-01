@@ -9,6 +9,22 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Draw road markings.** Lines you draw with the Shape Tool are now flat road
+  paint, in any color and width. Under _Line_, pick solid, dashed, double or
+  mixed, then set dash, gap and spacing. Dashes keep their size when you stretch
+  the line, and _Side offset_ and _Dash start_ line it up with other markings. For the
+  raised line you had before, set _Line type_ to _3D line_. Shapes in your
+  existing scenes don't change
+  ([#2243](https://github.com/3DStreet/3dstreet/issues/2243)).
+- **Lane lines in any color and pattern.** A street segment's _Striping_ now has
+  the same choices as a line you draw: pick the line, then its color, width, dash,
+  gap and spacing. Lines are drawn as clean, sharp paint, so lane lines in your
+  existing streets lose their worn look but keep their place, color and dashes
+  ([#1567](https://github.com/3DStreet/3dstreet/issues/1567)).
+- **Take a lane line off the street.** _Duplicate as Shape_ copies a street's lane
+  line into a line you can extend, bend and restyle, with its dashes in the same
+  places. _Convert to Shapes_ now turns lane lines into the same editable lines
+  ([#2243](https://github.com/3DStreet/3dstreet/issues/2243)).
 - **Buildings no longer trap the camera.** Zoom in on something behind a building
   and you now pass through instead of slowing to a stop at the wall. Orbit into a
   building and you keep turning around the same point, and the camera stays where

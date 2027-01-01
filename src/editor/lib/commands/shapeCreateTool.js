@@ -28,6 +28,12 @@
  */
 import { DEFAULT_SHAPE_STYLE } from '../shapeStyle.js';
 import {
+  LINE_DASH_MIN,
+  LINE_PATTERNS,
+  LINE_TYPES,
+  ROAD_YELLOW
+} from '../../../tested/paint-line.js';
+import {
   FILL_MATERIAL_IDS,
   FILL_PATTERNS,
   fillAngleFromRing
@@ -68,6 +74,13 @@ const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 export const STYLE_RULES = Object.freeze({
   lineColor: 'color',
   lineWidth: { min: 0, max: 50 },
+  lineType: LINE_TYPES,
+  linePattern: LINE_PATTERNS,
+  lineDash: { min: LINE_DASH_MIN, max: 1000 },
+  lineGap: { min: LINE_DASH_MIN, max: 1000 },
+  lineSpacing: { min: 0, max: 10 },
+  lineOffset: { min: -1000, max: 1000 },
+  lineDashStart: { min: -10000, max: 10000 },
   fillColor: 'color',
   fillOpacity: { min: 0, max: 100, int: true },
   fillMaterial: FILL_MATERIAL_IDS,
@@ -673,7 +686,7 @@ const coordinateSchema = {
 
 export const styleSchema = {
   type: 'object',
-  description: `Shape style, the shape component's own property names; omitted ones take the Shape Tool defaults (line #ffe600 0.15 m, fill #ffe600 at 40% opacity, solid). fillMaterial: ${FILL_MATERIAL_IDS.join(', ')}. fillPattern: ${FILL_PATTERNS.join(', ')}. curveType: linear, smooth, arc (filletRadius for arc). Opacities are 0-100.`,
+  description: `Shape style, the shape component's own property names; omitted ones take the Shape Tool defaults (line #ffe600 0.15 m solid paint, fill #ffe600 at 40% opacity, solid). lineType: paint (flat road marking, lineWidth is its full width) or tube (3D pipe, lineWidth is its radius). Paint only: linePattern ${LINE_PATTERNS.join(', ')} (left strip named first, along the vertex order); lineDash and lineGap for dashes, lineSpacing between the strips of a double line, lineOffset moves the paint right of the vertices (negative: left), lineDashStart is where along the line a dash begins, all in metres. Street yellow is ${ROAD_YELLOW}. fillMaterial: ${FILL_MATERIAL_IDS.join(', ')}. fillPattern: ${FILL_PATTERNS.join(', ')}. curveType: linear, smooth, arc (filletRadius for arc). Opacities are 0-100.`,
   properties: Object.fromEntries(
     Object.entries(STYLE_RULES).map(([key, rule]) => [
       key,

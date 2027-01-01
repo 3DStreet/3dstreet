@@ -995,6 +995,45 @@ a.help-linkhover {
   padding-right: 12px;
 }
 
+// Color: 22px swatch + hex in one 32px box.
+@mixin compact-color-widget {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 6px 0 4px;
+  box-sizing: border-box;
+  min-width: 0;
+  background: variables.$bgalphadark;
+  border: 1px solid variables.$purple-400;
+  border-radius: 8px;
+  // !important: .details .propertyRow input forces width: 100% on every
+  // input in a section, which would stretch the swatch across the box.
+  input.color {
+    flex: 0 0 22px;
+    width: 22px !important;
+    min-width: 0;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+  }
+  input.color_value {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto !important;
+    height: auto;
+    padding: 0 !important;
+    border: 0;
+    background: transparent;
+    color: variables.$white;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+  }
+}
+
 .properties-panel .propertyRow:not(.segment-panel *) {
   display: flex;
   gap: 8px;
@@ -1244,43 +1283,8 @@ a.help-linkhover {
     }
   }
 
-  /* color: 22px swatch + hex in one 32px box */
   .color-widget {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 6px 0 4px;
-    box-sizing: border-box;
-    min-width: 0;
-    background: variables.$bgalphadark;
-    border: 1px solid variables.$purple-400;
-    border-radius: 8px;
-    // !important: .details .propertyRow input forces width: 100% on every
-    // input in a section, which would stretch the swatch across the box.
-    input.color {
-      flex: 0 0 22px;
-      width: 22px !important;
-      min-width: 0;
-      height: 22px;
-      padding: 0;
-      border: 0;
-      border-radius: 5px;
-      background: transparent;
-      cursor: pointer;
-    }
-    input.color_value {
-      flex: 1 1 0;
-      min-width: 0;
-      width: auto !important;
-      height: auto;
-      padding: 0 !important;
-      border: 0;
-      background: transparent;
-      color: variables.$white;
-      font-size: 12px;
-      letter-spacing: 0.5px;
-    }
+    @include compact-color-widget;
   }
 
   /* texture: url box + preview swatch */
@@ -1557,6 +1561,9 @@ a.help-linkhover {
       grid-template-columns: 76px minmax(0, 1fr) 88px;
       grid-auto-flow: row;
     }
+  }
+  .compact-row .color-widget {
+    @include compact-color-widget;
   }
   .compact-label {
     font-size: 13px;
@@ -2489,6 +2496,26 @@ a.help-linkhover {
     border-radius: 4px;
     object-fit: cover;
     display: inline-block;
+  }
+  // The two road paint colors, under the Line color field.
+  .road-colors {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: 0 0 6px;
+  }
+  .road-color {
+    width: 28px;
+    height: 16px;
+    padding: 0;
+    border: 1px solid variables.$darkgray-700;
+    border-radius: 4px;
+    cursor: pointer;
+    &[aria-pressed='true'],
+    &:focus-visible {
+      outline: 2px solid variables.$lightgray-300;
+      outline-offset: 1px;
+    }
   }
 }
 

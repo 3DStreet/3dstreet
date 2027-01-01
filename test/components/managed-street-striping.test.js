@@ -103,11 +103,9 @@ describe('hatched surface migration on json-blob import', () => {
 
     // the texture tiles at a fixed 4m period in both axes (crops to width
     // instead of stretching across it)
-    const material = striping.calculateStripingMaterial('hatched', 40, 1);
-    expect(material.stripingTextureId).toBe('hatched-base');
-    expect(material.stripingWidth).toBe(1);
-    expect(material.repeatX).toBeCloseTo(1 / 4, 5);
-    expect(material.repeatY).toBeCloseTo(40 / 4, 5);
+    const material = striping.createdEntities[0].getAttribute('material');
+    expect(material.repeat.x).toBeCloseTo(1 / 4, 5);
+    expect(material.repeat.y).toBeCloseTo(40 / 4, 5);
   });
 
   it('gives an un-hatched divider an auto edge stripe against adjacent lanes', async () => {
@@ -202,6 +200,49 @@ describe('auto-striping on segment edits', () => {
     expect(laneB.components['street-generated-striping__2'].data.striping).toBe(
       'solid-stripe'
     );
+  });
+
+  it('drops the color and dashes of the line it replaces', async () => {
+    const el = await createManagedStreet(twoLanes('inbound'), (streetEl) => {
+      expect(laneBStriping(streetEl)).toBeDefined();
+    });
+    const laneB = segmentByName(el, 'Lane B');
+    const slot = 'street-generated-striping__1';
+    laneB.setAttribute(slot, {
+      striping: 'dashed-stripe',
+      color: '#f7d117',
+      dash: 1,
+      gap: 1,
+      facing: 180,
+      width: 0.3
+    });
+    laneB.setAttribute('street-segment', 'direction', 'outbound');
+    expect(laneB.getAttribute(slot)).toMatchObject({
+      color: '',
+      dash: 0,
+      gap: 0,
+      facing: 0,
+      width: 0.3
+    });
+  });
+
+  it('a generated entry with a new style clears the old overrides', async () => {
+    const el = await createManagedStreet(twoLanes('inbound'), (streetEl) => {
+      expect(laneBStriping(streetEl)).toBeDefined();
+    });
+    const laneB = segmentByName(el, 'Lane B');
+    const slot = 'street-generated-striping__1';
+    const generate = (stripe) =>
+      laneB.components['street-segment'].generateComponentsFromSegmentObject({
+        generated: { striping: [stripe] }
+      });
+    laneB.setAttribute(slot, { striping: 'solid-stripe', color: '#ff0000' });
+    generate({ striping: 'solid-stripe', width: 0.2 });
+    expect(laneB.getAttribute(slot).color).toBe('#ff0000');
+    generate({ striping: 'solid-doubleyellow' });
+    expect(laneB.getAttribute(slot).color).toBe('');
+    generate({ striping: 'dashed-stripe', color: '#00ff00' });
+    expect(laneB.getAttribute(slot).color).toBe('#00ff00');
   });
 
   it('removes a stale separator when a neighbor stops being a lane', async () => {

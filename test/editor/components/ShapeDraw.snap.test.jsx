@@ -455,6 +455,11 @@ describe('Shape Tool settings while drawing', () => {
         'fillPatternWidth',
         'fillTint',
         'lineColor',
+        'lineDash',
+        'lineGap',
+        'linePattern',
+        'lineSpacing',
+        'lineType',
         'lineWidth'
       ].sort()
     );

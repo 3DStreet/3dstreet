@@ -1,4 +1,6 @@
 /* global STREET */
+import { paintLineShape } from '@/tested/street-striping.js';
+import { createUniqueId } from './entity.jsx';
 
 /**
  * Convert-to-shapes (#1215): bake a live managed street into plain,
@@ -12,6 +14,7 @@
  * inverts that: serialize the rendered output itself (includeAutocreated),
  * strip every managed component and the autocreated markers, and what's left
  * is an ordinary entity tree the user can clone, move, and delete piecemeal.
+ * Lane lines become drawn lines (`shape`), as Duplicate as Shape makes them.
  */
 
 // Managed machinery on the street root; street-segment and street-generated-*
@@ -60,6 +63,65 @@ function isEmptyShape(entityData) {
   return componentNames.every((name) => NON_VISUAL_COMPONENTS.includes(name));
 }
 
+// "a: b; c: d" as an object, numbers parsed.
+function parseStyle(text) {
+  return Object.fromEntries(
+    text
+      .split(';')
+      .map((pair) => pair.split(':').map((part) => part.trim()))
+      .filter(([key, value]) => key && value !== undefined)
+      .map(([key, value]) => [
+        key,
+        value !== '' && !isNaN(value) ? Number(value) : value
+      ])
+  );
+}
+
+/**
+ * Entity definition of one vertex of a drawn line: no layer of its own, and
+ * with an id, so that the vertex a redo recreates is the one later vertex
+ * commands look for.
+ */
+export const lineVertex = (position) => ({
+  id: createUniqueId(),
+  element: 'a-entity',
+  class: ['hideFromSceneGraph'],
+  components: { 'shape-vertex': '', position }
+});
+
+/** Two vertices, as entity definitions, for a line `length` long from +z. */
+export const straightVertices = (length) =>
+  [length / 2, -length / 2].map((z) => lineVertex(`0 0 ${z}`));
+
+// A straight street's lane line becomes a drawn line (#2243), which has what a
+// mesh does not: vertices to drag and a Style section. Lines of a street on a
+// path never get here; Convert to Shapes refuses those.
+function stripeToShape(entityData) {
+  const { geometry, material, position } = entityData.components || {};
+  if (typeof geometry !== 'string') return null;
+  const line = parseStyle(geometry);
+  if (line.primitive !== 'paint-line' || line.streetId) return null;
+  const [x = 0, , z = 0] = String(position ?? '')
+    .split(/\s+/)
+    .map(Number);
+  return {
+    element: 'a-entity',
+    ...(entityData.id && { id: entityData.id }),
+    'data-layer-name': STRIPE_SHAPE_NAME,
+    components: {
+      // On the segment's surface: a shape lifts its own paint.
+      position: `${x} 0 ${z}`,
+      shape: paintLineShape(line, parseStyle(material || '').color),
+      ...(entityData.components.visible !== undefined && {
+        visible: entityData.components.visible
+      })
+    },
+    children: straightVertices(line.length ?? 1)
+  };
+}
+
+export const STRIPE_SHAPE_NAME = 'Shape • Lane Line';
+
 /**
  * Recursively rewrite serialized entity data (getElementData format) into its
  * plain-shapes form. Mutates and returns entityData; returns null for
@@ -70,6 +132,8 @@ export function toShapesData(entityData) {
   if (hasRuntimeCanvasMaterial(entityData)) {
     return null;
   }
+  const line = stripeToShape(entityData);
+  if (line) return line;
 
   if (entityData.components) {
     for (const componentName of Object.keys(entityData.components)) {

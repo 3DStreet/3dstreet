@@ -3287,14 +3287,62 @@
   "shapeSidebar.fillTintHelp": {
     "defaultMessage": "Colors the texture. White shows it as it is."
   },
-  "shapeSidebar.fillWhenOpen": {
-    "defaultMessage": "Fill (applies when closed)"
-  },
   "shapeSidebar.length": {
     "defaultMessage": "Length {label}"
   },
   "shapeSidebar.lineColor": {
     "defaultMessage": "Line color"
+  },
+  "shapeSidebar.lineDash": {
+    "defaultMessage": "Dash length"
+  },
+  "shapeSidebar.lineDashStart": {
+    "defaultMessage": "Dash start"
+  },
+  "shapeSidebar.lineGap": {
+    "defaultMessage": "Gap length"
+  },
+  "shapeSidebar.lineOffset": {
+    "defaultMessage": "Side offset"
+  },
+  "shapeSidebar.linePattern": {
+    "defaultMessage": "Line"
+  },
+  "shapeSidebar.linePattern.custom": {
+    "defaultMessage": "Custom dashes"
+  },
+  "shapeSidebar.linePattern.dashed": {
+    "defaultMessage": "Dashed"
+  },
+  "shapeSidebar.linePattern.dashedSolid": {
+    "defaultMessage": "Dashed + solid"
+  },
+  "shapeSidebar.linePattern.double": {
+    "defaultMessage": "Double"
+  },
+  "shapeSidebar.linePattern.doubleDashed": {
+    "defaultMessage": "Double dashed"
+  },
+  "shapeSidebar.linePattern.shortDashed": {
+    "defaultMessage": "Short dashed"
+  },
+  "shapeSidebar.linePattern.solid": {
+    "defaultMessage": "Solid"
+  },
+  "shapeSidebar.linePattern.solidDashed": {
+    "defaultMessage": "Solid + dashed"
+  },
+  "shapeSidebar.lineSpacing": {
+    "defaultMessage": "Line spacing"
+  },
+  "shapeSidebar.lineType": {
+    "defaultMessage": "Line type"
+  },
+  "shapeSidebar.lineType.paint": {
+    "defaultMessage": "Road paint"
+  },
+  "shapeSidebar.lineType.tube": {
+    "defaultMessage": "3D line"
   },
   "shapeSidebar.lineWidth": {
     "defaultMessage": "Line width"
@@ -3370,6 +3418,12 @@
   },
   "shapeSidebar.reverse": {
     "defaultMessage": "Reverse"
+  },
+  "shapeSidebar.roadWhite": {
+    "defaultMessage": "Road white"
+  },
+  "shapeSidebar.roadYellow": {
+    "defaultMessage": "Road yellow"
   },
   "shapeSidebar.sectionTitle": {
     "defaultMessage": "Shape"
@@ -3892,6 +3946,27 @@
   },
   "streetPhotos.searching": {
     "defaultMessage": "Searching…"
+  },
+  "striping.duplicateAsShape": {
+    "defaultMessage": "Duplicate as Shape"
+  },
+  "striping.duplicateAsShapeTitle": {
+    "defaultMessage": "Copy this line into a shape in the same place, which you can extend, bend and restyle. The street keeps its own line."
+  },
+  "striping.hatched": {
+    "defaultMessage": "Hatched"
+  },
+  "striping.none": {
+    "defaultMessage": "None"
+  },
+  "striping.side": {
+    "defaultMessage": "Side"
+  },
+  "striping.side.left": {
+    "defaultMessage": "Left"
+  },
+  "striping.side.right": {
+    "defaultMessage": "Right"
   },
   "sunDial.azimuth": {
     "defaultMessage": "From {azimuth}°"

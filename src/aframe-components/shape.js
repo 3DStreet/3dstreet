@@ -53,6 +53,16 @@ import {
   SOLID_FILL_DEPTH_RENDER_ORDER,
   translucentReferenceOpacity
 } from '../tested/transparent-layering.js';
+import {
+  LINE_DASH_DEFAULT,
+  LINE_DASH_MIN,
+  LINE_GAP_DEFAULT,
+  LINE_PATTERNS,
+  LINE_SPACING_DEFAULT,
+  LINE_TYPES,
+  buildPaintLine,
+  paintLineWidth
+} from '../tested/paint-line.js';
 import { getAssetPlaceholderColor } from '../lazy-textures.js';
 import { buildCenterlinePoints } from '../tested/street-path-utils.js';
 
@@ -69,6 +79,53 @@ const FT2_PER_M2 = 10.7639;
 // building wall — occludes the solid line behind it.
 const OVERLAY_OPACITY = 0.3;
 const OVERLAY_RENDER_ORDER = 999;
+
+// How high a painted line sits above the shape's plane: above every fill, so
+// stripes drawn on a filled lot show on it, and clear of a street's own
+// markings. Real height, not a depth bias, for the reasons given at FILL_LIFT_M.
+const PAINT_LIFT_M = FILL_LIFT_M + 0.005;
+// Painted lines all lie at that one height, so where two cross the depth buffer
+// cannot tell them apart and they would flicker. Each shape's paint is drawn a
+// hair nearer than the paint before it in the scene graph: by a few steps of
+// the depth buffer, plus a fraction of the depth one pixel spans, which covers
+// the GPU rounding vertices to its pixel grid. That holds at every distance,
+// which a height does not. Done in the shader because the logarithmic depth
+// buffer ignores polygonOffset. Ranks repeat after PAINT_RANKS, so paint never
+// shows more than about two pixels past the edge of something standing on it.
+const PAINT_RANKS = 32;
+
+// One function for every shape's line material, so they share a program; the
+// rank itself is a uniform.
+function biasPaintDepth(shader) {
+  shader.uniforms.paintRank = this.userData.paintRank;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('void main() {', 'uniform float paintRank;\nvoid main() {')
+    .replace(
+      '#include <logdepthbuf_fragment>',
+      `#include <logdepthbuf_fragment>
+      #if defined( USE_LOGARITHMIC_DEPTH_BUFFER )
+        float paintDepth = gl_FragDepth;
+        gl_FragDepth = paintDepth -
+          paintRank * ( 2.5e-7 + 0.0625 * fwidth( paintDepth ) );
+      #endif`
+    );
+}
+
+// Narrowest strip that takes a click on a painted line. It also covers the
+// gaps between dashes.
+const PAINT_PICK_WIDTH_M = 0.3;
+
+// The line properties that change its geometry.
+const LINE_GEOMETRY_PROPS = [
+  'lineType',
+  'lineWidth',
+  'linePattern',
+  'lineDash',
+  'lineGap',
+  'lineSpacing',
+  'lineOffset',
+  'lineDashStart'
+];
 
 // The colour a shape takes while an editing tool is signalling that what the
 // user is doing would produce an invalid shape. Applied straight to the
@@ -123,16 +180,31 @@ AFRAME.registerSystem('shape', {
     this.shapes = new Set();
     // Set by a shape whose fill's order or solidity may have changed.
     this.fillRanksDirty = false;
+    // Set when a shape comes or goes.
+    this.paintRanksDirty = false;
     this.referenceOpacity = 1;
   },
 
   register: function (shape) {
     this.shapes.add(shape);
+    this.paintRanksDirty = true;
   },
 
   unregister: function (shape) {
     this.shapes.delete(shape);
+    this.paintRanksDirty = true;
     this.fillRanksDirty = true;
+  },
+
+  // Later in the scene graph paints on top, which a reload keeps.
+  _rankPaint: function () {
+    [...this.shapes]
+      .sort((a, b) =>
+        a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING
+          ? -1
+          : 1
+      )
+      .forEach((shape, i) => shape.setPaintRank(i % PAINT_RANKS));
   },
 
   // Number the solid fills in paint order. Each one's depth pass stencils its
@@ -190,6 +262,10 @@ AFRAME.registerSystem('shape', {
       this.fillRanksDirty = false;
       this._rankFills();
     }
+    if (this.paintRanksDirty) {
+      this.paintRanksDirty = false;
+      this._rankPaint();
+    }
   }
 });
 
@@ -202,6 +278,29 @@ AFRAME.registerComponent('shape', {
     // not DRY them into an import: a test compares the two and would become a
     // tautology that passes whatever either side does.
     lineColor: { type: 'color', default: '#ffe600' },
+    // How the line is drawn: `tube` is a 3D pipe, `paint` is flat road paint.
+    // The default stays `tube`, because a saved shape omits default values and
+    // every shape saved before paint existed is a tube. New shapes are painted:
+    // DEFAULT_SHAPE_STYLE sets it.
+    lineType: { type: 'string', default: 'tube', oneOf: LINE_TYPES },
+    // Paint only: one or two strips, each solid or in dashes of `lineDash`
+    // metres `lineGap` metres apart.
+    linePattern: { type: 'string', default: 'solid', oneOf: LINE_PATTERNS },
+    lineDash: {
+      type: 'number',
+      default: LINE_DASH_DEFAULT,
+      min: LINE_DASH_MIN
+    },
+    lineGap: { type: 'number', default: LINE_GAP_DEFAULT, min: LINE_DASH_MIN },
+    // Clear distance between the two strips of a double line.
+    lineSpacing: { type: 'number', default: LINE_SPACING_DEFAULT, min: 0 },
+    // Per shape, never sticky: how far the paint sits to the right of the
+    // vertices, seen along the direction drawn, and where along the line a dash
+    // begins (so it can carry on another line's rhythm).
+    lineOffset: { type: 'number', default: 0 },
+    lineDashStart: { type: 'number', default: 0 },
+    // The full width of a painted strip, but the RADIUS of a tube (kept so that
+    // saved tubes look the same).
     // min: 0 — the properties panel clamps to it, and a negative radius would
     // build inside-out spheres with no cylinders between them.
     lineWidth: { type: 'number', default: 0.15, min: 0 },
@@ -359,6 +458,8 @@ AFRAME.registerComponent('shape', {
       roughness: SHAPE_ROUGHNESS,
       metalness: SHAPE_METALNESS
     });
+    this.material.userData.paintRank = { value: 0 };
+    this.material.onBeforeCompile = biasPaintDepth;
 
     // The fill is one mesh with two materials, [material layer, pattern
     // layer], drawn as two geometry groups, so nothing can sort between a
@@ -412,6 +513,13 @@ AFRAME.registerComponent('shape', {
       opacity: OVERLAY_OPACITY,
       depthTest: false,
       depthWrite: false // always-on-top overlay must not occlude the gizmo etc.
+    });
+    this._lineOverlayWanted = false;
+    this._syncOverlay();
+    // The click target of a painted line: invisible, like an unpainted fill.
+    this.linePickMaterial = new THREE.MeshBasicMaterial({
+      colorWrite: false,
+      depthWrite: false
     });
 
     // --- area label (closed shapes only) --------------------------------
@@ -507,8 +615,9 @@ AFRAME.registerComponent('shape', {
 
     if (
       oldData.lineWidth !== undefined &&
-      oldData.lineWidth !== this.data.lineWidth
+      anyChanged(oldData, this.data, LINE_GEOMETRY_PROPS)
     ) {
+      this._syncOverlay();
       this.requestRederive();
     }
 
@@ -604,6 +713,7 @@ AFRAME.registerComponent('shape', {
     }
     this.material.dispose();
     this.overlayMaterial.dispose();
+    this.linePickMaterial.dispose();
     this.fillTextures.dispose();
     this.fillLayerMaterials[0].dispose();
     this.fillLayerMaterials[1].dispose();
@@ -699,6 +809,11 @@ AFRAME.registerComponent('shape', {
     if (mesh) mesh.renderOrder = fillCapOrder(order, this.fillSolid);
     if (this.fillOverMesh) this.fillOverMesh.renderOrder = order;
     this.el.sceneEl.systems.shape.fillRanksDirty = true;
+  },
+
+  // Where this shape's paint goes among crossing lines, 0 at the bottom.
+  setPaintRank: function (rank) {
+    this.material.userData.paintRank.value = rank;
   },
 
   // The solid fill this one paints over last, or a solid fill's own rank. See
@@ -886,55 +1001,17 @@ AFRAME.registerComponent('shape', {
       this.clearGroup(this.fillGroup);
     }
 
-    // Sphere caps at each vertex — also smooth the joints between segments.
-    for (let i = 0; i < verts.length; i++) {
-      const pos = verts[i].object3D.position;
-      const sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(radius, 12, 12),
-        this.material
-      );
-      sphere.position.copy(pos);
-      // The inspector raycaster maps a hit to an entity via the hit object's
-      // own `.el` (it does not walk up parents), so each leaf mesh needs the
-      // back-pointer or clicking the line would not select the shape.
-      sphere.el = this.el;
-      this.vertexGroup.add(sphere);
-      this._addOverlayMesh(sphere);
-    }
-
-    // One cylinder per segment, oriented from the default +Y to the segment
-    // direction. Zero-length segments are skipped to avoid a NaN quaternion.
-    // A curve-styled shape draws through the sampled centerline instead —
-    // the samples are dense enough (≤1m, curvature-adaptive) that the joints
-    // need no smoothing spheres.
+    // A curve-styled shape draws through the sampled centerline — the samples
+    // are dense enough (≤1m, curvature-adaptive) that the joints need no
+    // smoothing.
     const linePts = curvedPts || null;
-    if (linePts) {
-      for (let i = 0; i < linePts.length - 1; i++) {
-        this._addSegment(linePts[i], linePts[i + 1], radius);
-      }
+    if (this.data.lineType === 'paint') {
+      this._addPaint(linePts || this._ringPts(verts), radius, closed);
     } else {
-      for (let i = 0; i < verts.length - 1; i++) {
-        this._addSegment(
-          verts[i].object3D.position,
-          verts[i + 1].object3D.position,
-          radius
-        );
-      }
+      this._addTube(verts, linePts, radius, closed);
     }
 
-    // Closed polygon: one wrap segment back to the first vertex (same style,
-    // same joints). Only meaningful with ≥ 3 vertices — a 2-vertex "closed"
-    // shape renders as an open line (the wrap would coincide with the segment).
     if (closed) {
-      if (linePts) {
-        this._addSegment(linePts[linePts.length - 1], linePts[0], radius);
-      } else {
-        this._addSegment(
-          verts[verts.length - 1].object3D.position,
-          verts[0].object3D.position,
-          radius
-        );
-      }
       // The cap is built when it is needed for EITHER job - painting (either
       // layer) or clicking. The two are independent properties, so all four
       // combinations are reachable: a visible fill whose clicks pass through (a
@@ -1074,6 +1151,85 @@ AFRAME.registerComponent('shape', {
         closed
       }
     );
+  },
+
+  // The line as flat road paint, strips `width` wide, plus its click target.
+  _addPaint: function (points, width, closed) {
+    const data = this.data;
+    const line = {
+      width,
+      pattern: data.linePattern,
+      dash: data.lineDash,
+      gap: data.lineGap,
+      dashStart: data.lineDashStart,
+      spacing: data.lineSpacing,
+      offset: data.lineOffset,
+      closed
+    };
+    const paint = this._paintMesh(buildPaintLine(points, line), this.material);
+    if (!paint) return;
+    // Under shadows like the road it is on, and casting none of its own.
+    paint.receiveShadow = true;
+    this.lineGroup.add(paint);
+    this._addOverlayMesh(paint);
+
+    const pick = this._paintMesh(
+      buildPaintLine(points, {
+        width: Math.max(paintLineWidth(line), PAINT_PICK_WIDTH_M),
+        offset: data.lineOffset,
+        closed
+      }),
+      this.linePickMaterial
+    );
+    this.overlayGroup.add(pick);
+  },
+
+  _paintMesh: function ({ positions, indices }, material) {
+    if (!indices.length) return null;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute(positions, 3)
+    );
+    const normals = new Float32Array(positions.length);
+    for (let i = 1; i < normals.length; i += 3) normals[i] = 1;
+    geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+    geometry.setIndex(indices);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.y = PAINT_LIFT_M;
+    mesh.el = this.el;
+    // Paint on a surface, not a surface: see the fill's cap in _addFill.
+    mesh.userData.selectionOnly = true;
+    return mesh;
+  },
+
+  // The line as a 3D pipe of radius `radius`.
+  _addTube: function (verts, linePts, radius, closed) {
+    // Sphere caps at each vertex — also smooth the joints between segments.
+    for (let i = 0; i < verts.length; i++) {
+      const sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 12, 12),
+        this.material
+      );
+      sphere.position.copy(verts[i].object3D.position);
+      // The inspector raycaster maps a hit to an entity via the hit object's
+      // own `.el` (it does not walk up parents), so each leaf mesh needs the
+      // back-pointer or clicking the line would not select the shape.
+      sphere.el = this.el;
+      this.vertexGroup.add(sphere);
+      this._addOverlayMesh(sphere);
+    }
+
+    // One cylinder per segment, oriented from the default +Y to the segment
+    // direction. Zero-length segments are skipped to avoid a NaN quaternion.
+    const pts = linePts || verts.map((v) => v.object3D.position);
+    for (let i = 0; i < pts.length - 1; i++) {
+      this._addSegment(pts[i], pts[i + 1], radius);
+    }
+    // Closed polygon: one wrap segment back to the first vertex (same style,
+    // same joints). Only meaningful with ≥ 3 vertices — a 2-vertex "closed"
+    // shape renders as an open line (the wrap would coincide with the segment).
+    if (closed) this._addSegment(pts[pts.length - 1], pts[0], radius);
   },
 
   // Build one segment cylinder (start→end) plus its x-ray overlay twin, oriented
@@ -1395,6 +1551,22 @@ AFRAME.registerComponent('shape', {
     if (this.areaLabelObject) {
       this.areaLabelObject.visible = this._areaLabelWanted && !!this._areaPts;
     }
+  },
+
+  // Show or hide a painted line's x-ray overlay. The editor turns it on while
+  // the shape is drawn or selected, so it can be found and its invalid signal
+  // seen behind other things; otherwise paint must not show through the
+  // vehicles standing on it. A tube always has its overlay.
+  setLineOverlayVisible: function (wanted) {
+    this._lineOverlayWanted = !!wanted;
+    this._syncOverlay();
+  },
+
+  // By colorWrite, not `visible`, which the exporter's restore pass sets back
+  // to true.
+  _syncOverlay: function () {
+    this.overlayMaterial.colorWrite =
+      this.data.lineType !== 'paint' || this._lineOverlayWanted;
   },
 
   endEditGesture: function () {

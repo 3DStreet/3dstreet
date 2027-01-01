@@ -26,6 +26,7 @@ import {
   validateSegments
 } from './managedStreetValidation.js';
 import { applySegmentPreset } from './segmentPresets.js';
+import { STRIPING_STYLES } from '@/tested/street-striping.js';
 import { GEO_SOURCES } from '@shared/constants/geoSources.js';
 import { TRANSFORM_REFUSED } from '../transformGuard.js';
 import { executePlacedCreate } from '../groups/groupPlacement.js';
@@ -737,7 +738,36 @@ const segmentSchema = {
           items: {
             type: 'object',
             properties: {
-              striping: { type: 'string', description: 'Stripe pattern type' },
+              striping: {
+                type: 'string',
+                enum: STRIPING_STYLES,
+                description:
+                  'Line style, its strips named left to right across the segment ("mirror" swaps them). "hatched" covers the whole segment; "none" paints nothing.'
+              },
+              color: {
+                type: 'string',
+                description:
+                  "Paint color as hex, for a color other than the style's own white or yellow"
+              },
+              width: {
+                type: 'number',
+                description: 'Width of one line in meters (default 0.16)'
+              },
+              dash: {
+                type: 'number',
+                description:
+                  "Painted length of a dash in meters (default: the style's own)"
+              },
+              gap: {
+                type: 'number',
+                description:
+                  "Length between dashes in meters (default: the style's own)"
+              },
+              spacing: {
+                type: 'number',
+                description:
+                  'Clear distance between the two lines of a double style in meters (default 0.12)'
+              },
               side: {
                 type: 'string',
                 description: 'Side of segment ("left", "right")'

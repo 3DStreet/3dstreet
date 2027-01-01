@@ -8,9 +8,14 @@ import {
 const MODULE_PATH = '../../src/editor/lib/shapeStyle.js';
 const STORAGE_KEY = 'lastShapeStyle';
 
-// The fill-appearance keys' cold-start values, as literals - the defaults a
+// The later keys' cold-start values, as literals - the defaults a
 // value persisted before they existed picks up.
-const NEW_FILL_DEFAULTS = {
+const NEW_STYLE_DEFAULTS = {
+  lineType: 'paint',
+  linePattern: 'solid',
+  lineDash: 2,
+  lineGap: 4,
+  lineSpacing: 0.12,
   fillMaterial: 'solid',
   fillTint: '#ffffff',
   fillPattern: 'none',
@@ -31,6 +36,11 @@ const ALL_STYLE_KEYS = [
   'fillPatternWidth',
   'fillTint',
   'lineColor',
+  'lineDash',
+  'lineGap',
+  'linePattern',
+  'lineSpacing',
+  'lineType',
   'lineWidth'
 ];
 
@@ -61,6 +71,11 @@ describe('normaliseShapeStyle', () => {
     const complete = {
       lineColor: '#00ff00',
       lineWidth: 0.3,
+      lineType: 'tube',
+      linePattern: 'dashed',
+      lineDash: 1,
+      lineGap: 3,
+      lineSpacing: 0.12,
       fillColor: '#0000ff',
       fillOpacity: 25,
       fillMaterial: 'grass',
@@ -84,21 +99,21 @@ describe('normaliseShapeStyle', () => {
       lineWidth: 0.3,
       fillColor: '#ffe600',
       fillOpacity: 40,
-      ...NEW_FILL_DEFAULTS
+      ...NEW_STYLE_DEFAULTS
     });
     expect(normaliseShapeStyle({ lineColor: '#00ff00' })).toEqual({
       lineColor: '#00ff00',
       lineWidth: 0.15,
       fillColor: '#ffe600',
       fillOpacity: 40,
-      ...NEW_FILL_DEFAULTS
+      ...NEW_STYLE_DEFAULTS
     });
     expect(normaliseShapeStyle({ lineWidth: 0.3 })).toEqual({
       lineColor: '#ffe600',
       lineWidth: 0.3,
       fillColor: '#ffe600',
       fillOpacity: 40,
-      ...NEW_FILL_DEFAULTS
+      ...NEW_STYLE_DEFAULTS
     });
   });
 
@@ -254,7 +269,7 @@ describe('normaliseShapeStyle', () => {
       lineWidth: 0.3,
       fillColor: '#0000ff',
       fillOpacity: 25,
-      ...NEW_FILL_DEFAULTS
+      ...NEW_STYLE_DEFAULTS
     });
   });
 
@@ -280,7 +295,7 @@ describe('readStoredShapeStyle', () => {
       lineWidth: 0.3,
       fillColor: '#ffe600',
       fillOpacity: 40,
-      ...NEW_FILL_DEFAULTS
+      ...NEW_STYLE_DEFAULTS
     });
   });
 
@@ -365,7 +380,7 @@ describe('getShapeStyle / setShapeStyle', () => {
       lineWidth: 0.3,
       fillColor: '#ffe600',
       fillOpacity: 40,
-      ...NEW_FILL_DEFAULTS
+      ...NEW_STYLE_DEFAULTS
     };
     expect(getShapeStyle()).toEqual(expected);
     expect(JSON.parse(storage.data[STORAGE_KEY])).toEqual(expected);
@@ -478,6 +493,11 @@ describe('shapeStyleSeedFromUpdate', () => {
   const fullData = {
     lineColor: '#ff0000',
     lineWidth: 0.4,
+    lineType: 'tube',
+    linePattern: 'dashed',
+    lineDash: 1,
+    lineGap: 3,
+    lineSpacing: 0.12,
     fillColor: '#0000ff',
     fillOpacity: 25,
     fillMaterial: 'grass',
@@ -502,6 +522,11 @@ describe('shapeStyleSeedFromUpdate', () => {
   const fullSeed = {
     lineColor: '#ff0000',
     lineWidth: 0.4,
+    lineType: 'tube',
+    linePattern: 'dashed',
+    lineDash: 1,
+    lineGap: 3,
+    lineSpacing: 0.12,
     fillColor: '#0000ff',
     fillOpacity: 25,
     fillMaterial: 'grass',

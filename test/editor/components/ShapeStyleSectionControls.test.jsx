@@ -8,6 +8,7 @@ import { resolveCommand } from '@/editor/lib/resolveCommand.js';
 import useStore from '@/store.js';
 import { getAssetImageSrc } from '@/lazy-textures';
 import { FILL_MATERIALS } from '@/tested/shape-fill.js';
+import { LINE_PATTERNS } from '@/tested/paint-line.js';
 import { ShapeStyleSectionControls } from '@/editor/components/elements/ShapeStyleSectionControls.jsx';
 import { formatSurfaceOption } from '@/editor/components/elements/StreetSegmentSidebar.jsx';
 
@@ -76,6 +77,13 @@ const bool = (def) => ({
 const SCHEMA = {
   lineColor: color('#ffe600'),
   lineWidth: num(0.15, { min: 0 }),
+  lineType: str('tube', { oneOf: ['tube', 'paint'] }),
+  linePattern: str('solid', { oneOf: LINE_PATTERNS }),
+  lineDash: num(2, { min: 0.05 }),
+  lineGap: num(4, { min: 0.05 }),
+  lineSpacing: num(0.12, { min: 0 }),
+  lineOffset: num(0),
+  lineDashStart: num(0),
   closed: bool(false),
   selectInside: bool(true),
   fillColor: color('#ffe600'),
@@ -217,7 +225,7 @@ const fillWrites = () =>
     e.type === 'multi' ? e.payload.map(([, p]) => p) : [e.payload]
   );
 
-const LINE = ['Closed', 'Line color', 'Line width'];
+const LINE = ['Closed', 'Line type', 'Line color', 'Line width'];
 const MAT = ['Fill material', 'Material opacity (%)'];
 const PLACE = ['Angle', 'Offset along', 'Offset across'];
 const PAT = ['Pattern opacity (%)', 'Pattern color'];
@@ -280,6 +288,84 @@ describe('the shape Style section', () => {
     }
   });
 
+  it('shows a painted line only the rows its pattern uses', () => {
+    const lineRows = (over) => {
+      const { container, unmount } = renderPanel(
+        makeShape({ closed: false, lineType: 'paint', ...over })
+      );
+      const rows = rowLabels(container);
+      unmount();
+      return rows;
+    };
+    const head = ['Closed', 'Line type', 'Line', 'Line color', 'Line width'];
+    const dashes = ['Dash length', 'Gap length', 'Dash start'];
+    expect(lineRows({ lineType: 'tube', linePattern: 'dashed' })).toEqual(LINE);
+    expect(lineRows({})).toEqual([...head, 'Side offset']);
+    expect(lineRows({ linePattern: 'dashed' })).toEqual([
+      ...head,
+      ...dashes,
+      'Side offset'
+    ]);
+    expect(lineRows({ linePattern: 'double' })).toEqual([
+      ...head,
+      'Line spacing',
+      'Side offset'
+    ]);
+    expect(lineRows({ linePattern: 'solid-dashed' })).toEqual([
+      ...head,
+      'Line spacing',
+      ...dashes,
+      'Side offset'
+    ]);
+  });
+
+  it('picks a line in one undo step, keeping its color and width', () => {
+    const entity = makeShape({
+      lineType: 'paint',
+      lineColor: '#ff0000',
+      lineWidth: 0.3
+    });
+    const { container } = renderPanel(entity);
+    const input = container.querySelector('#shape-line-linePattern input');
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: 'ArrowDown', keyCode: 40 });
+    const options = [...container.querySelectorAll('.select__option')];
+    expect(options.map((o) => o.textContent)).not.toContain('Custom dashes');
+    act(() => {
+      fireEvent.click(options.find((o) => o.textContent === 'Short dashed'));
+    });
+    expect(entity.components.shape.data).toMatchObject({
+      linePattern: 'dashed',
+      lineDash: 1,
+      lineGap: 2,
+      lineColor: '#ff0000',
+      lineWidth: 0.3
+    });
+    expect(executed.map((e) => e.type)).toEqual(['multi']);
+  });
+
+  it('names dashes of the user’s own Custom', () => {
+    const { container } = renderPanel(
+      makeShape({ lineType: 'paint', linePattern: 'solid-dashed', lineDash: 3 })
+    );
+    // The picture still shows both strips.
+    expect(
+      rowByLabel(container, 'Line').querySelectorAll('.surface-swatch path')
+    ).toHaveLength(2);
+    expect(rowByLabel(container, 'Line').textContent).toContain(
+      'Custom dashes'
+    );
+  });
+
+  it('sets the road colors with one click', () => {
+    const entity = makeShape({ lineType: 'paint' });
+    const { getByLabelText } = renderPanel(entity);
+    act(() => {
+      fireEvent.click(getByLabelText('Road yellow'));
+    });
+    expect(entity.components.shape.data.lineColor).toBe('#f7d117');
+  });
+
   it('writes the shared values to their one property', () => {
     const entity = makeShape({ fillPattern: 'checkerboard' });
     const { container } = renderPanel(entity);
@@ -338,7 +424,7 @@ describe('Reset to default', () => {
       ) {
         continue;
       }
-      expect(data[k], k).toBe(s.default);
+      expect(data[k], k).toBe(k === 'lineType' ? 'paint' : s.default);
     }
     expect(data.closed).toBe(true);
     expect(data.fillAngle).toBe(30);
@@ -352,7 +438,9 @@ describe('Reset to default', () => {
   });
 
   it('is disabled when the shape already has the default style', () => {
-    const { container } = renderPanel(makeShape({ fillAngle: 45 }));
+    const { container } = renderPanel(
+      makeShape({ fillAngle: 45, lineType: 'paint' })
+    );
     expect(resetButton(container).disabled).toBe(true);
   });
 });
@@ -470,7 +558,7 @@ describe('the Fill group heading and collapse state', () => {
   const header = (container) =>
     container.querySelector('.fill-subsection > .static');
 
-  it('remembers a closed shape’s collapse; an open polyline always starts collapsed', () => {
+  it('remembers a closed shape’s collapse; an open polyline has no fill group', () => {
     const a = renderPanel(makeShape());
     expect(content(a.container).classList.contains('hide')).toBe(false);
     expect(header(a.container).textContent).toBe('Fill');
@@ -485,16 +573,7 @@ describe('the Fill group heading and collapse state', () => {
     c.unmount();
 
     const b = renderPanel(makeShape({ closed: false }));
-    expect(header(b.container).textContent).toBe('Fill (applies when closed)');
-    expect(content(b.container).classList.contains('hide')).toBe(true);
-    act(() => {
-      fireEvent.click(header(b.container));
-    });
-    expect(content(b.container).classList.contains('hide')).toBe(false);
-    b.unmount();
-
-    const d = renderPanel(makeShape({ closed: false }));
-    expect(content(d.container).classList.contains('hide')).toBe(true);
+    expect(header(b.container)).toBe(null);
   });
 });
 
@@ -673,7 +752,7 @@ describe('refreshing from outside the panel', () => {
     act(() => {
       Events.emit('entityupdate', { entity, component: 'shape' });
     });
-    expect(rowByLabel(container, 'Spacing')).toBeDefined();
+    expect(rowByLabel(container, 'Spacing')).toBeUndefined(); // still open
     entity.components.shape.data.closed = true;
     act(() => {
       Events.emit('entityupdate', { entity, component: 'shape' });
@@ -681,6 +760,7 @@ describe('refreshing from outside the panel', () => {
     expect(
       container.querySelector('.fill-subsection > .static').textContent
     ).toBe('Fill');
+    expect(rowByLabel(container, 'Spacing')).toBeDefined();
   });
 });
 
