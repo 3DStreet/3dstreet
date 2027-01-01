@@ -3989,6 +3989,9 @@
   "teamModal.save": {
     "defaultMessage": "Save"
   },
+  "teamModal.viewScenes": {
+    "defaultMessage": "View team scenes"
+  },
   "teamModal.welcome": {
     "defaultMessage": "Welcome to {team}! You joined as {role}."
   },

@@ -17,7 +17,7 @@
  *   section          { id: 'account' | 'profile' | 'team', orgId? } and
  *                    onSectionChange(section); the older 'billing' opens
  *                    Account, or with an orgId the team's page
- *   notify, onUpgrade, onOpenInvitation   see SettingsHost.js
+ *   notify, onUpgrade, onOpenInvitation, onOpenTeamScenes   see SettingsHost.js
  *   loadMessages     for an app without a react-intl IntlProvider (the
  *                    generator): () => Promise<{ [locale]: messages }>
  */
@@ -46,7 +46,8 @@ function SettingsPanel({
   onClose,
   notify,
   onUpgrade,
-  onOpenInvitation
+  onOpenInvitation,
+  onOpenTeamScenes
 }) {
   const intl = useIntl();
   const { currentUser } = useAuthContext();
@@ -63,8 +64,15 @@ function SettingsPanel({
   };
 
   const host = useMemo(
-    () => ({ notify, confirm, onUpgrade, onOpenInvitation, close: onClose }),
-    [notify, confirm, onUpgrade, onOpenInvitation, onClose]
+    () => ({
+      notify,
+      confirm,
+      onUpgrade,
+      onOpenInvitation,
+      onOpenTeamScenes,
+      close: onClose
+    }),
+    [notify, confirm, onUpgrade, onOpenInvitation, onOpenTeamScenes, onClose]
   );
 
   const teams = currentUser?.orgs || [];
@@ -268,5 +276,6 @@ SettingsModal.propTypes = {
   notify: PropTypes.func.isRequired,
   onUpgrade: PropTypes.func.isRequired,
   onOpenInvitation: PropTypes.func.isRequired,
+  onOpenTeamScenes: PropTypes.func,
   loadMessages: PropTypes.func
 };

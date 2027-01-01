@@ -9,6 +9,8 @@
  *                           provides it with the shared ConfirmModal)
  *   onUpgrade(source)       open the app's upgrade / checkout flow
  *   onOpenInvitation(id)    show an invitation (InvitationModal)
+ *   onOpenTeamScenes(orgId) show a team's scenes; left out where the app has
+ *                           no list of them (the generator)
  *   close()                 close the Settings panel
  */
 import { createContext, useContext } from 'react';

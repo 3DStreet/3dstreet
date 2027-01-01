@@ -119,7 +119,7 @@ function RoleSelect({ value, roles, disabled, onChange, label }) {
 
 function TeamSection({ orgId, joined = false }) {
   const intl = useIntl();
-  const { notify, confirm, close } = useSettingsHost();
+  const { notify, confirm, close, onOpenTeamScenes } = useSettingsHost();
   const { currentUser, setCurrentUser } = useAuthContext();
 
   const [org, setOrg] = useState(null);
@@ -400,6 +400,20 @@ function TeamSection({ orgId, joined = false }) {
                   >
                     <FormattedMessage {...settingsMessages.rename} />
                   </button>
+                )}
+                {/* For every role: viewers open the team's scenes too. */}
+                {onOpenTeamScenes && (
+                  <div className={styles.viewScenes}>
+                    <Button
+                      size="small"
+                      onClick={() => onOpenTeamScenes(orgId)}
+                    >
+                      <FormattedMessage
+                        id="teamModal.viewScenes"
+                        defaultMessage="View team scenes"
+                      />
+                    </Button>
+                  </div>
                 )}
               </div>
             ) : (

@@ -1329,6 +1329,7 @@
   "teamModal.revoke": "Revocar",
   "teamModal.roleOf": "Rol de {name}",
   "teamModal.save": "Guardar",
+  "teamModal.viewScenes": "Ver escenas del equipo",
   "teamModal.welcome": "¡Te damos la bienvenida a {team}! Te uniste como {role}.",
   "teamModal.welcomeSeat": "Su plan {plan} se aplica ahora en todo tu trabajo, y el equipo paga tu IA.",
   "teamModal.you": "(tú)",

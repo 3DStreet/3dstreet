@@ -224,6 +224,11 @@
   min-width: 0;
 }
 
+.viewScenes {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
 .teamName {
   margin: 0;
   overflow: hidden;

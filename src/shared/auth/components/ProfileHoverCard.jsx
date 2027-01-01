@@ -21,12 +21,17 @@ import { useAuthContext } from '../../contexts';
 import { getUserProfile } from '../../utils/username';
 import { useSharedMessages } from '../../i18n/sharedMessages';
 import { refreshMembershipStatus, setActiveOrg } from '../../api/orgs';
+import { scrollToSelected } from '../../utils/scrollToSelected';
 import { personalPlanOf } from '../../utils/workspace';
 import LanguageSelector from './LanguageSelector';
 import { getPhotoURLFromProviders } from './ProfileButton';
 import posthog from 'posthog-js';
 import { settingsHash } from '../../../tested/settings-hash.js';
 import styles from './ProfileHoverCard.module.scss';
+
+// Ref of the team switcher's list, which scrolls when there are many teams.
+const showActiveWorkspace = (list) =>
+  scrollToSelected(list, '[aria-checked="true"]');
 
 // External link icon SVG
 const ExternalLinkIcon = () => (
@@ -250,6 +255,7 @@ const ProfileHoverCard = ({
                   <div
                     className={`${styles.workspaceList} ${switchingTo !== undefined ? styles.busy : ''}`}
                     role="radiogroup"
+                    ref={showActiveWorkspace}
                   >
                     {[null, ...teams].map((org) => {
                       const orgId = org ? org.orgId : null;

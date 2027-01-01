@@ -9,6 +9,12 @@
     row-gap: 18px;
     width: 650px;
 
+    // In a short window the dialog scrolls instead of squashing its rows into
+    // each other.
+    & > * {
+      flex-shrink: 0;
+    }
+
     .placeSearch {
       position: relative;
     }
@@ -176,6 +182,11 @@
     .controlButtons {
       display: flex;
       justify-content: space-between;
+      // Stays in reach while the rows above scroll.
+      position: sticky;
+      bottom: 0;
+      padding-top: 12px;
+      background-color: rgb(34, 34, 34);
 
       .locked {
         font-size: 28px;

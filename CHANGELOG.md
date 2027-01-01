@@ -16,6 +16,16 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 - **Zooming at an angle is as fast as from above.** On a map, zooming in or out of
   a tilted view no longer crawls
   ([#2353](https://github.com/3DStreet/3dstreet/issues/2353)).
+- **Easier to work in several teams.** _Open_ remembers the tab you picked last,
+  long lists of teams scroll instead of running off the screen, and a team's
+  page in Settings has a button straight to its scenes
+  ([#2220](https://github.com/3DStreet/3dstreet/issues/2220),
+  [#2221](https://github.com/3DStreet/3dstreet/issues/2221),
+  [#2222](https://github.com/3DStreet/3dstreet/issues/2222)).
+- **Tidier dialogs in small windows.** _Set Scene Location_ scrolls instead of
+  covering its own coordinates field, and dialogs show a scroll bar only when
+  there is something to scroll
+  ([#2358](https://github.com/3DStreet/3dstreet/issues/2358)).
 - **Start designing before you sign in.** Picking a template, or opening a
   Streetmix or StreetPlan link, now takes you straight to your street. Without
   an account your work stays in the tab, and 3DStreet asks you to sign in when
