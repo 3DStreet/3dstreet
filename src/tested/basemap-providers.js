@@ -189,6 +189,27 @@ export const BASEMAP_STYLES = [
 ];
 
 /**
+ * The provider/style pair drawn for the saved one. Either field can be set
+ * alone (AI tools, older scenes), leaving a pair no provider offers, such as
+ * Google streets: the style wins, drawn by the default provider. The map and
+ * the editor's picker both read the pair through here so they always agree.
+ */
+export function supportedBasemap({ basemapProvider, basemapStyle } = {}) {
+  const provider = BASEMAP_PROVIDERS[basemapProvider]
+    ? basemapProvider
+    : DEFAULT_IMAGERY.provider;
+  const style = BASEMAP_STYLES.includes(basemapStyle)
+    ? basemapStyle
+    : DEFAULT_IMAGERY.style;
+  return {
+    provider: BASEMAP_PROVIDERS[provider].styles[style]
+      ? provider
+      : DEFAULT_BASEMAP_PROVIDER,
+    style
+  };
+}
+
+/**
  * Resolve a provider/style pair to a ready-to-fetch tile source.
  *
  * @param {Object} options

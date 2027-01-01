@@ -11,6 +11,9 @@ export class ArcGISSurface extends GeneratedSurfacePlugin {
     super(options);
     this.template = template;
     this.blocks = new Map();
+    // Parents whose coverage lookup failed. The renderer expands a tile only
+    // once, so they stay coarse until retryCoverage() asks again.
+    this.unresolved = new Set();
     this.controller = new AbortController();
   }
 
@@ -39,7 +42,13 @@ export class ArcGISSurface extends GeneratedSurfacePlugin {
       this.blocks.set(path, this.coverage(path));
     }
     return this.blocks.get(path).then((block) => {
-      if (!block || this.controller.signal.aborted) return;
+      if (this.controller.signal.aborted) return;
+      if (block?.failed) {
+        this.unresolved.add(tile);
+        this.tiles.dispatchEvent({ type: 'coverage-error' });
+        return;
+      }
+      if (!block) return;
       const { data, location } = block;
       const dx = col - location.left;
       const dy = row - location.top;
@@ -59,26 +68,39 @@ export class ArcGISSurface extends GeneratedSurfacePlugin {
     });
   }
 
+  retryCoverage() {
+    const tiles = [...this.unresolved];
+    this.unresolved.clear();
+    for (const tile of tiles) this.expandChildren(tile);
+  }
+
+  // The block, null where there is no coverage, or { failed } when the
+  // service could not answer and is worth asking again.
   async coverage(path) {
     const url = this.template.replace('/tile/{z}/{y}/{x}', '/tilemap/' + path);
     try {
       const response = await fetch(url + '&f=json', {
         signal: this.controller.signal
       });
+      let status = response.status;
       if (response.ok) {
         const block = await response.json();
         if (block.location && Array.isArray(block.data)) return block;
+        // ArcGIS also reports errors in the body of a 200 response.
+        status = block.error?.code;
       }
+      if (status !== 429 && !(status >= 500)) return null;
     } catch {
       // Network failures leave the last known valid imagery on screen.
     }
     this.blocks.delete(path);
-    return null;
+    return { failed: true };
   }
 
   dispose() {
     this.controller.abort();
     this.blocks.clear();
+    this.unresolved.clear();
     super.dispose();
   }
 }

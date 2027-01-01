@@ -4,6 +4,7 @@ import useStore from '../store.js';
 import { baseMapOpacity, baseMapType } from '../tested/base-map.js';
 import {
   resolveBasemapSource,
+  supportedBasemap,
   resolveVectorTileSource,
   DEFAULT_BASEMAP_PROVIDER,
   BASEMAP_PROVIDERS,
@@ -320,10 +321,17 @@ AFRAME.registerComponent('street-geo', {
   // without a provider key fall back to OSM dev tiles (with a console note);
   // production builds without a key render nothing rather than pointing
   // traffic at the OSMF server against its usage policy.
-  resolveTiledSource: function (style, provider = DEFAULT_BASEMAP_PROVIDER) {
+  resolveTiledSource: function (
+    basemapStyle,
+    basemapProvider = DEFAULT_BASEMAP_PROVIDER
+  ) {
+    const { provider, style } = supportedBasemap({
+      basemapProvider,
+      basemapStyle
+    });
     const source = resolveBasemapSource({
       provider,
-      style: BASEMAP_PROVIDERS[provider]?.styles[style] ? style : 'satellite',
+      style,
       keys: BASEMAP_KEYS,
       allowDevFallback:
         provider === DEFAULT_BASEMAP_PROVIDER &&

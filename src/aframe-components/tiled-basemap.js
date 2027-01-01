@@ -19,6 +19,15 @@ const Vector3 = AFRAME.THREE.Vector3;
 
 const _pos = new Vector3();
 
+// Brief failures (offline, rate limit, server error) are retried after this
+// long, doubling up to the maximum.
+const RETRY_MS = 2000;
+const MAX_RETRY_MS = 60000;
+
+// No status means the request never got an answer.
+const isTransient = ({ status }) =>
+  status === undefined || status === 429 || status >= 500;
+
 if (typeof AFRAME === 'undefined') {
   throw new Error(
     'Component attempted to register before AFRAME was available.'
@@ -75,30 +84,36 @@ AFRAME.registerComponent('tiled-basemap', {
     // Streaming activity for the editor's asset-load indicators (#2009).
     this.onTilesLoadStart = () =>
       this.el.emit('stream-active', { kind: 'tiles' });
-    this.onTilesLoadEnd = () => this.el.emit('stream-idle', { kind: 'tiles' });
+    this.onTilesLoadEnd = () => {
+      // Settled with nothing left to retry: the next failure starts over.
+      if (this.tiles && !this.retryTimer) this.retries = 0;
+      this.el.emit('stream-idle', { kind: 'tiles' });
+    };
 
     // The renderer counts failed children as finished and can hide their
     // valid parent. Stop refinement on that branch until the next retry.
-    this.onLoadError = ({ tile }) => {
-      const parent = tile?.parent;
+    this.retries = 0;
+    this.onLoadError = ({ tile, error }) => {
+      if (!tile) return;
+      const transient = !!error?.transient;
+      this.failedTiles.set(tile, transient);
+      if (transient) this.scheduleRetry();
+      const parent = tile.parent;
       if (!parent?.content || this.limitedParents.has(parent)) return;
       this.limitedParents.set(parent, parent.geometricError);
       parent.geometricError = 0;
     };
+    this.onCoverageError = () => this.scheduleRetry();
 
-    // Tiles whose fetch failed while the tab was hidden are marked FAILED
-    // and never retried; clear them when the tab becomes visible again so
-    // the next update() re-queues them (#1882, same as google3d).
+    // Ask again for everything that failed, missing tiles included, when the
+    // tab is shown (#1882, same as google3d) or the connection returns.
     this.onVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && this.tiles) {
-        for (const [tile, error] of this.limitedParents) {
-          tile.geometricError = error;
-        }
-        this.limitedParents.clear();
-        this.tiles.resetFailedTiles();
-      }
+      if (document.visibilityState !== 'visible') return;
+      this.retries = 0;
+      this.retryFailed(true);
     };
     document.addEventListener('visibilitychange', this.onVisibilityChange);
+    window.addEventListener('online', this.onVisibilityChange);
 
     this.createTiles();
 
@@ -120,24 +135,78 @@ AFRAME.registerComponent('tiled-basemap', {
       this.startRenderer(data);
       return;
     }
-    this.onTilesLoadStart();
+    this.openSession();
+  },
+
+  // Google imagery needs a session. When one is being renewed the current
+  // map stays on screen until the new session is ready.
+  openSession: function () {
+    this.sessionFailed = false;
+    this.sessionController?.abort();
     this.sessionController = new AbortController();
     const { signal } = this.sessionController;
-    googleSatellite(data, signal)
+    if (!this.tiles) this.onTilesLoadStart();
+    googleSatellite(this.data, signal)
       .then((source) => {
         if (signal.aborted) return;
-        this.onTilesLoadEnd();
-        this.showCredit(source.attribution);
+        this.disposeTiles();
         this.startRenderer(source);
       })
-      .catch(() => {
-        if (!signal.aborted) {
+      .catch((error) => {
+        if (signal.aborted) return;
+        // Once per outage: later attempts would repeat the same report.
+        if (this.retries === 0) {
+          console.error('Opening the Google imagery session failed:', error);
+        }
+        this.sessionFailed = true;
+        if (!this.tiles) {
           this.onTilesLoadEnd();
           this.showCredit(
             'Google Maps · Imagery unavailable. Try another map source.'
           );
         }
+        if (isTransient(error)) this.scheduleRetry();
       });
+  },
+
+  scheduleRetry: function () {
+    if (this.retryTimer) return;
+    const delay = Math.min(MAX_RETRY_MS, RETRY_MS * 2 ** this.retries);
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      this.retries++;
+      this.retryFailed(false);
+    }, delay);
+  },
+
+  // Download failed tiles again: all of them, or only the ones that failed
+  // for a passing reason (a provider's missing tile stays missing).
+  retryFailed: function (all) {
+    clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    // Nothing downloads while hidden; update() retries when shown again.
+    if (this.data.opacity <= 0) return;
+    if (this.sessionFailed) this.openSession();
+    if (!this.tiles) return;
+    // Not tiles.resetFailedTiles(): it throws when a tile has children the
+    // renderer has not processed yet, which a limited parent often has.
+    const { lruCache, stats } = this.tiles;
+    const stillLimited = new Set();
+    for (const [tile, transient] of this.failedTiles) {
+      if (!all && !transient) {
+        stillLimited.add(tile.parent);
+        continue;
+      }
+      this.failedTiles.delete(tile);
+      lruCache.remove(tile);
+      stats.failed = Math.max(0, stats.failed - 1);
+    }
+    for (const [parent, geometricError] of this.limitedParents) {
+      if (stillLimited.has(parent)) continue;
+      parent.geometricError = geometricError;
+      this.limitedParents.delete(parent);
+    }
+    this.active.surfacePlugin.retryCoverage?.();
   },
 
   showCredit: function (text) {
@@ -152,22 +221,46 @@ AFRAME.registerComponent('tiled-basemap', {
       levels: source.maxLevel + 1,
       tileDimension: 256
     });
-    if (this.data.attribution) {
-      const fetchTile = overlay.fetch.bind(overlay);
-      overlay.fetch = async (...args) => {
-        const response = await fetchTile(...args);
-        if (
-          this.active?.overlay === overlay &&
-          [401, 403, 429].includes(response.status)
-        ) {
-          this.showCredit(
-            this.active.attribution +
-              ' · Imagery unavailable. Try another map source.'
-          );
-        }
-        return response;
-      };
-    }
+    const fetchTile = overlay.fetch.bind(overlay);
+    overlay.fetch = async (...args) => {
+      let response;
+      try {
+        response = await fetchTile(...args);
+      } catch (error) {
+        if (error.name === 'AbortError') throw error;
+        throw Object.assign(new Error('Map tile request failed'), {
+          cause: error,
+          transient: true
+        });
+      }
+      if (
+        this.data.attribution &&
+        this.active?.overlay === overlay &&
+        [401, 403, 429].includes(response.status)
+      ) {
+        this.showCredit(
+          this.active.attribution +
+            ' · Imagery unavailable. Try another map source.'
+        );
+      }
+      if (!response.ok && isTransient(response)) {
+        throw Object.assign(new Error('Map tile HTTP ' + response.status), {
+          transient: true
+        });
+      }
+      return response;
+    };
+    // The overlay caches a failed download under the tile's key and would
+    // answer every retry with it: let go of it so a retry asks again.
+    const lockTexture = overlay.lockTexture.bind(overlay);
+    overlay.lockTexture = async (...args) => {
+      try {
+        return await lockTexture(...args);
+      } catch (error) {
+        if (error.name !== 'AbortError') overlay.releaseTexture(...args);
+        throw error;
+      }
+    };
     const surfaceOptions = {
       overlay,
       projection: 'source',
@@ -185,6 +278,8 @@ AFRAME.registerComponent('tiled-basemap', {
     this.attachRenderer({
       tiles,
       overlay,
+      surfacePlugin,
+      failedTiles: new Map(),
       limitedParents: new Map(),
       // Match the original template, not the temporary Google session URL.
       urlTemplate: this.data.urlTemplate,
@@ -197,20 +292,23 @@ AFRAME.registerComponent('tiled-basemap', {
   attachRenderer: function (entry) {
     this.active = entry;
     this.tiles = entry.tiles;
+    this.failedTiles = entry.failedTiles;
     this.limitedParents = entry.limitedParents;
     this.rootLoaded = !!entry.ready;
     if (entry.attribution) this.showCredit(entry.attribution);
     if (Number.isFinite(entry.expiry)) {
       this.renewal = setTimeout(
         () => {
-          this.disposeTiles();
-          this.createTiles();
+          // Hidden: drop the expiring view, showing it again starts afresh.
+          if (this.data.opacity <= 0) this.disposeTiles();
+          else this.openSession();
         },
         Math.max(60000, entry.expiry - Date.now() - 60000)
       );
     }
     this.tiles.addEventListener('load-root-tileset', this.onLoadRootTileSet);
     this.tiles.addEventListener('load-error', this.onLoadError);
+    this.tiles.addEventListener('coverage-error', this.onCoverageError);
     this.tiles.addEventListener('load-model', this.onLoadModel);
     this.tiles.addEventListener('tiles-load-start', this.onTilesLoadStart);
     this.tiles.addEventListener('tiles-load-end', this.onTilesLoadEnd);
@@ -226,7 +324,7 @@ AFRAME.registerComponent('tiled-basemap', {
     if (entry.ready) {
       this.applyOpacityToLoadedTiles();
       this.positionSurface();
-      this.onVisibilityChange();
+      this.retryFailed(true);
     }
     this.tiles.update();
   },
@@ -235,6 +333,10 @@ AFRAME.registerComponent('tiled-basemap', {
     this.sessionController?.abort();
     this.sessionController = null;
     clearTimeout(this.renewal);
+    clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    this.retries = 0;
+    this.sessionFailed = false;
     if (!this.tiles) {
       this.onTilesLoadEnd();
       return;
@@ -242,6 +344,7 @@ AFRAME.registerComponent('tiled-basemap', {
     this.rootLoaded = false;
     this.tiles.removeEventListener('load-root-tileset', this.onLoadRootTileSet);
     this.tiles.removeEventListener('load-error', this.onLoadError);
+    this.tiles.removeEventListener('coverage-error', this.onCoverageError);
     this.tiles.removeEventListener('load-model', this.onLoadModel);
     this.tiles.removeEventListener('tiles-load-start', this.onTilesLoadStart);
     this.tiles.removeEventListener('tiles-load-end', this.onTilesLoadEnd);
@@ -251,6 +354,7 @@ AFRAME.registerComponent('tiled-basemap', {
     const entry = this.active;
     this.active = null;
     this.tiles = null;
+    this.failedTiles = null;
     this.limitedParents = null;
     this.activeCamera = null;
     return entry;
@@ -362,6 +466,7 @@ AFRAME.registerComponent('tiled-basemap', {
 
     if (this.tiles && oldData.opacity !== data.opacity) {
       this.applyOpacityToLoadedTiles();
+      if (oldData.opacity === 0) this.retryFailed(true);
     }
   },
 
@@ -391,6 +496,7 @@ AFRAME.registerComponent('tiled-basemap', {
   remove: function () {
     setReferenceOpacity(this, null);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    window.removeEventListener('online', this.onVisibilityChange);
     this.clearPrevious();
     this.disposeTiles();
   }

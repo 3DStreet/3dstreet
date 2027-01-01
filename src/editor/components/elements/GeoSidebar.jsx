@@ -1,5 +1,5 @@
 import AIModelSelector from '@shared/components/AIModelSelector';
-import { DEFAULT_IMAGERY } from '../../../tested/basemap-providers.js';
+import { supportedBasemap } from '../../../tested/basemap-providers.js';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import { FormattedMessage, defineMessages, useIntl } from 'react-intl';
@@ -585,13 +585,11 @@ function imageryGroups(intl) {
 const BaseMapControls = ({ entity, geoData }) => {
   const intl = useIntl();
   const current = currentBaseMap(geoData).value;
-  const style = geoData.basemapStyle || DEFAULT_IMAGERY.style;
+  const drawn = supportedBasemap(geoData);
+  const { style } = drawn;
   // Legacy Mapbox hybrid/streets scenes keep their original tiles until
   // a new choice is made. Both providers share the same menu labels.
-  const provider =
-    style === 'satellite'
-      ? geoData.basemapProvider || DEFAULT_IMAGERY.provider
-      : 'maptiler';
+  const provider = style === 'satellite' ? drawn.provider : 'maptiler';
   const imageryId = provider + '/' + style;
   return (
     <>

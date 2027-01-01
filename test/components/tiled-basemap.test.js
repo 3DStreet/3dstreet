@@ -283,3 +283,128 @@ it('reuses the previous rendered map, evicts a third, and clears on relocation',
   expect(layer().tiles).not.toBe(third);
   expect(layer().previous).toBeNull();
 }, 25000);
+
+const visibleDepth = () =>
+  Math.max(...[...layer().tiles.visibleTiles].map((t) => t.internal.depth));
+
+it('sharpens again on its own after one tile fails briefly', async () => {
+  const tries = new Map();
+  let failing = null;
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(window, 'fetch').mockImplementation(async (url) => {
+    const zoom = Number(url.match(/\/(\d+)\/\d+\/\d+/)[1]);
+    tries.set(url, (tries.get(url) || 0) + 1);
+    if (zoom === 12 && (!failing || failing === url) && tries.get(url) === 1) {
+      failing = url;
+      return new Response(null, { status: 503 });
+    }
+    return new Response(green);
+  });
+  change({ ...place, ...satellite('mapbox') });
+  await vi.waitFor(() => expect(layer().limitedParents.size).toBe(1), {
+    timeout: 8000
+  });
+  await vi.waitFor(
+    () => {
+      expect(tries.get(failing)).toBe(2);
+      expect(layer().limitedParents.size).toBe(0);
+      expect(layer().tiles.isLoading).toBe(false);
+      expect(visibleDepth()).toBeGreaterThanOrEqual(19);
+      expectCoverage();
+    },
+    { timeout: 15000 }
+  );
+}, 30000);
+
+it('asks for a missing tile again only when the tab is shown', async () => {
+  let missing = true;
+  let requests = 0;
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(window, 'fetch').mockImplementation(async (url) => {
+    const zoom = Number(url.match(/\/(\d+)\/\d+\/\d+/)[1]);
+    if (zoom !== 12) return new Response(green);
+    requests++;
+    return missing ? new Response(null, { status: 404 }) : new Response(green);
+  });
+  change({ ...place, ...satellite('mapbox') });
+  await vi.waitFor(
+    () => {
+      expect(layer().failedTiles.size).toBeGreaterThan(0);
+      expect(layer().tiles.isLoading).toBe(false);
+    },
+    { timeout: 10000 }
+  );
+  expect(layer().retryTimer).toBeFalsy();
+  const before = requests;
+  missing = false;
+  document.dispatchEvent(new Event('visibilitychange'));
+  await vi.waitFor(
+    () => {
+      expect(requests).toBeGreaterThan(before);
+      expect(layer().failedTiles.size).toBe(0);
+      expect(visibleDepth()).toBeGreaterThanOrEqual(19);
+    },
+    { timeout: 15000 }
+  );
+}, 30000);
+
+it('refines ArcGIS again after a coverage lookup fails', async () => {
+  let down = true;
+  let deepest = 0;
+  vi.spyOn(window, 'fetch').mockImplementation(async (url) => {
+    const [kind, z, row, col] = new URL(url).pathname
+      .split('/MapServer/')[1]
+      .split('/');
+    if (kind === 'tilemap') {
+      if (down) throw new TypeError('offline');
+      return Response.json({
+        location: { top: +row, left: +col, width: 32, height: 32 },
+        data: Array(1024).fill(1)
+      });
+    }
+    deepest = Math.max(deepest, +z);
+    return new Response(green);
+  });
+  change({ ...place, ...satellite('arcgis') });
+  await vi.waitFor(() => expect(deepest).toBe(13), { timeout: 8000 });
+  down = false;
+  await vi.waitFor(() => expect(deepest).toBeGreaterThanOrEqual(18), {
+    timeout: 15000
+  });
+}, 30000);
+
+it('recovers a failed Google session and keeps the map while renewing', async () => {
+  let down = true;
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(window, 'fetch').mockImplementation(async (url) => {
+    if (url.includes('createSession')) {
+      if (down) throw new TypeError('offline');
+      return Response.json({
+        session: 'ok',
+        expiry: Date.now() / 1000 + 86400
+      });
+    }
+    if (url.includes('viewport')) return Response.json({ copyright: 'Mock' });
+    return new Response(green);
+  });
+  change({ ...place, ...satellite('google') });
+  await vi.waitFor(() =>
+    expect(credit.textContent).toContain('Imagery unavailable')
+  );
+  expect(layer().retryTimer).toBeTruthy();
+  down = false;
+  window.dispatchEvent(new Event('online'));
+  await vi.waitFor(() => expectCoverage(), { timeout: 15000 });
+  expect(credit.textContent).toBe('Google Maps · Mock');
+
+  const first = layer().tiles;
+  down = true;
+  layer().openSession();
+  await vi.waitFor(() => expect(layer().sessionFailed).toBe(true));
+  expect(layer().tiles).toBe(first);
+  expectCoverage();
+  down = false;
+  window.dispatchEvent(new Event('online'));
+  await vi.waitFor(() => expect(layer().tiles).not.toBe(first));
+  await vi.waitFor(() => expectCoverage(), { timeout: 15000 });
+}, 40000);

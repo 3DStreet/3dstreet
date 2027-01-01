@@ -2,7 +2,11 @@ const api = 'https://tile.googleapis.com';
 
 async function request(url, options) {
   const response = await fetch(url, options);
-  if (!response.ok) throw new Error('Google Maps HTTP ' + response.status);
+  if (!response.ok) {
+    const error = new Error('Google Maps HTTP ' + response.status);
+    error.status = response.status;
+    throw error;
+  }
   return response.json();
 }
 

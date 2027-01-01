@@ -14,6 +14,7 @@ import assert from 'assert';
 import {
   BASEMAP_PROVIDERS,
   BASEMAP_STYLES,
+  supportedBasemap,
   DEFAULT_BASEMAP_PROVIDER,
   DEFAULT_BASEMAP_STYLE,
   resolveBasemapSource,
@@ -120,6 +121,21 @@ describe('resolveVectorTileSource', () => {
     });
     assert.ok(source.urlTemplate.includes('access_token=tok'));
     assert.deepStrictEqual(source.heightKeys, ['height']);
+  });
+});
+
+describe('supportedBasemap', () => {
+  const pair = (basemapProvider, basemapStyle) =>
+    Object.values(supportedBasemap({ basemapProvider, basemapStyle })).join(
+      '/'
+    );
+  it('keeps pairs a provider offers, and draws other styles with MapTiler', () => {
+    assert.strictEqual(pair('google', 'satellite'), 'google/satellite');
+    assert.strictEqual(pair('mapbox', 'streets'), 'mapbox/streets');
+    assert.strictEqual(pair('google', 'streets'), 'maptiler/streets');
+    assert.strictEqual(pair('mapbox', 'dark'), 'maptiler/dark');
+    assert.strictEqual(pair(undefined, undefined), 'google/satellite');
+    assert.strictEqual(pair('nope', 'nope'), 'google/satellite');
   });
 });
 
