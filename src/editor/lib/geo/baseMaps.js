@@ -78,6 +78,13 @@ export function updateGeo(entity, property, value) {
   return AFRAME.INSPECTOR.execute(...geoUpdate(entity, property, value));
 }
 
+export function chooseImagery(entity, provider, style) {
+  return AFRAME.INSPECTOR.execute('multi', [
+    geoUpdate(entity, 'basemapStyle', style),
+    geoUpdate(entity, 'basemapProvider', provider)
+  ]);
+}
+
 /** Choose a map. Choosing one also shows it, in the same undo step. */
 export function chooseBaseMap(entity, geo, maps) {
   return geo.mapVisible === false

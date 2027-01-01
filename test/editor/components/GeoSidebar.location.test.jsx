@@ -142,6 +142,51 @@ describe('the base map', () => {
       .getAllByRole('button', { pressed: true })
       .map((button) => button.textContent);
 
+  it('recommends Google and groups the available 2D styles', async () => {
+    vi.useRealTimers();
+    const { execute } = showPanel('tiles2d');
+    const trigger = screen.getByRole('button', { name: '2D source' });
+    expect(trigger.textContent).toContain('Google Satellite');
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    expect(await screen.findByText('Recommended')).toBeTruthy();
+    expect(screen.getByText('Satellite imagery')).toBeTruthy();
+    expect(screen.getByText('Illustrated maps')).toBeTruthy();
+    expect(screen.queryByText('Mapbox Hybrid')).toBeNull();
+    expect(screen.getByText('Light')).toBeTruthy();
+    expect(screen.getByText('Dark')).toBeTruthy();
+    const items = screen.getAllByRole('menuitem');
+    expect(items).toHaveLength(8);
+    for (const item of items.slice(0, 4)) {
+      expect(item.querySelector('img')?.getAttribute('src')).toMatch(
+        /^\/ui_assets\/cards\/icons\//
+      );
+    }
+    fireEvent.click(screen.getByText('Satellite with labels'));
+    expect(execute).toHaveBeenCalledWith('multi', [
+      [
+        'entityupdate',
+        expect.objectContaining({ property: 'basemapStyle', value: 'hybrid' })
+      ],
+      [
+        'entityupdate',
+        expect.objectContaining({
+          property: 'basemapProvider',
+          value: 'maptiler'
+        })
+      ]
+    ]);
+  });
+
+  it('shows a saved source instead of overriding it with the recommendation', () => {
+    showPanel('tiles2d', {
+      basemapProvider: 'maptiler',
+      basemapStyle: 'streets'
+    });
+    expect(
+      screen.getByRole('button', { name: '2D source' }).textContent
+    ).toContain('Streets');
+  });
+
   it('sets the chosen map without selecting', () => {
     const { execute, entity } = showPanel('google3d');
     expect(pressed()).toEqual(['Google 3D']);
