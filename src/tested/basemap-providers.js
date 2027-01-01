@@ -6,12 +6,8 @@
  * basemap (`tiled-basemap` component via street-geo's `tiles2d` map type,
  * and later the 2.5D ground — #1962 step D).
  *
- * Deliberately vendor-separate from Google 3D: the paid providers here are
- * MapTiler (primary) and Mapbox (secondary). API keys are injected into the
- * resolved template — they come from the committed per-environment config
- * (config/.env.*, same convention as the Firebase client keys) and MUST be
- * origin-restricted in the provider dashboard, since any client-side map
- * key is visible to the browser regardless of where it lives in source.
+ * Browser-visible keys must be scoped to the allowed origins and services.
+ * Google satellite URLs also need a short-lived session before rendering.
  *
  * Pure module (no AFRAME/DOM/process.env): callers pass keys in, so unit
  * tests and future consumers (e.g. a Firebase key proxy) share the logic.
@@ -33,6 +29,31 @@ const OSM_DEV_PROVIDER = {
 };
 
 export const BASEMAP_PROVIDERS = {
+  arcgis: {
+    name: 'ArcGIS World Imagery',
+    attribution:
+      'Powered by Esri · Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+    requiresKey: true,
+    styles: {
+      satellite: {
+        urlTemplate:
+          'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token={key}',
+        maxLevel: 23
+      }
+    }
+  },
+  google: {
+    name: 'Google Maps',
+    attribution: 'Google Maps',
+    requiresKey: true,
+    styles: {
+      satellite: {
+        urlTemplate:
+          'https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session={session}&key={key}',
+        maxLevel: 22
+      }
+    }
+  },
   maptiler: {
     name: 'MapTiler',
     attribution: '© MapTiler © OpenStreetMap contributors',
@@ -48,7 +69,18 @@ export const BASEMAP_PROVIDERS = {
       // Imagery only, no labels.
       satellite: {
         urlTemplate:
-          'https://api.maptiler.com/maps/satellite/256/{z}/{x}/{y}.jpg?key={key}',
+          'https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key={key}',
+        maxLevel: 22,
+        attribution: '© MapTiler · Satellite imagery'
+      },
+      light: {
+        urlTemplate:
+          'https://api.maptiler.com/maps/dataviz-light/256/{z}/{x}/{y}.png?key={key}',
+        maxLevel: 20
+      },
+      dark: {
+        urlTemplate:
+          'https://api.maptiler.com/maps/dataviz-dark/256/{z}/{x}/{y}.png?key={key}',
         maxLevel: 20
       },
       // Vector-cartography raster: the 2.5D ground look (streets + names,
@@ -72,8 +104,9 @@ export const BASEMAP_PROVIDERS = {
       },
       satellite: {
         urlTemplate:
-          'https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/256/{z}/{x}/{y}?access_token={key}',
-        maxLevel: 20
+          'https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}.jpg90?access_token={key}',
+        maxLevel: 22,
+        attribution: '© Mapbox © Maxar'
       },
       streets: {
         urlTemplate:
@@ -143,9 +176,17 @@ export function resolveVectorTileSource({
   };
 }
 
+// The 2D editor choice is independent of the 2.5D ground and vector source.
+export const DEFAULT_IMAGERY = { provider: 'google', style: 'satellite' };
 export const DEFAULT_BASEMAP_PROVIDER = 'maptiler';
 export const DEFAULT_BASEMAP_STYLE = 'hybrid';
-export const BASEMAP_STYLES = ['hybrid', 'satellite', 'streets'];
+export const BASEMAP_STYLES = [
+  'hybrid',
+  'satellite',
+  'streets',
+  'light',
+  'dark'
+];
 
 /**
  * Resolve a provider/style pair to a ready-to-fetch tile source.
@@ -169,7 +210,7 @@ export function resolveBasemapSource({
   allowDevFallback = false
 } = {}) {
   const entry = BASEMAP_PROVIDERS[provider];
-  const styleEntry = entry && entry.styles[style];
+  const styleEntry = entry?.styles?.[style];
   if (!entry || !styleEntry) {
     return null;
   }
@@ -194,7 +235,7 @@ export function resolveBasemapSource({
       /{\s*key\s*}/g,
       encodeURIComponent(key || '')
     ),
-    attribution: entry.attribution,
+    attribution: styleEntry.attribution || entry.attribution,
     maxLevel: styleEntry.maxLevel,
     providerName: entry.name,
     isDevFallback: false
