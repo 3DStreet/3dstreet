@@ -61,14 +61,20 @@ export const AssistantUsageRing = ({ currentUser, isVisible }) => {
   const label = intl.formatMessage(
     {
       id: 'assistantUsage.left',
-      defaultMessage: '{left} of {limit} assistant steps left today'
+      defaultMessage: '{left} of {limit} assistant steps left'
     },
     { left: usage.limit - used, limit: usage.limit }
   );
+  const time =
+    !isReset &&
+    intl.formatTime(resetAt, { hour: 'numeric', minute: '2-digit' });
+  const isToday =
+    new Date(resetAt).toDateString() === new Date(now).toDateString();
   const level = share >= 1 ? 'used' : share >= WARN_FROM ? 'low' : 'ok';
 
   return (
-    <Tooltip.Root delayDuration={0}>
+    // Opening it checks the clock: "tomorrow" becomes today at midnight.
+    <Tooltip.Root delayDuration={0} onOpenChange={() => setNow(Date.now())}>
       <Tooltip.Trigger asChild>
         <span
           className={styles.usageRing}
@@ -105,16 +111,19 @@ export const AssistantUsageRing = ({ currentUser, isVisible }) => {
           <div>{label}</div>
           {!isReset && (
             <div>
-              <FormattedMessage
-                id="assistantUsage.reset"
-                defaultMessage="Resets at {time}"
-                values={{
-                  time: intl.formatTime(resetAt, {
-                    hour: 'numeric',
-                    minute: '2-digit'
-                  })
-                }}
-              />
+              {isToday ? (
+                <FormattedMessage
+                  id="assistantUsage.reset"
+                  defaultMessage="Resets at {time}"
+                  values={{ time }}
+                />
+              ) : (
+                <FormattedMessage
+                  id="assistantUsage.resetTomorrow"
+                  defaultMessage="Resets tomorrow at {time}"
+                  values={{ time }}
+                />
+              )}
             </div>
           )}
           <div className={styles.usageRingHint}>

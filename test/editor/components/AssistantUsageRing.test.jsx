@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 /** The Console's ring of the day's assistant steps. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen
+} from '@testing-library/react';
 import { Tooltip } from 'radix-ui';
 import { IntlProvider } from 'react-intl';
 
@@ -36,6 +42,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -49,7 +56,7 @@ it('asks once the Console is open, and once only', async () => {
   }
   expect(getAgentUsage).toHaveBeenCalledTimes(1);
   expect(meter().getAttribute('aria-label')).toBe(
-    '40 of 50 assistant steps left today'
+    '40 of 50 assistant steps left'
   );
 });
 
@@ -88,4 +95,29 @@ it('asks again for a new plan, and never shows another account’s count', async
   rerender(ring({ currentUser: { uid: 'b' } }));
   await settle();
   expect(meter()).toBeNull();
+});
+
+it('says when the steps come back tomorrow, until midnight', async () => {
+  // jsdom has none, and the open tooltip measures itself.
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  );
+  vi.setSystemTime(new Date(2026, 0, 1, 23, 24));
+  const resetAt = new Date(2026, 0, 2, 23, 11).getTime();
+  getAgentUsage.mockResolvedValue({ used: 29, limit: 125, resetAt });
+  render(ring());
+  await settle();
+  fireEvent.focus(meter());
+  expect(screen.getByRole('tooltip').textContent).toMatch(
+    /Resets tomorrow at 11:11/
+  );
+  fireEvent.blur(meter());
+  vi.setSystemTime(new Date(2026, 0, 2, 0, 5));
+  fireEvent.focus(meter());
+  expect(screen.getByRole('tooltip').textContent).toMatch(/Resets at 11:11/);
 });

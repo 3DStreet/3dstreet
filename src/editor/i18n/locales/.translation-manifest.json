@@ -1487,8 +1487,9 @@
     "statusBar.hand": "Hand tool: drag to move the view, right-drag or Shift-drag to turn it",
     "statusBar.shape": "Shape tool: click to add points, Enter to finish",
     "assistantUsage.hint": "One request can take several steps.",
-    "assistantUsage.left": "{left} of {limit} assistant steps left today",
-    "assistantUsage.reset": "Resets at {time}"
+    "assistantUsage.left": "{left} of {limit} assistant steps left",
+    "assistantUsage.reset": "Resets at {time}",
+    "assistantUsage.resetTomorrow": "Resets tomorrow at {time}"
   },
   "fr": {
     "actionBar.easyTool.move": "Move",
@@ -2978,8 +2979,9 @@
     "statusBar.hand": "Hand tool: drag to move the view, right-drag or Shift-drag to turn it",
     "statusBar.shape": "Shape tool: click to add points, Enter to finish",
     "assistantUsage.hint": "One request can take several steps.",
-    "assistantUsage.left": "{left} of {limit} assistant steps left today",
-    "assistantUsage.reset": "Resets at {time}"
+    "assistantUsage.left": "{left} of {limit} assistant steps left",
+    "assistantUsage.reset": "Resets at {time}",
+    "assistantUsage.resetTomorrow": "Resets tomorrow at {time}"
   },
   "pt-BR": {
     "actionBar.easyTool.move": "Move",
@@ -4469,7 +4471,8 @@
     "statusBar.hand": "Hand tool: drag to move the view, right-drag or Shift-drag to turn it",
     "statusBar.shape": "Shape tool: click to add points, Enter to finish",
     "assistantUsage.hint": "One request can take several steps.",
-    "assistantUsage.left": "{left} of {limit} assistant steps left today",
-    "assistantUsage.reset": "Resets at {time}"
+    "assistantUsage.left": "{left} of {limit} assistant steps left",
+    "assistantUsage.reset": "Resets at {time}",
+    "assistantUsage.resetTomorrow": "Resets tomorrow at {time}"
   }
 }
