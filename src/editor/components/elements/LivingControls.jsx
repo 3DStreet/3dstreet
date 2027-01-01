@@ -57,6 +57,14 @@ const labels = defineMessages({
   surface: { id: 'living.surface', defaultMessage: 'Surfaces' }
 });
 
+export function LivingBeta() {
+  return (
+    <span className={styles.cityBeta}>
+      <FormattedMessage id="living.beta" defaultMessage="Beta" />
+    </span>
+  );
+}
+
 export function LivingDisplay() {
   const intl = useIntl();
   const { active, built, display } = useStore(citySettings);
@@ -236,6 +244,7 @@ export function LivingEnvironment({ night, onSetSun }) {
           id="living.environment"
           defaultMessage="Living Cities"
         />
+        <LivingBeta />
       </strong>
       {settings.origin && (
         <BostonSun

@@ -27,6 +27,12 @@ describe('Living Cities inspector controls', () => {
     expect(container.childElementCount).toBe(0);
   });
 
+  it('marks only the active Living Cities environment controls as beta', () => {
+    citySettings.setState({ active: true });
+    show();
+    expect(screen.getByText('Living Cities').textContent).toContain('Beta');
+  });
+
   it('shows the map build date without shifting it into the previous local day', () => {
     citySettings.setState({ active: true, built: '2026-11-30' });
     const { container } = render(

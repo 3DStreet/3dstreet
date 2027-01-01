@@ -2108,6 +2108,9 @@
   "living.autumn": {
     "defaultMessage": "Autumn"
   },
+  "living.beta": {
+    "defaultMessage": "Beta"
+  },
   "living.bloom": {
     "defaultMessage": "Bloom"
   },

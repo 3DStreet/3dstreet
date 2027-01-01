@@ -119,6 +119,9 @@ describe('setting a location', () => {
         onApply={onApply}
       />
     );
+    expect(
+      screen.getByText('Living Cities · Greater Boston').textContent
+    ).toContain('Beta');
     const field = screen.getByLabelText('Latitude, longitude');
     expect(field.value).toBe('42.3736, -71.119');
     fireEvent.change(field, { target: { value: '42.2512, -71.0038' } });

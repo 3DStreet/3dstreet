@@ -2,6 +2,8 @@
 
 ## Current demo
 
+Living Cities is in **Beta**. The editor shows the label on the local location card, the map choice and the Living Cities controls in Environment. It does not change the saved map identifier.
+
 Use the [local city directory](#run-the-editor) with the normal editor. Choose **New Blank Scene → Geospatial**. In **Living Cities · Greater Boston**, enter latitude and longitude, choose **Set Location**, then choose **Living Cities** in Base Map. Try the default `42.3554, -71.0605` or Harvard Square at `42.3736, -71.1190`. **Change Location** moves the preview. **Go to Location** returns the camera to the current pin. An already activated scene uses its normal location and base map picker.
 
 - **City detail** shows the build date from the loaded map, currently **Map built Nov 30, 2026**. No date is invented when the data is missing. For processing, hosting, costs and updates see the [release guide](living-city-releases.md).

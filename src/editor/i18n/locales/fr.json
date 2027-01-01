@@ -702,6 +702,7 @@
   "legacyStreet.fetchFailed": "Impossible de charger cette rue depuis Streetmix, elle ne peut donc pas être convertie. Elle a peut-être été supprimée.",
   "legacyStreet.title": "Ceci est une rue classique",
   "living.autumn": "Automne",
+  "living.beta": "Bêta",
   "living.bloom": "Halo lumineux",
   "living.buildings": "Bâtiments",
   "living.byDate": "Selon la date",

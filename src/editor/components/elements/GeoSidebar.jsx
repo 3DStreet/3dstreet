@@ -14,7 +14,7 @@ import { CameraReset24Icon } from '@shared/icons';
 import { Button } from '../elements';
 import { AwesomeIcon } from './AwesomeIcon';
 import { useAuthContext } from '@/editor/contexts/index.js';
-import { LivingDisplay } from './LivingControls';
+import { LivingBeta, LivingDisplay } from './LivingControls';
 import { rememberLivingPin } from '../../../aframe-components/geo-origin.js';
 import { useStore as usePreferences } from 'zustand';
 import { citySettings, isStreetFootprint } from '../../../living/settings.js';
@@ -404,6 +404,7 @@ export function LivingLocation({ source, geo, onApply, onCancel }) {
             id="living.localArea"
             defaultMessage="Living Cities · Greater Boston"
           />
+          <LivingBeta />
         </strong>
         <span className={styles.placeDetail}>
           <FormattedMessage
@@ -656,6 +657,7 @@ const BaseMapControls = ({ entity, geoData }) => {
               )}
             </span>
             <span className={styles.mapName}>{intl.formatMessage(name)}</span>
+            {value === 'living' && <LivingBeta />}
           </button>
         ))}
       </div>

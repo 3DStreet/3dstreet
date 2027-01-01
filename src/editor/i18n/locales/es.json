@@ -702,6 +702,7 @@
   "legacyStreet.fetchFailed": "No se pudo cargar esta calle desde Streetmix, así que no se puede convertir. Es posible que se haya eliminado.",
   "legacyStreet.title": "Esta es una calle clásica",
   "living.autumn": "Otoño",
+  "living.beta": "Beta",
   "living.bloom": "Resplandor",
   "living.buildings": "Edificios",
   "living.byDate": "Según la fecha",
