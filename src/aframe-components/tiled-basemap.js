@@ -59,6 +59,7 @@ AFRAME.registerComponent('tiled-basemap', {
   },
 
   init: function () {
+    this.previous = null;
     this.rootLoaded = false;
     this.onLoadRootTileSet = () => {
       this.rootLoaded = true;
@@ -185,6 +186,9 @@ AFRAME.registerComponent('tiled-basemap', {
       tiles,
       overlay,
       limitedParents: new Map(),
+      // Match the original template, not the temporary Google session URL.
+      urlTemplate: this.data.urlTemplate,
+      maxLevel: this.data.maxLevel,
       attribution: source.attribution,
       expiry: source.expiry
     });
@@ -194,7 +198,7 @@ AFRAME.registerComponent('tiled-basemap', {
     this.active = entry;
     this.tiles = entry.tiles;
     this.limitedParents = entry.limitedParents;
-    this.rootLoaded = false;
+    this.rootLoaded = !!entry.ready;
     if (entry.attribution) this.showCredit(entry.attribution);
     if (Number.isFinite(entry.expiry)) {
       this.renewal = setTimeout(
@@ -218,6 +222,11 @@ AFRAME.registerComponent('tiled-basemap', {
     if (this.activeCamera) {
       this.tiles.setCamera(this.activeCamera);
       this.tiles.setResolutionFromRenderer(this.activeCamera, this.renderer);
+    }
+    if (entry.ready) {
+      this.applyOpacityToLoadedTiles();
+      this.positionSurface();
+      this.onVisibilityChange();
     }
     this.tiles.update();
   },
@@ -249,6 +258,40 @@ AFRAME.registerComponent('tiled-basemap', {
 
   disposeTiles: function () {
     this.detachRenderer()?.tiles.dispose();
+  },
+
+  clearPrevious: function () {
+    this.previous?.tiles.dispose();
+    this.previous = null;
+  },
+
+  switchSource: function () {
+    // Only retain one other view. Detached renderers never tick. Cancel
+    // outstanding work through the renderer's normal tile eviction path
+    // so pending downloads don't compete with the visible source.
+    const { urlTemplate, maxLevel, opacity } = this.data;
+    const next = this.previous;
+    const reuse =
+      next &&
+      next.urlTemplate === urlTemplate &&
+      next.maxLevel === maxLevel &&
+      opacity > 0 &&
+      (!Number.isFinite(next.expiry) || next.expiry > Date.now() + 60000);
+    if (reuse) this.previous = null;
+    const ready = this.rootLoaded;
+    const outgoing = this.detachRenderer();
+    if (outgoing && ready && outgoing.tiles.stats.loaded > 0) {
+      this.clearPrevious();
+      for (const tile of [...outgoing.tiles.loadingTiles]) {
+        outgoing.tiles.lruCache.remove(tile);
+      }
+      outgoing.ready = true;
+      this.previous = outgoing;
+    } else {
+      outgoing?.tiles.dispose();
+    }
+    if (reuse) this.attachRenderer(next);
+    else this.createTiles();
   },
 
   // Scale the normalized world-square to true meters at the scene latitude
@@ -299,6 +342,7 @@ AFRAME.registerComponent('tiled-basemap', {
       oldData.latitude !== data.latitude ||
       oldData.longitude !== data.longitude
     ) {
+      this.clearPrevious();
       this.disposeTiles();
       this.createTiles();
       return;
@@ -308,8 +352,7 @@ AFRAME.registerComponent('tiled-basemap', {
       oldData.maxLevel !== data.maxLevel ||
       (oldData.opacity === 0 && data.opacity > 0 && !this.tiles)
     ) {
-      this.disposeTiles();
-      this.createTiles();
+      this.switchSource();
       return;
     }
     if (data.opacity === 0 && !this.tiles && this.sessionController) {
@@ -348,6 +391,7 @@ AFRAME.registerComponent('tiled-basemap', {
   remove: function () {
     setReferenceOpacity(this, null);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    this.clearPrevious();
     this.disposeTiles();
   }
 });

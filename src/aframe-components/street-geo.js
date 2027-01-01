@@ -402,6 +402,16 @@ AFRAME.registerComponent('street-geo', {
     this['tiles2d'] = tiles2dElement;
   },
   tiles2dUpdate: function () {
+    // Provider and style edits (including undo) arrive as two synchronous
+    // component writes. Only load the final pair, preserving the last view.
+    if (this.pendingBasemapUpdate) return;
+    this.pendingBasemapUpdate = true;
+    queueMicrotask(() => {
+      this.pendingBasemapUpdate = false;
+      if (this.tiles2d && !this.removed) this.syncTiles2d();
+    });
+  },
+  syncTiles2d: function () {
     const data = this.data;
     const source = this.resolveTiledSource(
       data.basemapStyle,

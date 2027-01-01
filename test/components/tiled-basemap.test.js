@@ -229,3 +229,55 @@ it('places a 1 km raster offset in the Google 3D scene frame within 10 cm in SF'
     expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(0.1);
   }
 });
+
+it('reuses the previous rendered map, evicts a third, and clears on relocation', async () => {
+  let googleRequests = 0;
+  vi.spyOn(window, 'fetch').mockImplementation(async (url) => {
+    if (url.includes('tile.googleapis.com')) googleRequests++;
+    if (url.includes('createSession')) {
+      return Response.json({
+        session: 'first',
+        expiry: Date.now() / 1000 + 86400
+      });
+    }
+    if (url.includes('viewport')) {
+      return Response.json({ copyright: 'Google test credit' });
+    }
+    return new Response(green);
+  });
+  const settled = () =>
+    vi.waitFor(
+      () => {
+        expect(layer().tiles?.stats.loaded).toBeGreaterThan(0);
+        expect(layer().tiles.isLoading).toBe(false);
+        expectCoverage();
+      },
+      { timeout: 6000 }
+    );
+  change({ ...place, ...satellite('google') });
+  await settled();
+  const first = layer().tiles;
+  const count = googleRequests;
+  expect(count).toBeGreaterThan(2);
+  change(satellite('mapbox'));
+  await settled();
+  const second = layer().tiles;
+  const disposeSecond = vi.spyOn(second, 'dispose');
+  expect(first.group.parent).toBeNull();
+  expect(googleRequests).toBe(count);
+  change(satellite('google'));
+  expect(layer().tiles).toBe(first);
+  expect(credit.textContent).toContain('Google test credit');
+  expectCoverage();
+  await settled();
+  expect(googleRequests).toBe(count);
+  const disposeFirst = vi.spyOn(first, 'dispose');
+  change(satellite('maptiler'));
+  expect(disposeSecond).toHaveBeenCalledOnce();
+  await settled();
+  const third = layer().tiles;
+  change({ latitude: place.latitude + 1 });
+  expect(disposeFirst).toHaveBeenCalledOnce();
+  expect(layer().tiles).not.toBe(third);
+  expect(layer().previous).toBeNull();
+}, 25000);
