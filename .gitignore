@@ -17,6 +17,3 @@ __screenshots__
 
 # Local Firebase emulator data (npm run emulators)
 .emulator-data/
-
-/config/.env.local
-/config/.env.*.local

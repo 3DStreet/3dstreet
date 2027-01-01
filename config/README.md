@@ -17,19 +17,9 @@ MapTiler and Mapbox use their existing browser keys. Google Satellite uses
 the same Map Tiles API key as Google 3D. Check the production project's 2D
 tile quota and billing separately from 3D tiles.
 
-### ArcGIS World Imagery
-
-Set `ARCGIS_API_KEY` in the build environment or put `ARCGIS_API_KEY=...`
-in the appropriate Git-ignored file. The shell variable takes priority.
-
-| Command | Local override |
-| --- | --- |
-| `npm start` | `config/.env.local` |
-| `npm run dist:staging` or `npm run deploy:staging` | `config/.env.development.local` |
-| `npm run dist` or `npm run deploy` | `config/.env.production.local` |
-
-Use a separate browser key for each environment with only the Basemaps
-privilege, no private items, and referrers restricted to that deployment's
-origins. The default local origin is `http://localhost:3333`. Restart the dev
-server or rebuild after changing the key. Without a key the ArcGIS option is
-disabled. No key is needed for CI tests, which use mocked imagery.
+Set `ARCGIS_API_KEY` alongside the other client keys in `config/.env.development`
+(local and staging) and `config/.env.production` (production). Both files are
+tracked and their client keys are visible in the browser. Use a Basemaps-only
+key with no private item access and restrict referrers to the appropriate
+origins. The default local origin is `http://localhost:3333`. Restart or rebuild
+after changes. An empty value disables World Imagery.

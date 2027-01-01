@@ -5,7 +5,6 @@ const { execSync } = require('child_process');
 const Dotenv = require('dotenv-webpack');
 
 const DEFAULT_PORT = 3333;
-const arcgisKey = require('./config/arcgis-key.js');
 
 // Don't watch dotfiles/dot-directories or node_modules in the static dirs.
 // A function, not globs: the dev server's chokidar v4 dropped glob support,
@@ -119,7 +118,6 @@ const config = {
       path: './config/.env.development'
     }),
     new rspack.DefinePlugin({
-      'process.env.ARCGIS_API_KEY': JSON.stringify(arcgisKey()),
       VERSION: JSON.stringify(buildVersion()),
       // Local emulator mode (dev only, never in the prod config): set by
       // `npm run start:emulators`, see src/shared/utils/emulators.js.

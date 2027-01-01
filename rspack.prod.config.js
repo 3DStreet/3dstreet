@@ -3,7 +3,6 @@ const path = require('path');
 const { execSync } = require('child_process');
 const Dotenv = require('dotenv-webpack');
 
-const arcgisKey = require('./config/arcgis-key.js');
 const DEPLOY_ENV = process.env.DEPLOY_ENV ?? 'production';
 
 // css-loader follows `devtool` unless told otherwise, and style-loader keeps
@@ -85,7 +84,6 @@ module.exports = {
       path: `./config/.env.${DEPLOY_ENV}`
     }),
     new rspack.DefinePlugin({
-      'process.env.ARCGIS_API_KEY': JSON.stringify(arcgisKey(DEPLOY_ENV)),
       VERSION: JSON.stringify(buildVersion())
     }),
     new rspack.CopyRspackPlugin({
