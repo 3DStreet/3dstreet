@@ -46,6 +46,8 @@ import {
   downloadUrl
 } from '@shared/utils/captureDownload.js';
 import { isTokenExhaustedError } from '@shared/utils/tokens.js';
+import { aiModelRefusalMessage } from '@shared/api/aiModelRefusal.js';
+import { checkModelAllowed, followAllowedModels } from './allowed-models.js';
 
 // Shared notice for all vid2scene tiers.
 const VID2SCENE_NOTICE = t('splat.vid2sceneNotice');
@@ -142,6 +144,15 @@ const SplatTab = {
     this.getElements();
     this.setupEventListeners();
     this.selectModel(this.currentModelId);
+    followAllowedModels({
+      modelIds: this.modelOptions().map(({ id }) => id),
+      getSelected: () => this.currentModelGroup(),
+      select: (modelId) => {
+        // Keep the quality tier picked within an allowed model.
+        if (modelId === this.currentModelGroup()) modelId = this.currentModelId;
+        this.selectModel(modelId);
+      }
+    });
 
     FluxUI.tabModules.splat = this;
   },
@@ -456,6 +467,11 @@ const SplatTab = {
     );
   },
 
+  // The dropdown entry of the active model, which its team allows or not.
+  currentModelGroup() {
+    return this.currentModel().tierGroup || this.currentModelId;
+  },
+
   // Switch the active model: toggles which source input is shown and updates the
   // labels/notice/button. Selecting a model does not clear the other source so a
   // user can flip back and forth, but generateSplat only reads the active one.
@@ -479,7 +495,7 @@ const SplatTab = {
     els.modelNotice.innerHTML = model.notice;
     // The dropdown carries one entry per group, valued at the group's default
     // tier id — keep it on that entry while tier buttons change the model.
-    this.modelSelector?.update({ value: model.tierGroup || modelId });
+    this.modelSelector?.update({ value: this.currentModelGroup() });
 
     this.updateGenerateLabel();
   },
@@ -592,6 +608,7 @@ const SplatTab = {
       useImageGenStore.getState().setModal('signin');
       return false;
     }
+    if (!checkModelAllowed(this.currentModelGroup())) return false;
     const cost = this.currentModel().tokenCost;
     const tokens = window.authState.tokenProfile?.genToken || 0;
     if (tokens < cost) {
@@ -876,6 +893,8 @@ const SplatTab = {
   },
 
   errorMessage(error) {
+    const refusal = aiModelRefusalMessage(error);
+    if (refusal) return refusal;
     if (error.code === 'unauthenticated') {
       return t('splat.errorSignIn');
     }

@@ -7,6 +7,7 @@
  *                                  siteLicense (true: no seat cap),
  *                                  storageLimitGb (null = per seat),
  *                                  memberEditScope (all|own),
+ *                                  allowedAiModels (missing = all),
  *                                  createdAt, createdBy, updatedAt }
  *   orgs/{orgId}/members/{uid}   { uid, role, joinedAt, invitedBy,
  *                                  via: invitation|domain|staff, isStaff? }
@@ -43,6 +44,7 @@ const {
   MAX_INVITES_PER_CALL,
   takesSeat,
   memberEditScopeOf,
+  isValidAllowedAiModels,
   normalizeEmail,
   isPlausibleEmail,
   emailDomain,
@@ -819,7 +821,8 @@ async function renameOrg({ actorUid, orgId, name }) {
  * Owners and admins set what members may edit (`memberEditScope`),
  * whether they may copy scenes to Personal, and whether members see each
  * other's email addresses (`membersSeeEmails`), and whether members may make
- * team scenes public or unlisted (`membersCanPublish`). The domains stay staff-set
+ * team scenes public or unlisted (`membersCanPublish`), and which AI models
+ * the team's seats may use (`allowedAiModels`, ai-model-policy.js). The domains stay staff-set
  * (orgUpdate): staff verify them.
  */
 async function updateOrgSettings({
@@ -828,7 +831,8 @@ async function updateOrgSettings({
   memberEditScope,
   memberCopyToPersonal,
   membersSeeEmails,
-  membersCanPublish
+  membersCanPublish,
+  allowedAiModels
 }) {
   const fields = {};
   if (memberEditScope !== undefined) {
@@ -848,6 +852,12 @@ async function updateOrgSettings({
   if (membersCanPublish !== undefined) {
     if (typeof membersCanPublish !== 'boolean') throw new OrgError('invalid-setting');
     fields.membersCanPublish = membersCanPublish;
+  }
+  // Missing by default: every model. Once set, a model not in it is off, so
+  // one added later starts off.
+  if (allowedAiModels !== undefined) {
+    if (!isValidAllowedAiModels(allowedAiModels)) throw new OrgError('invalid-setting');
+    fields.allowedAiModels = [...new Set(allowedAiModels)];
   }
   if (typeof orgId !== 'string' || !orgId || !Object.keys(fields).length) {
     throw new OrgError('invalid-argument');
@@ -942,7 +952,8 @@ async function autoJoinDomainOrgs(uid) {
 
 /**
  * The user's orgs: [{ orgId, role, name, plan, status, memberEditScope,
- * memberCopyToPersonal, isStaff }]. Reads userOrgs, then each org doc and
+ * memberCopyToPersonal, membersCanPublish, allowedAiModels (null = all),
+ * isStaff }]. Reads userOrgs, then each org doc and
  * the user's member entry (isStaff: there as 3DStreet staff, so the team
  * pays their AI only while it's their active team, team-wallet.js).
  */
@@ -966,6 +977,7 @@ async function readUserOrgs(uid) {
             memberEditScope: memberEditScopeOf(docs[i].data()),
             memberCopyToPersonal: docs[i].data().memberCopyToPersonal === true,
             membersCanPublish: docs[i].data().membersCanPublish === true,
+            allowedAiModels: docs[i].data().allowedAiModels || null,
             isStaff: members[i].exists && members[i].data().isStaff === true
           }
         : null
@@ -1055,7 +1067,8 @@ const orgUpdateSettings = callable((data, context) =>
     memberEditScope: data.memberEditScope,
     memberCopyToPersonal: data.memberCopyToPersonal,
     membersSeeEmails: data.membersSeeEmails,
-    membersCanPublish: data.membersCanPublish
+    membersCanPublish: data.membersCanPublish,
+    allowedAiModels: data.allowedAiModels
   })
 );
 

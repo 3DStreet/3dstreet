@@ -5,7 +5,7 @@
  *     the per-member token limit; paid through and the contract (owners);
  *   - members with roles (and this month's tokens, for managers), pending
  *     invitations in the same list, Invite people;
- *   - what members can edit; Leave team.
+ *   - what members can edit; the AI models they can use; Leave team.
  * Everyone in the team sees it; owners and admins also manage it.
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -45,6 +45,7 @@ import { useSettingsHost } from '../SettingsHost';
 import { settingsMessages } from '../settingsMessages';
 import styles from './TeamSection.module.scss';
 import { TeamPermissionsSection } from './TeamPermissionsSection.jsx';
+import { TeamAiModelsSection } from './TeamAiModelsSection.jsx';
 import { MemberCapForm, useTeamWallet } from './TeamWalletSection.jsx';
 import { useTeamLibraryBytes } from './TeamLibraryUsage.jsx';
 import { UsageTile } from './TeamUsage.jsx';
@@ -213,6 +214,11 @@ function TeamSection({ orgId, joined = false }) {
     setShowInvite(false);
     load();
   }, [load]);
+
+  const onSettingsChanged = async () => {
+    await load();
+    await refreshMembershipStatus(setCurrentUser);
+  };
 
   // Run a callable, report a refusal, reload. Returns the result or null.
   const run = async (action, event, { reload = true } = {}) => {
@@ -898,10 +904,17 @@ function TeamSection({ orgId, joined = false }) {
                   <TeamPermissionsSection
                     org={org}
                     canManage={canManage}
-                    onChanged={async () => {
-                      await load();
-                      await refreshMembershipStatus(setCurrentUser);
-                    }}
+                    onChanged={onSettingsChanged}
+                  />
+                </section>
+              )}
+              {/* Members see it too: it says why a model isn't offered. */}
+              {(canManage || hasSeat) && (
+                <section className={styles.block}>
+                  <TeamAiModelsSection
+                    org={org}
+                    canManage={canManage}
+                    onChanged={onSettingsChanged}
                   />
                 </section>
               )}

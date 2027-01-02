@@ -33,6 +33,8 @@ import {
   downloadUrl
 } from '@shared/utils/captureDownload.js';
 import { isTokenExhaustedError } from '@shared/utils/tokens.js';
+import { aiModelRefusalMessage } from '@shared/api/aiModelRefusal.js';
+import { checkModelAllowed, followAllowedModels } from './allowed-models.js';
 
 // Video tab module
 const VideoTab = {
@@ -94,6 +96,11 @@ const VideoTab = {
 
     // Initialize token cost display and duration labels for default model
     this.updateTokenCostDisplay();
+    followAllowedModels({
+      modelIds: Object.keys(VIDEO_MODELS),
+      getSelected: () => this.selectedModel,
+      select: (modelId) => this.selectModel(modelId)
+    });
 
     // Generate an initial random seed on load (commented out - seed doesn't work for video models)
     // this.generateRandomSeed();
@@ -261,16 +268,16 @@ const VideoTab = {
 
     this.modelSelectorInstance = mountVideoModelSelector(container, {
       value: this.selectedModel,
-      onChange: (modelId) => {
-        this.selectedModel = modelId;
-        this.updateTokenCostDisplay();
-        // Re-render the component with the new value
-        if (this.modelSelectorInstance) {
-          this.modelSelectorInstance.update({ value: modelId });
-        }
-      },
+      onChange: (modelId) => this.selectModel(modelId),
       disabled: false
     });
+  },
+
+  selectModel: function (modelId) {
+    this.selectedModel = modelId;
+    this.updateTokenCostDisplay();
+    // Re-render the component with the new value
+    this.modelSelectorInstance?.update({ value: modelId });
   },
 
   // Create the tab content HTML
@@ -635,6 +642,8 @@ const VideoTab = {
       return;
     }
 
+    if (!checkModelAllowed(this.selectedModel)) return;
+
     // Check if user has tokens
     const hasTokens = window.authState.tokenProfile?.genToken > 0;
     if (!hasTokens) {
@@ -695,7 +704,10 @@ const VideoTab = {
         console.error('Video generation error:', error);
         let message = t('video.failedToGenerate');
 
-        if (error.code === 'unauthenticated') {
+        const refusal = aiModelRefusalMessage(error);
+        if (refusal) {
+          message = refusal;
+        } else if (error.code === 'unauthenticated') {
           message = t('video.pleaseSignIn');
         } else if (isTokenExhaustedError(error)) {
           message = t('video.insufficientTokens');

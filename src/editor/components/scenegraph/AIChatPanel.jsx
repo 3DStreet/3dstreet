@@ -22,6 +22,13 @@ import {
   downloadUrl
 } from '@shared/utils/captureDownload.js';
 import { useAuthContext } from '../../contexts';
+import { CONSOLE_MODEL_ID } from '@shared/constants/aiModels.js';
+import { formatSharedMessage } from '@shared/i18n/sharedMessages';
+import { aiModelRefusalMessage } from '@shared/api/aiModelRefusal.js';
+import {
+  allowedAiModelsOf,
+  isAiModelAllowed
+} from '@shared/utils/aiModelPolicy.js';
 import useStore from '@/store';
 import styles from './AIChatPanel.module.scss';
 import posthog from 'posthog-js';
@@ -966,6 +973,12 @@ function AIChatPanel() {
   const chatContainerRef = useRef(null);
   const textareaRef = useRef(null);
   const { currentUser } = useAuthContext();
+  // Turned off by the user's team (#2370). Commands and external agents
+  // (WebMCP, the relay) go on.
+  const isAssistantOff = !isAiModelAllowed(
+    allowedAiModelsOf(currentUser),
+    CONSOLE_MODEL_ID
+  );
   const setModal = useStore((state) => state.setModal);
   const rightPanelTab = useStore((state) => state.rightPanelTab);
   const setRightPanelTab = useStore((state) => state.setRightPanelTab);
@@ -1264,6 +1277,18 @@ function AIChatPanel() {
   };
 
   const processMessage = async (messageText) => {
+    if (isAssistantOff) {
+      setMessages((prev) => [
+        ...prev,
+        { role: 'user', content: messageText, timestamp: new Date() },
+        {
+          role: 'assistant',
+          content: formatSharedMessage('assistantOff'),
+          timestamp: new Date()
+        }
+      ]);
+      return;
+    }
     if (isConsoleAgentEnabled()) {
       if (!messageText.trim() || isLoading) return;
       const gen = agentResetGeneration;
@@ -1718,9 +1743,10 @@ function AIChatPanel() {
       // here. Skip the bare 'INTERNAL' that a truly-uncaught throw produces and
       // fall back to the generic line.
       const reason =
-        error?.message && error.message.toLowerCase() !== 'internal'
+        aiModelRefusalMessage(error, 'assistantOff') ||
+        (error?.message && error.message.toLowerCase() !== 'internal'
           ? error.message
-          : '';
+          : '');
       // Previously failed turns sent no telemetry at all, so an outage looked
       // like "no usage". Count them so the SRE check can see the error rate.
       posthog.capture('$ai_generation', {
@@ -2006,19 +2032,23 @@ function AIChatPanel() {
             } else if (message.type === 'help') {
               return (
                 <div key={message.id} className={styles.helpMessage}>
-                  <div className={styles.helpHeader}>Try one of these:</div>
-                  <div className={styles.helpExamples}>
-                    {message.examples.map((ex) => (
-                      <button
-                        key={ex}
-                        type="button"
-                        className={styles.helpExampleButton}
-                        onClick={() => setInput(ex)}
-                      >
-                        {ex}
-                      </button>
-                    ))}
-                  </div>
+                  {!isAssistantOff && (
+                    <>
+                      <div className={styles.helpHeader}>Try one of these:</div>
+                      <div className={styles.helpExamples}>
+                        {message.examples.map((ex) => (
+                          <button
+                            key={ex}
+                            type="button"
+                            className={styles.helpExampleButton}
+                            onClick={() => setInput(ex)}
+                          >
+                            {ex}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
                   {message.commands && message.commands.length > 0 && (
                     <>
                       <div className={styles.helpHeader}>Commands:</div>
@@ -2037,9 +2067,11 @@ function AIChatPanel() {
                       </div>
                     </>
                   )}
-                  <div className={styles.helpModelInfo}>
-                    Model: {AI_MODEL_ID}
-                  </div>
+                  {!isAssistantOff && (
+                    <div className={styles.helpModelInfo}>
+                      Model: {AI_MODEL_ID}
+                    </div>
+                  )}
                 </div>
               );
             } else if (message.type === 'agentRun') {
@@ -2234,10 +2266,14 @@ function AIChatPanel() {
                   }
                 }
               }}
-              placeholder={intl.formatMessage({
-                id: 'aiChatPanel.inputPlaceholder',
-                defaultMessage: 'Type a command or type /help for options'
-              })}
+              placeholder={
+                isAssistantOff
+                  ? formatSharedMessage('assistantOff')
+                  : intl.formatMessage({
+                      id: 'aiChatPanel.inputPlaceholder',
+                      defaultMessage: 'Type a command or type /help for options'
+                    })
+              }
               disabled={!currentUser}
               rows="1"
               className={styles.chatTextarea}
@@ -2245,7 +2281,7 @@ function AIChatPanel() {
             />
             <div className={styles.actionButtons}>
               <div className={styles.rightButtons}>
-                {currentUser && isConsoleAgentEnabled() && (
+                {currentUser && !isAssistantOff && isConsoleAgentEnabled() && (
                   <AssistantUsageRing
                     currentUser={currentUser}
                     isVisible={rightPanelTab === 'console'}

@@ -132,6 +132,7 @@ Use this checklist to move an existing customer off the legacy `ALLOWED_PRO_TEAM
 - Leave **Owner email** blank if you want to finish setup first, or enter the primary customer contact's email to add/invite them as Owner immediately.
 - Fill in **Renewal & contract** (`paidThrough`, `autoRenew`, `billingContact`, and optional `contractUrl`).
 - If the customer wants members restricted to editing only their own scenes (e.g. a class), have an Owner/Manager set **What members can edit** → _Only the scenes and assets they created_ on the team's page in Settings (and optionally turn on **Members can copy the scenes they created to Personal** for students). Members can't share team scenes outside the team unless **Members can make scenes public** is on (off by default).
+- If the customer allows only some AI models or providers, have an Owner/Manager uncheck the others under **AI models** on the same page. It applies to everyone with a seat, also in their personal scenes; unchecking the Console's model turns the assistant off. From the first change on, models we add later start unchecked, so tell the customer to look there when they want a new one. Accounts outside the team aren't covered.
 
 ### 3. Verify before removing from `ALLOWED_PRO_TEAM_DOMAINS`
 

@@ -51,8 +51,15 @@ import { generationLibraryOrgId } from '@shared/utils/generationLibrary';
 import { assetsService } from '@shared/assets';
 import { teamAssetOwner } from '@shared/assets/assetOwner.js';
 import { formatSharedMessage } from '@shared/i18n/sharedMessages';
+import { aiModelRefusalMessage } from '@shared/api/aiModelRefusal.js';
+import {
+  allowedAiModelsOf,
+  allowedImageModels,
+  pickAllowedModel
+} from '@shared/utils/aiModelPolicy.js';
 import {
   MAX_BATCH_RENDERS,
+  TURNED_OFF_BY_TEAM,
   RENDER_STATES,
   attemptRequestId,
   batchSignature,
@@ -172,15 +179,31 @@ export const defaultRenderPrompt = () =>
     style: getStyleSentence(DEFAULT_RENDER_STYLE_ID)
   });
 
+/** The registry's models that the user's teams allow (#2370). */
+const renderModelsFor = (user) => allowedImageModels(allowedAiModelsOf(user));
+
+/** The default model, or another when the user's teams don't allow it; null
+ * when they allow none. */
+export const defaultRenderModelId = (user) =>
+  pickAllowedModel(
+    allowedAiModelsOf(user),
+    Object.keys(REPLICATE_MODELS),
+    DEFAULT_REPLICATE_MODEL_ID
+  );
+
 /** The models an agent may choose, from the shared picker registry. */
-export const listRenderModels = () => ({
-  defaultModelId: DEFAULT_REPLICATE_MODEL_ID,
-  models: describeRenderModels(
-    REPLICATE_MODELS,
-    DEFAULT_REPLICATE_MODEL_ID,
-    MODEL_GROUPS
-  )
-});
+export const listRenderModels = (user) => {
+  const defaultModelId = defaultRenderModelId(user);
+  return {
+    defaultModelId,
+    models: describeRenderModels(
+      renderModelsFor(user),
+      defaultModelId,
+      MODEL_GROUPS
+    ),
+    ...(!defaultModelId && { turnedOff: TURNED_OFF_BY_TEAM })
+  };
+};
 
 /**
  * Show a request: its batch's review while it waits for approval in one, else
@@ -440,7 +463,7 @@ export async function createRenderRequest(
   user
 ) {
   requireUser(user, 'requestRender');
-  const spec = resolveRenderSpec(REPLICATE_MODELS, { model, resolution });
+  const spec = resolveRenderSpec(renderModelsFor(user), { model, resolution });
   const text = cleanPrompt(prompt);
   const acquired = await withViewport(() => acquireSource(source, user));
   const request = await buildRequest(acquired, { spec, prompt: text });
@@ -485,7 +508,7 @@ export async function createRenderBatch(
   requestedBy = 'agent'
 ) {
   requireUser(user, 'requestRenderBatch');
-  const spec = resolveRenderSpec(REPLICATE_MODELS, { model, resolution });
+  const spec = resolveRenderSpec(renderModelsFor(user), { model, resolution });
   if (!Array.isArray(renders) || !renders.length) {
     throw new Error('renders needs at least one { shotId, prompt }.');
   }
@@ -557,7 +580,7 @@ export async function createRenderBatch(
 export async function updateRenderRequest(
   requestId,
   { model, resolution, prompt },
-  { byUser = false } = {}
+  { byUser = false, user = null } = {}
 ) {
   const request = requireRequest(requestId);
   if (request.state !== S.AWAITING_APPROVAL) {
@@ -565,7 +588,7 @@ export async function updateRenderRequest(
       `Render request ${requestId} is ${request.state}: only a request waiting for approval can change. Make a new one with requestRender.`
     );
   }
-  const spec = resolveRenderSpec(REPLICATE_MODELS, {
+  const spec = resolveRenderSpec(renderModelsFor(user), {
     model: model ?? request.modelId,
     resolution:
       resolution !== undefined
@@ -1017,6 +1040,7 @@ async function submitApproved(requestId, user) {
       console.error('AI render request submit failed:', error);
     }
     const renderError = describeRenderError(error);
+    renderError.message = aiModelRefusalMessage(error) || renderError.message;
     failRender(requestId, renderError, {
       // A job may exist under this attempt's id; a resend finds it.
       unknownSubmit: renderError.code === 'submit-failed',

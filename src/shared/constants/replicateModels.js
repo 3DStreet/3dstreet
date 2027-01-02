@@ -30,6 +30,7 @@ export const REPLICATE_MODELS = {
   // Best quality
   'nano-banana-pro': {
     name: 'Nano Banana Pro',
+    maker: 'Google',
     type: 'replicate',
     group: 'best-quality',
     logo: '/ui_assets/model-google.png',
@@ -46,6 +47,7 @@ export const REPLICATE_MODELS = {
   },
   'fal-flux-3-edit': {
     name: 'Flux 3',
+    maker: 'Black Forest Labs',
     type: 'fal',
     group: 'best-quality',
     logo: '/ui_assets/model-black-forest-labs.png',
@@ -63,6 +65,7 @@ export const REPLICATE_MODELS = {
   // High quality
   'seedream-5-pro': {
     name: 'Seedream 5.0 Pro',
+    maker: 'ByteDance',
     type: 'replicate',
     group: 'high-quality',
     logo: '/ui_assets/model-bytedance.png',
@@ -74,6 +77,7 @@ export const REPLICATE_MODELS = {
   },
   'nano-banana-2': {
     name: 'Nano Banana 2',
+    maker: 'Google',
     type: 'replicate',
     group: 'high-quality',
     logo: '/ui_assets/model-google.png',
@@ -87,6 +91,7 @@ export const REPLICATE_MODELS = {
   // Fast and affordable (on trial)
   'fal-flux-2-klein-9b-edit': {
     name: 'Flux 2 Klein',
+    maker: 'Black Forest Labs',
     type: 'fal',
     group: 'affordable',
     logo: '/ui_assets/model-black-forest-labs.png',
@@ -101,6 +106,7 @@ export const REPLICATE_MODELS = {
   },
   'grok-imagine-image-2': {
     name: 'Grok Imagine 2.0',
+    maker: 'xAI',
     type: 'replicate',
     group: 'affordable',
     logo: '/ui_assets/model-xai.png',
@@ -112,6 +118,7 @@ export const REPLICATE_MODELS = {
   },
   'fal-muse-image-edit': {
     name: 'Muse Image',
+    maker: 'Meta',
     type: 'fal',
     group: 'affordable',
     logo: '/ui_assets/model-meta.png',
@@ -228,6 +235,7 @@ export const VIDEO_MODEL_GROUPS = {
 export const VIDEO_MODELS = {
   'kwaivgi/kling-v3-video': {
     name: 'Kling v3.0 Pro',
+    maker: 'Kuaishou',
     type: 'replicate',
     group: 'video-best-quality',
     logo: '/ui_assets/model-kling.png',
@@ -237,6 +245,7 @@ export const VIDEO_MODELS = {
   },
   'google/veo-3.1': {
     name: 'Veo 3.1',
+    maker: 'Google',
     type: 'replicate',
     group: 'video-best-quality',
     logo: '/ui_assets/model-google.png',
@@ -248,6 +257,7 @@ export const VIDEO_MODELS = {
   },
   'google/veo-3.1-fast': {
     name: 'Veo 3.1 Fast',
+    maker: 'Google',
     type: 'replicate',
     group: 'video-high-quality-fast',
     logo: '/ui_assets/model-google.png',
@@ -259,6 +269,7 @@ export const VIDEO_MODELS = {
   },
   'bytedance/seedance-2.0-fast': {
     name: 'Seedance 2.0 Fast',
+    maker: 'ByteDance',
     type: 'replicate',
     group: 'video-high-quality-fast',
     logo: '/ui_assets/model-bytedance.png',
@@ -268,6 +279,7 @@ export const VIDEO_MODELS = {
   },
   'lightricks/ltx-2.5-fast': {
     name: 'LTX-2.5 Fast',
+    maker: 'Lightricks',
     type: 'replicate',
     group: 'video-high-quality-fast',
     logo: '/ui_assets/model-lightricks.png',
@@ -277,6 +289,7 @@ export const VIDEO_MODELS = {
   },
   'wan-video/wan-2.7-i2v': {
     name: 'Wan 2.7 I2V',
+    maker: 'Alibaba',
     type: 'replicate',
     group: 'video-versatile',
     logo: '/ui_assets/model-wan.png',

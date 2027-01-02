@@ -88,9 +88,9 @@ vi.mock('@shared/constants/replicateModels.js', () => ({
 
 // Mock the TokenDisplayBase component
 vi.mock('@shared/auth/components', () => ({
-  TokenDisplayBase: ({ count, inline, compact }) => (
-    <span data-testid="token-cost">{count} tokens</span>
-  )
+  TokenDisplayBase: (
+    { count } // eslint-disable-line react/prop-types
+  ) => <span data-testid="token-cost">{count} tokens</span>
 }));
 
 describe('AIModelSelector', () => {
@@ -206,7 +206,7 @@ describe('AIModelSelector', () => {
   describe('Disabled State', () => {
     it('should not open dropdown when disabled', async () => {
       const user = userEvent.setup();
-      render(<AIModelSelector {...defaultProps} disabled={true} />);
+      render(<AIModelSelector {...defaultProps} disabled />);
 
       await user.click(screen.getByText('Flux Kontext Pro'));
 
@@ -248,8 +248,7 @@ describe('AIModelSelector', () => {
   });
 
   describe('Token Cost Display', () => {
-    it('should show token cost badge for paid models', async () => {
-      const user = userEvent.setup();
+    it('should show token cost badge for paid models', () => {
       render(<AIModelSelector {...defaultProps} value="flux-pro-1.1" />);
 
       // Selected model should show token cost
@@ -267,6 +266,34 @@ describe('AIModelSelector', () => {
         const tokenBadges = screen.getAllByTestId('token-cost');
         expect(tokenBadges.length).toBeGreaterThan(0);
       });
+    });
+  });
+
+  describe('models the team turned off (#2370)', () => {
+    it('offers only the allowed ones', async () => {
+      render(
+        <AIModelSelector
+          value="flux-kontext-pro"
+          onChange={() => {}}
+          allowedModels={['flux-kontext-pro']}
+        />
+      );
+      await userEvent.click(screen.getByRole('button'));
+      expect(screen.getAllByText('Flux Kontext Pro').length).toBeGreaterThan(0);
+      expect(screen.queryByText('Flux Schnell')).toBeNull();
+      expect(screen.queryByText('Flux Pro 1.1')).toBeNull();
+    });
+
+    it('says so when none is left', () => {
+      render(
+        <AIModelSelector
+          value="flux-kontext-pro"
+          onChange={() => {}}
+          allowedModels={[]}
+        />
+      );
+      expect(screen.queryByText('Flux Kontext Pro')).toBeNull();
+      expect(screen.getByText(/turned off/i)).toBeTruthy();
     });
   });
 });

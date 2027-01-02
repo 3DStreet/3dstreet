@@ -35,6 +35,13 @@
   }
 }
 
+.turnedOff {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: #fbbf24;
+}
+
 .selectedModel {
   display: flex;
   align-items: center;

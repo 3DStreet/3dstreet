@@ -16,6 +16,11 @@ Delete that path once the agent has proved itself in production.
 same version; an older one answers "Message is required". `deploy:staging`
 deploys hosting only.
 
+A team can turn the assistant off for its members too: with the Console's model
+unchecked under AI models in Team settings ([orgs.md](orgs.md#ai-models)),
+questions get a message saying so, `generateEditorChat` refuses, and typed
+commands keep working.
+
 ## How a run goes
 
 | File (`src/editor/lib/agent/`) | Job                                                               |

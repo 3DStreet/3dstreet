@@ -16,6 +16,7 @@ const {
   isAlreadyExistsError
 } = require('./image-request.js');
 const { assertAppCheck } = require('./app-check.js');
+const { assertAiModelAllowed, policyModelOf } = require('./ai-model-policy.js');
 const { resolveLibraryOrg, generationDestination, jobAssetOwner } = require('./generation-library.js');
 // Pure .ply sanity check — gates degenerate (failed-SfM) reconstructions out of
 // the success/charge/save path. See issue #1745.
@@ -275,6 +276,10 @@ const generateReplicateImage = functions
       );
       if (existing) return existing;
     }
+
+    // The user's teams must allow the model (#2370).
+    await assertAiModelAllowed(userId, policyModelOf(modelConfig));
+
     // User-facing model name for gallery metadata + the Discord post, resolved
     // at submit so the terminal processor never re-derives it.
     const modelDisplayName =
@@ -674,6 +679,9 @@ const generateReplicateVideo = functions
       throw new functions.https.HttpsError('invalid-argument', `Unsupported model: ${model_name}`);
     }
 
+    // The user's teams must allow the model (#2370).
+    await assertAiModelAllowed(userId, { id: model_name, name: SUPPORTED_VIDEO_MODELS[model_name] });
+
     // Token pricing has exactly two tiers (5s and 10s), and the picker only
     // offers those two. Reject anything else so a crafted request can't get a
     // longer video billed at the 5s price.
@@ -1048,6 +1056,9 @@ const generateReplicateSplat = functions
     const wantsEmail = notify?.email === true;
 
     const modelConfig = REPLICATE_MODELS[model_id] || REPLICATE_MODELS['sharp-ml'];
+    // The user's teams must allow the model (#2370).
+    await assertAiModelAllowed(userId, policyModelOf(modelConfig));
+
     const tokenCost = modelConfig?.tokenCost || 1;
     // 'image' (base64 staged here) vs 'video' (client-uploaded to Storage).
     const inputKind = modelConfig?.inputKind || 'image';

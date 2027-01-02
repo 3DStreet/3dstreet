@@ -137,10 +137,10 @@ export const mcpRenderTools = [
   {
     name: 'listRenderModels',
     description:
-      "The image models an AI render can use (the same list as Screenshot & Render), each with its inputs, output tiers and their token costs, the default, and the user's sign-in and token state. Read this before requestRender.",
+      "The image models an AI render can use (the same list as Screenshot & Render), each with its inputs, output tiers and their token costs, the default, and the user's sign-in and token state. Models the user's team doesn't allow are left out. Read this before requestRender.",
     inputSchema: schema({}),
     handler: async (_args, currentUser) => ({
-      ...listRenderModels(),
+      ...listRenderModels(currentUser),
       sources: {
         viewport:
           'what the shared viewport shows now (compose it with setCameraPose or a shot first, so the user sees the framing)',
@@ -315,8 +315,10 @@ export const mcpRenderTools = [
       },
       ['requestId']
     ),
-    handler: async ({ requestId, ...changes }) => {
-      const request = await updateRenderRequest(requestId, changes);
+    handler: async ({ requestId, ...changes }, currentUser) => {
+      const request = await updateRenderRequest(requestId, changes, {
+        user: currentUser
+      });
       return withImage(request);
     }
   },

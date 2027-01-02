@@ -59,6 +59,39 @@ const mayPublishTeamScene = (role, org) =>
   canManageOrg(role) ||
   (role === 'member' && !!org && org.membersCanPublish === true);
 
+// A team's AI model list (`allowedAiModels`): model ids as in
+// src/shared/constants/aiModels.js. Ids this deploy doesn't know are fine.
+const MAX_ALLOWED_AI_MODELS = 200;
+const AI_MODEL_ID_PATTERN = /^[a-z0-9][a-z0-9._/-]{0,79}$/i;
+const isValidAllowedAiModels = (ids) =>
+  Array.isArray(ids) &&
+  ids.length <= MAX_ALLOWED_AI_MODELS &&
+  ids.every((id) => typeof id === 'string' && AI_MODEL_ID_PATTERN.test(id));
+
+/**
+ * The AI models a user may use (#2370): null for all of them, else the ids
+ * that every team restricting them allows. Those are the active teams where
+ * they hold a seat, whichever one they work in, so switching team or to
+ * Personal changes nothing. A team they're in as 3DStreet staff counts only
+ * while it's their active team, as for who pays (resolveBillingOrg).
+ * Mirrored in src/shared/utils/aiModelPolicy.js.
+ * @param {Array<{ orgId, role, status, isStaff, allowedAiModels }>} orgs
+ */
+const allowedAiModelsOf = (orgs = [], activeOrgId = null) =>
+  orgs
+    .filter(
+      (org) =>
+        takesSeat(org.role) &&
+        org.status === 'active' &&
+        (!org.isStaff || org.orgId === activeOrgId) &&
+        Array.isArray(org.allowedAiModels)
+    )
+    .reduce(
+      (allowed, org) =>
+        allowed ? allowed.filter((id) => org.allowedAiModels.includes(id)) : org.allowedAiModels,
+      null
+    );
+
 const normalizeEmail = (email) =>
   typeof email === 'string' ? email.trim().toLowerCase() : '';
 
@@ -212,6 +245,8 @@ module.exports = {
   memberEditScopeOf,
   canEditTeamItem,
   mayPublishTeamScene,
+  isValidAllowedAiModels,
+  allowedAiModelsOf,
   normalizeEmail,
   isPlausibleEmail,
   emailDomain,

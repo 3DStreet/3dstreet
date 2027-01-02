@@ -41,6 +41,7 @@ const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const { FieldValue } = require('firebase-admin/firestore');
 const { assertAppCheck } = require('./app-check.js');
+const { CONSOLE_MODEL, assertAiModelAllowed } = require('./ai-model-policy.js');
 const { resolvePlanForUser } = require('./asset-quota.js');
 const { AGENT_GRACE_STEPS, agentStepsPerDay, agentLimitDetails, agentLimitMessage } = require('./ai-chat-limits.js');
 const { GoogleGenAI } = require('@google/genai');
@@ -294,6 +295,9 @@ const generateEditorChat = functions
       ]);
       return { dailyUsage: { ...agentLimitDetails(plan), ...usage } };
     }
+    // The user's teams must allow the model (#2370).
+    await assertAiModelAllowed(uid, CONSOLE_MODEL);
+
     const isAgent = data?.mode === 'agent';
     const kind = isAgent ? 'agent' : 'chat';
 

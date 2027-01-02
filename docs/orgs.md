@@ -63,6 +63,41 @@ Known gap: Storage rules can read only two Firestore documents per check,
 and a scene's files already use both (scene, membership). A member can
 still overwrite another member's scene thumbnail or screenshot under `own`.
 
+## AI models
+
+`orgs/{orgId}.allowedAiModels` (missing = every model), set by owners and
+admins in Team settings ("AI models", `orgUpdateSettings`): the ids of the
+models the team's owners, admins and members may use (#2370). Members see the
+list but can't change it.
+
+- It is an allowlist once saved: a model added to 3DStreet later, or a retired
+  one the server still accepts, is off until someone checks it. The first
+  change saves every known id but the one unchecked.
+- It follows the person, not the scene: it holds in personal scenes too, and
+  whichever team is active. With seats in several teams, only what all of them
+  allow. Only active teams count; a team joined as 3DStreet staff counts only
+  while it's the active one, as for who pays. Viewers hold no seat and aren't
+  restricted.
+- The whole list is saved at each change, so of two managers editing at the
+  same moment, the last one wins.
+
+The rule is `allowedAiModelsOf`, in `org-utils.js` and mirrored in
+`src/shared/utils/aiModelPolicy.js` (drift test
+`test/shared/ai-model-policy-sync.test.js`). Every callable that runs a model
+calls `assertAiModelAllowed` (`public/functions/ai-model-policy.js`) before
+any charge or provider call, and refuses with `permission-denied`, reason
+`ai-model-not-allowed`; asking again for a job that already exists still
+returns it. The pickers hide what isn't allowed, take an allowed model instead
+of a blocked default, and say the team turned AI off when none is left. On a
+refusal (a page opened before the change) the client reads its teams again.
+
+The settings list is `AI_MODEL_USES` in `src/shared/constants/aiModels.js`.
+Its ids are the picker's, except that the Console's model is `gemini-flash`
+whatever its version, and vid2scene's quality tiers are one model (`policyId`
+in `replicate-models.js`). **A new model must be in that list** (image and
+video models are, from their `maker` in `replicateModels.js`;
+`test/generator/ai-models-sync.test.js` guards it).
+
 ## Seats
 
 Seats used = non-staff members in a seat role + pending, unexpired invitations
@@ -150,14 +185,14 @@ team label.
 All written by the callables in `public/functions/orgs.js` (Admin SDK); the
 rules in `firestore.rules` only allow reads.
 
-| Document                      | Fields                                                                                                                                                                                                                                                                                                                                                                | Readable by                                               |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `orgs/{orgId}`                | name, plan, seats (null = no seat limit), siteLicense (true = no seat limit), storageLimitGb (null = per seat, only on teams from before pricing), status (`active`, `inactive`), domains, memberEditScope (`all`, `own`), memberCopyToPersonal (missing = off), membersSeeEmails (missing = off), membersCanPublish (missing = off), createdAt, createdBy, updatedAt | members                                                   |
-| `orgs/{orgId}/members/{uid}`  | uid, role, isStaff (true for 3DStreet staff; takes no seat), joinedAt, invitedBy, via (`invitation`, `domain`, `staff`)                                                                                                                                                                                                                                               | owners, admins and members; a viewer only their own       |
-| `orgs/{orgId}/contacts/{uid}` | uid, email, displayName: apart from members so the rules can guard them                                                                                                                                                                                                                                                                                               | owners, admins, the person; members when membersSeeEmails |
-| `orgs/{orgId}/departed/{uid}` | uid, removedBy, at: left or was removed; cleared on joining again                                                                                                                                                                                                                                                                                                     | nobody (functions only)                                   |
-| `orgInvitations/{id}`         | orgId, orgName, email (lowercase), role, status (`pending`, `accepted`, `declined`, `revoked`), invitedBy, inviterName, createdAt, expiresAt, lastSentAt, sendCount                                                                                                                                                                                                   | the invitee (verified email) and the org's managers       |
-| `userOrgs/{uid}`              | orgs: { [orgId]: role }, activeOrgId (the team switcher, null = Personal; [team-wallet.md](team-wallet.md))                                                                                                                                                                                                                                                           | the user                                                  |
+| Document                      | Fields                                                                                                                                                                                                                                                                                                                                                                                                 | Readable by                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| `orgs/{orgId}`                | name, plan, seats (null = no seat limit), siteLicense (true = no seat limit), storageLimitGb (null = per seat, only on teams from before pricing), status (`active`, `inactive`), domains, memberEditScope (`all`, `own`), memberCopyToPersonal (missing = off), membersSeeEmails (missing = off), membersCanPublish (missing = off), allowedAiModels (missing = all), createdAt, createdBy, updatedAt | members                                                   |
+| `orgs/{orgId}/members/{uid}`  | uid, role, isStaff (true for 3DStreet staff; takes no seat), joinedAt, invitedBy, via (`invitation`, `domain`, `staff`)                                                                                                                                                                                                                                                                                | owners, admins and members; a viewer only their own       |
+| `orgs/{orgId}/contacts/{uid}` | uid, email, displayName: apart from members so the rules can guard them                                                                                                                                                                                                                                                                                                                                | owners, admins, the person; members when membersSeeEmails |
+| `orgs/{orgId}/departed/{uid}` | uid, removedBy, at: left or was removed; cleared on joining again                                                                                                                                                                                                                                                                                                                                      | nobody (functions only)                                   |
+| `orgInvitations/{id}`         | orgId, orgName, email (lowercase), role, status (`pending`, `accepted`, `declined`, `revoked`), invitedBy, inviterName, createdAt, expiresAt, lastSentAt, sendCount                                                                                                                                                                                                                                    | the invitee (verified email) and the org's managers       |
+| `userOrgs/{uid}`              | orgs: { [orgId]: role }, activeOrgId (the team switcher, null = Personal; [team-wallet.md](team-wallet.md))                                                                                                                                                                                                                                                                                            | the user                                                  |
 
 Every membership change updates `userOrgs` in the same transaction.
 
@@ -176,7 +211,7 @@ written where others read them (a scene's `editLock.name`, a team asset's
 | `orgUpdate`                                              | staff                               | name, plan, seats, status, domains, siteLicense, storageLimitGb                                                 |
 | `orgDelete`                                              | staff                               | an empty team only (no members but staff, no scenes, no library assets); also its invitations, wallet, contract |
 | `orgRename`                                              | owner, admin                        | rename                                                                                                          |
-| `orgUpdateSettings`                                      | owner, admin                        | memberEditScope, memberCopyToPersonal, membersSeeEmails, membersCanPublish                                      |
+| `orgUpdateSettings`                                      | owner, admin                        | memberEditScope, memberCopyToPersonal, membersSeeEmails, membersCanPublish, allowedAiModels                     |
 | `orgInvite`                                              | owner, admin                        | invite emails with a role                                                                                       |
 | `orgResendInvitation`, `orgRevokeInvitation`             | owner, admin                        |                                                                                                                 |
 | `orgAcceptInvitation`, `orgDeclineInvitation`            | the invitee                         |                                                                                                                 |

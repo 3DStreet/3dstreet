@@ -459,6 +459,29 @@ describe('organizations (emulator)', () => {
     });
   });
 
+  describe('AI models (#2370)', () => {
+    it('managers set the list, and every seat reads it', async () => {
+      const { orgId, owner } = await newOrg();
+      const user = await makeUser();
+      const { invitationId } = await invite(orgId, owner.uid, user.email);
+      await orgs.acceptInvitation({ uid: user.uid, invitationId });
+      const set = (actorUid, allowedAiModels) =>
+        orgs.updateOrgSettings({ actorUid, orgId, allowedAiModels });
+      const read = async () =>
+        (await orgs.readUserOrgs(user.uid))[0].allowedAiModels;
+
+      expect(await read()).toBe(null);
+      await expectReason(set(user.uid, ['seedream']), 'not-manager');
+      for (const junk of ['seedream', null, [7], ['a b']]) {
+        await expectReason(set(owner.uid, junk), 'invalid-setting');
+      }
+      await set(owner.uid, ['seedream', 'google/veo-3.1', 'seedream']);
+      expect(await read()).toEqual(['seedream', 'google/veo-3.1']);
+      await set(owner.uid, []);
+      expect(await read()).toEqual([]);
+    });
+  });
+
   describe('domain auto-join and plan', () => {
     it('joins orgs claiming the verified email domain while seats last', async () => {
       const domain = `d${uniq()}.test`;

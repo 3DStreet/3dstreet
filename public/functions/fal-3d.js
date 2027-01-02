@@ -8,6 +8,7 @@ const { checkAndRefillImageTokensInternal, chargeGenerationTokens, spendableGenT
 const { refundToWallet } = require('./team-wallet.js');
 const { REPLICATE_MODELS } = require('./replicate-models.js');
 const { assertAppCheck } = require('./app-check.js');
+const { assertAiModelAllowed, policyModelOf } = require('./ai-model-policy.js');
 const { resolveLibraryOrg, generationDestination } = require('./generation-library.js');
 
 // Guard a uid before using it in a Storage/Firestore path. Mirrors the splat
@@ -452,6 +453,9 @@ const generateFalMesh = functions
         `Invalid model: ${model_id}`
       );
     }
+
+    // The user's teams must allow the model (#2370).
+    await assertAiModelAllowed(userId, policyModelOf(modelConfig));
 
     // These models are image-to-3D only.
     if (!input_image) {

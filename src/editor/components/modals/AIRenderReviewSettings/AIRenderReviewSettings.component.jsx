@@ -7,8 +7,10 @@ import {
   getOutputTiers,
   getTierTokenCost
 } from '@shared/constants/replicateModels.js';
+import { allowedAiModelsOf } from '@shared/utils/aiModelPolicy.js';
 import { describePromptStyle } from '@shared/constants/renderStyles.js';
 import { Button } from '../../elements';
+import { useAuthContext } from '../../../contexts';
 import {
   setReviewModel,
   setReviewStyle
@@ -23,6 +25,7 @@ import styles from './AIRenderReviewSettings.module.scss';
  */
 const AIRenderReviewSettings = ({ requests, run, disabled }) => {
   const intl = useIntl();
+  const { currentUser } = useAuthContext();
   const [first] = requests;
   const ids = requests.map((r) => r.requestId);
   const model = REPLICATE_MODELS[first.modelId];
@@ -38,6 +41,7 @@ const AIRenderReviewSettings = ({ requests, run, disabled }) => {
           run(() => setReviewModel(ids, { model: modelId }))
         }
         disabled={disabled}
+        allowedModels={allowedAiModelsOf(currentUser)}
       />
       <div
         className={styles.tiers}

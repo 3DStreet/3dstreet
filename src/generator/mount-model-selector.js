@@ -4,6 +4,7 @@
 
 import { createRoot } from 'react-dom/client';
 import AIModelSelector from '@shared/components/AIModelSelector';
+import { getAllowedModels } from './allowed-models.js';
 
 /**
  * Mount the ModelSelector component for image generation
@@ -36,6 +37,7 @@ export const mountModelSelector = (container, options) => {
         disabled={props.disabled}
         hasSourceImage={props.hasSourceImage}
         options={modelOptions}
+        allowedModels={getAllowedModels()}
       />
     );
   };

@@ -5,37 +5,15 @@
  * and email addresses (membersSeeEmails; otherwise @usernames). Owners and admins change it;
  * everyone else reads the current rule.
  */
-import { useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import posthog from 'posthog-js';
 import { memberEditScopeOf } from '@shared/utils/teamPermissions';
-import { orgErrorReason, updateOrgSettings } from '@shared/api/orgs';
-import { orgErrorMessage } from './orgMessages';
-import { useSettingsHost } from '../SettingsHost';
+import { useOrgSettings } from './useOrgSettings';
 import styles from './TeamSection.module.scss';
 
 export function TeamPermissionsSection({ org, canManage, onChanged }) {
   const intl = useIntl();
-  const { notify } = useSettingsHost();
-  const [busy, setBusy] = useState(false);
+  const { busy, save } = useOrgSettings(org.orgId, onChanged);
   const scope = memberEditScopeOf(org);
-
-  const save = async (settings) => {
-    setBusy(true);
-    try {
-      await updateOrgSettings(org.orgId, settings);
-      posthog.capture('org_settings_changed', {
-        org_id: org.orgId,
-        ...settings
-      });
-      await onChanged();
-    } catch (error) {
-      console.error('Error saving team settings:', error);
-      notify(orgErrorMessage(intl, orgErrorReason(error)), 'error');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const scopeLabels = {
     all: intl.formatMessage({

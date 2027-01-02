@@ -57,12 +57,12 @@ and the paying team as `billingOrgOf(currentUser)`
 `src/shared/settings/SettingsModal.jsx`: the sections on the left (tabs on
 a phone), the selected one on the right.
 
-| Section (id)                  | Holds                                                                                                                                                                             |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account (`account`)           | private: who is signed in, the provider, Log Out (`AccountSection`); their own plan (upgrade, or the Stripe portal), AI and geo token tiles, who pays their AI (`BillingSection`) |
-| Profile (`profile`)           | public: the @username (`UsernameEditor`); a picture and more later                                                                                                                |
-| Teams: {team} (`team`, orgId) | `TeamSection`: name (rename), plan and role, usage tiles (seats, storage, AI tokens), the per-member limit, members and invitations, what members can edit, Leave team            |
-| Teams: {team} (invited)       | a pending invitation (`usePendingInvitations`): opens it (`onOpenInvitation`)                                                                                                     |
+| Section (id)                  | Holds                                                                                                                                                                                                    |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account (`account`)           | private: who is signed in, the provider, Log Out (`AccountSection`); their own plan (upgrade, or the Stripe portal), AI and geo token tiles, who pays their AI (`BillingSection`)                        |
+| Profile (`profile`)           | public: the @username (`UsernameEditor`); a picture and more later                                                                                                                                       |
+| Teams: {team} (`team`, orgId) | `TeamSection`: name (rename), plan and role, usage tiles (seats, storage, AI tokens), the per-member limit, members and invitations, what members can edit, which AI models the team may use, Leave team |
+| Teams: {team} (invited)       | a pending invitation (`usePendingInvitations`): opens it (`onOpenInvitation`)                                                                                                                            |
 
 The version is at the foot of the section list. Settings opens on Account.
 
