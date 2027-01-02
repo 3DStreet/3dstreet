@@ -53,7 +53,18 @@ import {
 import { isConsoleAgentEnabled } from '../../lib/agent/agentFlag.js';
 import { undoRun, undoableEdits } from '../../lib/agent/agentUndo.js';
 import { lazyOrReload } from '../modals/LoadOnOpen/lazyOrReload.jsx';
+import {
+  setAssistantOn,
+  useAssistantSwitch
+} from '../../lib/agent/assistantSwitch.js';
 import { AssistantUsageRing } from './AssistantUsageRing.jsx';
+import {
+  CommandSuggestions,
+  HandCommandMessage,
+  SUGGESTIONS_ID,
+  suggestionId
+} from './HandCommands.jsx';
+import { useHandCommands } from './useHandCommands.js';
 
 // Few sessions reach the daily limit, so its card is a chunk of its own.
 const AgentLimitCard = lazyOrReload(
@@ -145,7 +156,22 @@ const HELP_EXAMPLES = [
   'Rename the scene to "Market Street redesign"'
 ];
 
+// The same card without the assistant: lines that build a scene step by step.
+const HAND_HELP_EXAMPLES = [
+  '/add 60 ft Street',
+  '/add Bike Lane on the left',
+  '/add 5 trees on Sidewalk',
+  '/add Bench next to Tree',
+  '/sky sunny-morning',
+  '/undo'
+];
+
 const HELP_COMMANDS = [
+  {
+    command: '/',
+    description:
+      'Everything you can do by hand, with suggestions as you type. Works without the assistant'
+  },
   {
     command: '/mcp',
     description:
@@ -950,6 +976,17 @@ const AgentRunMessage = ({ run, isLatest, isLoading, onContinue }) => {
   );
 };
 
+const ASSISTANT_COMMAND = {
+  on: {
+    command: '/assistant on',
+    description: 'Ask the AI assistant in your own words'
+  },
+  off: {
+    command: '/assistant off',
+    description: 'Use the Console without AI: everything you type is a command'
+  }
+};
+
 function AIChatPanel() {
   const intl = useIntl();
   // Survives the panel unmounting while the viewer is open (#2281).
@@ -966,6 +1003,8 @@ function AIChatPanel() {
   const chatContainerRef = useRef(null);
   const textareaRef = useRef(null);
   const { currentUser } = useAuthContext();
+  const isAssistantOff = useAssistantSwitch((state) => state.isOff);
+  const isAssistantOn = Boolean(currentUser) && !isAssistantOff;
   const setModal = useStore((state) => state.setModal);
   const rightPanelTab = useStore((state) => state.rightPanelTab);
   const setRightPanelTab = useStore((state) => state.setRightPanelTab);
@@ -1098,10 +1137,8 @@ function AIChatPanel() {
   // Focus the textarea when the console tab becomes active so Enter sends the
   // command instead of re-clicking the tab button that was just focused.
   useEffect(() => {
-    if (rightPanelTab === 'console' && currentUser) {
-      textareaRef.current?.focus();
-    }
-  }, [rightPanelTab, currentUser]);
+    if (rightPanelTab === 'console') textareaRef.current?.focus();
+  }, [rightPanelTab]);
 
   // Resize the textarea to fit its content. Runs after DOM updates and
   // before paint so the user never sees a one-frame flash at the wrong size.
@@ -1236,9 +1273,7 @@ function AIChatPanel() {
               type: 'help',
               auto: true,
               id: `help_${Date.now()}_${Math.random().toString(16).slice(2)}`,
-              timestamp: new Date(),
-              examples: HELP_EXAMPLES,
-              commands: HELP_COMMANDS
+              timestamp: new Date()
             }
           ]
     );
@@ -1767,9 +1802,7 @@ function AIChatPanel() {
     const helpMessage = {
       type: 'help',
       id: `help_${Date.now()}_${Math.random().toString(16).slice(2)}`,
-      timestamp: new Date(),
-      examples: HELP_EXAMPLES,
-      commands: HELP_COMMANDS
+      timestamp: new Date()
     };
     setMessages((prev) => [...prev, userMessage, helpMessage]);
   };
@@ -1814,23 +1847,53 @@ function AIChatPanel() {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
 
+  const hand = useHandCommands({
+    input,
+    setInput,
+    isHandOnly: !isAssistantOn,
+    currentUser,
+    onPanelAction: (action, line) => {
+      if (action.type === 'help') showHelpMessage(line);
+      else if (action.type === 'mcp') showMCPHelpMessage(line);
+      else if (action.type === 'log') downloadAgentLog();
+      else if (action.type === 'assistant') switchAssistant(action.on, line);
+    }
+  });
+
+  const switchAssistant = (on, line) => {
+    setAssistantOn(on);
+    if (!on) stopConsoleAgent();
+    setMessages((prev) => [
+      ...prev,
+      {
+        type: 'handCommand',
+        id: `assistant_${Date.now()}`,
+        timestamp: new Date(),
+        input: line,
+        status: 'done',
+        text: !on
+          ? 'The assistant is off on this device. Everything you type is a command, and nothing is sent to an AI.'
+          : currentUser
+            ? 'The assistant is on. Ask in your own words, or start with / for a command.'
+            : 'The assistant is on. Log in to ask it something.'
+      }
+    ]);
+  };
+
+  /** Put a line in the input to be read, changed or sent. */
+  const offerInput = (text) => {
+    hand.type(text);
+    textareaRef.current?.focus();
+  };
+
   // Handler for the send button in the chat interface
   const handleSendMessage = async () => {
     const currentInput = input;
+    if (hand.isHandLine) {
+      hand.run(currentInput);
+      return;
+    }
     setInput(''); // Clear the input field immediately
-    const trimmed = currentInput.trim().toLowerCase();
-    if (trimmed.startsWith('/help')) {
-      showHelpMessage(currentInput);
-      return;
-    }
-    if (trimmed === '/mcp') {
-      showMCPHelpMessage(currentInput);
-      return;
-    }
-    if (trimmed === '/log') {
-      downloadAgentLog();
-      return;
-    }
     await processMessage(currentInput);
   };
 
@@ -2008,39 +2071,55 @@ function AIChatPanel() {
                 <div key={message.id} className={styles.helpMessage}>
                   <div className={styles.helpHeader}>Try one of these:</div>
                   <div className={styles.helpExamples}>
-                    {message.examples.map((ex) => (
+                    {(isAssistantOn ? HELP_EXAMPLES : HAND_HELP_EXAMPLES).map(
+                      (ex) => (
+                        <button
+                          key={ex}
+                          type="button"
+                          className={styles.helpExampleButton}
+                          onClick={() => offerInput(ex)}
+                        >
+                          {ex}
+                        </button>
+                      )
+                    )}
+                  </div>
+                  <div className={styles.helpHeader}>Commands:</div>
+                  <div className={styles.helpExamples}>
+                    {[
+                      ...HELP_COMMANDS,
+                      ...(currentUser
+                        ? [ASSISTANT_COMMAND[isAssistantOn ? 'off' : 'on']]
+                        : [])
+                    ].map((cmd) => (
                       <button
-                        key={ex}
+                        key={cmd.command}
                         type="button"
                         className={styles.helpExampleButton}
-                        onClick={() => setInput(ex)}
+                        onClick={() => offerInput(cmd.command)}
+                        title={cmd.description}
                       >
-                        {ex}
+                        <code>{cmd.command}</code> — {cmd.description}
                       </button>
                     ))}
                   </div>
-                  {message.commands && message.commands.length > 0 && (
-                    <>
-                      <div className={styles.helpHeader}>Commands:</div>
-                      <div className={styles.helpExamples}>
-                        {message.commands.map((cmd) => (
-                          <button
-                            key={cmd.command}
-                            type="button"
-                            className={styles.helpExampleButton}
-                            onClick={() => setInput(cmd.command)}
-                            title={cmd.description}
-                          >
-                            <code>{cmd.command}</code> — {cmd.description}
-                          </button>
-                        ))}
-                      </div>
-                    </>
+                  {isAssistantOn && (
+                    <div className={styles.helpModelInfo}>
+                      Model: {AI_MODEL_ID}
+                    </div>
                   )}
-                  <div className={styles.helpModelInfo}>
-                    Model: {AI_MODEL_ID}
-                  </div>
                 </div>
+              );
+            } else if (message.type === 'handCommand') {
+              return (
+                <HandCommandMessage
+                  key={message.id}
+                  message={message}
+                  onChoose={(line) => {
+                    hand.take(line);
+                    textareaRef.current?.focus();
+                  }}
+                />
               );
             } else if (message.type === 'agentRun') {
               return (
@@ -2220,32 +2299,45 @@ function AIChatPanel() {
         </div>
 
         <div className={styles.chatInputContainer}>
+          <CommandSuggestions hand={hand} />
           <div className={styles.chatInput}>
             <textarea
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => hand.type(e.target.value)}
+              onFocus={hand.load}
+              onClick={hand.open}
+              onBlur={hand.close}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  if (e.shiftKey) {
-                    return;
-                  } else if (currentUser) {
-                    e.preventDefault();
-                    handleSendMessage();
-                  }
+                if (hand.onKey(e)) {
+                  e.preventDefault();
+                  return;
+                }
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSendMessage();
                 }
               }}
+              aria-autocomplete="list"
+              aria-controls={
+                hand.suggestions.length ? SUGGESTIONS_ID : undefined
+              }
+              aria-activedescendant={
+                hand.active >= 0 ? suggestionId(hand.active) : undefined
+              }
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={!hand.isHandLine}
               placeholder={intl.formatMessage({
                 id: 'aiChatPanel.inputPlaceholder',
                 defaultMessage: 'Type a command or type /help for options'
               })}
-              disabled={!currentUser}
               rows="1"
               className={styles.chatTextarea}
               ref={textareaRef}
             />
             <div className={styles.actionButtons}>
               <div className={styles.rightButtons}>
-                {currentUser && isConsoleAgentEnabled() && (
+                {isAssistantOn && isConsoleAgentEnabled() && (
                   <AssistantUsageRing
                     currentUser={currentUser}
                     isVisible={rightPanelTab === 'console'}
@@ -2256,7 +2348,7 @@ function AIChatPanel() {
                     onClick={() => setShowResetConfirm(true)}
                     className={`${styles.resetButton} ${styles.greenIcon}`}
                     title="Reset console"
-                    disabled={isLoading || !currentUser}
+                    disabled={isLoading}
                   >
                     <AwesomeIcon icon={faRotate} />
                   </button>
@@ -2274,7 +2366,7 @@ function AIChatPanel() {
                   <button
                     className={styles.sendButton}
                     onClick={handleSendMessage}
-                    disabled={isLoading || !currentUser}
+                    disabled={isLoading}
                     title="Send"
                   >
                     <ArrowUp24Icon />
@@ -2284,18 +2376,14 @@ function AIChatPanel() {
             </div>
           </div>
 
-          {!currentUser && (
-            <div
-              className={styles.proOverlay}
+          {!currentUser && !isAssistantOff && (
+            <button
+              type="button"
+              className={styles.loginHint}
               onClick={() => setModal('signin')}
             >
-              <div className={styles.proOverlayContent}>
-                <span role="img" aria-label="lock">
-                  🔒
-                </span>
-                <span>Please log in to send commands</span>
-              </div>
-            </div>
+              Log in to ask the AI assistant. Commands work without it.
+            </button>
           )}
         </div>
       </div>

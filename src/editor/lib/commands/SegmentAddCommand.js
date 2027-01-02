@@ -61,7 +61,10 @@ export class SegmentAddCommand extends Command {
       elevation: typeof segment.elevation === 'number' ? segment.elevation : 0,
       direction: segment.direction || 'none',
       color: segment.color || '#888888',
-      surface: segment.surface || 'asphalt'
+      surface: segment.surface || 'asphalt',
+      // Which buildings or waterfront a boundary shows, and at which edge.
+      ...(segment.variant ? { variant: segment.variant } : {}),
+      ...(segment.side ? { side: segment.side } : {})
     };
     segmentEl.setAttribute('street-segment', segmentData);
     segmentEl.setAttribute(

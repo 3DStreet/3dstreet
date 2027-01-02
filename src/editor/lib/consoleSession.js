@@ -15,6 +15,8 @@ export const useConsoleSessionStore = create(() => ({
   input: '',
   isLoading: false,
   latestResponseId: null,
+  // Commands typed by hand, oldest first, for Up (useHandCommands.js).
+  recentCommands: [],
   // The Console agent's transcript (Gemini `contents`) and its `/log` entries.
   agentContents: [],
   agentLog: [],

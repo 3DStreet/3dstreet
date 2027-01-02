@@ -20,7 +20,8 @@ export class EntityCloneCommand extends Command {
   };
 
   // Editor callers pass the entity directly; the LLM registry passes the
-  // `{entity}` payload its id-resolution produces. Accept both.
+  // `{entity}` payload its id-resolution produces. Accept both. `position`
+  // (in the payload, "x y z", parent-relative) puts the clone elsewhere.
   constructor(editor, entityOrPayload) {
     super(editor);
 
@@ -34,6 +35,7 @@ export class EntityCloneCommand extends Command {
       entity.id = createUniqueId();
     }
     this.entityIdToClone = entity.id;
+    this.position = entityOrPayload.isEntity ? null : entityOrPayload.position;
     this.entityId = null;
     this.detachedClone = null;
   }
@@ -47,6 +49,15 @@ export class EntityCloneCommand extends Command {
       // redo entityclone with the same new ids, redo entityupdate that has a ref to a new id.
       if (!this.detachedClone) {
         this.detachedClone = cloneEntityImpl(entityToClone);
+        if (this.position && this.detachedClone) {
+          // The plain attribute, which is what cloneNode copies; A-Frame's own
+          // setAttribute keeps the value to itself.
+          HTMLElement.prototype.setAttribute.call(
+            this.detachedClone,
+            'position',
+            this.position
+          );
+        }
       }
       if (!this.detachedClone) return;
       const clone = this.detachedClone.cloneNode(true);

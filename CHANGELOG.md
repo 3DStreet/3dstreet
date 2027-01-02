@@ -9,6 +9,12 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Build a street by typing.** Type `/` in the _Console_ for commands that
+  complete themselves as you type: _add 60 ft street_, _add 5 trees on sidewalk_,
+  _sky night_. A line shows what will happen before you press Enter. No account
+  and no AI needed, and if you say it your own way ("make it feel greener"), it
+  suggests commands to pick from. Prefer no AI at all? Type `/assistant off`
+  ([#2186](https://github.com/3DStreet/3dstreet/issues/2186)).
 - **Buildings no longer trap the camera.** Zoom in on something behind a building
   and you now pass through instead of slowing to a stop at the wall. Orbit into a
   building and you keep turning around the same point, and the camera stays where

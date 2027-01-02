@@ -1,0 +1,163 @@
+@use '../../style/variables';
+
+.popup {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: #2d2d2d;
+  border: 1px solid variables.$purple-500;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  color: variables.$white;
+  font-size: 13px;
+}
+
+.list {
+  max-height: min(280px, 40vh);
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+
+  &.active {
+    background-color: rgba(119, 77, 238, 0.5);
+  }
+
+  &.hint {
+    cursor: default;
+    background: none;
+    font-style: italic;
+  }
+}
+
+.thumbnail {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.swatch {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+}
+
+.label {
+  flex-shrink: 0;
+  max-width: 65%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 12px;
+}
+
+.preview {
+  padding: 8px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.65);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+
+  &:first-child {
+    border-top: none;
+  }
+
+  &.ready {
+    color: variables.$white;
+  }
+
+  kbd {
+    margin-right: 4px;
+    padding: 1px 6px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 11px;
+  }
+}
+
+.usage {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+.message {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 2px;
+  color: variables.$white;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.input {
+  color: rgba(255, 255, 255, 0.65);
+  font-family: monospace;
+
+  &::before {
+    content: '› ';
+  }
+}
+
+.failed .text {
+  color: #ffb74d;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.choice {
+  padding: 4px 10px;
+  background: none;
+  border: 1px solid rgba(119, 77, 238, 0.45);
+  border-radius: 6px;
+  color: variables.$white;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba(119, 77, 238, 0.18);
+    border-color: rgba(119, 77, 238, 0.7);
+  }
+}

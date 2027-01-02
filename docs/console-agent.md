@@ -8,6 +8,9 @@ why the same editor gave it far better results.
 
 ## Turning it off
 
+`/assistant off` turns the assistant off for this device: the Console then takes
+only commands ([console-commands.md](console-commands.md)).
+
 The agent is on everywhere (`agentFlag.js`). `?agent=off` brings the older
 one-shot assistant back for a page load; it is still in `AIChatPanel.jsx`.
 Delete that path once the agent has proved itself in production.
