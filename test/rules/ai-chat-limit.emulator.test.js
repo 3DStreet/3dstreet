@@ -125,3 +125,51 @@ it('tells the day’s usage without using a step', async () => {
     resetAt: null
   });
 });
+
+it('refuses a model that is not on the list, without using a step', async () => {
+  const { uid } = await userWithSteps(12);
+  await expect(
+    send(uid, { ...step(1), model: 'gemini-3-pro-image-preview' })
+  ).rejects.toMatchObject({ code: 'invalid-argument' });
+  const { dailyUsage, models } = await send(uid, { mode: 'usage' });
+  expect(dailyUsage.used).toBe(12);
+  expect(models.map((model) => model.id)).toEqual(['gemini-3.8-flash']);
+});
+
+it('runs an OpenAI step once the key is set', async () => {
+  const { uid } = await userWithSteps(12);
+  process.env.OPEN_AI_API_KEY = 'sk-test';
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          status: 'completed',
+          output: [
+            {
+              type: 'function_call',
+              call_id: 'c1',
+              name: 'undo',
+              arguments: '{}'
+            }
+          ]
+        })
+      )
+  );
+  try {
+    const reply = await send(uid, { ...step(1), model: 'gpt-6.1-terra' });
+    expect(reply).toMatchObject({
+      text: '',
+      functionCalls: [{ name: 'undo', args: {}, id: 'c1' }],
+      content: { role: 'model' },
+      dailyUsage: { used: 13 }
+    });
+    const [url, { body }] = fetchMock.mock.calls.find(([u]) =>
+      String(u).includes('openai.com')
+    );
+    expect(url).toBe('https://api.openai.com/v1/responses');
+    expect(JSON.parse(body).model).toBe('gpt-6.1-terra');
+  } finally {
+    fetchMock.mockRestore();
+    delete process.env.OPEN_AI_API_KEY;
+  }
+});

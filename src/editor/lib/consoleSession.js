@@ -18,6 +18,11 @@ export const useConsoleSessionStore = create(() => ({
   // The Console agent's transcript (Gemini `contents`) and its `/log` entries.
   agentContents: [],
   agentLog: [],
+  // The model that transcript is from; another one gets only its words.
+  agentContentsModel: null,
+  // The models on offer, and the user's pick (agentModels.js).
+  agentModels: [],
+  pickedModel: null,
   // The day's assistant steps as the server last said (AssistantUsageRing.jsx).
   agentUsage: null,
   mcpReadOnly: false,

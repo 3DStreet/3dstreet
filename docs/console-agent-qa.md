@@ -1,6 +1,6 @@
 # Console agent: QA by the agent itself
 
-Gemini tries the [Console agent](console-agent.md) on staging and writes up its
+The model tries the [Console agent](console-agent.md) on staging and writes up its
 experience for the developers. Its report says how the tools felt to use; the
 `/log` file says what really happened. **Keep both**: a model's account of its
 own work is not evidence.
@@ -103,6 +103,23 @@ Please try these by hand and note what happens:
 - [ ] Press **View** or **Play** during a run and come back: the chat is whole.
 - [ ] Start a new scene during a run: nothing lands in the new scene.
 - [ ] Ask a plain question ("how wide is the bike lane?"): it changes nothing.
+
+## Comparing models
+
+Run the whole session once per model (Gemini 3.8 Flash, GPT-6.1 Terra, GPT-6.2
+Sol), each from a fresh scene after resetting the Console, on the same build.
+`/log` names the model. For each run compare task results, `ms` and steps per
+request, and real cost from the token counts:
+
+```text
+input  = promptTokens - cachedTokens - cacheWriteTokens
+cost   = input x input price + cachedTokens x cached price
+       + cacheWriteTokens x cache write price (OpenAI only)
+       + (outputTokens + thoughtsTokens) x output price
+```
+
+Also pick another model halfway through a conversation once, and check that the
+next request works and still knows what was said.
 
 ## Comparing
 

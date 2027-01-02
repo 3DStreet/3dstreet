@@ -51,8 +51,13 @@ import {
   useConsoleSessionStore
 } from '../../lib/consoleSession.js';
 import { isConsoleAgentEnabled } from '../../lib/agent/agentFlag.js';
+import {
+  currentAgentModel,
+  DEFAULT_AGENT_MODEL
+} from '../../lib/agent/agentModels.js';
 import { undoRun, undoableEdits } from '../../lib/agent/agentUndo.js';
 import { lazyOrReload } from '../modals/LoadOnOpen/lazyOrReload.jsx';
+import { AssistantModelPicker } from './AssistantModelPicker.jsx';
 import { AssistantUsageRing } from './AssistantUsageRing.jsx';
 
 // Few sessions reach the daily limit, so its card is a chunk of its own.
@@ -98,7 +103,8 @@ function resetConsoleAgent() {
   }
 }
 
-const AI_MODEL_ID = 'gemini-3.8-flash';
+// The one-shot assistant (`?agent=off`) runs on the default model only.
+const AI_MODEL_ID = DEFAULT_AGENT_MODEL.id;
 let AI_CONVERSATION_ID = uuidv4();
 
 // A scene load clears the history (a null command), which ends the console
@@ -971,6 +977,8 @@ function AIChatPanel() {
   const setRightPanelTab = useStore((state) => state.setRightPanelTab);
 
   const modelRef = useRef(null);
+  const agentModel = useConsoleSessionStore(currentAgentModel);
+  const helpModelId = isConsoleAgentEnabled() ? agentModel.id : AI_MODEL_ID;
   // Set when the user explicitly opts into MCP (typed `/mcp` or arrived via
   // the auto-pair URL). Used to gate the post-pair success message so users
   // who never engaged with MCP don't see a "return to your MCP client"
@@ -1282,8 +1290,7 @@ function AIChatPanel() {
       await agent.runConsoleAgent({
         text: messageText,
         currentUser,
-        conversationId: AI_CONVERSATION_ID,
-        modelId: AI_MODEL_ID
+        conversationId: AI_CONVERSATION_ID
       });
       return;
     }
@@ -1910,10 +1917,15 @@ function AIChatPanel() {
       }
     }
 
+    // An agent run says which model it used; the one-shot assistant has one.
+    const ratedModel =
+      relatedMessages.find((msg) => msg.type === 'agentRun')?.model ||
+      DEFAULT_AGENT_MODEL;
+
     // Log the rating to PostHog using the existing trace structure with user feedback
     posthog.capture('$ai_generation', {
-      $ai_model: AI_MODEL_ID,
-      $ai_provider: 'vertexai',
+      $ai_model: ratedModel.id,
+      $ai_provider: ratedModel.provider,
       $ai_trace_id: AI_CONVERSATION_ID,
       $ai_input: [
         {
@@ -1937,7 +1949,7 @@ function AIChatPanel() {
       ai_function_count: functionCalls.length,
       ai_function_names: functionCalls.map((fc) => fc.name).join(', '),
       ai_had_errors: functionCalls.some((fc) => fc.status === 'error'),
-      $ai_model: AI_MODEL_ID
+      $ai_model: ratedModel.id
     });
 
     // Mark the response as rated in our local state
@@ -2038,7 +2050,7 @@ function AIChatPanel() {
                     </>
                   )}
                   <div className={styles.helpModelInfo}>
-                    Model: {AI_MODEL_ID}
+                    Model: {helpModelId}
                   </div>
                 </div>
               );
@@ -2246,10 +2258,13 @@ function AIChatPanel() {
             <div className={styles.actionButtons}>
               <div className={styles.rightButtons}>
                 {currentUser && isConsoleAgentEnabled() && (
-                  <AssistantUsageRing
-                    currentUser={currentUser}
-                    isVisible={rightPanelTab === 'console'}
-                  />
+                  <>
+                    <AssistantModelPicker disabled={isLoading} />
+                    <AssistantUsageRing
+                      currentUser={currentUser}
+                      isVisible={rightPanelTab === 'console'}
+                    />
+                  </>
                 )}
                 {messages.length > 0 && (
                   <button

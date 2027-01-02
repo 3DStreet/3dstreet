@@ -1,6 +1,6 @@
 /* global VERSION */
 /**
- * The Console's Gemini assistant as an agent: runs `agentLoop.js` over the
+ * The Console's assistant as an agent: runs `agentLoop.js` over the
  * same tools and executor as WebMCP and writes what happens to the console
  * session. Lives outside React, because the panel unmounts in the viewer while
  * a run goes on. Design and limits: docs/console-agent.md.
@@ -19,9 +19,15 @@ import { RENDER_TOOL_NAMES } from '../mcp/renderTools.js';
 import { sceneSaveMode } from '../sceneAccess.js';
 import { captureViewportScreenshot } from '../viewportScreenshot.js';
 import { waitForSceneAssets } from './agentAssets.js';
-import { describeScene, fitTranscript, userTurn } from './agentContents.js';
+import {
+  describeScene,
+  fitTranscript,
+  userTurn,
+  wordsOnly
+} from './agentContents.js';
 import { shrinkImageBlocks } from './agentImages.js';
 import { runAgentLoop } from './agentLoop.js';
+import { currentAgentModel } from './agentModels.js';
 import { getAgentSystemPrompt } from './agentPrompt.js';
 import { lastUndoId, undoRun, undoableEdits } from './agentUndo.js';
 
@@ -163,12 +169,7 @@ export function resetConsoleAgent() {
   });
 }
 
-export async function runConsoleAgent({
-  text,
-  currentUser,
-  conversationId,
-  modelId
-}) {
+export async function runConsoleAgent({ text, currentUser, conversationId }) {
   if (activeRun || session().isLoading) return;
   const run = { controller: new AbortController() };
   activeRun = run;
@@ -195,10 +196,14 @@ export async function runConsoleAgent({
 
   patchSession({ isLoading: true, latestResponseId: runId });
   addMessage({ role: 'user', content: text, responseId: undefined });
-  logEntry({ type: 'request', runId, text });
+  // One model for the whole run, whatever is picked meanwhile.
+  const model = currentAgentModel();
+  logEntry({ type: 'request', runId, text, model: model.id });
 
   const undoIdBefore = lastUndoId();
-  const history = session().agentContents;
+  const { agentContents, agentContentsModel } = session();
+  const history =
+    agentContentsModel === model.id ? agentContents : wordsOnly(agentContents);
   let messageId = null;
   // One try per run: a declined or failed save must not be nagged about.
   let triedSaving = false;
@@ -217,6 +222,7 @@ export async function runConsoleAgent({
         finishReason,
         promptTokens: usage.promptTokenCount,
         cachedTokens: usage.cachedContentTokenCount,
+        cacheWriteTokens: usage.cacheWriteTokenCount,
         outputTokens: usage.candidatesTokenCount,
         thoughtsTokens: usage.thoughtsTokenCount,
         calls: calls.map((call) => call.name),
@@ -224,8 +230,8 @@ export async function runConsoleAgent({
       });
       const empty = !event.text && !calls.length;
       posthog.capture('$ai_generation', {
-        $ai_model: modelId,
-        $ai_provider: 'vertexai',
+        $ai_model: model.id,
+        $ai_provider: model.provider,
         $ai_trace_id: conversationId,
         $ai_input: [
           { role: 'user', content: step === 1 ? text : `[agent step ${step}]` }
@@ -309,6 +315,7 @@ export async function runConsoleAgent({
       onEvent,
       sendStep: async ({ contents, allowTools, note, step }) => {
         const reply = await sendAgentStep({
+          model: model.id,
           contents,
           tools,
           allowTools,
@@ -366,7 +373,10 @@ export async function runConsoleAgent({
     // of this one, so an old scene never contradicts the current one.
     const kept = [...outcome.contents];
     kept[history.length] = userTurn(text);
-    patchSession({ agentContents: fitTranscript(kept, { maxImages: 1 }) });
+    patchSession({
+      agentContents: fitTranscript(kept, { maxImages: 1 }),
+      agentContentsModel: model.id
+    });
 
     if (dailyLimit) {
       // instrument.js reports it to Sentry. Importing Sentry here, in a lazy
@@ -395,8 +405,8 @@ export async function runConsoleAgent({
         isRecoverable: true
       });
       posthog.capture('$ai_generation', {
-        $ai_model: modelId,
-        $ai_provider: 'vertexai',
+        $ai_model: model.id,
+        $ai_provider: model.provider,
         $ai_trace_id: conversationId,
         $ai_input: [{ role: 'user', content: text }],
         $ai_is_error: true,
@@ -420,7 +430,7 @@ export async function runConsoleAgent({
     };
     // Nothing ran when the limit was reached before the first step.
     if (steps || !refusal) {
-      addMessage({ type: 'agentRun', id: uid(), ...summary });
+      addMessage({ type: 'agentRun', id: uid(), model, ...summary });
     }
     if (stopReason !== 'dailyLimit') {
       addMessage({ type: 'rating', id: uid(), isRated: false });
@@ -437,6 +447,8 @@ export async function runConsoleAgent({
     });
     posthog.capture('ai_agent_run', {
       $ai_trace_id: conversationId,
+      $ai_model: model.id,
+      $ai_provider: model.provider,
       ai_run_id: runId,
       ai_stop_reason: stopReason,
       ai_steps: steps,

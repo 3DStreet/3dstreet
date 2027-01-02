@@ -73,13 +73,14 @@ const AGENT_STEP_TIMEOUT_MS = 125000;
 
 /**
  * One step of the Console agent (`src/editor/lib/agent/`): the whole
- * transcript in, the model's next turn out. `content` is Gemini's own content
- * object and must be put back in the transcript unchanged, or the next step is
- * refused (thought signatures). `runStep` counts from 1 in each run: a run under
+ * transcript in, the model's next turn out. `content` has Gemini's shape with
+ * every provider and must be put back in the transcript unchanged: it carries
+ * the model's reasoning state. `model` is an id from `getAgentUsage`. `runStep` counts from 1 in each run: a run under
  * way may go a little over the daily limit. `dailyUsage` is the day's steps so
  * far: { used, limit, grace, resetAt, tier, membership, nextLimit }.
  */
 export async function sendAgentStep({
+  model,
   contents,
   systemPrompt,
   tools,
@@ -91,6 +92,7 @@ export async function sendAgentStep({
   });
   const { data } = await generateEditorChat({
     mode: 'agent',
+    model,
     contents,
     systemInstruction: systemPrompt,
     tools,
@@ -105,11 +107,11 @@ export async function sendAgentStep({
   };
 }
 
-/** The day's agent steps so far, without using one. */
+/** The day's agent steps so far, without using one, and the models on offer. */
 export async function getAgentUsage() {
   const { data } = await httpsCallable(
     functions,
     'generateEditorChat'
   )({ mode: 'usage' });
-  return data?.dailyUsage || null;
+  return { usage: data?.dailyUsage || null, models: data?.models || [] };
 }

@@ -849,6 +849,33 @@
 }
 
 // The day's assistant steps, beside Send (AssistantUsageRing.jsx).
+// Inside the input's button row, so it must give way in a narrow panel.
+.modelPicker {
+  min-width: 0;
+  max-width: 130px;
+  padding: 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: variables.$gray-400;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: variables.$white;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  option {
+    color: initial;
+  }
+}
+
 .usageRing {
   display: flex;
   padding: 4px;

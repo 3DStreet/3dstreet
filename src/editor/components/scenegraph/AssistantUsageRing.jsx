@@ -1,7 +1,8 @@
 /**
  * The day's assistant steps as a ring beside Send: how much is used, and on
  * hover how many are left and when they come back (docs/console-agent.md).
- * Each reply updates it; opening the Console asks for the first count.
+ * Each reply updates it; opening the Console asks for the first count, which
+ * also brings the models on offer (AssistantModelPicker.jsx).
  */
 import { useEffect, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -31,10 +32,12 @@ export const AssistantUsageRing = ({ currentUser, isVisible }) => {
     askedFor.current = account;
     const before = useConsoleSessionStore.getState().agentUsage;
     getAgentUsage().then(
-      (next) => {
+      ({ usage: next, models }) => {
         // A step answered meanwhile, or another account: that count is newer.
         const { agentUsage } = useConsoleSessionStore.getState();
-        if (next && askedFor.current === account && agentUsage === before) {
+        if (askedFor.current !== account) return;
+        useConsoleSessionStore.setState({ agentModels: models });
+        if (next && agentUsage === before) {
           useConsoleSessionStore.setState({ agentUsage: next });
         }
       },

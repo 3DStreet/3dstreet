@@ -12,7 +12,8 @@
  *
  * This callable is now the ONLY path to the model. It:
  *   - requires Firebase Auth (every call is attributable to a uid)
- *   - HARDCODES the model (text only) and ignores any client-supplied model
+ *   - runs only the models in ai-chat-models.js (text only): the agent's client
+ *     may name one of them, the one-shot assistant always gets the default
  *   - rate-limits per uid (caps a single compromised/abusive account)
  *   - clamps output tokens and rejects oversized inputs
  *
@@ -29,7 +30,11 @@
  *     calls once per step; the reply carries the model's `content` verbatim,
  *     because its thought signatures must come back unchanged on the next step.
  * `mode: 'usage'` only returns the day's agent steps (`dailyUsage`, which every
- * agent reply carries too); it calls no model and counts nothing.
+ * agent reply carries too) and the models on offer; it calls no model and
+ * counts nothing.
+ *
+ * Two providers: Gemini below, OpenAI (agent only) in ai-chat-openai.js. Both
+ * answer in Gemini's terms, so the browser knows one transcript shape.
  *
  * SDK: @google/genai with the Vertex backend, pointed at the `global` location
  * (works for GA Gemini models and avoids regional 404s on new releases). (The
@@ -43,6 +48,13 @@ const { FieldValue } = require('firebase-admin/firestore');
 const { assertAppCheck } = require('./app-check.js');
 const { resolvePlanForUser } = require('./asset-quota.js');
 const { AGENT_GRACE_STEPS, agentStepsPerDay, agentLimitDetails, agentLimitMessage } = require('./ai-chat-limits.js');
+const {
+  DEFAULT_CHAT_MODEL,
+  availableChatModels,
+  openAIKey,
+  resolveChatModel
+} = require('./ai-chat-models.js');
+const { callOpenAI } = require('./ai-chat-openai.js');
 const { GoogleGenAI } = require('@google/genai');
 const {
   sanitizeContents,
@@ -50,10 +62,6 @@ const {
   sanitizeTools
 } = require('./ai-chat-contents.js');
 
-// Locked server-side. The Editor only ever needs text generation; the image
-// model is deliberately unreachable from here.
-// GA model (3.8 Flash stable, Sept 2026)
-const MODEL_ID = 'gemini-3.8-flash';
 const LOCATION = 'global';
 
 // Gemini 3.x "thinking" tokens count against maxOutputTokens. With the old
@@ -269,12 +277,55 @@ function sanitizeScreenshot(screenshot, uid) {
   return image;
 }
 
+/** One Gemini call, as `{ content, usage, finishReason, text, functionCalls }`. */
+async function callGemini({
+  model,
+  contents,
+  systemInstruction,
+  tools,
+  allowTools,
+  isAgent
+}) {
+  const config = {
+    maxOutputTokens: isAgent ? AGENT_MAX_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS,
+    thinkingConfig: {
+      thinkingLevel: isAgent ? AGENT_THINKING_LEVEL : THINKING_LEVEL
+    }
+  };
+  if (systemInstruction) config.systemInstruction = systemInstruction;
+  if (tools && tools.length) {
+    config.tools = tools;
+    // The agent's closing summary: the declarations stay (the transcript
+    // refers to them), but the model cannot call one.
+    if (isAgent && !allowTools) {
+      config.toolConfig = { functionCallingConfig: { mode: 'NONE' } };
+    }
+  }
+  const response = await getClient().models.generateContent({
+    model,
+    contents,
+    config
+  });
+  const candidate = response?.candidates?.[0];
+  return {
+    // Getters on the response; both can be undefined (text-only or call-only).
+    text: response?.text || '',
+    functionCalls: response?.functionCalls || [],
+    content: candidate?.content || null,
+    usage: response?.usageMetadata || null,
+    finishReason:
+      candidate?.finishReason ||
+      response?.promptFeedback?.blockReason ||
+      'NO_CANDIDATE'
+  };
+}
+
 const generateEditorChat = functions
   .runWith({
     timeoutSeconds: 120,
     memory: '256MB',
-    // Read by resolvePlanForUser for team-domain Pro.
-    secrets: ['ALLOWED_PRO_TEAM_DOMAINS']
+    // The first is read by resolvePlanForUser for team-domain Pro.
+    secrets: ['ALLOWED_PRO_TEAM_DOMAINS', 'OPEN_AI_API_KEY']
   })
   .https.onCall(async (data, context) => {
     // App Check first: a valid client token is required before spending a
@@ -292,9 +343,19 @@ const generateEditorChat = functions
         resolvePlanForUser(uid),
         readAgentUsage(uid)
       ]);
-      return { dailyUsage: { ...agentLimitDetails(plan), ...usage } };
+      return {
+        dailyUsage: { ...agentLimitDetails(plan), ...usage },
+        models: availableChatModels()
+      };
     }
     const isAgent = data?.mode === 'agent';
+    const model = isAgent ? resolveChatModel(data.model) : DEFAULT_CHAT_MODEL;
+    if (!model) {
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'This AI model is not available. Pick another one and try again.'
+      );
+    }
     const kind = isAgent ? 'agent' : 'chat';
 
     const message = typeof data?.message === 'string' ? data.message : '';
@@ -316,7 +377,9 @@ const generateEditorChat = functions
     let agent = null;
     if (isAgent) {
       try {
-        agent = sanitizeContents(data.contents);
+        agent = sanitizeContents(data.contents, {
+          provider: model.provider
+        });
       } catch (error) {
         throw new functions.https.HttpsError('invalid-argument', error.message);
       }
@@ -372,32 +435,24 @@ const generateEditorChat = functions
       ? agent.contents
       : [...historyToContents(history), { role: 'user', parts: userParts }];
 
-    const config = {
-      maxOutputTokens: isAgent ? AGENT_MAX_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS,
-      thinkingConfig: {
-        thinkingLevel: isAgent ? AGENT_THINKING_LEVEL : THINKING_LEVEL
-      }
-    };
-    if (systemInstruction) config.systemInstruction = systemInstruction;
-    if (tools && tools.length) {
-      config.tools = tools;
-      // The agent's closing summary: the declarations stay (the transcript
-      // refers to them), but the model cannot call one.
-      if (isAgent && data.allowTools === false) {
-        config.toolConfig = { functionCallingConfig: { mode: 'NONE' } };
-      }
-    }
-
     const startedAt = Date.now();
-    let response;
+    const request = {
+      model: model.id,
+      contents,
+      systemInstruction,
+      tools,
+      allowTools: data.allowTools !== false
+    };
+    let reply;
     try {
-      response = await getClient().models.generateContent({
-        model: MODEL_ID,
-        contents,
-        config
-      });
+      reply =
+        model.provider === 'openai'
+          ? await callOpenAI({ ...request, apiKey: openAIKey(), uid })
+          : await callGemini({ ...request, isAgent });
     } catch (err) {
       logOutcome({
+        model: model.id,
+        provider: model.provider,
         uid,
         kind,
         outcome: 'error',
@@ -407,29 +462,28 @@ const generateEditorChat = functions
       // The slot was reserved before the call; the call produced no answer, so
       // give it back (transient upstream failures shouldn't burn the budget).
       await refundRateLimit(uid, kind);
-      // Full provider error to the server log only — Vertex/Gen AI messages can
+      // Full provider error to the server log only — provider messages can
       // embed project ids, endpoint urls and quota metadata we don't want to
       // hand to the browser. The client gets a generic, safe line.
-      console.error(`[ai-chat-proxy] Gen AI error uid=${uid}:`, err);
+      console.error(`[ai-chat-proxy] ${model.provider} error uid=${uid}:`, err);
       throw new functions.https.HttpsError(
         'internal',
         'The AI assistant is temporarily unavailable. Please try again in a moment.'
       );
     }
 
-    // `.text` and `.functionCalls` are getters on the Gen AI response; both can
-    // be undefined (text-only or call-only turns).
-    const text = response?.text || '';
-    const functionCalls = response?.functionCalls || [];
-    const usage = response?.usageMetadata || null;
-    const candidate = response?.candidates?.[0];
-    const finishReason =
-      candidate?.finishReason ||
-      response?.promptFeedback?.blockReason ||
-      'NO_CANDIDATE';
+    const { content, usage, finishReason } = reply;
+    const parts = content?.parts || [];
+    const text =
+      reply.text ?? parts.map((part) => part.text || '').join('');
+    const functionCalls =
+      reply.functionCalls ??
+      parts.map((part) => part.functionCall).filter(Boolean);
     const empty = !text.trim() && functionCalls.length === 0;
 
     logOutcome({
+      model: model.id,
+      provider: model.provider,
       uid,
       kind,
       outcome: empty ? 'empty' : functionCalls.length ? 'tool_calls' : 'text',
@@ -438,6 +492,8 @@ const generateEditorChat = functions
       promptTokens: usage?.promptTokenCount ?? null,
       // Part of promptTokens, billed at about a tenth of the input price.
       cachedTokens: usage?.cachedContentTokenCount ?? null,
+      // OpenAI only, also part of promptTokens, billed above the input price.
+      cacheWriteTokens: usage?.cacheWriteTokenCount ?? null,
       outputTokens: usage?.candidatesTokenCount ?? null,
       thoughtsTokens: usage?.thoughtsTokenCount ?? null,
       functionCallCount: functionCalls.length,
@@ -458,7 +514,7 @@ const generateEditorChat = functions
       functionCalls,
       usageMetadata: usage,
       finishReason,
-      ...(isAgent ? { content: candidate?.content || null, dailyUsage } : {})
+      ...(isAgent ? { content, dailyUsage } : {})
     };
   });
 
@@ -470,7 +526,7 @@ const generateEditorChat = functions
  * finishReason and token counts. No prompt or response content is logged.
  */
 function logOutcome(fields) {
-  functions.logger.info('ai_chat_outcome', { model: MODEL_ID, ...fields });
+  functions.logger.info('ai_chat_outcome', fields);
 }
 
 module.exports = { generateEditorChat };

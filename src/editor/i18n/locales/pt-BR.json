@@ -199,6 +199,7 @@
   "assetInfo.ownershipTeam": "biblioteca de {team}",
   "assetInfo.ownershipYours": "sua nuvem",
   "assetInfo.upgradeStorage": "Faça upgrade para {storage} de armazenamento",
+  "assistantModel.label": "Modelo do assistente",
   "assistantUsage.hint": "Uma solicitação pode usar vários passos.",
   "assistantUsage.left": "Restam {left} de {limit} passos do assistente",
   "assistantUsage.reset": "Reinicia às {time}",
