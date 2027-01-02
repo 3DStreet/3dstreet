@@ -65,7 +65,8 @@ function editorAssets(meta, slug) {
     'Invalid height base'
   );
   assert.equal(meta.tile, 1000);
-  assert(typeof meta.v === 'string' && meta.v.length, 'Missing source version');
+  // It becomes a folder name and part of an address.
+  assert(/^[a-zA-Z0-9]{1,40}$/.test(meta.v), 'Missing source version');
   assert(cityBuildDate(meta.built), 'Invalid map build date');
   assert(
     [meta.gw, meta.gh].every((n) => Number.isInteger(n) && n > 0) &&

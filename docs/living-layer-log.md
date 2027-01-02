@@ -101,7 +101,7 @@ Reach the preferred 2 MB preview, attribute and remove long tasks, and measure s
 
 ## Serving Boston and future releases
 
-The [release guide](living-city-releases.md) covers preparing new data, cloud storage, Firebase, shared CDN routing, access controls, cost estimates, update cadence and rollback. The full regional package reproduced the same inventory twice. A local simulation of the documented upload checked all 7,519 destinations, hashes and header arguments in nine batches. A direct HTTP check against the local editor verified the compressed length, SHA-256, type and gzip encoding of every object. A real missing tile originally crashed the dev server because Rspack returned a Node response without Express helpers. The [local route](../scripts/geo/living-city-files.mjs) now returns 404 and keeps serving. A regression test covers both directory layouts. No cloud resources were provisioned and no files were uploaded. Production builds have no Living endpoint.
+The [release guide](living-city-releases.md) covers updates, publishing and cost. During this work the full Boston package reproduced the same inventory twice, and a direct HTTP check against the local editor verified the compressed length, SHA-256, type and gzip encoding of all 7,519 objects. A missing tile originally crashed the dev server because Rspack returned a Node response without Express helpers; the [local route](../scripts/geo/living-city-files.mjs) now returns 404 and keeps serving.
 
 ## Notices
 
