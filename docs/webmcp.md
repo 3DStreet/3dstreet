@@ -770,7 +770,8 @@ None of them changes the scene, so they get no persistence line.
 drift-guarded against the server's), with each model's output tiers
 (`resolution` default + `outputTiers`) and their token costs. `model` is
 required: an unknown model or a tier the model does not offer is an error
-naming the valid ones, never a substitute. Still images only (video: #2052).
+naming the valid ones, never a substitute. Models the user's teams turned off
+([orgs.md](orgs.md#ai-models)) are left out and refused the same way. Still images only (video: #2052).
 
 **Sources.** `viewport` (what the shared viewport shows: frame it first with
 `setCameraPose` or a shot, per the collaborative workflow of #2229), `shot`

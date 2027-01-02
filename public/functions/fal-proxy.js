@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const { checkAndRefillImageTokensInternal, chargeGenerationTokens, spendableGenTokens } = require('./token-management.js');
 const { REPLICATE_MODELS } = require('./replicate-models.js');
 const { assertAppCheck } = require('./app-check.js');
+const { assertAiModelAllowed, policyModelOf } = require('./ai-model-policy.js');
 const { resolveLibraryOrg } = require('./generation-library.js');
 const { buildFalImagePayload } = require('./image-model-inputs.js');
 const {
@@ -104,6 +105,9 @@ const generateFalImage = functions
       );
       if (existing) return existing;
     }
+
+    // The user's teams must allow the model (#2370).
+    await assertAiModelAllowed(userId, policyModelOf(modelConfig));
 
     let tokenData;
     try {

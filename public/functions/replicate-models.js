@@ -195,6 +195,8 @@ const REPLICATE_MODELS = {
   // reliable and cheaper. The Replicate model remains the documented fallback
   // — delete a tier's `provider` line to switch it back.
   'vid2scene-basic': {
+    // The tiers are one model in a team's AI model list (ai-model-policy.js).
+    policyId: 'vid2scene',
     name: 'vid2scene Basic (Video to Splat)',
     modelName: 'kfarr/vid2scene',
     type: 'splat',
@@ -323,6 +325,7 @@ const REPLICATE_MODELS = {
     tokenCost: 24
   },
   'vid2scene-max': {
+    policyId: 'vid2scene',
     name: 'vid2scene Max (Video to Splat)',
     modelName: 'kfarr/vid2scene',
     type: 'splat',

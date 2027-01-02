@@ -11,6 +11,8 @@ import {
   getGroupedVideoModels
 } from '@shared/constants/replicateModels.js';
 import { TokenDisplayBase } from '@shared/auth/components';
+import { useSharedMessages } from '@shared/i18n/sharedMessages';
+import { isAiModelAllowed } from '@shared/utils/aiModelPolicy.js';
 
 // Simple inline icon renderer
 const AwesomeIconSimple = ({ icon, size = 12, className = '' }) => {
@@ -80,8 +82,12 @@ const AIModelSelector = ({
   ariaLabel,
   // Extra group listed after the built-in catalog, for renderers that are not
   // server models: { label, models: [{ id, name, ... }] }.
-  extraGroup = null
+  extraGroup = null,
+  // The ids the user's teams allow (allowedAiModelsOf), null for all. Others
+  // are hidden; the extra group always shows, as no server runs it.
+  allowedModels = null
 }) => {
+  const t = useSharedMessages();
   const [isOpen, setIsOpen] = useState(false);
 
   // Select appropriate models and groups based on mode (or custom options)
@@ -121,10 +127,15 @@ const AIModelSelector = ({
   // Filter out models that require source images if hasSourceImage is false
   const groupedModels = {};
   Object.entries(rawGroupedModels).forEach(([groupKey, groupModels]) => {
-    groupedModels[groupKey] = hasSourceImage
-      ? groupModels
-      : groupModels.filter((model) => !model.requiresSourceImage);
+    groupedModels[groupKey] = groupModels.filter(
+      (model) =>
+        (hasSourceImage || !model.requiresSourceImage) &&
+        (groupModels === extraGroup?.models ||
+          isAiModelAllowed(allowedModels, model.id))
+    );
   });
+  const isTurnedOff =
+    !!allowedModels && !Object.values(groupedModels).some((g) => g.length);
 
   const selectedModelConfig = models[value];
 
@@ -137,6 +148,10 @@ const AIModelSelector = ({
     onChange(modelId);
     setIsOpen(false);
   };
+
+  if (isTurnedOff) {
+    return <p className={styles.turnedOff}>{t('aiModelsOff')}</p>;
+  }
 
   return (
     <DropdownMenu.Root open={isOpen} onOpenChange={setIsOpen}>

@@ -3923,6 +3923,30 @@
   "sunDial.west": {
     "defaultMessage": "W"
   },
+  "teamAiModels.console": {
+    "defaultMessage": "Console assistant"
+  },
+  "teamAiModels.hint": {
+    "defaultMessage": "What owners, managers and members of this team can use, also in their personal scenes. Once you change the list, new models start unchecked."
+  },
+  "teamAiModels.image": {
+    "defaultMessage": "Images"
+  },
+  "teamAiModels.memberHint": {
+    "defaultMessage": "What you can use, also in your personal scenes. Owners and managers choose."
+  },
+  "teamAiModels.mesh": {
+    "defaultMessage": "3D models"
+  },
+  "teamAiModels.splat": {
+    "defaultMessage": "Splats"
+  },
+  "teamAiModels.title": {
+    "defaultMessage": "AI models"
+  },
+  "teamAiModels.video": {
+    "defaultMessage": "Video"
+  },
   "teamModal.contactRequest": {
     "defaultMessage": "Need more seats, tokens, or changes to your plan? Email {email}."
   },

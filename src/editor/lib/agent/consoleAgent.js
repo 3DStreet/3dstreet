@@ -8,6 +8,7 @@
 import posthog from 'posthog-js';
 import useStore from '@/store';
 import { dialog } from '@shared/dialog';
+import { aiModelRefusalMessage } from '@shared/api/aiModelRefusal.js';
 import { sendAgentStep } from '../../services/aiChatProxy.js';
 import { useConsoleSessionStore } from '../consoleSession.js';
 import {
@@ -386,9 +387,10 @@ export async function runConsoleAgent({
     if (error && !refusal) {
       console.error('Console agent step failed:', error);
       const reason =
-        error.message && error.message.toLowerCase() !== 'internal'
+        aiModelRefusalMessage(error, 'assistantOff') ||
+        (error.message && error.message.toLowerCase() !== 'internal'
           ? error.message
-          : 'the assistant could not be reached.';
+          : 'the assistant could not be reached.');
       addMessage({
         role: 'assistant',
         content: `Sorry, I hit an error: ${reason}`,

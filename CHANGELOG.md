@@ -9,6 +9,11 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Teams choose their AI models.** Owners and managers can turn AI models off
+  for their team, by use and by maker, under _AI models_ on the team's page in
+  Settings. The ones turned off disappear from every picker, and turning off the
+  Console's model turns off the assistant
+  ([#2370](https://github.com/3DStreet/3dstreet/issues/2370)).
 - **Buildings no longer trap the camera.** Zoom in on something behind a building
   and you now pass through instead of slowing to a stop at the wall. Orbit into a
   building and you keep turning around the same point, and the camera stays where

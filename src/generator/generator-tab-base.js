@@ -36,6 +36,8 @@ import {
   downloadUrl
 } from '@shared/utils/captureDownload.js';
 import { isTokenExhaustedError } from '@shared/utils/tokens.js';
+import { aiModelRefusalMessage } from '@shared/api/aiModelRefusal.js';
+import { checkModelAllowed, followAllowedModels } from './allowed-models.js';
 
 /**
  * Build estimated times object from all models
@@ -138,6 +140,11 @@ class GeneratorTabBase {
     this.mountModelSelectorComponent();
     this.mountStyleSelectorComponent();
     this.updateModelParams();
+    followAllowedModels({
+      modelIds: Object.keys(REPLICATE_MODELS),
+      getSelected: () => this.selectedModel,
+      select: (modelId) => this.selectModel(modelId)
+    });
     this.setupEventListeners();
 
     // Register this module with the main UI
@@ -437,16 +444,16 @@ class GeneratorTabBase {
       hasSourceImage: this.config.optionalSourceImage
         ? true
         : this.config.showImagePromptUI,
-      onChange: (modelId) => {
-        this.selectedModel = modelId;
-        this.updateModelParams();
-        // Re-render the component with the new value
-        if (this.modelSelectorInstance) {
-          this.modelSelectorInstance.update({ value: modelId });
-        }
-      },
+      onChange: (modelId) => this.selectModel(modelId),
       disabled: false
     });
+  }
+
+  selectModel(modelId) {
+    this.selectedModel = modelId;
+    this.updateModelParams();
+    // Re-render the component with the new value
+    this.modelSelectorInstance?.update({ value: modelId });
   }
 
   /**
@@ -1189,6 +1196,8 @@ class GeneratorTabBase {
       return false;
     }
 
+    if (!checkModelAllowed(this.selectedModel)) return false;
+
     // Check tokens
     const hasTokens = window.authState.tokenProfile?.genToken > 0;
     if (!hasTokens) {
@@ -1705,7 +1714,10 @@ class GeneratorTabBase {
     this.stopTimer();
 
     let errorMessage = t('image.failedToGenerate');
-    if (error.code === 'unauthenticated') {
+    const refusal = aiModelRefusalMessage(error);
+    if (refusal) {
+      errorMessage = refusal;
+    } else if (error.code === 'unauthenticated') {
       errorMessage = t('image.signInToGenerate');
     } else if (isTokenExhaustedError(error)) {
       errorMessage = t('image.noTokensUpgrade');

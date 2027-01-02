@@ -248,6 +248,38 @@ describe('agent render requests (#2231)', () => {
     expect(list.account.signedIn).toBe(true);
   });
 
+  it('offers and accepts only the models the team allows (#2370)', async () => {
+    const member = (allowedAiModels) => ({
+      ...user,
+      orgs: [{ orgId: 'o1', role: 'member', status: 'active', allowedAiModels }]
+    });
+    const call = (name, args, as) =>
+      mcpRenderTools.find((t) => t.name === name).handler(args, as);
+    const some = member(['seedream-5-pro', 'nano-banana-2']);
+
+    const list = await call('listRenderModels', {}, some);
+    expect(list.models.length).toBeGreaterThan(0);
+    expect(list.models.map((m) => m.modelId)).not.toContain('nano-banana-pro');
+    expect(list.models.map((m) => m.modelId)).toContain(list.defaultModelId);
+    await expect(
+      call(
+        'requestRender',
+        {
+          source: { type: 'viewport' },
+          model: 'nano-banana-pro',
+          prompt: 'Photoreal.'
+        },
+        some
+      )
+    ).rejects.toThrow(/not available/);
+    expect(useStore.getState().modal).toBe(null);
+
+    const none = await call('listRenderModels', {}, member([]));
+    expect(none.models).toEqual([]);
+    expect(none.defaultModelId).toBe(null);
+    expect(none.turnedOff).toBeTruthy();
+  });
+
   it('previews the exact image and cost, and a cancel spends nothing', async () => {
     const result = await tool('requestRender', {
       source: { type: 'viewport' },

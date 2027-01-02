@@ -428,6 +428,31 @@
   }
 }
 
+// The team's AI models (TeamAiModelsSection), a column per use.
+.modelUses {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+}
+
+.modelUse {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+
+  legend {
+    margin-bottom: 8px;
+    padding: 0;
+    color: #d4d4d4;
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
 // The editor's global rules (`#aframeInspector p`, `.modal h3`, inputs)
 // outrank classes, so the page restates its sizes under that id too.
 .wrapper,

@@ -86,6 +86,10 @@ export const batchSignature = (requests) =>
 export const isRetryable = (request) =>
   request.state === S.FAILED && request.error?.code !== 'still-rendering';
 
+/** For an agent, when the user's teams allow no image model (#2370). */
+export const TURNED_OFF_BY_TEAM =
+  "The user's team has turned off every AI image model, so no render can be requested. Only a team owner or manager can change that.";
+
 /** Output tiers a model offers, default first: [] with no selectable tiers. */
 export function modelTiers(model) {
   if (!model) return [];
@@ -135,6 +139,7 @@ export function describeRenderModels(models, defaultModelId, groups = {}) {
  * @returns {{ modelId, modelName, resolution, tier, tokenCost }}
  */
 export function resolveRenderSpec(models, { model, resolution } = {}) {
+  if (!Object.keys(models).length) throw new Error(TURNED_OFF_BY_TEAM);
   if (!model || typeof model !== 'string') {
     throw new Error(
       `Choose a model: ${Object.keys(models).join(', ')} (see listRenderModels).`
@@ -230,6 +235,14 @@ export function describeRenderError(error) {
       code: 'signed-out',
       message,
       action: 'Ask the user to sign in, then call retryRender.'
+    };
+  }
+  if (error?.details?.reason === 'ai-model-not-allowed') {
+    return {
+      code: 'model-not-allowed',
+      message,
+      action:
+        "The user's team doesn't allow this model; nothing was charged. Call listRenderModels for the allowed ones and make a new request with requestRender."
     };
   }
   if (

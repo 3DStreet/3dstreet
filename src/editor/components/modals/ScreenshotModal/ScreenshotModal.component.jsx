@@ -67,6 +67,14 @@ import {
   composePrompt
 } from '@shared/constants/renderStyles.js';
 import AIModelSelector from '@shared/components/AIModelSelector';
+import { formatSharedMessage } from '@shared/i18n/sharedMessages';
+import { aiModelRefusalMessage } from '@shared/api/aiModelRefusal.js';
+import {
+  allowedAiModelsOf,
+  isAiModelRefusal,
+  mixed4xModels,
+  pickAllowedModel
+} from '@shared/utils/aiModelPolicy.js';
 import RenderStyleSelector from '@shared/components/RenderStyleSelector';
 import promptFieldStyles from '@shared/styles/promptFields.module.scss';
 import {
@@ -142,7 +150,16 @@ function ScreenshotModal() {
   const [renderProgress, setRenderProgress] = useState(0);
   const [renderStartTime, setRenderStartTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState(0);
-  const [selectedModel, setSelectedModel] = useState('nano-banana-pro');
+  const [chosenModel, setSelectedModel] = useState(DEFAULT_REPLICATE_MODEL_ID);
+  // The models the user's teams allow, null for all (#2370). Another stands
+  // in for a chosen one that isn't; with none left, the ray tracer, which
+  // runs on this device.
+  const allowedModels = allowedAiModelsOf(currentUser);
+  const selectedModel =
+    chosenModel === RAY_TRACED_MODEL_ID
+      ? chosenModel
+      : (pickAllowedModel(allowedModels, Object.keys(AI_MODELS), chosenModel) ??
+        RAY_TRACED_MODEL_ID);
   // 1x output resolution (#1887); null = the model's default tier. 4x always
   // renders at each model's default.
   const [outputTier, setOutputTier] = useState(null);
@@ -244,6 +261,17 @@ function ScreenshotModal() {
   const getTokenCost = (modelKey) => {
     return AI_MODELS[modelKey]?.tokenCost || 1;
   };
+
+  // The model of each image of a 4x render; empty when none is allowed.
+  const mixedModels = mixed4xModels(allowedModels);
+  const areModelsOff = !mixedModels.length;
+  const modelsFor4x = useMixedModels
+    ? mixedModels
+    : Array(mixedModels.length).fill(selectedModel);
+  const tokenCost4x = modelsFor4x.reduce(
+    (sum, key) => sum + getTokenCost(key),
+    0
+  );
 
   // Ensure token profile is loaded when modal opens
   useEffect(() => {
@@ -961,6 +989,15 @@ function ScreenshotModal() {
       // Track error state for this model
       setRenderErrors((prev) => ({ ...prev, [targetModel]: true }));
 
+      // The team changed its models since this page read them. Said once for
+      // a 4x batch.
+      if (isAiModelRefusal(error)) {
+        if (batch4xRef.current?.isRefused) return;
+        if (batch4xRef.current) batch4xRef.current.isRefused = true;
+        STREET.notify.errorMessage(aiModelRefusalMessage(error));
+        return;
+      }
+
       // Only show error notification for single renders or if all renders have completed
       if (renderMode === '1x') {
         STREET.notify.errorMessage(
@@ -1018,21 +1055,11 @@ function ScreenshotModal() {
       return;
     }
 
-    // Filter models to only include those with includeIn4x: true
-    const modelKeys = Object.keys(AI_MODELS).filter(
-      (key) => AI_MODELS[key].includeIn4x === true
-    );
-
-    // Calculate total token cost for 4x render
-    const totalTokenCost = useMixedModels
-      ? modelKeys.reduce((sum, key) => sum + getTokenCost(key), 0)
-      : getTokenCost(selectedModel) * 4;
-
     // Check if user has enough tokens for 4x render. Non-Pro users see the
     // paywall (custom 'image' surface communicates the gap); Pro/ProTeam
     // users who've exhausted their monthly allowance get the one-time token
     // pack purchase (#1374) instead of a dead-end toast.
-    if (!tokenProfile || tokenProfile.genToken < totalTokenCost) {
+    if (!tokenProfile || tokenProfile.genToken < tokenCost4x) {
       if (!isPro) {
         startCheckout('image');
         return;
@@ -1053,7 +1080,7 @@ function ScreenshotModal() {
         } catch (error) {
           console.error('Error re-reading token balance:', error);
         }
-        if (freshGenToken !== null && freshGenToken < totalTokenCost) {
+        if (freshGenToken !== null && freshGenToken < tokenCost4x) {
           startBuyTokens('image_render_4x');
           return;
         }
@@ -1064,9 +1091,9 @@ function ScreenshotModal() {
     setRenderErrors({});
     setAiImages({});
 
-    const modelsToRender = useMixedModels
-      ? modelKeys
-      : [selectedModel, selectedModel, selectedModel, selectedModel];
+    // A plain array: react-hooks/purity takes .map() on a list of unknown
+    // type for a call during render.
+    const modelsToRender = Array.from(modelsFor4x);
 
     // One user action → one batch identity: every job in this 4x submit
     // carries the same batchId, so the server sends at most one email for
@@ -1313,6 +1340,7 @@ function ScreenshotModal() {
                     value={selectedModel}
                     onChange={setSelectedModel}
                     disabled={isAnyRendering}
+                    allowedModels={allowedModels}
                     extraGroup={{
                       label: intl.formatMessage({
                         id: 'screenshotModal.onThisDevice',
@@ -1362,7 +1390,13 @@ function ScreenshotModal() {
                 </div>
               )}
 
-              {renderMode === '4x' && (
+              {areModelsOff && (
+                <p className={styles.lowResWarning}>
+                  {formatSharedMessage('aiModelsOff')}
+                </p>
+              )}
+
+              {renderMode === '4x' && !areModelsOff && (
                 <div className={styles.modelMixToggle}>
                   <label className={styles.toggleLabel}>
                     <span className={styles.toggleText}>
@@ -1391,6 +1425,7 @@ function ScreenshotModal() {
                       value={selectedModel}
                       onChange={setSelectedModel}
                       disabled={isAnyRendering}
+                      allowedModels={allowedModels}
                     />
                   )}
                 </div>
@@ -1694,7 +1729,7 @@ function ScreenshotModal() {
                 onClick={handleGenerate4xRender}
                 variant="filled"
                 className={styles.aiButton}
-                disabled={isAnyRendering || !currentUser}
+                disabled={isAnyRendering || !currentUser || areModelsOff}
                 title={intl.formatMessage(
                   {
                     id: 'screenshotModal.generate4xTooltip',
@@ -1702,11 +1737,7 @@ function ScreenshotModal() {
                       'Generate 4 renders simultaneously (uses {tokens} tokens)'
                   },
                   {
-                    tokens: useMixedModels
-                      ? Object.keys(AI_MODELS)
-                          .filter((key) => AI_MODELS[key].includeIn4x === true)
-                          .reduce((sum, key) => sum + getTokenCost(key), 0)
-                      : getTokenCost(selectedModel) * 4
+                    tokens: tokenCost4x
                   }
                 )}
               >
@@ -1720,18 +1751,7 @@ function ScreenshotModal() {
                     />
                   </span>
                   {tokenProfile && (
-                    <TokenDisplayInner
-                      count={
-                        useMixedModels
-                          ? Object.keys(AI_MODELS)
-                              .filter(
-                                (key) => AI_MODELS[key].includeIn4x === true
-                              )
-                              .reduce((sum, key) => sum + getTokenCost(key), 0)
-                          : getTokenCost(selectedModel) * 4
-                      }
-                      inline={true}
-                    />
+                    <TokenDisplayInner count={tokenCost4x} inline={true} />
                   )}
                 </span>
               </Button>
@@ -1941,15 +1961,9 @@ function ScreenshotModal() {
                   }
                 >
                   {Array.from({ length: 4 }, (_, index) => {
-                    // Filter models to only include those with includeIn4x: true
-                    const modelKeys = Object.keys(AI_MODELS).filter(
-                      (key) => AI_MODELS[key].includeIn4x === true
-                    );
-                    const modelKey = useMixedModels
-                      ? index < modelKeys.length
-                        ? `${modelKeys[index]}-${index}`
-                        : null
-                      : `${selectedModel}-${index}`;
+                    const modelKey = modelsFor4x[index]
+                      ? `${modelsFor4x[index]}-${index}`
+                      : null;
                     const baseModelKey = modelKey
                       ? modelKey.split('-').slice(0, -1).join('-')
                       : null;

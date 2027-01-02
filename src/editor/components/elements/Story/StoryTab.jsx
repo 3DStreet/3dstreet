@@ -12,9 +12,12 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import useStore from '@/store';
 import { AuthContext } from '@/editor/contexts';
-import { createRenderBatch } from '@/editor/lib/aiRender/renderRequests.js';
+import {
+  createRenderBatch,
+  defaultRenderModelId
+} from '@/editor/lib/aiRender/renderRequests.js';
 import { MAX_BATCH_RENDERS } from '@/tested/render-request-model.js';
-import { DEFAULT_REPLICATE_MODEL_ID } from '@shared/constants/replicateModels.js';
+import { formatSharedMessage } from '@shared/i18n/sharedMessages';
 import {
   activateShot,
   copyShot,
@@ -425,11 +428,16 @@ export const StoryTab = () => {
       useStore.getState().setModal('signin');
       return;
     }
+    const model = defaultRenderModelId(currentUser);
+    if (!model) {
+      STREET.notify.errorMessage(formatSharedMessage('aiModelsOff'));
+      return;
+    }
     setIsCapturing(true);
     act('render_selected', async () => {
       await createRenderBatch(
         {
-          model: DEFAULT_REPLICATE_MODEL_ID,
+          model,
           renders: selected.map((shotId) => ({ shotId }))
         },
         currentUser,

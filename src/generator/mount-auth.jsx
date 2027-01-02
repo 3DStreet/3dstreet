@@ -17,7 +17,9 @@ window.authState = {
   isPro: false,
   tokenProfile: null,
   // The team library generations are saved to, or null (TokenSync).
-  libraryOrgId: null
+  libraryOrgId: null,
+  // The AI models their teams allow, or null for all (TokenSync).
+  allowedAiModels: null
 };
 
 /**

@@ -4,6 +4,7 @@
 
 import { createRoot } from 'react-dom/client';
 import AIModelSelector from '@shared/components/AIModelSelector';
+import { getAllowedModels } from './allowed-models.js';
 
 /**
  * Mount the ModelSelector component for video generation
@@ -26,6 +27,7 @@ export const mountVideoModelSelector = (container, options) => {
         onChange={props.onChange}
         disabled={props.disabled}
         mode="video"
+        allowedModels={getAllowedModels()}
       />
     );
   };

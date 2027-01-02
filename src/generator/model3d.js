@@ -37,6 +37,8 @@ import {
   downloadUrl
 } from '@shared/utils/captureDownload.js';
 import { isTokenExhaustedError } from '@shared/utils/tokens.js';
+import { aiModelRefusalMessage } from '@shared/api/aiModelRefusal.js';
+import { checkModelAllowed, followAllowedModels } from './allowed-models.js';
 import { MODEL3D_MODELS } from './model3d-models.js';
 import { mountModelSelector } from './mount-model-selector.js';
 import { pickImageFromAssets } from './mount-asset-picker.jsx';
@@ -233,13 +235,14 @@ const Model3DTab = {
       {
         value: this.selectedModel,
         options: MODEL3D_MODELS,
-        onChange: (modelId) => {
-          this.selectedModel = modelId;
-          this.modelSelector.update({ value: modelId });
-          this.updateTokenCost();
-        }
+        onChange: (modelId) => this.selectModel(modelId)
       }
     );
+    followAllowedModels({
+      modelIds: MODEL3D_MODELS.map(({ id }) => id),
+      getSelected: () => this.selectedModel,
+      select: (modelId) => this.selectModel(modelId)
+    });
 
     this.elements.imageInput.addEventListener(
       'change',
@@ -277,6 +280,12 @@ const Model3DTab = {
       'click',
       this.downloadModel.bind(this)
     );
+  },
+
+  selectModel(modelId) {
+    this.selectedModel = modelId;
+    this.modelSelector.update({ value: modelId });
+    this.updateTokenCost();
   },
 
   updateTokenCost() {
@@ -388,6 +397,8 @@ const Model3DTab = {
       useImageGenStore.getState().setModal('signin');
       return false;
     }
+
+    if (!checkModelAllowed(this.selectedModel)) return false;
 
     const cost = this.getModelConfig().tokenCost;
     const tokens = window.authState.tokenProfile?.genToken || 0;
@@ -533,6 +544,8 @@ const Model3DTab = {
   },
 
   errorMessage(error) {
+    const refusal = aiModelRefusalMessage(error);
+    if (refusal) return refusal;
     if (error.code === 'unauthenticated') {
       return t('model3d.errorSignIn');
     }

@@ -61,6 +61,26 @@ const SHARED_MESSAGES = {
     'pt-BR': 'Trabalhando em',
     fr: 'Travailler dans'
   },
+  // AI models a team turned off (#2370).
+  aiModelsOff: {
+    en: 'Your team has turned off the AI models for this.',
+    es: 'Tu equipo ha desactivado los modelos de IA para esta función.',
+    'pt-BR': 'Sua equipe desativou os modelos de IA para este recurso.',
+    fr: "Votre équipe a désactivé les modèles d'IA pour cette fonction."
+  },
+  assistantOff: {
+    en: 'Your team has turned off the assistant. Type /help for commands.',
+    es: 'Tu equipo ha desactivado el asistente. Escribe /help para ver los comandos.',
+    'pt-BR':
+      'Sua equipe desativou o assistente. Digite /help para ver os comandos.',
+    fr: "Votre équipe a désactivé l'assistant. Tapez /help pour voir les commandes."
+  },
+  aiModelNotAllowed: {
+    en: "Your team doesn't allow this AI model. Choose another one.",
+    es: 'Tu equipo no permite este modelo de IA. Elige otro.',
+    'pt-BR': 'Sua equipe não permite este modelo de IA. Escolha outro.',
+    fr: "Votre équipe n'autorise pas ce modèle d'IA. Choisissez-en un autre."
+  },
   menuPersonal: {
     en: 'Personal',
     es: 'Personal',
