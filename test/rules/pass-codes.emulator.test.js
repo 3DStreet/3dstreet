@@ -223,6 +223,22 @@ describe('redeemPassCodeForUser (emulator)', () => {
     expect(updates[0].TextBody).toContain(`Redeemed by: <${uid}@example.test>`);
   });
 
+  it('gives no team Pro to an address that was never verified', async () => {
+    const code = await mintCode();
+    const uid = `pc-unverified-${Date.now()}`;
+    await admin.auth().createUser({
+      uid,
+      email: `${uid}@team.example.edu`,
+      password: 'not-their-address'
+    });
+    process.env.ALLOWED_PRO_TEAM_DOMAINS = JSON.stringify(['team.example.edu']);
+    try {
+      expect((await redeemPassCodeForUser(uid, code)).status).toBe('redeemed');
+    } finally {
+      delete process.env.ALLOWED_PRO_TEAM_DOMAINS;
+    }
+  });
+
   it('refuses subscribers and Pro-team users without using a seat', async () => {
     const code = await mintCode({ maxUses: 5 });
 
@@ -236,7 +252,8 @@ describe('redeemPassCodeForUser (emulator)', () => {
     const teamUser = `pc-team-${Date.now()}`;
     await admin.auth().createUser({
       uid: teamUser,
-      email: `${teamUser}@team.example.edu`
+      email: `${teamUser}@team.example.edu`,
+      emailVerified: true
     });
     process.env.ALLOWED_PRO_TEAM_DOMAINS = JSON.stringify(['team.example.edu']);
 

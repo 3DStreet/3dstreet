@@ -105,6 +105,23 @@ const computeProUntil = (currentProUntil, nowMs, days) => {
   return base + days * DAY_MS;
 };
 
+// Whether an Auth user record's email may earn team-domain Pro. With the email
+// provider on, anyone can create a password account under an address they don't
+// own, so it must be verified (an emailed link does that) or come from a linked
+// provider with the same address: Microsoft sign-ins can stay unverified.
+const hasTrustedEmail = (user) => {
+  const email = user?.email?.toLowerCase();
+  if (!email) return false;
+  return (
+    user.emailVerified === true ||
+    (user.providerData || []).some(
+      (provider) =>
+        provider.providerId !== 'password' &&
+        provider.email?.toLowerCase() === email
+    )
+  );
+};
+
 // The one Pro rule: paid subscription claim OR Pro-team domain OR an
 // unexpired pass OR a seat in an active org with a paid plan (orgPlan, see
 // orgs.js readOrgPlan). Every server-side Pro check routes through this.
@@ -161,6 +178,7 @@ module.exports = {
   isProUntilActive,
   computeProUntil,
   hasProEntitlement,
+  hasTrustedEmail,
   summarizePassItems,
   planProPassGrant
 };

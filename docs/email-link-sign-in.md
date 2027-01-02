@@ -15,6 +15,12 @@ blocks the Google, Microsoft and Apple options. Prototype, behind a build flag.
    `config/.env.development` (local, staging) and `false` in
    `config/.env.production`. When off, the form is hidden and links are ignored.
 
+Step 1 also lets anyone create a password account through Firebase's API, under
+an address they don't own. So nothing may trust an unverified address: team-domain
+Pro checks `hasTrustedEmail` (`public/functions/pro-pass.js`), and invitations
+need a verified one. Deploy the functions with that check before step 1 in
+production.
+
 The email itself is Firebase's template, in the page's language.
 
 ## How it works

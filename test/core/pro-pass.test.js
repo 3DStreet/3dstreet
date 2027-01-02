@@ -20,6 +20,7 @@ const {
   isProUntilActive,
   computeProUntil,
   hasProEntitlement,
+  hasTrustedEmail,
   summarizePassItems,
   planProPassGrant
 } = require('../../public/functions/pro-pass.js');
@@ -40,6 +41,34 @@ describe('PRO_PASSES config', () => {
       PRO_PASS_PRICE_SECRETS,
       PRO_PASSES.map((p) => p.priceIdEnv)
     );
+  });
+});
+
+describe('hasTrustedEmail (team-domain Pro)', () => {
+  const email = 'someone@example.edu';
+  const linked = (providerId, providerEmail) => ({
+    email,
+    emailVerified: false,
+    providerData: [
+      { providerId: 'password', email },
+      { providerId, email: providerEmail }
+    ]
+  });
+
+  it('refuses a password account whose address was never verified', () => {
+    const providerData = [{ providerId: 'password', email }];
+    assert.ok(!hasTrustedEmail({ email, emailVerified: false, providerData }));
+    assert.ok(hasTrustedEmail({ email, emailVerified: true, providerData }));
+  });
+
+  it('accepts a provider only when it has the same address', () => {
+    assert.ok(hasTrustedEmail(linked('microsoft.com', 'Someone@Example.edu')));
+    assert.ok(!hasTrustedEmail(linked('google.com', 'other@example.com')));
+  });
+
+  it('refuses an account without an address', () => {
+    assert.ok(!hasTrustedEmail({ emailVerified: false, providerData: [] }));
+    assert.ok(!hasTrustedEmail(null));
   });
 });
 

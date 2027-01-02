@@ -28,7 +28,7 @@ const { getAuth } = require('firebase-admin/auth');
 const { assertAppCheck } = require('./app-check.js');
 const { readProUntil } = require('./token-management.js');
 const { readOrgPlan } = require('./orgs.js');
-const { isProUntilActive } = require('./pro-pass.js');
+const { hasTrustedEmail, isProUntilActive } = require('./pro-pass.js');
 
 const MB = 1000 * 1000;
 const GB = 1000 * MB;
@@ -84,7 +84,7 @@ async function resolvePlanForUser(uid) {
     // Mirrors token-management.js validateUserDomain.
     const email = record.email;
     const allowedDomainsSecret = process.env.ALLOWED_PRO_TEAM_DOMAINS;
-    if (email && allowedDomainsSecret) {
+    if (hasTrustedEmail(record) && allowedDomainsSecret) {
       const userDomain = email.split('@')[1];
       if (userDomain) {
         try {
