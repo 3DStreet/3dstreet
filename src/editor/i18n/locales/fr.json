@@ -199,6 +199,7 @@
   "assetInfo.ownershipTeam": "bibliothèque de {team}",
   "assetInfo.ownershipYours": "votre cloud",
   "assetInfo.upgradeStorage": "Passez à {storage} de stockage",
+  "assistantModel.label": "Modèle de l'assistant",
   "assistantUsage.hint": "Une demande peut utiliser plusieurs étapes.",
   "assistantUsage.left": "Il vous reste {left} étapes de l'assistant sur {limit}",
   "assistantUsage.reset": "Réinitialisation à {time}",

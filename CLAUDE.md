@@ -162,10 +162,11 @@ decides, from `viewOnlyReason()`, and sets `store.viewOnly`. Editor and viewer
 share one header (`SceneHeader`). Read [docs/view-only.md](docs/view-only.md)
 before touching the viewer's top bar, the edit lock, or adding an AI tool.
 
-**Console agent:** the Console's Gemini assistant runs as a loop in the browser
+**Console agent:** the Console's assistant (Gemini, or OpenAI where the
+`OPEN_AI_API_KEY` secret turns it on; server-side model list) runs as a loop in the browser
 (`src/editor/lib/agent/`) over the same tools and executor as WebMCP, one
 `generateEditorChat` call per step; on by default,
-`?agent=off` for the older one-shot assistant. Model turns go back unchanged (thought signatures). Read
+`?agent=off` for the older one-shot assistant. Model turns go back unchanged (reasoning state). Read
 [docs/console-agent.md](docs/console-agent.md) before touching the loop, its
 limits, prompt, approvals or the proxy, and try changes with
 [docs/console-agent-qa.md](docs/console-agent-qa.md).

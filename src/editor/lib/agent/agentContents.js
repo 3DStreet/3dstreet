@@ -1,9 +1,10 @@
 /**
- * The Console agent's transcript, in Gemini's `contents` shape.
+ * The Console agent's transcript, in Gemini's `contents` shape with every
+ * provider (public/functions/ai-chat-openai.js translates it for OpenAI).
  *
  * The transcript is sent whole on every step, so it is kept within a budget
  * here. Rules the API holds us to:
- *   - a model turn goes back exactly as it came (thought signatures);
+ *   - a model turn goes back exactly as it came (its reasoning state);
  *   - every function call is answered, all in the next user turn, in order.
  * So only our own turns (tool results, earlier requests) are ever trimmed.
  */
@@ -40,6 +41,23 @@ const isResultTurn = (content) =>
   content.role === 'user' && content.parts.some((p) => p.functionResponse);
 
 /**
+ * The conversation as words only, for carrying on with another model: one
+ * model's calls and reasoning state mean nothing to the next, or are refused.
+ * Each request brings the current scene, so no result is missed.
+ */
+export function wordsOnly(contents) {
+  const out = [];
+  for (const content of contents) {
+    const text = textOf(content);
+    if (!text) continue;
+    const last = out.at(-1);
+    if (last?.role === content.role) last.parts[0].text += `\n\n${text}`;
+    else out.push({ role: content.role, parts: [{ text }] });
+  }
+  return out;
+}
+
+/**
  * The answer to one function call. `blocks` is what `callToolAsMCPContent`
  * returned (MCP text and image blocks), or null with `error` set.
  */
@@ -65,9 +83,12 @@ export function resultPart(call, { blocks = [], error = null }) {
 }
 
 const withoutImages = (value) =>
-  JSON.stringify(value, (key, v) => (key === 'inlineData' ? undefined : v));
+  JSON.stringify(value, (key, v) =>
+    key === 'inlineData' || key === 'encrypted_content' ? undefined : v
+  );
 
-/** Characters the transcript costs, images apart (as the server counts). */
+/** Characters the transcript costs, as the server counts: no images and no
+ * encrypted reasoning. */
 export const transcriptChars = (contents) => withoutImages(contents).length;
 
 function trimImages(contents, maxImages) {

@@ -30,6 +30,7 @@ const ring = (props) => (
     </Tooltip.Provider>
   </IntlProvider>
 );
+const reply = (usage, models = []) => ({ usage, models });
 const settle = () => act(() => vi.advanceTimersByTimeAsync(0));
 const setUsage = (agentUsage) =>
   act(() => useConsoleSessionStore.setState({ agentUsage }));
@@ -37,7 +38,7 @@ const meter = () => screen.queryByRole('meter');
 
 beforeEach(() => {
   vi.useFakeTimers();
-  getAgentUsage.mockReset().mockResolvedValue(usage(10));
+  getAgentUsage.mockReset().mockResolvedValue(reply(usage(10)));
   useConsoleSessionStore.setState({ agentUsage: null });
 });
 afterEach(() => {
@@ -79,7 +80,7 @@ it('keeps a newer count from a reply over the first answer', async () => {
   getAgentUsage.mockReturnValue(new Promise((resolve) => (answer = resolve)));
   render(ring());
   setUsage(usage(12));
-  answer(usage(11));
+  answer(reply(usage(11)));
   await settle();
   expect(meter().getAttribute('aria-valuenow')).toBe('12');
 });
@@ -87,7 +88,7 @@ it('keeps a newer count from a reply over the first answer', async () => {
 it('asks again for a new plan, and never shows another account’s count', async () => {
   const { rerender } = render(ring());
   await settle();
-  getAgentUsage.mockResolvedValue(usage(10, 125));
+  getAgentUsage.mockResolvedValue(reply(usage(10, 125)));
   rerender(ring({ currentUser: { uid: 'a', plan: 'PRO', isPro: true } }));
   await settle();
   expect(meter().getAttribute('aria-valuemax')).toBe('125');
@@ -109,7 +110,7 @@ it('says when the steps come back tomorrow, until midnight', async () => {
   );
   vi.setSystemTime(new Date(2026, 0, 1, 23, 24));
   const resetAt = new Date(2026, 0, 2, 23, 11).getTime();
-  getAgentUsage.mockResolvedValue({ used: 29, limit: 125, resetAt });
+  getAgentUsage.mockResolvedValue(reply({ used: 29, limit: 125, resetAt }));
   render(ring());
   await settle();
   fireEvent.focus(meter());

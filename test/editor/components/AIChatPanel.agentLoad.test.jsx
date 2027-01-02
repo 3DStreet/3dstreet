@@ -31,7 +31,7 @@ vi.mock('@/editor/contexts', () => ({
 }));
 vi.mock('@/editor/services/aiChatProxy.js', () => ({
   createProxyChat: () => ({ sendMessage: vi.fn() }),
-  getAgentUsage: async () => null
+  getAgentUsage: async () => ({ usage: null, models: [] })
 }));
 vi.mock('@/editor/components/scenegraph/AIChatTools.jsx', () => ({
   default: {},

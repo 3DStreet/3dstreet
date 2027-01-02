@@ -19,6 +19,9 @@ const MAX_IMAGE_CHARS = 400000;
 const MAX_IMAGES = 6;
 const MAX_CONTENTS = 400;
 const MAX_PARTS = 64;
+// Encrypted reasoning is opaque and OpenAI refuses what it did not write, so it
+// is not counted as characters; over this, the oldest is left out.
+const MAX_REASONING_CHARS = 400000;
 
 const isObject = (value) =>
   !!value && typeof value === 'object' && !Array.isArray(value);
@@ -118,10 +121,30 @@ function sanitizeTools(tools) {
   return sanitized.length ? sanitized : undefined;
 }
 
+/** What an OpenAI turn carries beside Gemini's shape (ai-chat-openai.js). */
+function sanitizeOpenAI(openai, takeReasoning) {
+  if (!isObject(openai)) return null;
+  const { reasoning, phase, arguments: args } = openai;
+  if (isObject(reasoning)) {
+    const { id, encrypted_content } = reasoning;
+    return typeof id === 'string' &&
+      typeof encrypted_content === 'string' &&
+      takeReasoning(encrypted_content)
+      ? { reasoning: { id, encrypted_content } }
+      : null;
+  }
+  if (phase === 'commentary' || phase === 'final_answer') return { phase };
+  return typeof args === 'string' ? { arguments: args } : null;
+}
+
 /** Rebuild one part; null if there is nothing in it we pass on. */
-function sanitizePart(part, takeImage, isModel = false) {
+function sanitizePart(part, takeImage, isModel, takeReasoning) {
   if (!isObject(part)) return null;
   const out = {};
+  if (isModel && takeReasoning) {
+    const openai = sanitizeOpenAI(part.openai, takeReasoning);
+    if (openai) out.openai = openai;
+  }
   if (typeof part.text === 'string') {
     out.text = part.text;
     if (isModel && part.thought === true) out.thought = true;
@@ -152,6 +175,7 @@ function sanitizePart(part, takeImage, isModel = false) {
   // signature is missing or changed. Never mutate the part by inventing text.
   if (
     isModel &&
+    !takeReasoning &&
     typeof part.thoughtSignature === 'string' &&
     part.thoughtSignature
   ) {
@@ -164,9 +188,10 @@ function sanitizePart(part, takeImage, isModel = false) {
  * The agent's transcript, rebuilt. Returns `{ contents, chars, images }`,
  * where `chars` excludes images; throws an Error with a user-safe message
  * when it is not a transcript we can send. The newest images win when there
- * are more than MAX_IMAGES.
+ * are more than MAX_IMAGES. `provider` decides whose reasoning state is kept:
+ * Gemini's thought signatures or OpenAI's `openai` fields, never both.
  */
-function sanitizeContents(input) {
+function sanitizeContents(input, { provider = 'vertexai' } = {}) {
   if (!Array.isArray(input) || !input.length) {
     throw new Error('Conversation is required.');
   }
@@ -180,8 +205,14 @@ function sanitizeContents(input) {
     if (image) images++;
     return image;
   };
+  let reasoningChars = 0;
+  const takeReasoning =
+    provider === 'openai'
+      ? (encrypted) =>
+          (reasoningChars += encrypted.length) <= MAX_REASONING_CHARS
+      : null;
   const contents = [];
-  // Newest first, so the image budget goes to the latest pictures.
+  // Newest first, so the budgets go to the latest pictures and reasoning.
   for (let i = input.length - 1; i >= 0; i--) {
     const content = input[i];
     if (!isObject(content) || !Array.isArray(content.parts)) continue;
@@ -191,7 +222,7 @@ function sanitizeContents(input) {
     }
     const isModel = content.role === 'model';
     const parts = content.parts
-      .map((part) => sanitizePart(part, takeImage, isModel))
+      .map((part) => sanitizePart(part, takeImage, isModel, takeReasoning))
       .filter(Boolean);
     if (parts.length) contents.unshift({ role: content.role, parts });
   }
@@ -202,7 +233,7 @@ function sanitizeContents(input) {
     throw new Error('Conversation must end with a user message.');
   }
   const chars = JSON.stringify(contents, (key, value) =>
-    key === 'inlineData' ? undefined : value
+    key === 'inlineData' || key === 'encrypted_content' ? undefined : value
   ).length;
   return { contents, chars, images };
 }
@@ -210,6 +241,7 @@ function sanitizeContents(input) {
 module.exports = {
   MAX_IMAGES,
   MAX_IMAGE_CHARS,
+  MAX_REASONING_CHARS,
   sanitizeContents,
   sanitizeImage,
   sanitizeSchema,

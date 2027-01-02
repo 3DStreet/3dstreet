@@ -354,3 +354,37 @@ it('is on unless the URL says otherwise', () => {
   expect(isConsoleAgentEnabled('?agent=on')).toBe(true);
   expect(isConsoleAgentEnabled('?agent=off')).toBe(false);
 });
+
+it('keeps one model for a run and gives another only the words', async () => {
+  const [gemini, terra] = [
+    { id: 'gemini-3.8-flash', provider: 'vertexai' },
+    { id: 'gpt-6.1-terra', provider: 'openai' }
+  ];
+  useConsoleSessionStore.setState({
+    agentModels: [gemini, terra],
+    pickedModel: gemini.id
+  });
+  script(
+    () => {
+      useConsoleSessionStore.setState({ pickedModel: terra.id });
+      return turn({
+        ...call('getEntity', { entityId: 'nope' }),
+        thoughtSignature: 'c2ln'
+      });
+    },
+    turn({ text: 'Not there.' }),
+    turn({ text: 'Hello.' })
+  );
+  await ask('first');
+  await ask('second');
+  expect(requests.map((r) => r.model)).toEqual([
+    gemini.id,
+    gemini.id,
+    terra.id
+  ]);
+  const { contents } = requests[2];
+  expect(contents.slice(0, -1)).toEqual([
+    { role: 'user', parts: [{ text: 'first' }] },
+    { role: 'model', parts: [{ text: 'Not there.' }] }
+  ]);
+});
