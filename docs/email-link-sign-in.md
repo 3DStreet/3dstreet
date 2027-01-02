@@ -54,4 +54,8 @@ link is printed in the emulator's log, and listed at
 ## Open before production
 
 - Test with a real agency inbox (Safe Links, quarantine).
-- Brand the email: sender name and domain, template text in each language.
+- Brand the email. Firebase sends it, not our Postmark code. The console sets the
+  sender and domain (Authentication → Templates), but its docs don't list the
+  sign-in email's text as editable. For full control, generate the link in a
+  function (`generateSignInWithEmailLink`) and send it through Postmark's
+  transactional stream; that function needs its own rate limits.
