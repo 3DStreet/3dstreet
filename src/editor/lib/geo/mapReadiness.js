@@ -24,6 +24,7 @@
  */
 import { GeoFrameError, getGeoFrame } from './geoFrame.js';
 import { baseMapOpacity, baseMapType } from '../../../tested/base-map.js';
+import { isCityShown, livingCityEntities } from './dataLayers.js';
 import { isStreetFootprint } from '../../../living/settings.js';
 
 export const DEFAULT_SETTLE_MS = 400;
@@ -203,18 +204,13 @@ export function readMapReadiness({
       visual: { ready: true, note: 'No map layer: nothing to wait for.' }
     };
   }
-  const component = geoEl.components?.['street-geo'];
-  const mapType = component?.activeMapType?.() ?? baseMapType(geo);
-  const livingEl = component?.living;
-  const living = livingEl?.components?.['geo-layer']?.layer;
+  const mapType = baseMapType(geo);
   const opacity = baseMapOpacity(geo);
   const elevation = Number.isFinite(geo.ellipsoidalHeight)
     ? { ready: true, ellipsoidalHeight: geo.ellipsoidalHeight }
     : { ready: false, reason: 'not-activated' };
 
-  // A local city can render before an elevation lookup. Never report
-  // the assumed datum as a measured height or a geographic conversion.
-  if (!elevation.ready && !livingEl && !component?.livingPreview) {
+  if (!elevation.ready) {
     // Located but not activated: street-geo mounts no map layer until the
     // elevation lookup has run, so no tile will ever load. Nothing to wait
     // for; coordinate conversion is unavailable (getGeoFrame says why).
@@ -239,8 +235,21 @@ export function readMapReadiness({
   if (mapType === 'google3d') {
     tiles.push(describeTileLayer(aerial, 'google3d', aerialEl, opacity));
   }
-  if (livingEl || mapType === 'living') {
-    tiles.push(describeTileLayer(living, 'living', livingEl, opacity));
+  let fittedStreets = null;
+  for (const el of livingCityEntities(geoEl)) {
+    const { layer, info, data } = el.components['geo-layer'];
+    if (info?.status === 'failed' || info?.status === 'outside') {
+      // Nothing of it is going to arrive.
+      tiles.push({
+        layer: data.source,
+        state: info.status,
+        ready: true,
+        visible: false
+      });
+      continue;
+    }
+    tiles.push(describeTileLayer(layer, data.source, el, data.opacity));
+    if (isCityShown(el)) fittedStreets = layer?.fittedStreets ?? null;
   }
   geoEl.querySelectorAll('[tiled-basemap]').forEach((el) => {
     tiles.push(
@@ -262,7 +271,7 @@ export function readMapReadiness({
     geo,
     mapType === 'google3d' && opacity > 0 ? aerial : null,
     doc,
-    opacity > 0 ? living?.fittedStreets : null
+    fittedStreets
   );
   const incomplete = [
     ...tiles.filter((t) => !t.ready).map((t) => `tiles:${t.layer}`),
@@ -271,7 +280,7 @@ export function readMapReadiness({
   const settled = cameraStillMs >= settleMs;
   if (incomplete.length === 0 && !settled) incomplete.push('camera-settling');
   return {
-    geospatial: mapType !== 'none',
+    geospatial: mapType !== 'none' || tiles.length > 0,
     mapType,
     layerOpacity: opacity,
     coordinateFrame:

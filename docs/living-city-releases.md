@@ -1,10 +1,44 @@
 # Living Cities releases
 
-**Ship city maps like the other 3DStreet assets.** Build once, give each release a versioned URL, then let the browser fetch only the visible tiles. One CDN and one storage bucket per environment can serve every city. The editor stays on Firebase Hosting. No city needs its own running renderer or tile server.
+[Living Cities](https://github.com/RealMithrandir/living-boston) are community 3D city models that share one file format. Each city the editor knows is one [geospatial data layer](geo-data-layers.md#living-cities), and its files are a folder of static tiles the browser reads directly. No city needs a server of its own.
 
-The [Boston editor](living-layer-log.md) and [offline packager](../scripts/geo/prepare-living-release.mjs) work locally. The production catalog, access checks and cloud resources below are a proposed deployment. Production builds have no city endpoint. No publisher runs on a pull request.
+**Status:** nine cities are in the catalog and work with files on this machine. They are not published: until `LIVING_CITIES_HOST` in [geo-data-sources.js](../src/tested/geo-data-sources.js) has an address, no build offers them. The hosting sections below are a proposal; nothing in them has been set up.
 
-[Prepare a release](#prepare-one-release) · [Host on GCP](#host-the-assets-on-gcp) · [Prevent hotlinking](#prevent-hotlinking-without-proxying-tiles) · [Estimate costs](#estimate-cost-and-detect-abuse) · [Promote or roll back](#verify-promote-and-roll-back)
+| City                      | Slug            |  Files |   Size |
+| ------------------------- | --------------- | -----: | -----: |
+| Boston                    | `boston`        |  7,519 | 195 MB |
+| Prague                    | `prague`        |  4,712 | 134 MB |
+| Toronto                   | `toronto`       |  4,467 | 121 MB |
+| Atlanta                   | `atlanta`       |  4,977 |  88 MB |
+| Washington, DC            | `dc`            |  2,588 |  90 MB |
+| San Francisco Bay Area    | `bay-area`      | 17,536 | 353 MB |
+| Kansas City               | `kansas-city`   | 20,283 | 354 MB |
+| Windsor-Essex, Ontario    | `windsor-essex` | 10,729 |  50 MB |
+| Kelowna, British Columbia | `kelowna`       | 18,755 |  89 MB |
+
+About 1.5 GB in all.
+
+## Get the cities and run the editor
+
+```sh
+node scripts/geo/fetch-living-cities.mjs ~/living-cities            # or add slugs
+LIVING_CITIES_DIR=~/living-cities npx rspack serve --config rspack.config.js
+```
+
+Keep the directory outside the repository. The [script](../scripts/geo/fetch-living-cities.mjs) downloads each archive, checks it against the SHA-256 in the catalog, runs the [packager](../scripts/geo/prepare-living-release.mjs) and puts the result in `<slug>/<version>/`. A version that is already there is kept. `LIVING_CITIES_URL` points the dev server at a host with the same folders instead.
+
+Then set a scene's location in one of the cities and check it under **Geospatial → Data Layers**.
+
+The packager works offline. It decodes every mesh and raster, checks the city, its build date, the index and the labels, and refuses ground materials or building styles the editor does not know. So a change of format upstream fails here, not in someone's scene. Edge tiles with no coarse tile to refine are left out. Files are stored gzipped and listed in `inventory.json` with their sizes and SHA-256 hashes.
+
+## Add or update a city
+
+1. Check the city's data sources and licenses. The engine's code is MIT, the city data is usually ODbL plus the municipal sources. Look for a statement in that city's own repository: several forks still carry Boston's.
+2. Add or change its entry in [cities.js](../src/living/cities.js): the archive, its SHA-256, the time zone, the credits. The slug is saved in scenes as `living-<slug>`: never change it.
+3. Run the fetch script for that slug with `--write-catalog`. It writes the version, build date and coverage to `src/living/city-releases.js`.
+4. Look at the city in the editor. Then upload its folder before the catalog change ships.
+
+Known limits: only the trees in the tree tiles are drawn, so Kelowna's forests, which its own app generates from a canopy grid, are missing. The custom colors some cities set for their own app are not applied.
 
 ## Where the files should live
 
@@ -14,48 +48,16 @@ The [existing asset distribution](https://github.com/3DStreet/3dstreet-assets-di
 
 ## How often to update
 
-| When | Decision |
-| --- | --- |
-| Weekly | Check upstream release hashes, municipal revisions and source dates. Skip unchanged inputs. |
-| Monthly | For active cities, rebuild or import changed roads, buildings and labels, run the checks below and promote only improvements. |
-| Quarterly | Review lower-use cities, stale inputs, attribution and usage. Refresh terrain and lidar when their publishers issue better coverage. |
-| Immediately | Correct unsafe or invalid data, attribution issues and major alignment regressions, or roll back the affected city. |
+| When        | Decision                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Weekly      | Check upstream release hashes, municipal revisions and source dates. Skip unchanged inputs.                                          |
+| Monthly     | For active cities, rebuild or import changed roads, buildings and labels, run the checks below and promote only improvements.        |
+| Quarterly   | Review lower-use cities, stale inputs, attribution and usage. Refresh terrain and lidar when their publishers issue better coverage. |
+| Immediately | Correct unsafe or invalid data, attribution issues and major alignment regressions, or roll back the affected city.                  |
 
 These are suggested review intervals. An unchanged source can produce a newer build date. Keep a release record with the upstream commit, archive SHA-256, input versions and observation dates when known, credits, build date, release digest and UTC promotion time. Never use a download date, editor release or the Environment clock for map freshness.
 
 The active layer reads `meta.built` from the loaded manifest. Boston reports **Map built Nov 30, 2026**. The upstream bake supplies a calendar date only. The editor preserves that day across time zones and omits the label if invalid or missing. If the catalog later exposes `publishedAt`, label it **Published** separately. Only describe the map as current through a date supported by its sources.
-
-## Prepare one release
-
-1. **Choose an input.** Prefer a reviewed upstream archive. Work in a clean, pinned [Living Boston checkout](https://github.com/RealMithrandir/living-boston) with a trusted `cities/<slug>/tiles.env` and `sha256sum` available. Set `CITY_TAR` to the absolute path of the approved archive. The installer verifies the pinned SHA-256 and replaces its output directory, so use a fresh work path. See the [tested archive hash](living-layer-log.md#run-the-editor). Keep volunteer sites out of the delivery path.
-
-   ```sh
-   WORK=$(mktemp -d)
-   CITY=boston TILES_DIR="$WORK/native" sh tools/get-city.sh "${CITY_TAR:?}"
-   ```
-
-2. **To bake from source instead**, create a fresh `WORK` as above. Follow the upstream [city recipe](https://github.com/RealMithrandir/living-boston/blob/main/docs/NEW_CITY.md) at the pinned revision. For a new adapter, `npm run new-city -- "$CITY" "$NAME" "$LAT" "$LON" "$HALF_WIDTH_KM"` prepares the city and bake configuration. Check the polygon, extract bounds, local time zone, elevation and seasonal settings. Set `CITY` to the slug, such as `boston`. With the upstream dependencies and uv installed, run `CITY="$CITY" TILES_DIR="$WORK/native" npm run bake`. This dispatches to the city's recipe or the worldwide OpenStreetMap, Overture and elevation pipeline. Boston adds its municipal model and lidar. A new output directory alone does not refresh the upstream `.geo` input cache. Use a clean checkout or explicitly refresh changed inputs and derived files. Keep build data, API keys and live feeds outside the distribution.
-3. **Check rights and provenance.** Record city-specific sources and licenses. [Boston's code and data have different licenses](https://github.com/RealMithrandir/living-boston/blob/main/DATA_LICENSES.md). Preserve MIT notices, attribution in the editor and the applicable database license. Review [ODbL §§4.3–4.7](https://opendatacommons.org/licenses/odbl/1-0/) for the exact distributed package. Budget and provide a separate free, practically accessible machine-readable copy where required, with the notices and reuse rights intact. Restrict consumption of the metered tile service without restricting recipients’ data rights. Keep the download offer available independently of the CDN admission switch.
-4. **Package from the 3DStreet checkout.** Use Node 22.12+ with dependencies installed. Set `WORK` to the same absolute workspace as above. For an existing extraction, set `SOURCE` to the directory containing `meta.json.gz`.
-
-```sh
-SOURCE="$WORK/native/city"
-PACKAGE="$WORK/boston-release"
-node scripts/geo/prepare-living-release.mjs "$SOURCE" "$PACKAGE"
-LIVING_CITY_DIR="$PACKAGE/city" npx rspack serve --config rspack.config.js --host 127.0.0.1
-```
-
-The output directory must be new. The command runs offline. It checks that the source has a version, the expected origin and a valid build date. It walks the [regional tile index](../src/living/native-index.js), checks parent references, decodes every mesh and raster and checks labels. It preserves the original gzip bytes, including the manifest. It writes `inventory.json` last, outside the public directory. Never publish a partial folder.
-
-The inventory includes [coverage by terrain cell](../src/living/coverage.js), object names, MIME types, stored sizes and SHA-256 hashes. Its release ID hashes the ordered object list. Rebuilding the tested Boston source `35e694572c` produced the same digest twice. The complete map has **7,519 objects, 194,629,248 stored bytes**. Review metadata embedded in tiles as well as separate files, since building tiles can carry names.
-
-The region spans roughly 51 × 48 km with 2,021 occupied 1 km terrain cells. A pin needs both terrain and its coarse parent. The editor checks the grid for holes before making a map request. It follows the camera with four nearby 4 km blocks and an optional ring of twelve coarse blocks. A street project at the edge of the map gets the same detail policy as downtown. The camera, terrain anchor, labels and water all use the native grid. Pan and zoom tests can require many more requests than the opening view.
-
-## Adding cities to the editor
-
-The current packager checks Boston's origin and known central tiles. Dropping in a different archive will not enable a city. For the next city, put these checks in a reviewed descriptor with the release URL and digest, coverage rows or polygon, map origin, projection, tile sizes, time zone, seasonal rules, default camera, elevation policy and source credits. Update the packager and runtime together. Check [the registry](../src/tested/geo-data-sources.js), [native index](../src/living/native-index.js), [terrain anchor](../src/living/elevation.js), [solar clock](../src/living/solar.js), [place labels](../src/living/places.js) and [picker](../src/editor/components/elements/GeoSidebar.jsx) for Boston-specific assumptions.
-
-Keep one Living Cities entry. Resolve the pin against the catalog, use a deterministic priority where polygons overlap, and request nothing outside coverage or when hidden. Resolve one immutable release per open layer. Keep the old map visible until its replacement is ready. An open layer must retain its release through later catalog updates and authorization renewals. The scene stores the existing location and map choice. Reopening can pick up a newer release. Exact historical replay would need a separate decision about persistence.
 
 ## Host the assets on GCP
 
@@ -79,14 +81,14 @@ gcloud compute backend-buckets create "$BACKEND" --project="$PROJECT" \
 
 ### Publish one immutable version
 
-Use `/cities/<slug>/<release>/meta.json`, with all child paths relative to that directory. The packager turns `g/0_0.bin.gz` into `city/g/0_0.bin` for upload. Store the existing gzip bytes under that logical key with `Content-Encoding: gzip`. [Prevent decompressive transcoding](https://docs.cloud.google.com/storage/docs/transcoding) with `no-transform`. Never recompress these bytes.
+Use `/cities/<slug>/<version>/meta.json`, with all child paths relative to that directory. The packager turns `g/0_0.bin.gz` into `city/g/0_0.bin` for upload. Store the existing gzip bytes under that logical key with `Content-Encoding: gzip`. [Prevent decompressive transcoding](https://docs.cloud.google.com/storage/docs/transcoding) with `no-transform`. Never recompress these bytes.
 
-Use a reviewed, read-only staging package. The Bash example below verifies every file before the first upload and batches each directory with [Storage CLI](https://docs.cloud.google.com/sdk/gcloud/reference/storage/cp) input paths. The [trailing slash](https://docs.cloud.google.com/storage/docs/objects#command-line) and a separate batch per directory preserve names such as `g/0_0.bin` and `b/0_0.bin`. It uses [create-only preconditions](https://docs.cloud.google.com/storage/docs/request-preconditions) and copies the manifest last. Set `PACKAGE`, `PROJECT` and `BUCKET` explicitly. Run this in a fresh Bash shell with `jq`, `shasum` and a staging identity.
+Use a reviewed, read-only staging package. The Bash example below verifies every file before the first upload and batches each directory with [Storage CLI](https://docs.cloud.google.com/sdk/gcloud/reference/storage/cp) input paths. The [trailing slash](https://docs.cloud.google.com/storage/docs/objects#command-line) and a separate batch per directory preserve names such as `g/0_0.bin` and `b/0_0.bin`. It uses [create-only preconditions](https://docs.cloud.google.com/storage/docs/request-preconditions) and copies the manifest last. Set `PACKAGE` to a city's `<slug>/<version>` folder and `PROJECT` and `BUCKET` explicitly. Run this in a fresh Bash shell with `jq`, `shasum` and a staging identity.
 
 ```bash
 set -euo pipefail
 cd "${PACKAGE:?}"
-prefix=$(jq -er '"cities/" + .city + "/" + .release' inventory.json)
+prefix=$(jq -er '"cities/" + .city + "/" + .upstream' inventory.json)
 target="gs://${BUCKET:?}/$prefix"
 jq -er '.objects[] | .sha256 + "  city/" + .key' inventory.json | shasum -a 256 -c -
 flags=(--project="${PROJECT:?}" --if-generation-match=0 --content-encoding=gzip
@@ -113,8 +115,8 @@ A public CDN path works for assets anyone can reuse. It also lets another site u
 For a metered production route, use a private origin with **one short-lived [signed URL prefix](https://docs.cloud.google.com/cdn/docs/using-signed-urls) per active map**. A shared backend issues access. Tile bytes travel directly from the CDN to the browser.
 
 1. On explicit selection or opening a visible saved map, request access from a trusted server. Validate the caller with [Firebase App Check](https://firebase.google.com/docs/app-check/cloud-functions) and the existing session and entitlement rules. For a public viewer, support an attested guest with tighter quotas if the product allows it. [App Check reduces abuse](https://firebase.google.com/docs/app-check) but cannot rule out automated users.
-2. Limit new grants and renewals per user or guest, with an IP backstop that allows for offices and schools behind shared addresses. Enforce city and global grant limits on the issuing server. Let operators pause a release. Derive the exact host and allowed release from a server-controlled catalog. Never sign an arbitrary client URL. Include the trailing slash in `https://city-assets.example.org/cities/boston/<release>/`. Start with ten minutes and renew only for a map still in use.
-3. Add the signed fields **to every object request**. A relative child URL drops the manifest's query string. Cover the initial fetch, renderer tile requests and labels in [layer.js](../src/living/layer.js) plus height and shore in [boston.js](../src/living/boston.js). Check the destination against the granted prefix. Share one renewal among concurrent requests, retry an expired grant once, respect throttling and retain cancellation. No retry loop on 403, 429 or 5xx. The current local client has no signer.
+2. Limit new grants and renewals per user or guest, with an IP backstop that allows for offices and schools behind shared addresses. Enforce city and global grant limits on the issuing server. Let operators pause a release. Derive the exact host and allowed release from a server-controlled catalog. Never sign an arbitrary client URL. Include the trailing slash in `https://city-assets.example.org/cities/boston/<version>/`. Start with ten minutes and renew only for a map still in use.
+3. Add the signed fields **to every object request**. A relative child URL drops the manifest's query string. Cover the initial fetch, renderer tile requests and labels in [layer.js](../src/living/layer.js) plus height and shore in [city.js](../src/living/city.js). Check the destination against the granted prefix. Share one renewal among concurrent requests, retry an expired grant once, respect throttling and retain cancellation. No retry loop on 403, 429 or 5xx. The current local client has no signer.
 4. A signed URL is reusable by anyone who sees it until it expires. Keep signatures in memory and out of saved scenes, diagnostics, analytics and shared URLs. Limit access to request logs that contain query strings and redact them before export. Rotate keys with an overlap longer than outstanding grants. Clients can retain bytes already delivered.
 5. Stop new grants first during abuse. Outstanding grants still work until expiry. For an urgent block, use a pretested [Cloud Armor edge policy](https://docs.cloud.google.com/armor/docs/security-policy-overview#edge-policies) on the affected path or revoke a compromised key. Test the edge rule on a warm cache. A backend limiter cannot count CDN hits. A limit on grants alone cannot cap bytes served to a valid grant. Leave the editor and other map providers running.
 
@@ -124,12 +126,12 @@ For a project opened once per session, count the requests and encoded bytes for 
 
 Example in USD using the first North America tier on the [Cloud CDN pricing page](https://cloud.google.com/cdn/pricing). Multiply cold downtown opens by `8,539,699 / 2^30 × $0.08 + 56 / 10,000 × $0.0075`. This models compressed map bodies and lookup requests. Check current rates and billing regions before budgeting.
 
-| Monthly sessions with one cold downtown open | Delivered GiB | Lookups | Estimated transfer + lookups |
-| ---: | ---: | ---: | ---: |
-| 1,000 | 7.95 | 56,000 | $0.68 |
-| 10,000 | 79.53 | 560,000 | $6.78 |
-| 100,000 | 795.32 | 5,600,000 | $67.83 |
-| 1,000,000 | 7,953.21 | 56,000,000 | $678.26 |
+| Monthly sessions with one cold downtown open | Delivered GiB |    Lookups | Estimated transfer + lookups |
+| -------------------------------------------: | ------------: | ---------: | ---------------------------: |
+|                                        1,000 |          7.95 |     56,000 |                        $0.68 |
+|                                       10,000 |         79.53 |    560,000 |                        $6.78 |
+|                                      100,000 |        795.32 |  5,600,000 |                       $67.83 |
+|                                    1,000,000 |      7,953.21 | 56,000,000 |                      $678.26 |
 
 Edge hits reduce origin work. They still incur CDN delivery and lookup charges. Browser hits can save a network request. Add cache fills, response overhead, storage and operations, load balancer processing, logging, grant issuance and optional protection costs. A new [load balancer](https://cloud.google.com/load-balancing/pricing) at $0.025/hour for the first group of forwarding rules would add about $18.25 over 730 hours. Check the existing infrastructure before adding a fixed charge. One backend can serve every city.
 
@@ -140,6 +142,6 @@ Set [billing alerts](https://docs.cloud.google.com/billing/docs/how-to/budgets) 
 ## Verify, promote and roll back
 
 - **Inspect staging.** Independently compare stored object counts, compressed lengths, hashes and headers with the inventory. Check each tile family and the JSON files through the actual CDN. Confirm one decompression in the browser, the correct MIME type, and a real failure for a missing key. Test unauthorized, expired, wrong-prefix and direct bucket requests before and after warming the cache. Verify the correct CORS headers for each allowed origin. Confirm a renewed grant still uses the same release and gets cache hits.
-- **Use the editor.** For an accessible unsigned test route, `LIVING_INDEX` can point to the version's `meta.json` with `LIVING_INVENTORY` set to the matching local inventory path. A protected route needs the client integration above. Test a blank scene and a saved scene, downtown and an outer pin, terrain and sea level, object and street placement, date, Environment sun and shadows, navigation, map switching, failed children and cleanup. An invalid pin, hidden layer or zero opacity must initiate no downloads. Confirm no Google requests for the Living view. Check [release targets and outstanding gaps](living-layer-log.md#remaining-release-checks).
+- **Use the editor.** For an accessible unsigned test route, set `LIVING_CITIES_URL` to its address, up to the slug. A protected route needs the client integration above. Test a blank scene and a saved scene, downtown and an outer pin, terrain and sea level, object and street placement, date, Environment sun and shadows, navigation, map switching, failed children and cleanup. An invalid pin, hidden layer or zero opacity must initiate no downloads. Confirm no Google requests for the Living view. Check [release targets and outstanding gaps](living-layer-log.md#remaining-release-checks).
 - **Promote one city.** Keep an immutable release directory and update only the reviewed catalog entry. Record the UTC publication time, digest, previous version and test result. Use a generation precondition on a mutable storage catalog to prevent concurrent promotions from overwriting each other. Start with a small cohort and compare errors, placement, appearance and delivery with the last release. Avoid per-tile overwrites or a global cache purge.
 - **Roll back.** Restore that city's previous catalog pointer with the same concurrency check. Test a new open after the catalog TTL and verify the old build date and terrain. Keep existing sessions on their original release unless it was withdrawn for safety. Retain the last known good version and any release still eligible for renewal. Remove obsolete versions only after the rollback window, active sessions and license obligations have been accounted for.

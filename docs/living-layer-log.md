@@ -1,21 +1,6 @@
-# Living Cities · Boston editor
+# Living Cities · integration log
 
-## Current demo
-
-Living Cities is in **Beta**. The editor shows the label on the local location card, the map choice and the Living Cities controls in Environment. It does not change the saved map identifier.
-
-Use the [local city directory](#run-the-editor) with the normal editor. Choose **New Blank Scene → Geospatial**. In **Living Cities · Greater Boston**, enter latitude and longitude, choose **Set Location**, then choose **Living Cities** in Base Map. Try the default `42.3554, -71.0605` or Harvard Square at `42.3736, -71.1190`. **Change Location** moves the preview. **Go to Location** returns the camera to the current pin. An already activated scene uses its normal location and base map picker.
-
-- **City detail** shows the build date from the loaded map, currently **Map built Nov 30, 2026**. No date is invented when the data is missing. For processing, hosting, costs and updates see the [release guide](living-city-releases.md).
-- **City detail → Full detail** enables the static detail options, including distant skyline, depth of field, bloom and sharpening. These four and both motion switches default off. Tree and water motion and animated traffic stay independent of the preset. Preferences stay on this device.
-- **Environment** controls the sun and shadows. For the winter comparison enter Dec 30, 2026 at 12:52 PM Boston time and choose **Set scene sun**. Season, surface weather and local lighting time are session previews. The scene retains its existing sun and preset settings.
-- Place an object or managed street at Boston Common. The editor grid marks the flat Y = 0 plane. Press **G** or use **View → Show Grid** to hide it above lower terrain. The move handle follows the hill and the vertical handle changes clearance. The landing target returns the base to the ground. A street can flatten a footprint under its level pavement.
-
-## Run the editor
-
-1. Use the locally extracted [Living Boston release](https://github.com/RealMithrandir/living-boston/releases/tag/city). The tested tar archive had SHA-256 `6b3c38f9b165e5ecd8c4075188e9a3e17652448a6e0d37a4854a88ff1e99f398`. Keep data outside tracked and published paths.
-2. Set `LIVING_CITY_DIR` to the extracted `city` directory containing `meta.json.gz` and run `npx rspack serve --config rspack.config.js --host 127.0.0.1`. The dev middleware serves the map files with gzip headers. No second tile server is needed. Restart after changing packages so the picker gets the new coverage. The [offline packager](living-city-releases.md#prepare-one-release) produces an equivalent `city` directory with CDN filenames.
-3. Follow the [demo](#current-demo). A standalone `LIVING_INDEX` URL still supports the smaller research fixture. For a remote native map use the matching `LIVING_INVENTORY` as well. No production endpoint or saved-format change.
+Living Cities started as a base map for Boston and is now a data layer with nine cities. For how it works today read [the data layer](geo-data-layers.md#living-cities), and for the files [the release guide](living-city-releases.md). This page is the record of building and measuring the Boston version. Where it speaks of the base-map picker, a local preview pin or `LIVING_CITY_DIR`, that interface is gone; the measurements stand.
 
 ## Integration log · December 30, 2026
 
@@ -34,14 +19,14 @@ Use the [local city directory](#run-the-editor) with the normal editor. Choose *
 - Converting an exact grid corner to degrees and back placed 74 of the 2,021 southwest corners outside coverage. Removing floating-point drift within 10 nanometres of an integer metre fixed both coverage and tile selection. All 46,640 checks against the staged inventory passed, including every cell corner, points 1 mm either side and the cell centres.
 - The same staged package opened at all six pins below. City traffic counts compressed map files only. Local preview ground was Y = 0 within 1 mm at every pin. The water heights are relative to each pin. They are unsurveyed.
 
-| Location | Latitude, longitude | Requests | City MB | Water Y (m) |
-| --- | --- | ---: | ---: | ---: |
-| Downtown | 42.3554, -71.0605 | 56 | 8.54 | −8.375 |
-| Harvard Square | 42.3736, -71.1190 | 58 | 5.75 | −6.596 |
-| Logan | 42.3643, -71.0052 | 46 | 3.48 | −4.494 |
-| Wellesley | 42.2968, -71.2924 | 47 | 3.79 | −38.009 |
-| Salem | 42.5214, -70.8952 | 41 | 3.68 | −7.236 |
-| Quincy Center | 42.2512, -71.0038 | 44 | 3.96 | −10.940 |
+| Location       | Latitude, longitude | Requests | City MB | Water Y (m) |
+| -------------- | ------------------- | -------: | ------: | ----------: |
+| Downtown       | 42.3554, -71.0605   |       56 |    8.54 |      −8.375 |
+| Harvard Square | 42.3736, -71.1190   |       58 |    5.75 |      −6.596 |
+| Logan          | 42.3643, -71.0052   |       46 |    3.48 |      −4.494 |
+| Wellesley      | 42.2968, -71.2924   |       47 |    3.79 |     −38.009 |
+| Salem          | 42.5214, -70.8952   |       41 |    3.68 |      −7.236 |
+| Quincy Center  | 42.2512, -71.0038   |       44 |    3.96 |     −10.940 |
 
 A separate pan from downtown through Harvard Square, Waltham, Wellesley, Logan, Quincy and Salem returned to the original pin. The 4 km blocks, labels, water and picking moved with the camera. The original 3.5 km camera limit could miss a distant aerial target. The reach now scales with altitude and stays local for shallow street views. The scene datum stayed fixed. There was one worker, one manifest request and one place-name download in 1,046 requests. At the stops, tracked tile cache reached 134.5 MB. The scene serialized identically after the trip and no worker remained after switching off.
 
@@ -82,17 +67,17 @@ Matched positions, forward and up directions, 20° vertical FOV, aspect and Bost
 
 The table gives mean absolute RGB channel difference on the common 635 × 581 crop (x 405–1039, y 68–648), on a 0–255 scale. Lower is closer for this screenshot. The third column of scores adds sharpening to focus and bloom. Full detail also enables the skyline. Most of its effect is outside this crop.
 
-| View | Editor defaults | Focus + bloom | Also sharpen | Full detail |
-| --- | ---: | ---: | ---: | ---: |
-| Downtown | 7.94 | 7.00 | 5.09 | 5.09 |
-| Boston Common | 6.25 | 5.50 | 5.42 | 5.42 |
-| Harbor | 9.58 | 8.15 | 7.85 | 7.85 |
-| Downtown at 7:32 PM | 12.94 | 7.31 | 5.21 | 5.21 |
-| Common, Jul 1 at 12:15 PM | 6.24 | 3.14 | 2.96 | 2.96 |
-| Parkman Bandstand, 12° down | 8.93 | 6.48 | 6.57 | 6.57 |
-| Waterfront, 12° down | 11.01 | 8.70 | 7.83 | 7.83 |
-| Harvard Square, 2.2 km away | 8.75 | 8.46 | 7.73 | 7.73 |
-| Logan, 6 km away | 8.26 | 3.76 | 3.51 | 3.49 |
+| View                        | Editor defaults | Focus + bloom | Also sharpen | Full detail |
+| --------------------------- | --------------: | ------------: | -----------: | ----------: |
+| Downtown                    |            7.94 |          7.00 |         5.09 |        5.09 |
+| Boston Common               |            6.25 |          5.50 |         5.42 |        5.42 |
+| Harbor                      |            9.58 |          8.15 |         7.85 |        7.85 |
+| Downtown at 7:32 PM         |           12.94 |          7.31 |         5.21 |        5.21 |
+| Common, Jul 1 at 12:15 PM   |            6.24 |          3.14 |         2.96 |        2.96 |
+| Parkman Bandstand, 12° down |            8.93 |          6.48 |         6.57 |        6.57 |
+| Waterfront, 12° down        |           11.01 |          8.70 |         7.83 |        7.83 |
+| Harvard Square, 2.2 km away |            8.75 |          8.46 |         7.73 |        7.73 |
+| Logan, 6 km away            |            8.26 |          3.76 |         3.51 |        3.49 |
 
 Harvard Square and Logan use the exact selected pins as camera targets. For these comparisons, the native app supplied the sun angles to the editor's Environment control so the small geographic difference in solar time would not affect the result. An initial shared test clock delayed the editor's location change. Separate browser clocks and assertions on the selected location and water level verified both captures.
 
@@ -112,7 +97,7 @@ The first night comparison exposed excess direct light and blue haze (23.52). Th
 
 ## Remaining release checks
 
-Reach the preferred 2 MB preview, attribute and remove long tasks, and measure sustained memory and frame times across devices. Verify terrain alignment against surveyed 1 m control. Finish native visual parity and the deferred Google comparison. The demo fits terrain to flat roads. Longitudinal grades, arbitrary polygon and mesh cuts, map editing and additional cities remain outside this milestone.
+Reach the preferred 2 MB preview, attribute and remove long tasks, and measure sustained memory and frame times across devices. Verify terrain alignment against surveyed 1 m control. Finish native visual parity and the deferred Google comparison. The demo fits terrain to flat roads. Longitudinal grades, arbitrary polygon and mesh cuts, and map editing remain outside this milestone.
 
 ## Serving Boston and future releases
 

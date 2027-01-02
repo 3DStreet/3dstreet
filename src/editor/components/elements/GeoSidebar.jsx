@@ -1,7 +1,3 @@
-import {
-  livingSource,
-  sourceCovers
-} from '../../../tested/geo-data-sources.js';
 import AIModelSelector from '@shared/components/AIModelSelector';
 import { supportedBasemap } from '../../../tested/basemap-providers.js';
 import PropTypes from 'prop-types';
@@ -20,21 +16,18 @@ import { CameraReset24Icon } from '@shared/icons';
 import { Button } from '../elements';
 import { AwesomeIcon } from './AwesomeIcon';
 import { useAuthContext } from '@/editor/contexts/index.js';
-import { LivingBeta, LivingDisplay } from './LivingControls';
-import { rememberLivingPin } from '../../../aframe-components/geo-origin.js';
-import { useStore as usePreferences } from 'zustand';
-import { citySettings, isStreetFootprint } from '../../../living/settings.js';
 import BooleanWidget from '../widgets/BooleanWidget';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
 import GeoDataLayersSection from './GeoDataLayersSection';
+import { useStore as usePreferences } from 'zustand';
+import { citySettings, isStreetFootprint } from '../../../living/settings.js';
 import Collapsible from '../Collapsible';
-import { GEO_SOURCES, geoSourcePhrase } from '@shared/constants/geoSources.js';
+import { geoSourcePhrase } from '@shared/constants/geoSources.js';
 import posthog from 'posthog-js';
 import useStore from '@/store';
 import {
   BASE_MAPS,
   NO_BASE_MAP,
-  activatedGeo,
   chooseBaseMap,
   chooseImagery,
   currentBaseMap,
@@ -56,11 +49,6 @@ const messages = defineMessages({
   outOfTokens: {
     id: 'geoSidebar.outOfTokens',
     defaultMessage: "You're out of free geo tokens."
-  },
-  outside: {
-    id: 'living.outside',
-    defaultMessage:
-      'This location is outside the available Living Cities terrain.'
   }
 });
 
@@ -364,116 +352,9 @@ GeoHero.propTypes = {
   onUpgrade: PropTypes.func.isRequired
 };
 
-// Native Boston view: 3 km east of the target along the view ray,
-// looking west at 36 degrees down with a 20 degree vertical field of view.
-function frameBoston() {
-  const tilt = Math.PI / 5;
-  const distance = 3000;
-  AFRAME.INSPECTOR.controls.focusCameraState({
-    position: {
-      x: 0,
-      y: distance * Math.sin(tilt),
-      z: distance * Math.cos(tilt)
-    },
-    rotation: { x: -tilt, y: 0, z: 0 },
-    zoom: 20
-  });
-}
-
-const goToLocation = (geo) => {
+const goToLocation = () => {
   captureNavDiscovery('reset_view', { source: 'geo_panel' });
-  if (geo.maps === 'living') return frameBoston();
   AFRAME.INSPECTOR.controls.flyToDefaultView();
-};
-
-// The local preview can use the loaded terrain as its vertical reference.
-// Keep the normal location picker and its elevation service for other maps.
-export function LivingLocation({ source, geo, onApply, onCancel }) {
-  const [value, setValue] = useState(
-    geo ? geo.latitude + ', ' + geo.longitude : '42.3554, -71.0605'
-  );
-  const parts = value.trim().split(/\s*,\s*|\s+/);
-  const [latitude, longitude] = parts.map(Number);
-  const valid =
-    parts.length === 2 && parts.every((p) => /^[-+]?\d+(?:\.\d+)?$/.test(p));
-  const covered = valid && sourceCovers(source, longitude, latitude);
-  return (
-    <form
-      className={styles.card}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (covered) onApply({ latitude, longitude });
-      }}
-    >
-      <div className={styles.placeText}>
-        <strong className={styles.placeName}>
-          <FormattedMessage
-            id="living.localArea"
-            defaultMessage="Living Cities · Greater Boston"
-          />
-          <LivingBeta />
-        </strong>
-        <span className={styles.placeDetail}>
-          <FormattedMessage
-            id="living.previewPin"
-            defaultMessage="Local preview with ground at Y = 0 at the pin."
-          />
-        </span>
-      </div>
-      <div className={styles.cityPin}>
-        <label htmlFor="living-pin">
-          <FormattedMessage
-            id="living.coordinates"
-            defaultMessage="Latitude, longitude"
-          />
-        </label>
-        <input
-          id="living-pin"
-          value={value}
-          autoComplete="off"
-          aria-invalid={!covered}
-          aria-describedby={!covered ? 'living-pin-error' : undefined}
-          onChange={(event) => setValue(event.target.value)}
-        />
-        {!covered && (
-          <span
-            className={styles.placeDetail}
-            id="living-pin-error"
-            role="status"
-          >
-            {valid ? (
-              <FormattedMessage {...messages.outside} />
-            ) : (
-              <FormattedMessage
-                id="living.coordinateExample"
-                defaultMessage="Enter two decimal coordinates, e.g. 42.3736, -71.1190."
-              />
-            )}
-          </span>
-        )}
-      </div>
-      <div className={styles.cardActions}>
-        <Button variant="toolbtn" type="submit" disabled={!covered}>
-          <FormattedMessage
-            id="geoModal.setLocation"
-            defaultMessage="Set Location"
-          />
-        </Button>
-        {onCancel && (
-          <Button variant="toolbtn" type="button" onClick={onCancel}>
-            <FormattedMessage {...commonMessages.cancel} />
-          </Button>
-        )}
-      </div>
-    </form>
-  );
-}
-
-LivingLocation.propTypes = {
-  source: PropTypes.object.isRequired,
-  geo: PropTypes.object,
-  onApply: PropTypes.func.isRequired,
-  onCancel: PropTypes.func
 };
 
 // Where the scene is, first in the panel. When the location picker has just set
@@ -508,7 +389,7 @@ export const LocationCard = ({
     <Button
       variant="toolbtn"
       leadingIcon={<CameraReset24Icon />}
-      onClick={() => goToLocation(geoData)}
+      onClick={goToLocation}
       title={intl.formatMessage(commonMessages.resetCameraView)}
     >
       <FormattedMessage
@@ -716,16 +597,6 @@ function imageryGroups(intl) {
 const BaseMapControls = ({ entity, geoData }) => {
   const intl = useIntl();
   const current = currentBaseMap(geoData).value;
-  const [loadingLiving, setLoadingLiving] = useState(false);
-  useEffect(() => {
-    if (!livingSource) return;
-    const finish = () => setLoadingLiving(false);
-    entity.addEventListener('living-load-end', finish);
-    return () => entity.removeEventListener('living-load-end', finish);
-  }, [entity]);
-  const outside =
-    livingSource &&
-    !sourceCovers(livingSource, geoData.longitude, geoData.latitude);
   const drawn = supportedBasemap(geoData);
   const { style } = drawn;
   // Legacy Mapbox hybrid/streets scenes keep their original tiles until
@@ -742,17 +613,9 @@ const BaseMapControls = ({ entity, geoData }) => {
             className={classNames(styles.mapType, {
               [styles.selected]: current === value
             })}
-            disabled={value === 'living' && outside}
             aria-pressed={current === value}
             title={intl.formatMessage(hint)}
-            onClick={() => {
-              chooseBaseMap(entity, geoData, value, intl);
-              setLoadingLiving(
-                value === 'living' &&
-                  !!entity.components?.['street-geo']?.living &&
-                  geoData.maps !== 'living'
-              );
-            }}
+            onClick={() => chooseBaseMap(entity, geoData, value)}
           >
             <span className={styles.mapThumb}>
               {thumb ? (
@@ -762,23 +625,9 @@ const BaseMapControls = ({ entity, geoData }) => {
               )}
             </span>
             <span className={styles.mapName}>{intl.formatMessage(name)}</span>
-            {value === 'living' && <LivingBeta />}
           </button>
         ))}
       </div>
-      {loadingLiving && current !== 'living' && (
-        <p role="status">
-          <FormattedMessage
-            id="living.loading"
-            defaultMessage="Loading Living Cities…"
-          />
-        </p>
-      )}
-      {outside && (
-        <p>
-          <FormattedMessage {...messages.outside} />
-        </p>
-      )}
       {current === 'tiles2d' && (
         <div className={styles.imagery}>
           <AIModelSelector
@@ -815,7 +664,6 @@ const BaseMapControls = ({ entity, geoData }) => {
       {current !== NO_BASE_MAP && (
         <MapOpacityRow entity={entity} opacity={geoData.opacity} />
       )}
-      {current === 'living' && <LivingDisplay />}
     </>
   );
 };
@@ -885,8 +733,7 @@ TerrainFlatteningSection.propTypes = {
 };
 
 const GeoSidebar = ({ entity }) => {
-  const [editingPin, setEditingPin] = useState(false);
-  const livingActive = usePreferences(citySettings, (state) => state.active);
+  const cityActive = usePreferences(citySettings, (state) => state.active);
   const baseMapSelected = useStore((state) => state.baseMapSelected);
   const setModal = useStore((state) => state.setModal);
   const { currentUser, tokenProfile } = useAuthContext();
@@ -937,27 +784,12 @@ const GeoSidebar = ({ entity }) => {
   // CTA per state.
   const geoData = component?.data;
   const hasLocation = !!component && component.hasSuggestedLocation();
-  const isActivated = Boolean(activatedGeo(entity));
-  const preview = !!component?.livingPreview;
-  const setPreviewLocation = (pin) => {
-    rememberLivingPin(entity, pin);
-    const changed =
-      pin.latitude !== geoData?.latitude ||
-      pin.longitude !== geoData?.longitude;
-    updateGeo(entity, undefined, {
-      ...pin,
-      maps: preview && geoData.maps === 'living' ? 'living' : 'none',
-      ...(changed && {
-        source: GEO_SOURCES.MANUAL,
-        locationString: '',
-        intersectionString: '',
-        orthometricHeight: null,
-        geoidHeight: null
-      })
-    });
-    setEditingPin(false);
-    frameBoston();
-  };
+  const isActivated = !!component && component.isGeospatialActivated();
+
+  // A Living Cities layer hides the base map; it is fitted to streets only.
+  const google3dShown =
+    geoData?.maps === 'google3d' &&
+    !(cityActive && geoData.mapVisible === false);
 
   const activateFromCallout = () => {
     posthog.capture('geo_activation_callout_clicked');
@@ -983,40 +815,24 @@ const GeoSidebar = ({ entity }) => {
     <div className="geo-sidebar">
       <div className="geo-controls">
         <div className="details">
-          {livingSource && (!isActivated || (preview && editingPin)) && (
-            <LivingLocation
-              key={
-                hasLocation ? geoData.latitude + ',' + geoData.longitude : 'new'
-              }
-              source={livingSource}
-              geo={hasLocation ? geoData : null}
-              onApply={setPreviewLocation}
-              onCancel={preview ? () => setEditingPin(false) : undefined}
-            />
-          )}
           {isActivated ? (
             <>
-              {!(preview && editingPin) && (
-                <LocationCard
-                  geoData={geoData}
-                  isPro={!!currentUser?.isPro}
-                  geoToken={preview ? undefined : tokenProfile?.geoToken}
-                  onChangeLocation={
-                    preview ? () => setEditingPin(true) : openGeoModal
-                  }
-                  onUpgrade={() => startCheckout('geo')}
-                />
-              )}
+              <LocationCard
+                geoData={geoData}
+                isPro={!!currentUser?.isPro}
+                geoToken={tokenProfile?.geoToken}
+                onChangeLocation={openGeoModal}
+                onUpgrade={() => startCheckout('geo')}
+              />
               <BaseMapSection entity={entity} geoData={geoData} />
               <GeoDataLayersSection
                 entity={entity}
                 latitude={geoData.latitude}
                 longitude={geoData.longitude}
               />
-              {(geoData.maps === 'google3d' ||
-                (geoData.maps === 'living' && livingActive)) && (
+              {(google3dShown || cityActive) && (
                 <TerrainFlatteningSection
-                  streetsOnly={geoData.maps === 'living'}
+                  streetsOnly={!google3dShown}
                   entity={entity}
                   enabled={geoData.enableFlattening}
                 />

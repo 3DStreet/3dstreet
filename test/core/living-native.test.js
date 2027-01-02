@@ -1,6 +1,6 @@
 /* global describe, it */
 import assert from 'assert';
-import { focusDistance, NativeBoston } from '../../src/living/boston.js';
+import { focusDistance, NativeCity } from '../../src/living/city.js';
 import {
   cityBuildDate,
   nativeIndex,
@@ -52,7 +52,7 @@ describe('Living Boston native release', () => {
   });
 
   it('refines focus with the loaded height field and retains a safe fallback', () => {
-    const city = new NativeBoston({ group: new Group() });
+    const city = new NativeCity({ group: new Group() });
     city.init({ gw: 2, gh: 2, gx0: -5, gn0: -5, cell: 10 });
     const eye = new Vector3(0, 1000, 0);
     const dir = new Vector3(0, -1, 0);
@@ -138,7 +138,7 @@ describe('Living Boston native release', () => {
   });
   it('can draw and dispose preview geometry before regional rasters arrive', () => {
     const group = new Group();
-    const city = new NativeBoston({ group });
+    const city = new NativeCity({ group });
     city.init({ gw: 9, gh: 8, gx0: -40, gn0: -30, cell: 10 });
     const { uHeight, uHeightBox, uShore } = city.sea.material.uniforms;
     assert.strictEqual(uHeight.value.image.width, 1);
@@ -154,7 +154,7 @@ describe('Living Boston native release', () => {
     assert.strictEqual(group.children.length, 0);
   });
   it('places an east/up/south vertex in north/up/east without converting it twice', () => {
-    const city = new NativeBoston({});
+    const city = new NativeCity({});
     const group = city.build('b/-1_1.bin', {
       p: new Int16Array([32, 16, -48, 0]),
       a: new Uint8Array(4),
@@ -189,5 +189,32 @@ describe('Living Boston native release', () => {
   it('undoes both terrain predictors', () => {
     const bytes = new Uint8Array([76, 66, 72, 50, 2, 2, 1, 0, 0, 0, 0, 0]);
     assert.deepStrictEqual([...decodeHeight(bytes.buffer, 2, 2)], [1, 3, 1, 2]);
+  });
+  it('reads the newer packing of heights, in steps of more than a sixteenth', () => {
+    // LBH3, step 2: 1 2 / 3 5 less the plane through each one's neighbours.
+    const bytes = new Uint8Array([
+      76, 66, 72, 51, 2, 0, 0, 0, 2, 2, 4, 2, 0, 0, 0, 0
+    ]);
+    assert.deepStrictEqual(
+      [...decodeHeight(bytes.buffer, 2, 2)],
+      [2, 4, 6, 10]
+    );
+    assert.throws(() => decodeHeight(bytes.slice(0, -1).buffer, 2, 2));
+  });
+  it('leaves out edge tiles that have no coarse tile to refine', () => {
+    const { tiles } = nativeIndex({
+      tiles: {
+        f: [[0, 0]],
+        g: [
+          [0, 0],
+          [9, 9]
+        ],
+        t: [[9, 9]]
+      }
+    });
+    assert.deepStrictEqual(
+      tiles.map((t) => t.uri),
+      ['f/0_0.bin', 'g/0_0.bin']
+    );
   });
 });

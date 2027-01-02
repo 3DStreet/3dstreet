@@ -1,6 +1,8 @@
 /**
- * Offline only. Stage the native Boston objects used by the editor in a
- * fresh directory. See docs/living-city-releases.md for the publish steps.
+ * Offline only. Check one unpacked Living Cities archive and stage the objects
+ * the editor uses in a fresh directory. Fails on anything the renderer does not
+ * understand, so a changed upstream format never reaches users. Usually run by
+ * fetch-living-cities.mjs. See docs/living-city-releases.md.
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -12,15 +14,19 @@ import { cityBuildDate, nativeIndex } from '../../src/living/native-index.js';
 import { cityCoverage } from '../../src/living/coverage.js';
 import { decodeHeight, decodeTile } from '../../src/living/native/codec.js';
 import { cityPlaces } from '../../src/living/places.js';
+import { PAL } from '../../src/living/native/ground.js';
 
+const STYLES =
+  'wood brick brownstone stone concrete glass industrial civic structure modern';
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const unpack = (bytes) =>
   gunzipSync(bytes, { maxOutputLength: 64 * 1024 * 1024 });
 
-function verifyTile(uri, bytes) {
+function verifyTile(uri, bytes, forest) {
   const { s } = decodeTile(new Uint8Array(bytes).buffer);
   if (uri.startsWith('t/')) {
-    assert(s.t || s.l, 'Missing trees or lamps');
+    // Living Okanagan's forest tiles can hold only land cover, not drawn here.
+    assert(s.t || s.l || forest, 'Missing trees or lamps');
     for (const points of [s.t, s.l]) {
       if (points) {
         assert(points instanceof Int16Array && points.length % 4 === 0);
@@ -46,11 +52,17 @@ function verifyTile(uri, bytes) {
 }
 
 // Validate the entire regional archive, including optional distant tiles.
-function editorAssets(meta) {
-  assert.equal(meta.city ?? 'boston', 'boston');
+function editorAssets(meta, slug) {
+  // The first bake, Boston's, does not say which city it is.
+  assert.equal(meta.city ?? 'boston', slug);
   assert(
-    meta.lat0 === 42.3554 && meta.lon0 === -71.0605,
-    'Unexpected Boston origin'
+    meta.mats?.every((name, i) => name === PAL[i]?.[0]),
+    'Unknown ground materials'
+  );
+  assert.equal(meta.styles?.join(' '), STYLES, 'Unknown building styles');
+  assert(
+    meta.base === undefined || Number.isFinite(meta.base),
+    'Invalid height base'
   );
   assert.equal(meta.tile, 1000);
   assert(typeof meta.v === 'string' && meta.v.length, 'Missing source version');
@@ -68,10 +80,8 @@ function editorAssets(meta) {
   const selected = new Set(tiles.map(({ uri }) => uri));
   assert.equal(selected.size, tiles.length, 'Duplicate tile');
   assert(
-    selected.has('f/0_0.bin') &&
-      selected.has('g/0_0.bin') &&
-      selected.has('b/0_0.bin'),
-    'Missing Boston centre'
+    selected.has('f/0_0.bin') && selected.has('g/0_0.bin'),
+    'Missing city centre'
   );
   for (const { uri, parent } of tiles) {
     assert(!parent || selected.has(parent), 'Missing parent for ' + uri);
@@ -79,7 +89,7 @@ function editorAssets(meta) {
   return selected;
 }
 
-export function prepareLivingRelease(source, output) {
+export function prepareLivingRelease(source, output, slug) {
   const root = realpathSync(source);
   // Never glob a city archive. The application doesn't need the live feeds,
   // property records, shapes, or other files packaged alongside the map.
@@ -90,7 +100,7 @@ export function prepareLivingRelease(source, output) {
   }
   const metadata = read('meta.json');
   const manifest = JSON.parse(unpack(metadata));
-  const selected = editorAssets(manifest);
+  const selected = editorAssets(manifest, slug);
   const coverage = cityCoverage(manifest);
   mkdirSync(output);
   const objects = [];
@@ -131,7 +141,7 @@ export function prepareLivingRelease(source, output) {
       } else if (key === 'places.json') {
         cityPlaces(JSON.parse(data), manifest.hoods ?? []);
       } else {
-        verifyTile(key, data);
+        verifyTile(key, data, Boolean(manifest.canopy));
       }
       stage(key, bytes);
     } catch (error) {
@@ -140,7 +150,7 @@ export function prepareLivingRelease(source, output) {
   }
   stage('meta.json', metadata);
   const inventory = {
-    city: 'boston',
+    city: slug,
     built: manifest.built,
     upstream: manifest.v,
     coverage,
@@ -162,14 +172,15 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  if (process.argv.length !== 4) {
+  if (process.argv.length !== 5) {
     throw new Error(
-      'Usage: node scripts/geo/prepare-living-release.mjs SOURCE_CITY NEW_DIRECTORY'
+      'Usage: node scripts/geo/prepare-living-release.mjs SOURCE_CITY NEW_DIRECTORY SLUG'
     );
   }
   const { objects, ...info } = prepareLivingRelease(
     process.argv[2],
-    process.argv[3]
+    process.argv[3],
+    process.argv[4]
   );
   console.log({ ...info, objects: objects.length });
 }

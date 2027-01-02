@@ -12,10 +12,15 @@ import {
 } from './elevation.js';
 import { refine } from './refinement.js';
 import { citySettings, wantsTile } from './settings.js';
-import { NativeBoston } from './boston.js';
+import { NativeCity } from './city.js';
 import { nativeIndex, regionDistance, viewWindow } from './native-index.js';
 import { loadLabelFonts } from './labels.js';
 const T = AFRAME.THREE;
+
+// Waits before asking again for tiles that failed. After the last one, what
+// did arrive is shown.
+const RETRY_MS = [1500, 5000];
+const hasFailed = (tile) => tile.internal?.loadingState === -1;
 
 // Columns of the local north/up/east basis in ECEF.
 function basis({ latitude, longitude }) {
@@ -225,7 +230,7 @@ class LivingPlugin {
     }
     const origin = framePolicy.origin;
     if (native) {
-      this.city = new NativeBoston(tiles);
+      this.city = new NativeCity(tiles);
       this.city.init(index);
       const pin = cityPin(index, this.geo);
       this.city.view = viewWindow(pin.east, pin.north);
@@ -235,7 +240,8 @@ class LivingPlugin {
       ) {
         throw Error('No Living Cities ground at this location');
       }
-      const height = sceneGroundHeight(this.geo);
+      const ground = sceneGroundHeight(this.geo);
+      const height = ground === null ? null : ground - this.city.base;
       if (height === null) this.pin = pin;
       // Native north/up/east is flat everywhere. Tilting the entire plane
       // by the ECEF basis at a distant pin would also tilt the ocean.
@@ -347,7 +353,9 @@ export function buildLiving(
   if (!sourceCovers(source, geo.longitude, geo.latitude)) {
     return { object: null, info: { status: 'outside' } };
   }
-  const tiles = new TilesRenderer(source.dataUrl);
+  const tiles = new TilesRenderer(
+    new URL(source.baseUrl + 'meta.json', document.baseURI).href
+  );
   const cache = new LRUCache();
   cache.unloadPriorityCallback = tiles.lruCache.unloadPriorityCallback;
   cache.maxBytesSize = 192 * 1024 * 1024;
@@ -424,7 +432,8 @@ export function buildLiving(
       }
       const { places } = await plugin.workerJob(buffer, signal, {
         hoods: city.hoods,
-        view
+        view,
+        city: { name: source.city.name, squares: source.city.squares }
       });
       city.hasGazetteer = true;
       await fonts;
@@ -504,18 +513,56 @@ export function buildLiving(
   });
   tiles.addEventListener('tile-visibility-change', onDraw);
   let reveal;
+  let giveUp;
+  let failure = null;
+  let lastError = null;
+  const failedTiles = new Set();
+  let retry = null;
+  let retries = 0;
   const ready = new Promise((resolve, reject) => {
     reveal = resolve;
+    giveUp = (error) => {
+      failure = error;
+      reject(error);
+    };
     tiles.addEventListener('load-root-tileset', () => onDraw());
     tiles.addEventListener('load-error', ({ tile, error }) => {
-      if (!tile?.parent?.content) reject(error);
-      else {
-        plugin.samplePin(tile.content.uri);
-        console.warn('Living tile unavailable', error);
-        onDraw();
+      if (plugin.controller.signal.aborted) return;
+      if (!tile) return giveUp(error);
+      plugin.samplePin(tile.content.uri);
+      console.warn('Living tile unavailable', error);
+      lastError = error;
+      failedTiles.add(tile);
+      if (retry === null && retries < RETRY_MS.length) {
+        retry = setTimeout(() => {
+          retry = null;
+          // The library's own resetFailedTiles stops at tiles it has not
+          // visited yet. Out of the cache, a failed tile is asked for again.
+          for (const failed of failedTiles) {
+            if (!hasFailed(failed)) continue;
+            tiles.lruCache.remove(failed);
+            tiles.stats.failed--;
+          }
+          failedTiles.clear();
+          onDraw();
+        }, RETRY_MS[retries++]);
       }
+      onDraw();
     });
   });
+  // The city's own panels and place labels follow what is on screen.
+  let shown = true;
+  function publish() {
+    const active = shown && tiles.group.visible;
+    citySettings.setState({
+      active,
+      city: active ? source.city : null,
+      built: active ? plugin.city.built : null,
+      origin: active
+        ? { latitude: geo.latitude, longitude: geo.longitude }
+        : null
+    });
+  }
   // Keep the layer out of the draw pass until every visible quadrant has
   // coarse coverage. The wrapper owns the user's opacity/visibility.
   const object = new T.Group();
@@ -529,9 +576,11 @@ export function buildLiving(
     // Capture can start before the picker commits, or between geometry
     // becoming idle and the last material/label request settling.
     get preparing() {
+      if (failure) return false;
       const city = plugin.city;
       return Boolean(
         !tiles.group.visible ||
+        retry !== null ||
         reported ||
         city?.lens?.pending ||
         (city?.lens &&
@@ -539,6 +588,19 @@ export function buildLiving(
           !city.lens.sharpReady) ||
         (city && plugin.settings.display.labels && city.labelView !== city.view)
       );
+    },
+    // Hidden by the user: the layer no longer ticks, so its labels, which are
+    // page elements, have to go now.
+    setShown(value) {
+      if (shown === value) return;
+      shown = value;
+      if (!plugin.city || !tiles.group.visible) return;
+      if (!shown) {
+        labelRequest?.abort();
+        plugin.city.labels.clear();
+      }
+      publish();
+      onDraw();
     },
     get fittedStreets() {
       return plugin.city?.streets.footprints;
@@ -565,22 +627,32 @@ export function buildLiving(
             .filter((t) => visible(t) && !t.extras.distant)
             .flatMap((region) => region.children.filter(visible))
         : tiles.root.children.filter(visible);
+      // One tile that never arrives must not hide the rest of the city.
+      const gaveUp = retry === null && retries === RETRY_MS.length;
+      const arrived = (t) => tiles.visibleTiles.has(t);
+      const settled =
+        needed.length > 0 &&
+        needed.every((t) => arrived(t) || (gaveUp && hasFailed(t)));
       if (
-        !plugin.pin &&
-        needed.length &&
-        needed.every((t) => tiles.visibleTiles.has(t))
+        gaveUp &&
+        !failure &&
+        !tiles.group.visible &&
+        (plugin.pin
+          ? needed.some(
+              (t) => t.content.uri === plugin.pin.coarse && hasFailed(t)
+            )
+          : settled && !needed.some(arrived))
       ) {
+        giveUp(lastError);
+      }
+      if (!failure && !plugin.pin && settled) {
         if (!tiles.group.visible) {
           programs.clear();
           tiles.group.visible = true;
           if (plugin.city) {
             renderOnDemand?.activate();
             renderOnDemand?.retain();
-            citySettings.setState({
-              active: true,
-              built: plugin.city.built,
-              origin: { latitude: geo.latitude, longitude: geo.longitude }
-            });
+            publish();
             loadShading();
           }
           reveal();
@@ -641,11 +713,13 @@ export function buildLiving(
     },
     dispose() {
       unsubscribe();
+      clearTimeout(retry);
       labelRequest?.abort();
       tiles.removeEventListener('tile-visibility-change', onDraw);
       if (plugin.city && tiles.group.visible) {
         renderOnDemand?.release();
-        citySettings.setState({ active: false, built: null, origin: null });
+        tiles.group.visible = false;
+        publish();
       }
       if (!tiles.root || tiles.loadingTiles.size) {
         // Let the renderer abort outstanding tile requests immediately.

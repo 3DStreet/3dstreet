@@ -3,7 +3,7 @@ import * as T from 'three';
 import { indexGround } from '@/living/ground-index.js';
 import { castGround } from '@/living/ground.js';
 import { StreetGround } from '@/living/street-ground.js';
-import { NativeBoston } from '@/living/boston.js';
+import { NativeCity } from '@/living/city.js';
 import {
   pickPlacementSurface,
   managedStreetOrigin
@@ -67,8 +67,9 @@ beforeEach(() => {
   const layer = document.createElement('div');
   geo.append(layer);
   layer.setAttribute('data-ignore-raycaster', '');
-  layer.components = { 'geo-layer': { data: { source: 'living' } } };
-  geo.components = { 'street-geo': { living: layer } };
+  layer.components = {
+    'geo-layer': { data: { source: 'living-boston', opacity: 100 } }
+  };
   tiles = { group: new T.Group(), visibleTiles: new Set() };
   tiles.streets = new StreetGround();
   tiles.group.raycast = (rc, hits) =>
@@ -218,7 +219,7 @@ function streetAt(y) {
 describe('managed street grade on Living terrain', () => {
   it('fits trees and lamps along the bank and restores them when the footprint moves', () => {
     const road = streetAt(8);
-    const city = new NativeBoston({ group: new T.Group() });
+    const city = new NativeCity({ group: new T.Group() });
     // Three roots at Y=10, at the road centre, a metre onto the bank and
     // clear of both. Native XYZ is east/up/south in sixteenths of a metre.
     const packed = new Int16Array([

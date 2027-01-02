@@ -11,10 +11,14 @@ export function cityBuildDate(value) {
     : null;
 }
 
+// Some bakes list a few edge tiles without the coarse tile they refine.
+// Nothing could show them, so they are left out here and in `cityCoverage`.
+//
 // The whole archive is indexed once. Separate 4 km regions let the
 // renderer cull the other neighbourhoods before traversing their children.
 export function nativeIndex(meta) {
   const medium = new Set(meta.tiles.m?.map(([x, y]) => x + '_' + y));
+  const coarse = new Set(meta.tiles.f?.map(([x, y]) => x + '_' + y));
   const tiles = [];
   let max = 0;
   for (const kind of ['f', 'l', 'm', 'g', 'b', 't']) {
@@ -35,7 +39,10 @@ export function nativeIndex(meta) {
         if (medium.has(cell)) parent = 'm/' + cell + '.bin';
         else if (!medium.size) parent = 'l/' + region + '.bin';
       }
-      if (kind === 'g' || kind === 't') parent = 'f/' + region + '.bin';
+      if (kind === 'g' || kind === 't') {
+        if (!coarse.has(region)) continue;
+        parent = 'f/' + region + '.bin';
+      }
       const boundsEastSouthM = [
         x * size,
         -(y + 1) * size,

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 import {
-  bostonInstant,
-  bostonTime,
+  cityInstant,
+  cityTime,
   foliageAtDate,
   sunAtTime
 } from '../../../living/solar.js';
@@ -144,13 +144,13 @@ const options = {
   season: ['auto', 'winter', 'spring', 'summer', 'autumn'],
   surface: ['dry', 'wet', 'snow']
 };
-function BostonSun({ origin, night, onSetSun }) {
+function CitySun({ city, origin, night, onSetSun }) {
   const [local, setLocal] = useState(
     () =>
       citySettings.getState().solar[night ? 'night' : 'day']?.local ??
-      bostonTime(Date.now())
+      cityTime(Date.now(), city.timeZone)
   );
-  const ms = bostonInstant(local);
+  const ms = cityInstant(local, city.timeZone);
   const sun =
     ms === null ? null : sunAtTime(ms, origin.latitude, origin.longitude);
   const dark = sun && sun.elevation < 0;
@@ -178,7 +178,8 @@ function BostonSun({ origin, night, onSetSun }) {
       <label htmlFor="living-time">
         <FormattedMessage
           id="living.time"
-          defaultMessage="Boston date and time"
+          defaultMessage="Local date and time in {city}"
+          values={{ city: city.name }}
         />
       </label>
       <input
@@ -191,7 +192,7 @@ function BostonSun({ origin, night, onSetSun }) {
         <span role="status">
           <FormattedMessage
             id="living.invalidTime"
-            defaultMessage="Enter a valid Boston time."
+            defaultMessage="Enter a valid local time."
           />
         </span>
       )}
@@ -227,7 +228,8 @@ function BostonSun({ origin, night, onSetSun }) {
     </div>
   );
 }
-BostonSun.propTypes = {
+CitySun.propTypes = {
+  city: PropTypes.object.isRequired,
   origin: PropTypes.object.isRequired,
   night: PropTypes.bool.isRequired,
   onSetSun: PropTypes.func.isRequired
@@ -238,7 +240,7 @@ export function LivingEnvironment({ night, onSetSun }) {
   const settings = useStore(citySettings);
   if (!settings.active) return null;
   return (
-    <div className={styles.cityOptions + ' ' + styles.cityEnvironment}>
+    <div className={styles.cityOptions}>
       <strong>
         <FormattedMessage
           id="living.environment"
@@ -246,9 +248,10 @@ export function LivingEnvironment({ night, onSetSun }) {
         />
         <LivingBeta />
       </strong>
-      {settings.origin && (
-        <BostonSun
-          key={night ? 'night' : 'day'}
+      {settings.origin && settings.city && (
+        <CitySun
+          key={settings.city.name + night}
+          city={settings.city}
           origin={settings.origin}
           night={night}
           onSetSun={onSetSun}

@@ -8,7 +8,7 @@ export function smooth(a, b, x) {
   return t * t * (3 - 2 * t);
 }
 
-// Use the Boston calendar day even after UTC midnight. Calculated when a
+// Takes the city's own calendar day, even after UTC midnight. Calculated when a
 // time is applied, never in the renderer's frame loop.
 export function foliageAtDate(local) {
   const day =
@@ -81,41 +81,42 @@ export function sunAtTime(ms, latitude, longitude) {
   };
 }
 
-const formatter = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/New_York',
-  hourCycle: 'h23',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit'
-});
-export function bostonTime(ms) {
-  const parts = Object.fromEntries(
-    formatter.formatToParts(ms).map(({ type, value }) => [type, value])
+const formatters = new Map();
+function formatter(timeZone) {
+  let format = formatters.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+    formatters.set(timeZone, format);
+  }
+  return format;
+}
+/** An instant as the city's own clock shows it, like a datetime-local value. */
+export function cityTime(ms, timeZone) {
+  const { year, month, day, hour, minute } = Object.fromEntries(
+    formatter(timeZone)
+      .formatToParts(ms)
+      .map(({ type, value }) => [type, value])
   );
-  return (
-    parts.year +
-    '-' +
-    parts.month +
-    '-' +
-    parts.day +
-    'T' +
-    parts.hour +
-    ':' +
-    parts.minute
-  );
+  return `${year}-${month}-${day}T${hour}:${minute}`;
 }
 
 // datetime-local has no zone. Check the offsets on either side of a DST
 // change. Skip nonexistent spring times and prefer the first fall occurrence.
-export function bostonInstant(value) {
+export function cityInstant(value, timeZone) {
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value)) return null;
   const local = Date.parse(value + 'Z');
   if (!Number.isFinite(local)) return null;
   for (const sample of [local - 86400000, local + 86400000]) {
-    const utc = local + sample - Date.parse(bostonTime(sample) + 'Z');
-    if (Number.isFinite(utc) && bostonTime(utc) === value) return utc;
+    const utc = local + sample - Date.parse(cityTime(sample, timeZone) + 'Z');
+    if (Number.isFinite(utc) && cityTime(utc, timeZone) === value) return utc;
   }
   return null;
 }

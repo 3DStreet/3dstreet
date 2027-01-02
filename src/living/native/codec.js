@@ -86,9 +86,32 @@ export function decodeTile(buf) {
   delete head.s;
   return { head, s };
 }
+// LBH3, from the December 2026 bakes: each height less a plane through its left,
+// lower and lower-left neighbours, in steps of `step` sixteenths of a metre.
+function decodePlanes(src, at, w, h, step) {
+  const n = w * h;
+  const out = new Int16Array(n);
+  for (let r = 0, i = 0; r < h; r++) {
+    for (let c = 0, left = 0, corner = 0; c < w; c++, i++) {
+      const z = src[at + i] | (src[at + n + i] << 8);
+      const below = r ? out[i - w] : 0;
+      left = out[i] = below + left - corner + ((z >>> 1) ^ -(z & 1));
+      corner = below;
+    }
+  }
+  if (step > 1) for (let i = 0; i < n; i++) out[i] *= step;
+  return out;
+}
 export function decodeHeight(buf, w, h) {
   const src = new Uint8Array(buf);
-  const packed = new DataView(buf).getUint32(0) === 0x4c424832; // LBH2
+  const view = new DataView(buf);
+  const magic = view.getUint32(0);
+  if (magic === 0x4c424833 && buf.byteLength === w * h * 2 + 8) {
+    const step = view.getUint32(4, true);
+    if (step < 1 || step > 16) throw Error('Invalid terrain payload');
+    return decodePlanes(src, 8, w, h, step);
+  }
+  const packed = magic === 0x4c424832; // LBH2
   if (buf.byteLength !== w * h * 2 + (packed ? 4 : 0)) {
     throw Error('Invalid terrain payload');
   }

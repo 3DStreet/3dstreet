@@ -35,6 +35,7 @@
 import { LANE_CLASSES } from './street-layer-settings.js';
 import { areaContains } from './usgs-lidar.js';
 import { coversCell } from '../living/coverage.js';
+import { LIVING_CITIES } from '../living/cities.js';
 
 /** Layer kinds: how a normalized model is drawn. */
 export const GEO_LAYER_KINDS = {
@@ -49,9 +50,11 @@ export const GEO_LAYER_KINDS = {
   STREET_HEAT: 'street-heat',
   // Bike lanes, drawn as flat strips coloured by how protected they are.
   BIKE_LANES: 'bike-lanes',
+  // A whole city from the Living Boston family, streamed as the camera moves
+  // (docs/geo-data-layers.md, "Living Cities").
+  LIVING: 'living',
   // A lidar survey as an octree of points (Entwine Point Tiles), streamed as
   // the camera moves.
-  LIVING: 'living',
   POINT_CLOUD: 'point-cloud'
 };
 
@@ -69,66 +72,56 @@ export const GEO_CONFIDENCE = {
 
 const YELAMU_COMMIT = '57867f1162f368a205718a870963849c55558dd9';
 
-/* global LIVING_INDEX, LIVING_COVERAGE */
-// Only the local development config defines this URL.
-const cityArea =
-  typeof LIVING_COVERAGE !== 'undefined' ? LIVING_COVERAGE : null;
-export const livingSource =
-  typeof LIVING_INDEX !== 'undefined' && LIVING_INDEX
-    ? {
-        id: 'living',
-        name: 'Living Cities',
-        provider: 'Living Boston',
-        kind: GEO_LAYER_KINDS.LIVING,
-        format: 'LBT2 (native or int16-local)',
-        version: cityArea ? 'Greater Boston' : 'Boston 8 km',
-        crs: 'WGS84 local metric',
-        baseUrl: new URL('.', new URL(LIVING_INDEX, document.baseURI)).href,
-        dataUrl: new URL(LIVING_INDEX, document.baseURI).href,
-        // A standalone research index has its own smaller extent.
-        coverage: cityArea ?? {
-          west: -71.109,
-          south: 42.3194,
-          east: -71.012,
-          north: 42.3914
-        },
-        license: 'ODbL 1.0',
-        credit: 'Living Boston · Overture · © OpenStreetMap contributors',
-        attribution:
-          'Living Boston · © OpenStreetMap contributors and Overture Maps Foundation (ODbL 1.0), City of Boston Planning Department (PDDL), City of Cambridge GIS, USGS 3DEP, Terrain Tiles (Mapzen, AWS Open Data), MBTA and MassDOT, Microsoft, Esri Community Maps',
-        homepage: 'https://www.openstreetmap.org/copyright',
-        icon: 'terrain',
-        baseMap: true,
-        caveat:
-          'Uses local terrain at the pin when scene elevation is unavailable. Alignment unverified.'
-      }
-    : null;
+/* global LIVING_CITIES_URL */
+// Where the packaged cities are served (docs/living-city-releases.md). Empty
+// until they are published: the cities are then known, so a saved layer keeps
+// its name and credit, but not offered. The dev server sets its own address.
+const LIVING_CITIES_HOST = '';
+const livingHost =
+  (typeof LIVING_CITIES_URL !== 'undefined' && LIVING_CITIES_URL) ||
+  LIVING_CITIES_HOST;
 
-// An explicitly saved Living map can use its local terrain on reload.
-// Remember only that origin while toggling No Map.
-// Never supply a measured height or authorize another provider.
-export function livingPreviewOrigin(geo, previous, source = livingSource) {
-  const { maps, longitude, latitude, ellipsoidalHeight } = geo;
-  if (
-    !source ||
-    Number.isFinite(ellipsoidalHeight) ||
-    !sourceCovers(source, longitude, latitude)
-  ) {
-    return null;
-  }
-  if (maps === 'living') return { longitude, latitude };
-  if (
-    maps === 'none' &&
-    previous?.longitude === longitude &&
-    previous.latitude === latitude
-  ) {
-    return previous;
-  }
-  return null;
+/** A city of the Living Cities catalog (src/living/cities.js) as a source. */
+export function livingCitySource(city, host = livingHost) {
+  return {
+    // Saved in scenes: never change a city's slug.
+    id: `living-${city.slug}`,
+    name: `Living ${city.name}`,
+    provider: city.maker,
+    description: `A detailed 3D model of ${city.area}: terrain, buildings, streets, trees and water built from open data.`,
+    kind: GEO_LAYER_KINDS.LIVING,
+    format: 'LBT2',
+    crs: 'WGS84 local metric',
+    baseUrl: `${host || '/living-cities/'}${city.slug}/${city.version}/`,
+    version: city.version,
+    available: Boolean(host),
+    beta: true,
+    // The ground, streets and buildings of a whole city, like a base map: adding
+    // it hides the one the scene has.
+    coversBaseMap: true,
+    city: {
+      name: city.name,
+      timeZone: city.timeZone,
+      squares: city.squares
+    },
+    coverage: city.coverage,
+    license: 'ODbL 1.0',
+    licenseUrl: 'https://opendatacommons.org/licenses/odbl/1-0/',
+    credit: `Living ${city.name} · © OpenStreetMap contributors · Overture`,
+    attribution: `Living ${city.name} by ${city.maker}, drawn with the Living Boston engine (MIT). © OpenStreetMap contributors and Overture Maps Foundation (ODbL 1.0). ${city.credits}`,
+    homepage: city.homepage,
+    dataUrl: city.repo,
+    icon: 'living-city',
+    confidence: GEO_CONFIDENCE.INFERRED,
+    caveat:
+      'A community model. Heights and details are approximate. Not for engineering or legal use.'
+  };
 }
 
 export const GEO_DATA_SOURCES = [
-  ...(livingSource ? [livingSource] : []),
+  ...LIVING_CITIES.filter((city) => city.version).map((city) =>
+    livingCitySource(city)
+  ),
   {
     id: 'yelamu-1769',
     name: 'San Francisco c. 1769 (Yelamu)',
@@ -379,8 +372,9 @@ export function sourceCovers(source, longitude, latitude) {
   );
 }
 
-/** Can this build read the source: does it have the token it needs? */
+/** Can this build read the source: has it the token or address it needs? */
 export function sourceIsConfigured(source) {
+  if (source.available === false) return false;
   return !source.requiresToken || !!source.accessToken;
 }
 
@@ -391,9 +385,6 @@ export function sourcesForLocation(
   registry = allDataSources()
 ) {
   return registry.filter(
-    (s) =>
-      !s.baseMap &&
-      sourceIsConfigured(s) &&
-      sourceCovers(s, longitude, latitude)
+    (s) => sourceIsConfigured(s) && sourceCovers(s, longitude, latitude)
   );
 }

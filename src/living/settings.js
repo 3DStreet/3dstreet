@@ -51,6 +51,8 @@ function load() {
 }
 export const citySettings = createStore(() => ({
   active: false,
+  // `{ name, timeZone }` of the city on screen.
+  city: null,
   built: null,
   origin: null,
   solar: {},

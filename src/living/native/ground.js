@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT } from './env.js';
 // index order must match MAT in tools/bake/bake.py  [day colour]
-const PAL = [
+export const PAL = [
   ['land', '#cdc5b3'],
   ['park', '#a3b57c'],
   ['wood', '#869b68'],
@@ -44,7 +44,23 @@ const PAL = [
   ['water', '#4f7f8e'],
   ['deckside', '#b2aca2'],
   ['busway', '#a0685a'],
-  ['concourse', '#c8c0b0']
+  ['concourse', '#c8c0b0'],
+  // Added by Living Okanagan (MIT), in its order.
+  ['piste', '#a9b487'],
+  ['orchard', '#a3b27c'],
+  ['vineyard', '#b1b288'],
+  ['kerbside', '#86837f'],
+  ['paint', '#efece4'],
+  ['trail', '#d6cbb4'],
+  ['cycleway', '#d6cbb4'],
+  ['infield', '#c39b72'],
+  ['turf', '#6d9a5c'],
+  ['shingle', '#b9b1a2'],
+  ['rough', '#9aaf72'],
+  ['fairway', '#89ae62'],
+  ['green', '#74aa57'],
+  ['tee', '#82ad60'],
+  ['bunker', '#ecdfbd']
 ];
 const col = PAL.map(([, c]) => {
   const k = new THREE.Color(c);
@@ -60,16 +76,16 @@ const FRAG =
   COMMON_FRAG +
   /* glsl */ `
 varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; varying float vInfo; varying float vAcross; varying vec2 vL;
-uniform vec3 uPal[41]; uniform float uMode; uniform vec2 uFarO; uniform float uMaskLo,uTrafficTime;
+uniform vec3 uPal[${PAL.length}]; uniform float uMode; uniform vec2 uFarO; uniform float uMaskLo,uTrafficTime;
 float band(float x,float c,float w,float aa){return 1.-smoothstep(w,w+aa,abs(x-c));}
 void main(){
-  int m=int(vMat+.5);
+  int m=min(int(vMat+.5),${PAL.length - 1});
   ${'' /* far tiles give way, cell by cell, to loaded near tiles */}
   REFLCLIP
   if(uMode>1.5&&farMasked(vL,uMaskLo)) discard;
   float px=max(length(dFdx(vW)),length(dFdy(vW)));
   vec3 alb=uPal[m]; vec3 N=terrainN(vW.xz,2.1); float rough=noise(vW.xz*.011)*.6+noise(vW.xz*.0017)*.4; vec3 emit=vec3(0.); float road=0.;
-  bool veg=(m>=1&&m<=6)||m==8||m==18||m==24||m==25;
+  bool veg=(m>=1&&m<=6)||m==8||m==18||m==24||m==25||m>=41&&m<=43||m==49||m>=51&&m<=54;
   if(m==21||m==38||m==20&&abs(normalize(cross(dFdx(vW),dFdy(vW))).y)<.4){ N=normalize(cross(dFdx(vW),dFdy(vW))); if(m==21) alb*=.82+.18*step(.12,fract(vW.y*.8)); }
   if(veg||m==10||m==13){
     float g=veg?1.:.35; float s=noise(vW.xz*.05);

@@ -114,7 +114,10 @@ describe('data layer panel', () => {
   });
 
   it('has an icon of its own for every source', () => {
-    const icons = GEO_DATA_SOURCES.map((s) => s.icon);
+    // The cities of one family share theirs.
+    const icons = GEO_DATA_SOURCES.filter(
+      (s) => s.kind !== 'living' || s.id === 'living-boston'
+    ).map((s) => s.icon);
     expect(icons.filter((icon) => !DATA_LAYER_ICONS[icon])).toEqual([]);
     expect(new Set(icons).size).toBe(icons.length);
   });

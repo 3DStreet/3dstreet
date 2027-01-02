@@ -1,19 +1,5 @@
 /** The scene's geographic origin, as `street-geo` holds it. */
 
-// Remember explicit preview pins across undo/redo, including while No Map
-// is selected. Keep them local to the reference entity, out of saved data.
-const livingPreviewPins = new WeakMap();
-const pinKey = ({ latitude, longitude }) => latitude + ',' + longitude;
-
-export function rememberLivingPin(el, pin) {
-  if (!livingPreviewPins.has(el)) livingPreviewPins.set(el, new Map());
-  livingPreviewPins.get(el).set(pinKey(pin), pin);
-}
-
-export function previousLivingPin(el, geo) {
-  return livingPreviewPins.get(el)?.get(pinKey(geo));
-}
-
 // street-geo fields that move what is placed by geography; a change to any
 // other street-geo property (map type, opacity, ...) leaves it as it is.
 export const ORIGIN_FIELDS = [

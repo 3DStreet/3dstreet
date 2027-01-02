@@ -57,7 +57,7 @@ self.onmessage = ({ data: { id, buffer, native } }) => {
         if (buffer) gazetteer = JSON.parse(new TextDecoder().decode(buffer));
         self.postMessage({
           id,
-          places: cityPlaces(gazetteer, native.hoods, native.view)
+          places: cityPlaces(gazetteer, native.hoods, native.view, native.city)
         });
         return;
       }
@@ -73,6 +73,8 @@ self.onmessage = ({ data: { id, buffer, native } }) => {
         self.postMessage({ id, heights }, [heights.buffer]);
       } else {
         const { s } = decodeTile(buffer);
+        // Living Okanagan adds the kind of tree, times 1000, to its height.
+        if (s.t) for (let i = 3; i < s.t.length; i += 4) s.t[i] %= 1000;
         if (native.groundSize) {
           for (const key of ['b', 'o', 's']) {
             if (s[key + 'p']) {

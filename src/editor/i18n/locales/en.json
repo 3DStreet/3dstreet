@@ -1529,6 +1529,9 @@
   "geoLayerSidebar.empty": {
     "defaultMessage": "This layer has no data near this scene for these settings."
   },
+  "geoLayerSidebar.failed": {
+    "defaultMessage": "This layer could not load. Check your connection."
+  },
   "geoLayerSidebar.height": {
     "defaultMessage": "Height (m)"
   },
@@ -1552,6 +1555,9 @@
   },
   "geoLayerSidebar.radius": {
     "defaultMessage": "Radius (m)"
+  },
+  "geoLayerSidebar.retry": {
+    "defaultMessage": "Try again"
   },
   "geoLayerSidebar.sourceData": {
     "defaultMessage": "Source data"
@@ -1726,12 +1732,6 @@
   },
   "geoSidebar.light": {
     "defaultMessage": "Light"
-  },
-  "geoSidebar.living": {
-    "defaultMessage": "Living Cities"
-  },
-  "geoSidebar.livingHint": {
-    "defaultMessage": "Boston · terrain elevation"
   },
   "geoSidebar.locationSet": {
     "defaultMessage": "Location Set"
@@ -2075,12 +2075,6 @@
   "living.byDate": {
     "defaultMessage": "By date"
   },
-  "living.coordinateExample": {
-    "defaultMessage": "Enter two decimal coordinates, e.g. 42.3736, -71.1190."
-  },
-  "living.coordinates": {
-    "defaultMessage": "Latitude, longitude"
-  },
   "living.depthOfField": {
     "defaultMessage": "Depth of field"
   },
@@ -2106,22 +2100,13 @@
     "defaultMessage": "Full detail"
   },
   "living.invalidTime": {
-    "defaultMessage": "Enter a valid Boston time."
+    "defaultMessage": "Enter a valid local time."
   },
   "living.labels": {
     "defaultMessage": "Place labels"
   },
   "living.lights": {
     "defaultMessage": "Night lighting"
-  },
-  "living.loadError": {
-    "defaultMessage": "Living Cities could not load Boston."
-  },
-  "living.loading": {
-    "defaultMessage": "Loading Living Cities…"
-  },
-  "living.localArea": {
-    "defaultMessage": "Living Cities · Greater Boston"
   },
   "living.lowSun": {
     "defaultMessage": "The sun dial stops at 10° above the horizon."
@@ -2132,14 +2117,8 @@
   "living.occlusion": {
     "defaultMessage": "Ambient occlusion"
   },
-  "living.outside": {
-    "defaultMessage": "This location is outside the available Living Cities terrain."
-  },
   "living.preview": {
     "defaultMessage": "Season and surfaces preview the city for this session. The scene preset and sun dial control its lighting."
-  },
-  "living.previewPin": {
-    "defaultMessage": "Local preview with ground at Y = 0 at the pin."
   },
   "living.reflections": {
     "defaultMessage": "Water reflections"
@@ -2181,7 +2160,7 @@
     "defaultMessage": "Surfaces"
   },
   "living.time": {
-    "defaultMessage": "Boston date and time"
+    "defaultMessage": "Local date and time in {city}"
   },
   "living.traffic": {
     "defaultMessage": "Animated traffic"

@@ -1,10 +1,10 @@
 // Sky colors adapted from Living Boston engine/sky.ts (MIT, see
 // LIVING-BOSTON-LICENSE.txt). Use the editor's actual light, not a second
 // ephemeris or a stored direction that would miss SunDial drag previews.
-import { bostonTime, foliageAtDate, smooth } from './solar.js';
+import { foliageAtDate, smooth } from './solar.js';
 
 const seasons = {
-  auto: foliageAtDate(bostonTime(Date.now())),
+  auto: foliageAtDate(new Date().toISOString()),
   winter: [0, 1, 0, 0.15],
   spring: [0.7, 0, 1, 0.9],
   summer: [1, 0, 0, 1],

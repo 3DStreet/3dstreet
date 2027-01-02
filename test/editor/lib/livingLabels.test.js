@@ -29,13 +29,16 @@ describe('Living place labels', () => {
     expect(places.map((p) => p.name)).toEqual(['Far']);
     expect(places[0]).toMatchObject({ east: 0, north: -4100 });
   });
-  it('reserves the Boston name for distant views and keeps major squares', () => {
+  it('reserves the city name for distant views and keeps the squares it lists', () => {
     const places = [
       { n: 'Boston', x: 5, y: 5, k: 'city' },
       { n: 'Copley Square', x: 0, y: 5, k: 'square' },
       { n: 'Minor Square', x: 5, y: 0, k: 'square' }
     ];
-    const result = cityPlaces({ places, poi: [], streets: [] }, []);
+    const result = cityPlaces({ places, poi: [], streets: [] }, [], undefined, {
+      name: 'Boston',
+      squares: '^(Copley|Harvard)\\b'
+    });
     expect(result).toHaveLength(2);
     expect(result[0]).toMatchObject({ name: 'Boston', kind: 'city', lo: 13 });
     expect(result[1]).toMatchObject({

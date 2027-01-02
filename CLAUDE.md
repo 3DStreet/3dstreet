@@ -90,7 +90,9 @@ real meshes for terrain flattening. Research notes on external projects
 not here.
 **Data layers** (#2090, `geo-layer` entities under `#reference-layers`, e.g.
 SF c. 1769): read [docs/geo-data-layers.md](docs/geo-data-layers.md) before
-adding a source or layer kind; the proposed source catalog, base map rows and
+adding a source or layer kind. Living Cities are data layers too, one per city;
+their files and catalog: [docs/living-city-releases.md](docs/living-city-releases.md).
+The proposed source catalog, base map rows and
 streaming are in
 [docs/geo-data-sources-design.md](docs/geo-data-sources-design.md).
 **Plan layers and locked images** (#2278): a PDF page or image pinned to the

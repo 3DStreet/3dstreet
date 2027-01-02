@@ -21,7 +21,8 @@ describe('Living Cities decoder lifecycle', () => {
     const { buildLiving } = await import('@/living/layer.js');
     layer = buildLiving(
       {
-        dataUrl: '/living-city/meta.json',
+        baseUrl: '/living-cities/boston/test/',
+        city: { name: 'Boston', timeZone: 'America/New_York' },
         coverage: { west: -71.1, east: -71, south: 42.3, north: 42.4 }
       },
       { longitude: -71.0605, latitude: 42.3554, ellipsoidalHeight: 0 },
@@ -140,5 +141,33 @@ describe('Living Cities decoder lifecycle', () => {
     expect(error.defaultPrevented).toBe(true);
     await expect(job).rejects.toThrow('Import failed');
     expect(plugin.pending.size).toBe(0);
+  });
+
+  it('reports a city whose index cannot load, and stops waiting for it', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = new Error('index unavailable');
+    expect(layer.preparing).toBe(true);
+    layer.tiles.dispatchEvent({ type: 'load-error', tile: null, error });
+    await expect(layer.ready).rejects.toBe(error);
+    expect(layer.preparing).toBe(false);
+  });
+
+  it('asks again for a tile that failed, only so many times', () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    layer.ready.catch(() => {});
+    const remove = vi.spyOn(layer.tiles.lruCache, 'remove');
+    const tile = { internal: { loadingState: -1 }, content: { uri: 'f/0_0' } };
+    const fail = () => {
+      layer.tiles.dispatchEvent({
+        type: 'load-error',
+        tile,
+        error: new Error('503')
+      });
+      vi.advanceTimersByTime(60000);
+    };
+    for (let i = 0; i < 4; i++) fail();
+    expect(remove).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
   });
 });

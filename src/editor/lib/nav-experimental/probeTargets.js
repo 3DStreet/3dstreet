@@ -37,6 +37,8 @@
 // easy-mode gizmo, which owns one of its own so it still works with the nav
 // controller absent. No module-level state.
 
+import { isLivingCity } from '../geo/dataLayers.js';
+
 const IGNORE_ATTR = 'data-ignore-raycaster';
 
 // The Google 3D Tiles root entity. Same
@@ -57,7 +59,7 @@ function _isExcludedRoot(node) {
   if (!el.hasAttribute(IGNORE_ATTR)) return false;
   // The Living renderer stops recursion at the tileset and returns
   // indexed ground hits only. Other geo-layers remain excluded.
-  if (el.components?.['geo-layer']?.data?.source === 'living') return false;
+  if (isLivingCity(el)) return false;
   return !_isGoogleTilesEl(el);
 }
 

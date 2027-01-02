@@ -108,7 +108,7 @@ export function focusDistance(u, eye, dir) {
   return distance;
 }
 
-export class NativeBoston {
+export class NativeCity {
   constructor(tiles) {
     this.view = { east: 0, north: 0 };
     this.tiles = tiles;
@@ -154,6 +154,9 @@ export class NativeBoston {
   }
   init(meta) {
     this.built = cityBuildDate(meta.built);
+    // Metres above sea level that the tiles count heights from. A mountain
+    // bake (Kelowna) starts at its lake; the others start at the sea.
+    this.base = Number.isFinite(meta.base) ? meta.base : 0;
     this.hoods = meta.hoods ?? [];
     const { gw, gh, gx0, gn0, cell } = meta;
     if (

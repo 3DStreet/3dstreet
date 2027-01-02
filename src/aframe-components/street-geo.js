@@ -1,11 +1,6 @@
 /* global AFRAME */
 import { firebaseConfig } from '@shared/services/firebase.js';
 import useStore from '../store.js';
-import { previousLivingPin } from './geo-origin.js';
-import {
-  livingPreviewOrigin,
-  livingSource
-} from '../tested/geo-data-sources.js';
 import { baseMapOpacity, baseMapType } from '../tested/base-map.js';
 import {
   resolveBasemapSource,
@@ -58,7 +53,7 @@ AFRAME.registerComponent('street-geo', {
       // without warnings: saved scenes are migrated at load (createEntities
       // in json-utils_1.1.js) and a live mapbox2d value is treated as
       // tiles2d by activeMapType().
-      oneOf: ['google3d', 'mapbox2d', 'osm3d', 'tiles2d', 'living', 'none']
+      oneOf: ['google3d', 'mapbox2d', 'osm3d', 'tiles2d', 'none']
     },
     // Style for the tiles2d basemap: hybrid = satellite + street labels
     // (the legacy mapbox2d look), satellite = imagery only, streets =
@@ -128,7 +123,6 @@ AFRAME.registerComponent('street-geo', {
   // (e.g. an old URL param or tool call setting the attribute directly,
   // bypassing the load-time migration) render as the tiled 2D basemap.
   activeMapType: function () {
-    if (this.data.maps === 'living' && !livingSource) return 'none';
     return baseMapType(this.data);
   },
   remove: function () {
@@ -148,7 +142,6 @@ AFRAME.registerComponent('street-geo', {
         ? ['osm3d', 'osm3dBuilding', 'osm3dStreets']
         : [mapType];
     for (const key of keys) {
-      if (key === 'living' && this[key]) this.el.emit('living-load-end');
       this[key]?.remove();
       this[key] = null;
     }
@@ -192,10 +185,6 @@ AFRAME.registerComponent('street-geo', {
     this.el.setAttribute('data-no-transform', '');
 
     const data = this.data;
-    this.livingPreview = livingPreviewOrigin(
-      data,
-      previousLivingPin(this.el, data) ?? this.livingPreview
-    );
     this.el.sceneEl.emit('newGeo', data);
     this.applyMapType(oldData);
   },
@@ -220,14 +209,6 @@ AFRAME.registerComponent('street-geo', {
     const data = this.data;
     const updatedData = AFRAME.utils.diff(oldData, data);
     const activeMap = this.activeMapType();
-    const showCredit =
-      activeMap !== 'none' &&
-      activeMap !== 'living' &&
-      this.opacityFraction() > 0;
-    if (activeMap === 'living') {
-      showBaseMapCredit(false);
-      if (oldData.maps !== 'living') this.el.emit('living-load-end');
-    }
 
     for (const mapType of this.mapTypes) {
       if (activeMap === mapType && !this[mapType]) {
@@ -244,24 +225,19 @@ AFRAME.registerComponent('street-geo', {
           mapType !== 'none' &&
           AFRAME.INSPECTOR?.opened &&
           this.hasSuggestedLocation() &&
-          !this.isGeospatialActivated() &&
-          !(mapType === 'living' && this.livingPreview)
+          !this.isGeospatialActivated()
         ) {
           this.offerGeospatialActivation();
           continue;
         }
         // create Map element and save a link to it in this[mapType]
         if (!this.isAR) {
-          if (
-            mapType !== 'none' &&
-            mapType !== 'living' &&
-            !mapTileLayersReady
-          ) {
+          if (mapType !== 'none' && !mapTileLayersReady) {
             this.loadThenApplyMapType();
             continue;
           }
           this[mapType + 'Create']();
-          showBaseMapCredit(showCredit);
+          showBaseMapCredit(activeMap !== 'none' && this.opacityFraction() > 0);
         }
       } else if (
         activeMap === mapType &&
@@ -276,32 +252,10 @@ AFRAME.registerComponent('street-geo', {
       ) {
         // call update map function with name: <mapType>Update
         this[mapType + 'Update']();
-        showBaseMapCredit(showCredit);
+        showBaseMapCredit(activeMap !== 'none' && this.opacityFraction() > 0);
       } else if (activeMap !== mapType) {
         this.removeMapType(mapType);
       }
-    }
-  },
-  livingCreate: function () {
-    if (!baseMapOpacity(this.data)) return;
-    const layer = document.createElement('a-entity');
-    layer.classList.add('autocreated');
-    layer.setAttribute('data-ignore-raycaster', '');
-    layer.setAttribute('geo-layer', {
-      source: 'living',
-      opacity: baseMapOpacity(this.data)
-    });
-    this.living = layer;
-    this.el.appendChild(layer);
-  },
-  livingUpdate: function () {
-    if (!baseMapOpacity(this.data)) this.removeMapType('living');
-    else {
-      this.living.setAttribute(
-        'geo-layer',
-        'opacity',
-        baseMapOpacity(this.data)
-      );
     }
   },
   noneCreate: function () {

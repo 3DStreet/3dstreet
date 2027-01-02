@@ -1,11 +1,11 @@
 /* global describe, it */
 import assert from 'node:assert/strict';
 import { Group, Mesh, PerspectiveCamera } from 'three';
-import { NativeBoston } from '../../src/living/boston.js';
+import { NativeCity } from '../../src/living/city.js';
 import { CityLens } from '../../src/living/lens.js';
 
 function setup() {
-  const city = new NativeBoston({ group: new Group() });
+  const city = new NativeCity({ group: new Group() });
   city.init({ gw: 2, gh: 2, gx0: -5, gn0: -5, cell: 10 });
   const u = city.u;
   u.uCityViewport.value.set(1440, 900);

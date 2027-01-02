@@ -149,7 +149,6 @@
 }
 
 .mapType {
-  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -229,14 +228,8 @@
   vertical-align: middle;
 }
 
-.mapType .cityBeta {
-  position: absolute;
-  top: 5px;
-  inset-inline-end: 5px;
-}
-
 .cityOptions {
-  margin: 12px 0;
+  margin: 12px;
   padding: 12px 0 0;
   border-top: 1px solid variables.$gray-700;
   font-size: 13px;
@@ -264,9 +257,6 @@
 .cityRow label {
   cursor: pointer;
 }
-.cityEnvironment {
-  margin-inline: 12px;
-}
 :global(#aframeInspector) .cityRow {
   min-height: 29px;
   margin: 0;
@@ -278,7 +268,6 @@
   font-size: 13px;
 }
 
-.cityPin,
 .citySun {
   display: grid;
   gap: 8px;
@@ -294,9 +283,6 @@
     color-scheme: dark;
     font: inherit;
   }
-}
-.cityPin {
-  font-size: 13px;
 }
 .citySun {
   margin: 12px 0;

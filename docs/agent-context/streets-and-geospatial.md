@@ -37,7 +37,9 @@ renderer); every vertex goes through `src/tested/geo-reference.js` (source CRS
 → lon/lat → the exact ellipsoid tangent frame Google 3D Tiles use, +X north,
 +Z east). The SF 2023 lidar (#2263) is the `point-cloud` kind, streamed by
 3d-tiles-renderer through `src/point-cloud/ept-plugin.js`; its worker must never
-import `three`.
+import `three`. Living Cities (`src/living/`, one source per city) is the one
+kind with its own ground: it hides the base map, and placement and street
+flattening use it.
 `#reference-layers` now saves its non-autocreated children. Read
 [docs/geo-data-layers.md](../geo-data-layers.md) before adding a source or a
 layer kind, or changing how geo entities save.

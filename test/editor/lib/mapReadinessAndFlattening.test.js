@@ -93,34 +93,24 @@ afterEach(() => {
 });
 
 describe('map readiness', () => {
-  it('waits for staged Boston tiles, shading and streets without claiming an elevation lookup', () => {
-    mountGeo({ ...TEST_SITE, maps: 'none', ellipsoidalHeight: null });
-    const component = {};
-    geo.components['street-geo'] = component;
-    component.livingPreview = { latitude: 42.3554, longitude: -71.0605 };
-    const living = entityIn(geo, { id: 'preview' });
-    component.living = living;
-    const sample = () => readMapReadiness({ settleMs: 0 });
-    expect(sample().visual.incomplete).toEqual(['tiles:living']);
+  it('waits for a Living Cities layer, its shading and its streets', () => {
+    mountGeo({ ...TEST_SITE, maps: 'google3d', mapVisible: false });
+    const city = entityIn(geo, { id: 'city' });
+    const component = { data: { source: 'living-boston', opacity: 100 } };
+    city.components['geo-layer'] = component;
+    const sample = () => {
+      const result = readMapReadiness({ settleMs: 0 });
+      const tiles = result.tiles.find((t) => t.layer === 'living-boston');
+      return { ...result, city: tiles };
+    };
+    expect(sample().city).toMatchObject({ state: 'not-mounted', ready: false });
     const layer = {
       tiles: fakeTiles(),
       preparing: true,
       fittedStreets: new Set()
     };
-    living.components['geo-layer'] = { layer };
-    geo.setAttribute('street-geo', {
-      ...TEST_SITE,
-      maps: 'living',
-      ellipsoidalHeight: null
-    });
-    expect(sample()).toMatchObject({
-      geospatial: true,
-      mapType: 'living',
-      elevation: { ready: false, reason: 'not-activated' },
-      coordinateFrame: { ready: false },
-      tiles: [{ layer: 'living', ready: false, state: 'loading' }],
-      visual: { ready: false }
-    });
+    component.layer = layer;
+    expect(sample().visual.incomplete).toEqual(['tiles:living-boston']);
     layer.preparing = false;
     layer.tiles.stats.downloading = 1;
     expect(sample().visual.ready).toBe(false);
@@ -145,16 +135,18 @@ describe('map readiness', () => {
     expect(sample().visual.ready).toBe(false);
     layer.fittedStreets.clear();
     expect(sample().visual.ready).toBe(true);
-    component.living = null;
-    geo.setAttribute('street-geo', {
-      ...TEST_SITE,
-      maps: 'living',
-      ellipsoidalHeight: null,
-      mapVisible: false
-    });
+    // One that failed never arrives; a transparent one draws nothing.
+    layer.preparing = true;
+    component.info = { status: 'failed' };
     expect(sample()).toMatchObject({
-      visual: { ready: true },
-      tiles: [{ layer: 'living', state: 'hidden' }]
+      city: { state: 'failed' },
+      visual: { ready: true }
+    });
+    component.info = null;
+    component.data.opacity = 0;
+    expect(sample()).toMatchObject({
+      city: { state: 'hidden' },
+      visual: { ready: true }
     });
   });
 

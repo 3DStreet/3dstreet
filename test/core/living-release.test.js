@@ -14,7 +14,8 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
-import { openLivingCity } from '../../scripts/geo/living-city-files.mjs';
+import { livingCityFiles } from '../../scripts/geo/living-city-files.mjs';
+import { PAL } from '../../src/living/native/ground.js';
 import { prepareLivingRelease } from '../../scripts/geo/prepare-living-release.mjs';
 
 // One synthetic triangle in the native section layout. The validator
@@ -35,13 +36,13 @@ function tile(prefix = '', lastIndex = 2) {
   return bytes;
 }
 
-describe('Living Boston offline release', () => {
+describe('Living Cities offline release', () => {
   let root, city, out, meta;
   const write = (key, value) =>
     writeFileSync(join(city, key + '.gz'), gzipSync(value));
   const prepare = () => {
     write('meta.json', JSON.stringify(meta));
-    return prepareLivingRelease(city, out);
+    return prepareLivingRelease(city, out, 'boston');
   };
 
   beforeEach(() => {
@@ -52,6 +53,11 @@ describe('Living Boston offline release', () => {
       built: '2026-11-30',
       v: 'test',
       tile: 1000,
+      mats: PAL.slice(0, 41).map(([name]) => name),
+      styles:
+        'wood brick brownstone stone concrete glass industrial civic structure modern'.split(
+          ' '
+        ),
       cell: 31.25,
       lat0: 42.3554,
       mLat: 111080,
@@ -110,7 +116,10 @@ describe('Living Boston offline release', () => {
       JSON.parse(readFileSync(join(out, 'inventory.json'))),
       release
     );
-    assert.deepEqual(prepareLivingRelease(city, join(root, 'second')), release);
+    assert.deepEqual(
+      prepareLivingRelease(city, join(root, 'second'), 'boston'),
+      release
+    );
     assert.throws(prepare, /EEXIST/);
   });
 
@@ -124,46 +133,56 @@ describe('Living Boston offline release', () => {
     assert(!existsSync(join(out, 'inventory.json')));
   });
 
-  it('keeps serving a map after a missing tile in either directory layout', async () => {
-    const { coverage } = prepare();
-    for (const dir of [city, join(out, 'city')]) {
-      const local = openLivingCity(dir);
-      assert.deepEqual(local.coverage, coverage);
-      const server = createServer(local.middleware);
-      server.listen(0, '127.0.0.1');
-      await once(server, 'listening');
-      const base = 'http://127.0.0.1:' + server.address().port;
-      try {
-        for (const key of ['/g/-3_2.bin', '/shapes.json']) {
-          const missing = await fetch(base + key);
-          assert.equal(missing.status, 404);
-          assert.equal(missing.headers.get('content-encoding'), null);
-        }
-        const json = await fetch(base + '/meta.json');
-        assert.equal(json.headers.get('content-type'), 'application/json');
-        assert.deepEqual(await json.json(), meta);
-        const ground = await fetch(base + '/g/6_2.bin?v=1');
-        assert.equal(ground.headers.get('content-encoding'), 'gzip');
-        assert.equal(
-          ground.headers.get('content-type'),
-          'application/octet-stream'
-        );
-        assert.deepEqual(Buffer.from(await ground.arrayBuffer()), tile('b'));
-      } finally {
-        server.close();
+  it('serves only map files, and keeps serving after a missing tile', async () => {
+    mkdirSync(join(root, 'boston'));
+    out = join(root, 'boston/test');
+    prepare();
+    const server = createServer(livingCityFiles(root));
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const base = 'http://127.0.0.1:' + server.address().port;
+    try {
+      for (const key of [
+        '/boston/test/g/-3_2.bin',
+        '/boston/test/shapes.json',
+        '/boston/test/inventory.json',
+        '/prague/test/meta.json'
+      ]) {
+        const missing = await fetch(base + key);
+        assert.equal(missing.status, 404);
+        assert.equal(missing.headers.get('content-encoding'), null);
       }
+      const json = await fetch(base + '/boston/test/meta.json');
+      assert.equal(json.headers.get('content-type'), 'application/json');
+      assert.deepEqual(await json.json(), meta);
+      const ground = await fetch(base + '/boston/test/g/6_2.bin?v=1');
+      assert.equal(ground.headers.get('content-encoding'), 'gzip');
+      assert.equal(
+        ground.headers.get('content-type'),
+        'application/octet-stream'
+      );
+      assert.deepEqual(Buffer.from(await ground.arrayBuffer()), tile('b'));
+    } finally {
+      server.close();
     }
   });
 
-  it('rejects a wrong city, invalid calendar date or an orphaned child', () => {
+  it('rejects a wrong city, an invalid date and formats it does not know', () => {
     meta.city = 'elsewhere';
     assert.throws(prepare, /boston/);
     meta.city = 'boston';
     meta.built = '2026-02-30';
     assert.throws(prepare, /build date/);
     meta.built = '2026-02-28';
+    meta.mats.push('lava');
+    assert.throws(prepare, /Unknown ground materials/);
+    meta.mats.pop();
+    meta.styles.push('ice');
+    assert.throws(prepare, /Unknown building styles/);
+    meta.styles.pop();
+    // An edge tile without its coarse tile is left out, not refused.
     meta.tiles.g.push([-1, 0]);
-    assert.throws(prepare, /Missing parent/);
+    assert(!prepare().objects.some(({ key }) => key === 'g/-1_0.bin'));
   });
 
   it('refuses to copy a linked file into a release', () => {

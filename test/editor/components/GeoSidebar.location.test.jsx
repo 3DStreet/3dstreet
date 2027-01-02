@@ -12,7 +12,6 @@ import {
 } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import GeoSidebar, {
-  LivingLocation,
   LocationCard
 } from '@/editor/components/elements/GeoSidebar.jsx';
 import useStore from '@/store.js';
@@ -107,55 +106,6 @@ describe('the location card', () => {
 });
 
 describe('setting a location', () => {
-  const source = {
-    coverage: { west: -71.34, east: -70.74, south: 42.15, north: 42.58 }
-  };
-  it('offers the current scene pin and accepts a new Greater Boston location', () => {
-    const onApply = vi.fn();
-    wrap(
-      <LivingLocation
-        source={source}
-        geo={{ latitude: 42.3736, longitude: -71.119 }}
-        onApply={onApply}
-      />
-    );
-    expect(
-      screen.getByText('Living Cities · Greater Boston').textContent
-    ).toContain('Beta');
-    const field = screen.getByLabelText('Latitude, longitude');
-    expect(field.value).toBe('42.3736, -71.119');
-    fireEvent.change(field, { target: { value: '42.2512, -71.0038' } });
-    fireEvent.click(screen.getByText('Set Location'));
-    expect(onApply).toHaveBeenCalledWith({
-      latitude: 42.2512,
-      longitude: -71.0038
-    });
-  });
-  it('rejects malformed coordinates and leaves the map unchanged when outside coverage', () => {
-    const onApply = vi.fn();
-    const onCancel = vi.fn();
-    wrap(
-      <LivingLocation source={source} onApply={onApply} onCancel={onCancel} />
-    );
-    const field = screen.getByLabelText('Latitude, longitude');
-    expect(field.value).toBe('42.3554, -71.0605');
-    for (const value of [
-      '42.35,',
-      '42.35, -71.05abc',
-      '42.35, -71.05, 2',
-      '0, 0'
-    ]) {
-      fireEvent.change(field, { target: { value } });
-      expect(screen.getByText('Set Location').closest('button').disabled).toBe(
-        true
-      );
-      fireEvent.submit(field.form);
-    }
-    expect(screen.getByRole('status').textContent).toMatch(/outside/);
-    fireEvent.click(screen.getByText('Cancel'));
-    expect(onApply).not.toHaveBeenCalled();
-    expect(onCancel).toHaveBeenCalledOnce();
-  });
   it('closes the picker onto the Properties tab, not back to another modal', () => {
     useStore.setState({
       modal: 'geo',
@@ -246,31 +196,6 @@ describe('the base map', () => {
       component: 'street-geo',
       property: 'maps',
       value: 'osm3d',
-      noSelectEntity: true
-    });
-  });
-
-  it('keeps the assumed Boston preview in place while another map needs activation', () => {
-    const { execute, entity } = showPanel('living', {
-      latitude: 42.3554,
-      longitude: -71.0605,
-      ellipsoidalHeight: null
-    });
-    const component = entity.components['street-geo'];
-    component.isGeospatialActivated = () => false;
-    component.livingPreview = { latitude: 42.3554, longitude: -71.0605 };
-    component.offerGeospatialActivation = vi.fn();
-    for (const map of ['2.5D Buildings', '2D Satellite', 'Google 3D']) {
-      fireEvent.click(screen.getByText(map));
-    }
-    expect(component.offerGeospatialActivation).toHaveBeenCalledTimes(3);
-    expect(execute).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText('No Map'));
-    expect(execute).toHaveBeenCalledWith('entityupdate', {
-      entity,
-      component: 'street-geo',
-      property: 'maps',
-      value: 'none',
       noSelectEntity: true
     });
   });

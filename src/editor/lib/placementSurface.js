@@ -12,6 +12,7 @@ import {
   isLevelImportedImageHit
 } from './gizmos/easyGizmoGround.js';
 import { BASE_SURFACE_DEPTH } from '../../tested/street-segment-utils.js';
+import { isCityShown, livingCityEntities } from './geo/dataLayers.js';
 import { EasyGizmoProbe } from './gizmos/easyGizmoProbe.js';
 
 // Steeper than this is a wall: look past it, as the shape tools do.
@@ -36,9 +37,8 @@ const isShown = (object) => {
 };
 
 function livingTerrain(sceneEl) {
-  const geo =
-    sceneEl?.querySelector?.('[street-geo]')?.components?.['street-geo'];
-  return geo?.living?.getObject3D('mesh');
+  const geoEl = sceneEl?.querySelector?.('[street-geo]');
+  return livingCityEntities(geoEl).find(isCityShown)?.getObject3D('mesh');
 }
 
 // The catalog cursor and the easy gizmo both mark the top of the roadway.

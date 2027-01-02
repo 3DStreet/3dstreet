@@ -1,12 +1,12 @@
 const { rspack } = require('@rspack/core');
-const fs = require('fs');
 const path = require('path');
 const net = require('net');
 const { execSync } = require('child_process');
 const Dotenv = require('dotenv-webpack');
 
-// Optional unpacked Living Boston release. Expose only rendering assets.
-const cityDir = process.env.LIVING_CITY_DIR;
+// Optional: the directory scripts/geo/fetch-living-cities.mjs filled, or the
+// address of published cities. See docs/living-city-releases.md.
+const citiesDir = process.env.LIVING_CITIES_DIR;
 const DEFAULT_PORT = 3333;
 
 // Don't watch dotfiles/dot-directories or node_modules in the static dirs.
@@ -122,8 +122,8 @@ const config = {
     }),
     new rspack.DefinePlugin({
       VERSION: JSON.stringify(buildVersion()),
-      LIVING_INDEX: JSON.stringify(
-        cityDir ? '/living-city/meta.json' : process.env.LIVING_INDEX || ''
+      LIVING_CITIES_URL: JSON.stringify(
+        citiesDir ? '/living-cities/' : process.env.LIVING_CITIES_URL || ''
       ),
       // Local emulator mode (dev only, never in the prod config): set by
       // `npm run start:emulators`, see src/shared/utils/emulators.js.
@@ -262,33 +262,17 @@ const config = {
 };
 
 module.exports = async () => {
-  let coverage;
-  if (cityDir) {
-    const { openLivingCity } =
+  if (citiesDir) {
+    const { livingCityFiles } =
       await import('./scripts/geo/living-city-files.mjs');
-    const city = openLivingCity(cityDir);
-    coverage = city.coverage;
     config.devServer.setupMiddlewares = (middlewares) => {
       middlewares.unshift({
-        name: 'living-city',
-        path: '/living-city',
-        middleware: city.middleware
+        name: 'living-cities',
+        path: '/living-cities',
+        middleware: livingCityFiles(citiesDir)
       });
       return middlewares;
     };
-  } else if (process.env.LIVING_INDEX && process.env.LIVING_INVENTORY) {
-    // Let a staging operator try a remote version without a second copy of
-    // its data or a manifest request before a user opts into the map.
-    coverage = JSON.parse(
-      fs.readFileSync(process.env.LIVING_INVENTORY)
-    ).coverage;
-  }
-  if (coverage) {
-    config.plugins.push(
-      new rspack.DefinePlugin({
-        LIVING_COVERAGE: JSON.stringify(coverage)
-      })
-    );
   }
   config.devServer.port = await findFreePort(DEFAULT_PORT);
   return config;

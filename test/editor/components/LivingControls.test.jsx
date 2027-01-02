@@ -52,9 +52,10 @@ describe('Living Cities inspector controls', () => {
     expect(screen.queryByText(/Map built/)).toBeNull();
   });
 
-  it('only applies a valid Boston time on request, keeping the scene sun limits', () => {
+  it('only applies a valid local time on request, keeping the scene sun limits', () => {
     citySettings.setState({
       active: true,
+      city: { name: 'Boston', timeZone: 'America/New_York' },
       origin: { latitude: 42.3554, longitude: -71.0605 }
     });
     const applied = [];
@@ -66,7 +67,7 @@ describe('Living Cities inspector controls', () => {
         />
       </IntlProvider>
     );
-    const input = screen.getByLabelText('Boston date and time');
+    const input = screen.getByLabelText('Local date and time in Boston');
     expect(screen.getByText('By date')).toBeTruthy();
     const change = (value) => fireEvent.change(input, { target: { value } });
     change('2026-03-08T02:10');
