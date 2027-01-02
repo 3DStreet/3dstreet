@@ -168,6 +168,11 @@ export const MOVE_PLATE_ROUND_FRAC = 0.79;
  * width. Matches the move strip's narrowness so the two flattened controls read
  * as the same visual language. */
 export const LANDING_BAR_HEIGHT_FRAC = 0.22;
+/** How far the up target's clickable area reaches beyond its outline, in CSS
+ * pixels where it is seen face-on. The move square takes the press over the
+ * middle of that target (#2305), and from far away the outline left around it
+ * is too thin to hit. */
+export const LANDING_UP_PICK_PAD_PX = 4;
 
 /** Target spacing of the chevron stack along the gap, as a fraction of S, and
  * the cap on how many are drawn. The spacing is a target: the real step divides
@@ -324,6 +329,8 @@ export const STRIP_NARROW_FRAC = 0.22;
  * nearer along any ray through both, so it is drawn over the handle and the
  * arc; one on the far side is drawn beneath them. A flattened target stands in
  * the handle's own plane, where the arc is nearer, so it is always beneath.
+ * The exception is the up target, which is drawn over the move handle but
+ * yields the press to it (see `pickAxis`, #2305).
  */
 export const RENDER_ORDER_LANDING_NEAR = RENDER_ORDER_BASE + 6;
 export const RENDER_ORDER_LANDING_FAR = RENDER_ORDER_BASE - 1;
