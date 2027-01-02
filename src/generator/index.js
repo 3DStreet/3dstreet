@@ -3,6 +3,9 @@
  * Imports Firebase auth and initializes all modules
  */
 
+// First: takes a sign-in link out of the URL before anything reports it
+import '@shared/auth/emailLinkLanding';
+
 // Import Sentry for error tracking
 import '../editor/instrument.js';
 import '@shared/utils/translateGuard';

@@ -37,7 +37,7 @@ const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const { getAuth } = require('firebase-admin/auth');
 const { assertAppCheck } = require('../app-check.js');
-const { isPaidPlanClaim } = require('../pro-pass.js');
+const { hasTrustedEmail, isPaidPlanClaim } = require('../pro-pass.js');
 const { priceIdFromEnv } = require('../price-env.js');
 const { setPlanClaim } = require('../plan-claims.js');
 
@@ -46,9 +46,9 @@ const { setPlanClaim } = require('../plan-claims.js');
  * Reads allowed domains from the ALLOWED_PRO_TEAM_DOMAINS secret (JSON array).
  * Functions calling this must register the secret via runWith().
  */
-function isDomainBasedPro(email) {
-  if (!email) return false;
-  const domain = email.split('@')[1]?.toLowerCase();
+function isDomainBasedPro(user) {
+  if (!hasTrustedEmail(user)) return false;
+  const domain = user.email.split('@')[1]?.toLowerCase();
   if (!domain) return false;
 
   const allowedDomainsSecret = process.env.ALLOWED_PRO_TEAM_DOMAINS;
@@ -119,7 +119,7 @@ async function getUsersWithProClaims() {
           email: user.email,
           displayName: user.displayName,
           claims: user.customClaims,
-          isDomainPro: isDomainBasedPro(user.email)
+          isDomainPro: isDomainBasedPro(user)
         });
       }
     }

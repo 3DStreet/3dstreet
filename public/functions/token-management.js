@@ -16,6 +16,7 @@ const {
   toMillis,
   isProUntilActive,
   hasProEntitlement,
+  hasTrustedEmail,
   planProPassGrant
 } = require('./pro-pass.js');
 
@@ -50,8 +51,10 @@ const monthlyAllowanceForPlan = (plan) =>
   plan === 'MAX' ? MAX_MONTHLY_ALLOWANCE : PRO_MONTHLY_ALLOWANCE;
 
 // Centralized domain validation function using stored secrets
-const validateUserDomain = async (userEmail) => {
-  if (!userEmail) {
+// Takes the Auth user record: the address must be one the user has proven.
+const validateUserDomain = async (user) => {
+  const userEmail = user?.email;
+  if (!hasTrustedEmail(user)) {
     return { isProDomain: false };
   }
 
@@ -118,7 +121,7 @@ const checkAndRefillImageTokens = functions
       const isPro = isPaidPlanClaim(plan);
 
       // Use centralized domain validation
-      const { isProDomain } = await validateUserDomain(userRecord.email);
+      const { isProDomain } = await validateUserDomain(userRecord);
       // A team seat (#1267) gives no personal top-up: the team pays its
       // members' AI usage from its wallet (team-wallet.js), within its
       // monthly budget.
@@ -251,7 +254,7 @@ const checkAndRefillImageTokensInternal = async (userId) => {
     const isPro = isPaidPlanClaim(plan);
 
     // Use centralized domain validation
-    const { isProDomain } = await validateUserDomain(userRecord.email);
+    const { isProDomain } = await validateUserDomain(userRecord);
     // A team seat (#1267) gives no personal top-up: the team pays its
     // members' AI usage from its wallet (team-wallet.js), within its
     // monthly budget.
@@ -368,7 +371,7 @@ const checkUserProStatus = functions
       const isPro = isPaidPlanClaim(plan);
 
       // Check domain validation
-      const { isProDomain, teamDomain } = await validateUserDomain(userRecord.email);
+      const { isProDomain, teamDomain } = await validateUserDomain(userRecord);
 
       // One-time pass (#1922). Always read, even for subscribers, so the
       // client can show "Pro until <date>" to someone who holds both.
@@ -759,7 +762,7 @@ const isUserProInternal = async (userId) => {
   try {
     const userRecord = await getAuth().getUser(userId);
     const plan = userRecord.customClaims && userRecord.customClaims.plan;
-    const { isProDomain } = await validateUserDomain(userRecord.email);
+    const { isProDomain } = await validateUserDomain(userRecord);
     if (hasProEntitlement({ plan, isProDomain })) return true;
     if (isPaidPlanClaim(await readOrgPlan(userId))) return true;
     return isProUntilActive(await readProUntil(userId));

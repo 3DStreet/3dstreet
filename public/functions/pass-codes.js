@@ -34,7 +34,7 @@ const hasSubscriptionOrTeamPro = async (userId) => {
     if (isPaidPlanClaim(user.customClaims && user.customClaims.plan)) return true;
     // An org seat (#1267) is team Pro too.
     if (isPaidPlanClaim(await readOrgPlan(userId))) return true;
-    const { isProDomain } = await validateUserDomain(user.email);
+    const { isProDomain } = await validateUserDomain(user);
     return !!isProDomain;
   } catch (err) {
     if (err?.code !== 'auth/user-not-found') {
