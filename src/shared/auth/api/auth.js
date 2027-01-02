@@ -9,11 +9,19 @@
 import {
   GoogleAuthProvider,
   OAuthProvider,
+  sendSignInLinkToEmail,
+  signInWithEmailLink,
   signInWithPopup,
   signOut as firebaseSignOut
 } from 'firebase/auth';
 import { formatSharedMessage } from '../../i18n/sharedMessages';
+import { getActiveLocale } from '../../utils/format';
 import { setLastSignInProvider } from '../lastSignInProvider';
+import {
+  clearPendingEmail,
+  emailLinkReturnUrl,
+  setPendingEmail
+} from '../emailLinkLanding';
 
 // Firebase only completes OAuth sign-in on domains in the project's authorized
 // list. On a community / self-hosted build Firebase throws either
@@ -71,6 +79,22 @@ const signInErrorMessage = (error, name) => {
   });
 };
 
+/** What every way of signing in does once it succeeded. */
+const completeSignIn = (user, providerId, provider, onAnalytics) => {
+  setLastSignInProvider(providerId);
+  clearPendingEmail();
+
+  // Check if this is a new user (sign up) or existing user (sign in)
+  const isNewUser = user.metadata.creationTime === user.metadata.lastSignInTime;
+
+  onAnalytics?.(isNewUser ? 'user_signed_up' : 'sign_in_completed', {
+    email: user.email,
+    name: user.displayName,
+    provider,
+    user_id: user.uid
+  });
+};
+
 /**
  * Sign in with a provider's popup. Rejects when sign-in fails or is
  * cancelled; a cancel notifies nothing.
@@ -90,18 +114,7 @@ export const signInWithProvider = async (
   const { name, create } = PROVIDERS[providerId];
   try {
     const { user } = await signInWithPopup(firebaseAuth, create());
-    setLastSignInProvider(providerId);
-
-    // Check if this is a new user (sign up) or existing user (sign in)
-    const isNewUser =
-      user.metadata.creationTime === user.metadata.lastSignInTime;
-
-    onAnalytics?.(isNewUser ? 'user_signed_up' : 'sign_in_completed', {
-      email: user.email,
-      name: user.displayName,
-      provider: `${providerId}.com`,
-      user_id: user.uid
-    });
+    completeSignIn(user, providerId, `${providerId}.com`, onAnalytics);
 
     onNotification?.(
       'success',
@@ -133,6 +146,83 @@ export const signInWithMicrosoft = (...args) =>
 
 export const signInWithApple = (...args) =>
   signInWithProvider('apple', ...args);
+
+// Refusals the user can act on, each with its own message. Anything else is
+// unexpected, and logged.
+const EMAIL_LINK_ERRORS = {
+  'auth/invalid-email': 'emailSignInErrorEmail',
+  'auth/missing-email': 'emailSignInErrorEmail',
+  'auth/invalid-action-code': 'emailSignInErrorLink',
+  'auth/expired-action-code': 'emailSignInErrorLink',
+  'auth/too-many-requests': 'emailSignInErrorTooMany',
+  'auth/quota-exceeded': 'emailSignInErrorTooMany',
+  'auth/user-disabled': 'emailSignInErrorDisabled'
+};
+
+const emailLinkErrorMessage = (error) => {
+  const key = EMAIL_LINK_ERRORS[error.code];
+  if (key) {
+    // Whether the quota runs out is ours to notice, not the user's.
+    if (error.code === 'auth/quota-exceeded') console.error(error);
+    return formatSharedMessage(key);
+  }
+  if (
+    isUnauthorizedDomainError(error) ||
+    error.code === 'auth/unauthorized-continue-uri'
+  ) {
+    return formatSharedMessage('signInErrorDomain');
+  }
+  console.error('Email-link sign-in failed:', error);
+  return formatSharedMessage('emailSignInErrorUnexpected', {
+    error: error.message
+  });
+};
+
+/**
+ * Email a sign-in link that brings the user back to the page they are on.
+ * Rejects with an Error whose message can be shown to the user.
+ */
+export const sendEmailSignInLink = async (email, firebaseAuth, onAnalytics) => {
+  try {
+    firebaseAuth.languageCode = getActiveLocale();
+    await sendSignInLinkToEmail(firebaseAuth, email, {
+      url: emailLinkReturnUrl(),
+      handleCodeInApp: true
+    });
+  } catch (error) {
+    onAnalytics?.('sign_in_email_link_failed', {
+      step: 'send',
+      code: error.code
+    });
+    throw new Error(emailLinkErrorMessage(error), { cause: error });
+  }
+  setPendingEmail(email);
+  onAnalytics?.('sign_in_email_link_sent');
+};
+
+/**
+ * Finish sign-in from an emailed link, with the address it was sent to.
+ * Rejects with an Error whose message can be shown to the user; its `cause`
+ * is Firebase's error.
+ */
+export const completeEmailSignIn = async (
+  email,
+  link,
+  firebaseAuth,
+  onAnalytics
+) => {
+  try {
+    const { user } = await signInWithEmailLink(firebaseAuth, email, link);
+    completeSignIn(user, 'email', 'email_link', onAnalytics);
+    return user;
+  } catch (error) {
+    onAnalytics?.('sign_in_email_link_failed', {
+      step: 'complete',
+      code: error.code
+    });
+    throw new Error(emailLinkErrorMessage(error), { cause: error });
+  }
+};
 
 /**
  * Sign out the current user

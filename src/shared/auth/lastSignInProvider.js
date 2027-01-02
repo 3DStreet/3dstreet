@@ -5,7 +5,7 @@
  */
 const STORAGE_KEY = '3dstreet.lastSignInProvider';
 
-/** @returns {'google'|'microsoft'|'apple'|null|string} */
+/** @returns {'google'|'microsoft'|'apple'|'email'|null|string} */
 export function getLastSignInProvider() {
   try {
     return localStorage.getItem(STORAGE_KEY);

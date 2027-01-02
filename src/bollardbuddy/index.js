@@ -3,6 +3,8 @@
  * Handles auth UI mounting for the AR street furniture placement app
  */
 
+// First: takes a sign-in link out of the URL
+import '@shared/auth/emailLinkLanding';
 // Import Tailwind CSS (bundled via webpack)
 import '@shared/utils/translateGuard';
 import '../styles/tailwind.css';

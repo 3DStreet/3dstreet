@@ -235,7 +235,10 @@ scene's render loop.
 
 **Firestore:** `scenes` collection (data, title, authorId, timestamps), `/users/{uid}/tokenProfile` (genToken, credToken)
 
-**Auth:** Google, Email/Password, user claims for plan levels
+**Auth:** Google, Microsoft, Apple, and an emailed sign-in link (#2193, only in
+builds with `EMAIL_LINK_SIGN_IN=true`); user claims for plan levels. The link opens in a new tab while the
+first one keeps the user's work, and `emailLinkLanding.js` must stay each app's first
+import. Read [docs/email-link-sign-in.md](docs/email-link-sign-in.md) before touching sign-in.
 
 **Functions:** getScene, scenePage, createStripeSession, stripeWebhook, geoid, generateReplicateImage, generateFalImage, onAssetWritten, getUploadQuota, onSplatAssetCreated
 

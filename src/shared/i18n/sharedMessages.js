@@ -319,6 +319,145 @@ const SHARED_MESSAGES = {
     'pt-BR': 'Não foi possível fazer login com {provider}: {error}',
     fr: 'Impossible de se connecter avec {provider} : {error}'
   },
+  // Email-link sign-in (#2193)
+  emailSignInOr: {
+    en: 'or',
+    es: 'o',
+    'pt-BR': 'ou',
+    fr: 'ou'
+  },
+  emailSignInLabel: {
+    en: 'Email address',
+    es: 'Correo electrónico',
+    'pt-BR': 'Endereço de e-mail',
+    fr: 'Adresse e-mail'
+  },
+  emailSignInSend: {
+    en: 'Send sign-in link',
+    es: 'Enviar enlace de acceso',
+    'pt-BR': 'Enviar link de acesso',
+    fr: 'Envoyer un lien de connexion'
+  },
+  emailSignInCheckTitle: {
+    en: 'Check your email',
+    es: 'Revisa tu correo',
+    'pt-BR': 'Verifique seu e-mail',
+    fr: 'Consultez vos e-mails'
+  },
+  emailSignInSentTo: {
+    en: 'We sent a sign-in link to {email}. Open it to finish signing in.',
+    es: 'Enviamos un enlace de acceso a {email}. Ábrelo para terminar de iniciar sesión.',
+    'pt-BR':
+      'Enviamos um link de acesso para {email}. Abra-o para concluir o login.',
+    fr: 'Nous avons envoyé un lien de connexion à {email}. Ouvrez-le pour terminer la connexion.'
+  },
+  emailSignInKeepOpen: {
+    en: 'Keep this tab open: once you’re signed in, it continues where you left off. Nothing after a few minutes? Check your spam folder.',
+    es: 'Mantén esta pestaña abierta: cuando inicies sesión, continuará donde lo dejaste. ¿No llega nada en unos minutos? Mira en la carpeta de spam.',
+    'pt-BR':
+      'Mantenha esta aba aberta: depois do login, ela continua de onde você parou. Nada após alguns minutos? Veja a pasta de spam.',
+    fr: 'Gardez cet onglet ouvert : une fois connecté, vous reprendrez là où vous en étiez. Rien après quelques minutes ? Vérifiez vos spams.'
+  },
+  emailSignInResend: {
+    en: 'Resend link',
+    es: 'Reenviar enlace',
+    'pt-BR': 'Reenviar link',
+    fr: 'Renvoyer le lien'
+  },
+  emailSignInResendIn: {
+    en: 'Resend link in {seconds} s',
+    es: 'Reenviar enlace en {seconds} s',
+    'pt-BR': 'Reenviar link em {seconds} s',
+    fr: 'Renvoyer le lien dans {seconds} s'
+  },
+  emailSignInOtherOptions: {
+    en: 'Use a different email or option',
+    es: 'Usar otro correo u otra opción',
+    'pt-BR': 'Usar outro e-mail ou opção',
+    fr: 'Utiliser une autre adresse ou option'
+  },
+  emailSignInFinishing: {
+    en: 'Signing you in…',
+    es: 'Iniciando sesión…',
+    'pt-BR': 'Fazendo login…',
+    fr: 'Connexion en cours…'
+  },
+  emailSignInConfirmTitle: {
+    en: 'Confirm your email',
+    es: 'Confirma tu correo',
+    'pt-BR': 'Confirme seu e-mail',
+    fr: 'Confirmez votre adresse e-mail'
+  },
+  emailSignInConfirm: {
+    en: 'Enter the address the sign-in link was sent to.',
+    es: 'Escribe la dirección a la que se envió el enlace de acceso.',
+    'pt-BR': 'Digite o endereço para o qual o link de acesso foi enviado.',
+    fr: 'Saisissez l’adresse à laquelle le lien de connexion a été envoyé.'
+  },
+  emailSignInFinish: {
+    en: 'Sign in',
+    es: 'Iniciar sesión',
+    'pt-BR': 'Entrar',
+    fr: 'Se connecter'
+  },
+  emailSignInDoneTitle: {
+    en: 'You’re signed in',
+    es: 'Sesión iniciada',
+    'pt-BR': 'Você entrou',
+    fr: 'Vous êtes connecté'
+  },
+  emailSignInDone: {
+    en: 'If you were working on a scene, it’s still open in your other tab, and you can close this one.',
+    es: 'Si estabas trabajando en una escena, sigue abierta en tu otra pestaña y puedes cerrar esta.',
+    'pt-BR':
+      'Se você estava trabalhando em uma cena, ela continua aberta na outra aba, e você pode fechar esta.',
+    fr: 'Si vous travailliez sur une scène, elle est toujours ouverte dans votre autre onglet et vous pouvez fermer celui-ci.'
+  },
+  emailSignInContinueHere: {
+    en: 'Continue here',
+    es: 'Continuar aquí',
+    'pt-BR': 'Continuar aqui',
+    fr: 'Continuer ici'
+  },
+  emailSignInSuccess: {
+    en: 'Signed in with email',
+    es: 'Sesión iniciada con correo electrónico',
+    'pt-BR': 'Login feito com e-mail',
+    fr: 'Connecté par e-mail'
+  },
+  emailSignInErrorEmail: {
+    en: 'That email address doesn’t look right. Check it and try again.',
+    es: 'Esa dirección de correo no parece correcta. Revísala e inténtalo de nuevo.',
+    'pt-BR':
+      'Esse endereço de e-mail não parece correto. Verifique e tente novamente.',
+    fr: 'Cette adresse e-mail semble incorrecte. Vérifiez-la et réessayez.'
+  },
+  emailSignInErrorLink: {
+    en: 'This sign-in link has expired or was already used. Get a new one below.',
+    es: 'Este enlace de acceso ha caducado o ya se usó. Pide uno nuevo abajo.',
+    'pt-BR':
+      'Este link de acesso expirou ou já foi usado. Peça um novo abaixo.',
+    fr: 'Ce lien de connexion a expiré ou a déjà été utilisé. Demandez-en un nouveau ci-dessous.'
+  },
+  emailSignInErrorTooMany: {
+    en: 'Too many sign-in emails right now. Wait a while and try again, or use another option.',
+    es: 'Hay demasiados correos de acceso en este momento. Espera un rato e inténtalo de nuevo, o usa otra opción.',
+    'pt-BR':
+      'Há muitos e-mails de acesso no momento. Aguarde um pouco e tente novamente, ou use outra opção.',
+    fr: 'Trop d’e-mails de connexion pour le moment. Patientez un peu et réessayez, ou utilisez une autre option.'
+  },
+  emailSignInErrorDisabled: {
+    en: 'This account has been disabled.',
+    es: 'Esta cuenta está inhabilitada.',
+    'pt-BR': 'Esta conta foi desativada.',
+    fr: 'Ce compte a été désactivé.'
+  },
+  emailSignInErrorUnexpected: {
+    en: 'Couldn’t sign in by email: {error}',
+    es: 'No se pudo iniciar sesión por correo: {error}',
+    'pt-BR': 'Não foi possível fazer login por e-mail: {error}',
+    fr: 'Impossible de se connecter par e-mail : {error}'
+  },
 
   signInToCloud: {
     en: 'Sign in to 3DStreet Cloud',

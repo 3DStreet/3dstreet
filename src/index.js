@@ -1,4 +1,5 @@
 /* global AFRAME, VERSION */
+import './shared/auth/emailLinkLanding.js'; // first: cleans sign-in links out of the URL
 import * as streetUtils from './street-utils.js';
 require('./json-utils_1.1.js'); // this defines STREET.utils
 STREET.utils.newScene = streetUtils.newScene;
