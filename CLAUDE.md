@@ -170,6 +170,14 @@ before touching the viewer's top bar, the edit lock, or adding an AI tool.
 limits, prompt, approvals or the proxy, and try changes with
 [docs/console-agent-qa.md](docs/console-agent-qa.md).
 
+**Console by hand (#2186):** lines starting with `/` are commands with
+autocomplete that need no AI; signed out or after `/assistant off`, everything
+typed is one (`src/editor/lib/consoleCommands/`, a lazy chunk). A small
+in-browser intent model offers commands for sentences it can't read; its
+guesses are never run unasked. `/location` only opens the location window. Read
+[docs/console-commands.md](docs/console-commands.md) before touching a command,
+the suggestions or the model.
+
 **Ray traced render:** the picker's _Ray Traced_ option path traces the view on
 the user's GPU, in its own WebGL context (`src/editor/lib/rayTrace/`, lazy
 chunk; `three-gpu-pathtracer` is pinned to match three). Read
