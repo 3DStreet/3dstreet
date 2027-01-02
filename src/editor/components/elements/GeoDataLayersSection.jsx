@@ -5,6 +5,7 @@ import posthog from 'posthog-js';
 import Collapsible from '../Collapsible';
 import BooleanWidget from '../widgets/BooleanWidget';
 import ExternalLink from './ExternalLink';
+import { LivingBeta } from './LivingControls';
 import Events from '../../lib/Events';
 import { dataLayerEntities } from '../../lib/geo/dataLayers.js';
 import { useLidarSurveys } from '../../lib/geo/useLidarSurveys.js';
@@ -25,18 +26,47 @@ const nameStyle = { textTransform: 'none', flex: '1 1 auto', width: 'auto' };
 
 const DataSourceRow = ({ geoEl, source, layerEl }) => {
   const intl = useIntl();
+  // A layer that replaces the base map hides it, and shows it again when it is
+  // removed, in the same undo step. The map chosen stays as it was.
+  const baseMapCommand = (shown) => {
+    const isShown = geoEl.getAttribute('street-geo')?.mapVisible !== false;
+    if (!source.coversBaseMap || isShown === shown) return [];
+    return [
+      [
+        'entityupdate',
+        {
+          entity: geoEl,
+          component: 'street-geo',
+          property: 'mapVisible',
+          value: shown,
+          noSelectEntity: true
+        }
+      ]
+    ];
+  };
   const toggle = () => {
     if (layerEl) {
       posthog.capture('geo_data_layer_removed', { source: source.id });
-      AFRAME.INSPECTOR.execute('entityremove', layerEl);
+      AFRAME.INSPECTOR.execute('multi', [
+        ...baseMapCommand(true),
+        ['entityremove', layerEl]
+      ]);
     } else {
       posthog.capture('geo_data_layer_added', { source: source.id });
-      AFRAME.INSPECTOR.execute('entitycreate', {
-        parentEl: geoEl,
-        'data-layer-name': source.name,
-        components: { 'geo-layer': { source: source.id, ...source.defaults } },
-        noSelectEntity: true
-      });
+      AFRAME.INSPECTOR.execute('multi', [
+        ...baseMapCommand(false),
+        [
+          'entitycreate',
+          {
+            parentEl: geoEl,
+            'data-layer-name': source.name,
+            components: {
+              'geo-layer': { source: source.id, ...source.defaults }
+            },
+            noSelectEntity: true
+          }
+        ]
+      ]);
     }
   };
 
@@ -75,6 +105,7 @@ const DataSourceRow = ({ geoEl, source, layerEl }) => {
           {source.name}
         </label>
       )}
+      {source.beta && <LivingBeta />}
       <ExternalLink
         href={source.homepage}
         title={intl.formatMessage(

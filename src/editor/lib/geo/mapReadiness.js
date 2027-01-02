@@ -24,6 +24,8 @@
  */
 import { GeoFrameError, getGeoFrame } from './geoFrame.js';
 import { baseMapOpacity, baseMapType } from '../../../tested/base-map.js';
+import { isCityShown, livingCityEntities } from './dataLayers.js';
+import { isStreetFootprint } from '../../../living/settings.js';
 
 export const DEFAULT_SETTLE_MS = 400;
 export const POLL_MS = 100;
@@ -109,7 +111,7 @@ export function describeTileLayer(layer, name, el, opacity) {
     visibleTiles: stats.visible ?? null
   };
   if (!tiles.root) return { ...out, state: 'loading-root', ready: false };
-  if (tiles.isLoading || loading > 0) {
+  if (tiles.isLoading || loading > 0 || layer.preparing) {
     return { ...out, state: 'loading', ready: false };
   }
   return {
@@ -119,12 +121,25 @@ export function describeTileLayer(layer, name, el, opacity) {
   };
 }
 
-function flatteningState(geo, aerial, doc) {
+function flatteningState(geo, aerial, doc, fittedStreets) {
   const sceneEl = doc.querySelector('a-scene');
   const system = sceneEl?.systems?.['geo-flatten'];
   const active = system ? system.getActiveComponents() : [];
   if (!geo.enableFlattening) {
     return { enabled: false, ready: true, activeVolumes: active.length };
+  }
+  if (fittedStreets) {
+    const applicable = active.filter(
+      (c) => isStreetFootprint(c) && c.getFlattenMesh()
+    );
+    const applied = applicable.filter((c) => fittedStreets.has(c.el)).length;
+    return {
+      enabled: true,
+      ready: applied === applicable.length && applied === fittedStreets.size,
+      activeVolumes: active.length,
+      appliedVolumes: applied,
+      unapplicableVolumes: active.length - applicable.length
+    };
   }
   if (!aerial) {
     return {
@@ -132,7 +147,7 @@ function flatteningState(geo, aerial, doc) {
       ready: true,
       activeVolumes: active.length,
       appliedVolumes: 0,
-      note: 'Flattening only applies to Google 3D Tiles; no such layer is shown.'
+      note: 'No terrain layer that supports flattening is shown.'
     };
   }
   const entries = aerial.flattenEntries;
@@ -220,6 +235,22 @@ export function readMapReadiness({
   if (mapType === 'google3d') {
     tiles.push(describeTileLayer(aerial, 'google3d', aerialEl, opacity));
   }
+  let fittedStreets = null;
+  for (const el of livingCityEntities(geoEl)) {
+    const { layer, info, data } = el.components['geo-layer'];
+    if (info?.status === 'failed' || info?.status === 'outside') {
+      // Nothing of it is going to arrive.
+      tiles.push({
+        layer: data.source,
+        state: info.status,
+        ready: true,
+        visible: false
+      });
+      continue;
+    }
+    tiles.push(describeTileLayer(layer, data.source, el, data.opacity));
+    if (isCityShown(el)) fittedStreets = layer?.fittedStreets ?? null;
+  }
   geoEl.querySelectorAll('[tiled-basemap]').forEach((el) => {
     tiles.push(
       describeTileLayer(
@@ -239,7 +270,8 @@ export function readMapReadiness({
   const flattening = flatteningState(
     geo,
     mapType === 'google3d' && opacity > 0 ? aerial : null,
-    doc
+    doc,
+    fittedStreets
   );
   const incomplete = [
     ...tiles.filter((t) => !t.ready).map((t) => `tiles:${t.layer}`),
@@ -248,7 +280,7 @@ export function readMapReadiness({
   const settled = cameraStillMs >= settleMs;
   if (incomplete.length === 0 && !settled) incomplete.push('camera-settling');
   return {
-    geospatial: mapType !== 'none',
+    geospatial: mapType !== 'none' || tiles.length > 0,
     mapType,
     layerOpacity: opacity,
     coordinateFrame:

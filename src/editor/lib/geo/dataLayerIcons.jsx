@@ -3,6 +3,7 @@ import {
   BlockedBikeLanesIcon,
   HistoricTerrainIcon,
   LayersIcon,
+  LivingCityIcon,
   PointCloudIcon,
   StreetPhotosIcon
 } from '@shared/icons';
@@ -14,6 +15,7 @@ export const DATA_LAYER_ICONS = {
   'bike-lanes': BikeLanesIcon,
   'blocked-bike-lanes': BlockedBikeLanesIcon,
   'historic-terrain': HistoricTerrainIcon,
+  'living-city': LivingCityIcon,
   'point-cloud': PointCloudIcon,
   'street-photos': StreetPhotosIcon
 };

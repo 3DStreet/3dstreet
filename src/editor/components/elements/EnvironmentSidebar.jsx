@@ -4,7 +4,8 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import PropertyRow from './PropertyRow';
 import SelectWidget from '../widgets/SelectWidget';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
-import SunDial from './SunDial/SunDial';
+import { LivingEnvironment } from './LivingControls';
+import SunDial, { commitSun } from './SunDial/SunDial';
 import Events from '../../lib/Events';
 import { withBusyCursor } from '../../lib/busyCursor';
 
@@ -127,6 +128,19 @@ const EnvironmentSidebar = ({ entity }) => {
               })
             }
             showNumberInput
+          />
+          <LivingEnvironment
+            night={component.data.preset === 'night'}
+            onSetSun={(sun) => {
+              if (sun.night) return choosePreset(entity, 'night');
+              if (component.data.preset !== 'night') {
+                return commitSun(entity, sun);
+              }
+              return withBusyCursor(async () => {
+                commitSun(entity, sun, 'day');
+                await component.whenSkySettles();
+              });
+            }}
           />
         </div>
       </div>

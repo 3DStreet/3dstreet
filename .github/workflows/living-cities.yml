@@ -1,0 +1,152 @@
+name: living-cities
+
+# Keeps the published Living Cities (docs/living-city-releases.md) up to date.
+#
+# - Weekly, `update` asks each city's repository for its current version, checks
+#   and packages new ones, and opens a PR with the catalog change. It fails if
+#   any city does not pass, such as when the upstream format changed; the rest
+#   still get their PR. It has no access to Google Cloud.
+# - When a catalog change lands on main, `publish` uploads the versions that are
+#   not in the bucket yet. It is off until the repository variables that
+#   scripts/geo/setup-living-cities-bucket.sh prints are set.
+
+on:
+  schedule:
+    - cron: '23 20 * * 2'
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/living/cities.js'
+      - 'src/living/city-releases.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: Check for new versions
+    if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+        with:
+          # The archives are someone else's: no token on disk beside them.
+          persist-credentials: false
+
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22.x'
+          cache: 'npm'
+          cache-dependency-path: 'package-lock.json'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Look for, check and package new versions
+        id: update
+        run: |
+          set -o pipefail
+          node scripts/geo/fetch-living-cities.mjs "$RUNNER_TEMP/cities" --update \
+            | tee "$RUNNER_TEMP/report.txt"
+
+      - name: Report
+        if: ${{ !cancelled() && steps.update.outcome != 'skipped' }}
+        run: |
+          { echo '```'; cat "$RUNNER_TEMP/report.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open PR with the new versions
+        if: ${{ !cancelled() && steps.update.outcome != 'skipped' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FILE=src/living/city-releases.js
+          if [[ -z "$(git status --porcelain "$FILE")" ]]; then
+            echo "No new versions."
+            exit 0
+          fi
+          BRANCH="living-cities/update"
+          {
+            echo "New versions of Living Cities that passed the packager's checks."
+            echo "Look at each in the editor before merging: see docs/living-city-releases.md."
+            echo "Merging uploads them. Deploy the app after that run is green."
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/report.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          gh auth setup-git
+          git checkout -B "$BRANCH"
+          git add "$FILE"
+          git commit --no-verify -m "chore(living): update Living Cities"
+          git push --force origin "$BRANCH"
+          PR="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
+          if [[ -z "$PR" ]]; then
+            gh pr create --head "$BRANCH" --base main \
+              --title "chore(living): update Living Cities" \
+              --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr edit "$PR" --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+  publish:
+    name: Publish to the bucket
+    if: >-
+      github.event_name != 'schedule' && github.ref == 'refs/heads/main' &&
+      vars.LIVING_CITIES_BUCKET != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # One at a time, and never stopped halfway.
+    concurrency: living-cities-publish
+    permissions:
+      contents: read
+      # To sign in to Google Cloud without a stored key.
+      id-token: write
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22.x'
+          cache: 'npm'
+          cache-dependency-path: 'package-lock.json'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.LIVING_CITIES_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.LIVING_CITIES_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Upload versions that are not published yet
+        env:
+          BUCKET: ${{ vars.LIVING_CITIES_BUCKET }}
+        run: |
+          set -o pipefail
+          node scripts/geo/publish-living-cities.mjs "$RUNNER_TEMP/cities" "$BUCKET" \
+            | tee "$RUNNER_TEMP/report.txt"
+
+      - name: Report
+        if: ${{ !cancelled() }}
+        run: |
+          if [[ -f "$RUNNER_TEMP/report.txt" ]]; then
+            { echo '```'; cat "$RUNNER_TEMP/report.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi

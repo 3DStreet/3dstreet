@@ -31,7 +31,8 @@
  *   options, callbacks)` returns `{ object, info }`. A kind that streams
  *   (`streams: true`) also returns `ready` (a promise: the source opened),
  *   `tick(camera, renderer)`, `applyOpacity(opacity)`, `restyle(data)` for
- *   display settings that need no rebuild, and `dispose()`.
+ *   display settings that need no rebuild, `setShown(shown)` if something of it
+ *   outlives a hidden layer, and `dispose()`.
  *   A kind only the editor draws (`editorOnly: true`) loads nothing until the
  *   editor opens.
  * - **Following the ground.** A kind whose source has no heights can return a
@@ -44,7 +45,8 @@
  */
 import {
   getDataSource,
-  GEO_LAYER_KINDS as KIND_IDS
+  GEO_LAYER_KINDS as KIND_IDS,
+  sourceIsConfigured
 } from '../tested/geo-data-sources.js';
 import {
   applyReferenceLayerOpacity,
@@ -74,6 +76,16 @@ export const GEO_LAYER_KINDS = {
       const { terrainGridKind } = await import('./geo-layer-terrain-grid.js');
       const grid = await terrainGridKind.load(source);
       return (...args) => terrainGridKind.build(grid, ...args);
+    }
+  },
+  [KIND_IDS.LIVING]: {
+    streams: true,
+    load: async (source) => {
+      if (!sourceIsConfigured(source)) {
+        throw new Error(`This build has no address for ${source.name}`);
+      }
+      const { buildLiving } = await import('../living/layer.js');
+      return (...args) => buildLiving(source, ...args);
     }
   },
   [KIND_IDS.POINT_CLOUD]: {
@@ -256,6 +268,7 @@ AFRAME.registerComponent('geo-layer', {
       this,
       this.built && shown ? this.data.opacity / 100 : null
     );
+    this.layer?.setShown?.(shown);
     const { camera, renderer } = this.el.sceneEl;
     // A hidden layer must not download.
     if (!this.layer?.tick || !camera || !shown) return;
@@ -315,6 +328,7 @@ AFRAME.registerComponent('geo-layer', {
   rebuild: async function () {
     const generation = ++this.generation;
     const el = this.el;
+    if (this.info?.status === 'failed') this.info = null;
     if (isUnloadedSurvey(this.data.source)) {
       try {
         await loadUsgsLidarSources();
@@ -368,6 +382,12 @@ AFRAME.registerComponent('geo-layer', {
           el.emit(active ? 'stream-active' : 'stream-idle', {
             kind: 'geo-layer'
           }),
+        getFlatteners: () =>
+          this.geoEl?.components['street-geo']?.data.enableFlattening
+            ? (el.sceneEl.systems['geo-flatten']?.getActiveComponents() ?? [])
+            : [],
+        getEnvironment: () => el.sceneEl.systems['street-environment']?.env,
+        renderOnDemand: el.sceneEl.systems['render-on-demand'],
         onDraw: () => el.sceneEl.systems['render-on-demand']?.requestFrame()
       });
       const { object, info, drape } = layer;
@@ -393,6 +413,7 @@ AFRAME.registerComponent('geo-layer', {
     } catch (err) {
       if (generation !== this.generation) return;
       console.warn(`geo-layer: could not load ${source.id}`, err);
+      this.info = { status: 'failed' };
       el.emit('geo-layer-error', { source: source.id, message: err.message });
     } finally {
       // A newer rebuild reports its own activity.

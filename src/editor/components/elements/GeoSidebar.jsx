@@ -19,6 +19,8 @@ import { useAuthContext } from '@/editor/contexts/index.js';
 import BooleanWidget from '../widgets/BooleanWidget';
 import OpacitySliderRow from '../widgets/OpacitySliderRow';
 import GeoDataLayersSection from './GeoDataLayersSection';
+import { useStore as usePreferences } from 'zustand';
+import { citySettings, isStreetFootprint } from '../../../living/settings.js';
 import Collapsible from '../Collapsible';
 import { geoSourcePhrase } from '@shared/constants/geoSources.js';
 import posthog from 'posthog-js';
@@ -64,7 +66,7 @@ SectionHeader.propTypes = { children: PropTypes.node.isRequired };
 // carrying geo-flatten, #1476) and creates additional flattening boxes. Any
 // number of volumes can be active at once; each row's checkbox toggles that
 // entity's contribution and clicking its name selects the entity.
-const FlatteningContributors = () => {
+const FlatteningContributors = ({ streetsOnly }) => {
   const [, forceUpdate] = useState({});
 
   useEffect(() => {
@@ -90,7 +92,14 @@ const FlatteningContributors = () => {
 
   const contributors = Array.from(
     document.querySelectorAll('[geo-flatten]')
-  ).filter((el) => el.isConnected && el.components?.['geo-flatten']);
+  ).filter((el) => {
+    const component = el.components?.['geo-flatten'];
+    return (
+      el.isConnected &&
+      component &&
+      (!streetsOnly || isStreetFootprint(component))
+    );
+  });
 
   const displayName = (el) =>
     el.getAttribute('data-layer-name') || el.id || el.tagName.toLowerCase();
@@ -177,20 +186,23 @@ const FlatteningContributors = () => {
           ))}
         </>
       )}
-      <div className="propertyRow">
-        <div className="fakePropertyRowLabel"></div>
-        <div className="fakePropertyRowValue">
-          <Button variant="toolbtn" onClick={handleCreateShape}>
-            <FormattedMessage
-              id="geoSidebar.createFlatteningShape"
-              defaultMessage="Create Flattening Shape"
-            />
-          </Button>
+      {!streetsOnly && (
+        <div className="propertyRow">
+          <div className="fakePropertyRowLabel"></div>
+          <div className="fakePropertyRowValue">
+            <Button variant="toolbtn" onClick={handleCreateShape}>
+              <FormattedMessage
+                id="geoSidebar.createFlatteningShape"
+                defaultMessage="Create Flattening Shape"
+              />
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 };
+FlatteningContributors.propTypes = { streetsOnly: PropTypes.bool };
 
 // Slider + number input for street-geo opacity (#1738). The slider gives
 // coarse control; the NumberWidget keeps exact typing and click-drag fine
@@ -678,7 +690,7 @@ BaseMapSection.propTypes = {
 };
 
 // Collapsed until asked for: most scenes never need it.
-const TerrainFlatteningSection = ({ entity, enabled }) => (
+const TerrainFlatteningSection = ({ entity, enabled, streetsOnly }) => (
   <Collapsible sectionKey="geo-terrain-flattening" collapsed>
     <SectionHeader>
       <FormattedMessage
@@ -709,17 +721,19 @@ const TerrainFlatteningSection = ({ entity, enabled }) => (
           onChange={(name, value) => updateGeo(entity, name, value)}
         />
       </div>
-      {enabled && <FlatteningContributors />}
+      {enabled && <FlatteningContributors streetsOnly={streetsOnly} />}
     </div>
   </Collapsible>
 );
 
 TerrainFlatteningSection.propTypes = {
+  streetsOnly: PropTypes.bool,
   entity: PropTypes.object.isRequired,
   enabled: PropTypes.bool.isRequired
 };
 
 const GeoSidebar = ({ entity }) => {
+  const cityActive = usePreferences(citySettings, (state) => state.active);
   const baseMapSelected = useStore((state) => state.baseMapSelected);
   const setModal = useStore((state) => state.setModal);
   const { currentUser, tokenProfile } = useAuthContext();
@@ -772,6 +786,11 @@ const GeoSidebar = ({ entity }) => {
   const hasLocation = !!component && component.hasSuggestedLocation();
   const isActivated = !!component && component.isGeospatialActivated();
 
+  // A Living Cities layer hides the base map; it is fitted to streets only.
+  const google3dShown =
+    geoData?.maps === 'google3d' &&
+    !(cityActive && geoData.mapVisible === false);
+
   const activateFromCallout = () => {
     posthog.capture('geo_activation_callout_clicked');
     openGeoModal();
@@ -811,8 +830,9 @@ const GeoSidebar = ({ entity }) => {
                 latitude={geoData.latitude}
                 longitude={geoData.longitude}
               />
-              {geoData.maps === 'google3d' && (
+              {(google3dShown || cityActive) && (
                 <TerrainFlatteningSection
+                  streetsOnly={!google3dShown}
                   entity={entity}
                   enabled={geoData.enableFlattening}
                 />

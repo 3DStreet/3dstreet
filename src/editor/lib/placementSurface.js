@@ -1,4 +1,4 @@
-/* global AFRAME, STREET */
+/* global AFRAME, STREET, THREE */
 // The surface a NEW item is placed on (#2331): what the pointer (or the view
 // centre) shows, by the easy gizmo's definition of ground (#2128), so an added
 // item lands where the gizmo would rest it and is not offered a correction the
@@ -11,6 +11,8 @@ import {
   isGizmoGroundHit,
   isLevelImportedImageHit
 } from './gizmos/easyGizmoGround.js';
+import { BASE_SURFACE_DEPTH } from '../../tested/street-segment-utils.js';
+import { isCityShown, livingCityEntities } from './geo/dataLayers.js';
 import { EasyGizmoProbe } from './gizmos/easyGizmoProbe.js';
 
 // Steeper than this is a wall: look past it, as the shape tools do.
@@ -34,6 +36,36 @@ const isShown = (object) => {
   return true;
 };
 
+function livingTerrain(sceneEl) {
+  const geoEl = sceneEl?.querySelector?.('[street-geo]');
+  return livingCityEntities(geoEl).find(isCityShown)?.getObject3D('mesh');
+}
+
+// The catalog cursor and the easy gizmo both mark the top of the roadway.
+// Move only the street's dirt origin down, and only on an actual terrain hit.
+// A miss, a URL import without a cursor, and other base maps keep their pose.
+export function managedStreetOrigin(position) {
+  if (!position?.isVector3 || typeof AFRAME === 'undefined') return position;
+  const terrain = livingTerrain(AFRAME.scenes?.[0]);
+  if (!terrain) return position;
+  const start = position.clone();
+  start.y += 0.01;
+  const raycaster = new THREE.Raycaster(
+    start,
+    new THREE.Vector3(0, -1, 0),
+    0,
+    0.02
+  );
+  if (
+    !raycaster.intersectObject(terrain, true).some((hit) => hit.livingGround)
+  ) {
+    return position;
+  }
+  const origin = position.clone();
+  origin.y -= BASE_SURFACE_DEPTH;
+  return origin;
+}
+
 /** Placement kind of a catalog mixin: buildings do not rest on buildings. */
 export function placementKindOfMixin(mixinId) {
   const entry =
@@ -47,12 +79,22 @@ export function placementKindOfMixin(mixinId) {
  * (easyGizmoGround's placement kinds) is placed at, or null when there is
  * none and the caller's ground plane applies.
  *
- * Streets always answer null: they are laid on the ground plane, never raised
- * onto the road, roof or photogrammetry that happens to be under the pointer.
+ * A street can start on Living Cities' bare ground or bridge decks. Keep
+ * the ground plane elsewhere, including under photogrammetry and roofs.
  */
 export function pickPlacementSurface(raycaster, kind = 'furniture') {
   const sceneEl = typeof AFRAME !== 'undefined' && AFRAME.scenes?.[0];
-  if (!sceneEl || kind === 'street') return null;
+  if (!sceneEl) return null;
+  if (kind === 'street') {
+    const terrain = livingTerrain(sceneEl);
+    if (!terrain) return null;
+    const ground = raycaster
+      .intersectObject(terrain, true)
+      .find(
+        (hit) => hit.livingGround && worldHitNormal(hit).y > MIN_FLOOR_NORMAL_Y
+      );
+    return ground?.point ?? null;
+  }
   const surfaces = probeFor(sceneEl);
   const hits = surfaces.intersect(raycaster);
   const seen = hits.find(

@@ -10,10 +10,11 @@ A **data layer** draws one Geospatial Data Source (an open dataset with a
 known location, such as a historical terrain reconstruction, parcels or
 zoning) over the scene's base map. The first source is Yelamu, San Francisco
 around 1769 ([Yelamu](https://github.com/ThomasParas/yelamu)). This is a first slice of #2090:
-the registry, the georeferencing path, and the layer entity, with five layer
+the registry, the georeferencing path, and the layer entity, with these layer
 kinds: `terrain-grid` (Yelamu), `point-cloud` (the 2023 San Francisco lidar
 survey, #2263), `street-heat` (Bike Bureau reports, #2266), `bike-lanes` and
-`street-photos` (Mapillary, #2103, prototype).
+`street-photos` (Mapillary, #2103, prototype), and the `living` kind for
+[Living Cities](#living-cities).
 
 An image the user pins to the map is a [plan layer](plan-layers.md): listed
 beside these, but not a registry source.
@@ -205,6 +206,33 @@ offered the same way, wherever a scene is inside a survey's outline, newest firs
 - **To update,** run the script again (about 2 minutes, a few GB) and review the
   diff: one survey per line. Never drop a survey that scenes may already use.
 - **San Francisco 2023** keeps its own registry entry, and the index skips it.
+
+## Living Cities
+
+Detailed 3D models of whole cities (terrain, buildings, streets, trees, water)
+made by a community with one shared format. Code in `src/living/`, loaded with
+the first city. Beta.
+
+- **One source per city**, `living-<slug>`, made by `livingCitySource` from the
+  catalog in `src/living/cities.js`. A city is offered only inside its own
+  ground coverage, and only in a build that has an address for the files:
+  `LIVING_CITIES_HOST`, empty until they are published. Getting the files,
+  running them locally and adding a city:
+  [living-city-releases.md](living-city-releases.md).
+- **It replaces the base map** (`coversBaseMap`): it has its own ground, so
+  turning it on also hides the base map, and removing it shows the map again,
+  each as one undo step. `street-geo.maps` is never changed.
+- **It is ground to place on.** Placement and gizmos cast rays at its
+  terrain (hits marked `livingGround`), and streets with terrain flattening cut it. Anything that must
+  know "is this a city?" uses `isLivingCity` in `dataLayers.js`, never a source
+  id. Flattening shapes, bike lanes and street heat follow Google 3D Tiles only.
+- **Heights:** the scene's elevation above sea level places the city. When a
+  scene has none, it samples the city's own ground at the pin.
+- **Tiles that fail** are asked for twice more, then the city shows without
+  them. If nothing arrives the layer reports an error and its panel offers
+  another try. Do not use `tiles.resetFailedTiles()`; it throws on tiles that
+  were never visited.
+- **Display options** (`citySettings`) are kept per device, not in the scene.
 
 ## Why each layer is an entity
 

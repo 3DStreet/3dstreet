@@ -4,6 +4,9 @@ const net = require('net');
 const { execSync } = require('child_process');
 const Dotenv = require('dotenv-webpack');
 
+// Optional: the directory scripts/geo/fetch-living-cities.mjs filled, or the
+// address of published cities. See docs/living-city-releases.md.
+const citiesDir = process.env.LIVING_CITIES_DIR;
 const DEFAULT_PORT = 3333;
 
 // Don't watch dotfiles/dot-directories or node_modules in the static dirs.
@@ -119,6 +122,9 @@ const config = {
     }),
     new rspack.DefinePlugin({
       VERSION: JSON.stringify(buildVersion()),
+      LIVING_CITIES_URL: JSON.stringify(
+        citiesDir ? '/living-cities/' : process.env.LIVING_CITIES_URL || ''
+      ),
       // Local emulator mode (dev only, never in the prod config): set by
       // `npm run start:emulators`, see src/shared/utils/emulators.js.
       'process.env.FIREBASE_EMULATORS': JSON.stringify(
@@ -256,6 +262,18 @@ const config = {
 };
 
 module.exports = async () => {
+  if (citiesDir) {
+    const { livingCityFiles } =
+      await import('./scripts/geo/living-city-files.mjs');
+    config.devServer.setupMiddlewares = (middlewares) => {
+      middlewares.unshift({
+        name: 'living-cities',
+        path: '/living-cities',
+        middleware: livingCityFiles(citiesDir)
+      });
+      return middlewares;
+    };
+  }
   config.devServer.port = await findFreePort(DEFAULT_PORT);
   return config;
 };

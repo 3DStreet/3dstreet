@@ -7,7 +7,9 @@ import PropertyRow from './PropertyRow';
 import PanelFooter from './PanelFooter';
 import { MAX_PHOTO_RADIUS_M } from '../../../tested/street-photos.js';
 import { StreetPhotoDetails, StreetPhotoSearch } from './StreetPhotos';
+import { Button } from '../elements';
 import ExternalLink from './ExternalLink';
+import { LivingDisplay } from './LivingControls';
 import styles from './DataSourceLinks.module.scss';
 import Events from '../../lib/Events';
 import { useLidarSurveys } from '../../lib/geo/useLidarSurveys.js';
@@ -15,7 +17,8 @@ import { isUnloadedSurvey } from '../../../usgs-lidar-sources.js';
 import {
   GEO_LAYER_KINDS,
   getDataSource,
-  sourceCovers
+  sourceCovers,
+  sourceIsConfigured
 } from '../../../tested/geo-data-sources.js';
 
 const messages = defineMessages({
@@ -94,9 +97,11 @@ const GeoLayerSidebar = ({ entity }) => {
     const onBuilt = () => forceUpdate({});
     Events.on('entityupdate', onUpdate);
     entity.addEventListener('geo-layer-built', onBuilt);
+    entity.addEventListener('geo-layer-error', onBuilt);
     return () => {
       Events.off('entityupdate', onUpdate);
       entity.removeEventListener('geo-layer-built', onBuilt);
+      entity.removeEventListener('geo-layer-error', onBuilt);
     };
   }, [entity]);
 
@@ -107,6 +112,10 @@ const GeoLayerSidebar = ({ entity }) => {
   const { data, schema } = component;
   const source = getDataSource(data.source);
   const geo = entity.parentElement?.getAttribute('street-geo');
+  const retry = () => {
+    component.rebuild();
+    forceUpdate({});
+  };
   const isOutside =
     !!source && !!geo && !sourceCovers(source, geo.longitude, geo.latitude);
 
@@ -136,6 +145,22 @@ const GeoLayerSidebar = ({ entity }) => {
                 id="geoLayerSidebar.empty"
                 defaultMessage="This layer has no data near this scene for these settings."
               />
+            </div>
+          )}
+          {component.info?.status === 'failed' && (
+            <div style={{ ...noteStyle, color: '#e0b060' }} role="status">
+              <FormattedMessage
+                id="geoLayerSidebar.failed"
+                defaultMessage="This layer could not load. Check your connection."
+              />
+              {source && sourceIsConfigured(source) && (
+                <Button variant="toolbtn" onClick={retry}>
+                  <FormattedMessage
+                    id="geoLayerSidebar.retry"
+                    defaultMessage="Try again"
+                  />
+                </Button>
+              )}
             </div>
           )}
           {source?.kind === GEO_LAYER_KINDS.STREET_PHOTOS &&
@@ -181,6 +206,7 @@ const GeoLayerSidebar = ({ entity }) => {
               noSelectEntity={true}
             />
           ))}
+          {source?.kind === GEO_LAYER_KINDS.LIVING && <LivingDisplay />}
           {source?.kind === GEO_LAYER_KINDS.STREET_PHOTOS && (
             <>
               <div style={noteStyle}>

@@ -34,6 +34,8 @@
 
 import { LANE_CLASSES } from './street-layer-settings.js';
 import { areaContains } from './usgs-lidar.js';
+import { coversCell } from '../living/coverage.js';
+import { LIVING_CITIES } from '../living/cities.js';
 
 /** Layer kinds: how a normalized model is drawn. */
 export const GEO_LAYER_KINDS = {
@@ -48,6 +50,9 @@ export const GEO_LAYER_KINDS = {
   STREET_HEAT: 'street-heat',
   // Bike lanes, drawn as flat strips coloured by how protected they are.
   BIKE_LANES: 'bike-lanes',
+  // A whole city from the Living Boston family, streamed as the camera moves
+  // (docs/geo-data-layers.md, "Living Cities").
+  LIVING: 'living',
   // A lidar survey as an octree of points (Entwine Point Tiles), streamed as
   // the camera moves.
   POINT_CLOUD: 'point-cloud'
@@ -67,7 +72,56 @@ export const GEO_CONFIDENCE = {
 
 const YELAMU_COMMIT = '57867f1162f368a205718a870963849c55558dd9';
 
+/* global LIVING_CITIES_URL */
+// Where the packaged cities are served (docs/living-city-releases.md). Empty
+// until they are published: the cities are then known, so a saved layer keeps
+// its name and credit, but not offered. The dev server sets its own address.
+const LIVING_CITIES_HOST = '';
+const livingHost =
+  (typeof LIVING_CITIES_URL !== 'undefined' && LIVING_CITIES_URL) ||
+  LIVING_CITIES_HOST;
+
+/** A city of the Living Cities catalog (src/living/cities.js) as a source. */
+export function livingCitySource(city, host = livingHost) {
+  return {
+    // Saved in scenes: never change a city's slug.
+    id: `living-${city.slug}`,
+    name: `Living ${city.name}`,
+    provider: city.maker,
+    description: `A detailed 3D model of ${city.area}: terrain, buildings, streets, trees and water built from open data.`,
+    kind: GEO_LAYER_KINDS.LIVING,
+    format: 'LBT2',
+    crs: 'WGS84 local metric',
+    baseUrl: `${host || '/living-cities/'}${city.slug}/${city.version}/`,
+    version: city.version,
+    available: Boolean(host),
+    beta: true,
+    // The ground, streets and buildings of a whole city, like a base map: adding
+    // it hides the one the scene has.
+    coversBaseMap: true,
+    city: {
+      name: city.name,
+      timeZone: city.timeZone,
+      squares: city.squares
+    },
+    coverage: city.coverage,
+    license: 'ODbL 1.0',
+    licenseUrl: 'https://opendatacommons.org/licenses/odbl/1-0/',
+    credit: `Living ${city.name} · © OpenStreetMap contributors · Overture`,
+    attribution: `Living ${city.name} by ${city.maker}, drawn with the Living Boston engine (MIT). © OpenStreetMap contributors and Overture Maps Foundation (ODbL 1.0). ${city.credits}`,
+    homepage: city.homepage,
+    dataUrl: city.repo,
+    icon: 'living-city',
+    confidence: GEO_CONFIDENCE.INFERRED,
+    caveat:
+      'A community model. Heights and details are approximate. Not for engineering or legal use.'
+  };
+}
+
 export const GEO_DATA_SOURCES = [
+  ...LIVING_CITIES.filter((city) => city.version).map((city) =>
+    livingCitySource(city)
+  ),
   {
     id: 'yelamu-1769',
     name: 'San Francisco c. 1769 (Yelamu)',
@@ -313,12 +367,14 @@ export function sourceCovers(source, longitude, latitude) {
     longitude <= c.east &&
     latitude >= c.south &&
     latitude <= c.north &&
+    (!c.grid || coversCell(c.grid, longitude, latitude)) &&
     (!source.area || areaContains(source.area, longitude, latitude))
   );
 }
 
-/** Can this build read the source: does it have the token it needs? */
+/** Can this build read the source: has it the token or address it needs? */
 export function sourceIsConfigured(source) {
+  if (source.available === false) return false;
   return !source.requiresToken || !!source.accessToken;
 }
 

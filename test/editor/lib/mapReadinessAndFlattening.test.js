@@ -93,6 +93,63 @@ afterEach(() => {
 });
 
 describe('map readiness', () => {
+  it('waits for a Living Cities layer, its shading and its streets', () => {
+    mountGeo({ ...TEST_SITE, maps: 'google3d', mapVisible: false });
+    const city = entityIn(geo, { id: 'city' });
+    const component = { data: { source: 'living-boston', opacity: 100 } };
+    city.components['geo-layer'] = component;
+    const sample = () => {
+      const result = readMapReadiness({ settleMs: 0 });
+      const tiles = result.tiles.find((t) => t.layer === 'living-boston');
+      return { ...result, city: tiles };
+    };
+    expect(sample().city).toMatchObject({ state: 'not-mounted', ready: false });
+    const layer = {
+      tiles: fakeTiles(),
+      preparing: true,
+      fittedStreets: new Set()
+    };
+    component.layer = layer;
+    expect(sample().visual.incomplete).toEqual(['tiles:living-boston']);
+    layer.preparing = false;
+    layer.tiles.stats.downloading = 1;
+    expect(sample().visual.ready).toBe(false);
+    layer.tiles.stats.downloading = 0;
+    const street = document.createElement('div');
+    street.setAttribute('managed-street', '');
+    flattenSystem.active = [
+      { data: { mode: 'auto' }, el: street, getFlattenMesh: () => ({}) },
+      { data: { mode: 'mesh' } }
+    ];
+    expect(sample().visual.incomplete).toEqual(['flattening']);
+    layer.fittedStreets.add(street);
+    expect(sample()).toMatchObject({
+      flattening: {
+        activeVolumes: 2,
+        appliedVolumes: 1,
+        unapplicableVolumes: 1
+      },
+      visual: { ready: true }
+    });
+    flattenSystem.active = [];
+    expect(sample().visual.ready).toBe(false);
+    layer.fittedStreets.clear();
+    expect(sample().visual.ready).toBe(true);
+    // One that failed never arrives; a transparent one draws nothing.
+    layer.preparing = true;
+    component.info = { status: 'failed' };
+    expect(sample()).toMatchObject({
+      city: { state: 'failed' },
+      visual: { ready: true }
+    });
+    component.info = null;
+    component.data.opacity = 0;
+    expect(sample()).toMatchObject({
+      city: { state: 'hidden' },
+      visual: { ready: true }
+    });
+  });
+
   it('reports each layer separately, and nothing to wait for without a map', () => {
     expect(readMapReadiness()).toMatchObject({
       geospatial: false,

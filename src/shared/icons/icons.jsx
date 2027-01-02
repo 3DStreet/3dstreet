@@ -335,6 +335,16 @@ export const HistoricTerrainIcon = () => (
   </svg>
 );
 
+// Towers and a tree on the water: a Living Cities model.
+export const LivingCityIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3 17V10H8V17H3ZM9 17V4H14V17H9Z" fill="#E8C08A" />
+    <circle cx="18" cy="11.5" r="3.5" fill="#8FBF6B" />
+    <path d="M17.25 14H18.75V17H17.25V14Z" fill="#9C7B5A" />
+    <path d="M2 18.5H22V21H2V18.5Z" fill="#5BB8E8" />
+  </svg>
+);
+
 // A building sampled as points, coloured by height: lidar.
 export const PointCloudIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">

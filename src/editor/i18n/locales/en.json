@@ -1529,6 +1529,9 @@
   "geoLayerSidebar.empty": {
     "defaultMessage": "This layer has no data near this scene for these settings."
   },
+  "geoLayerSidebar.failed": {
+    "defaultMessage": "This layer could not load. Check your connection."
+  },
   "geoLayerSidebar.height": {
     "defaultMessage": "Height (m)"
   },
@@ -1552,6 +1555,9 @@
   },
   "geoLayerSidebar.radius": {
     "defaultMessage": "Radius (m)"
+  },
+  "geoLayerSidebar.retry": {
+    "defaultMessage": "Try again"
   },
   "geoLayerSidebar.sourceData": {
     "defaultMessage": "Source data"
@@ -2053,6 +2059,123 @@
   },
   "legacyStreet.title": {
     "defaultMessage": "This is a classic street"
+  },
+  "living.autumn": {
+    "defaultMessage": "Autumn"
+  },
+  "living.beta": {
+    "defaultMessage": "Beta"
+  },
+  "living.bloom": {
+    "defaultMessage": "Bloom"
+  },
+  "living.buildings": {
+    "defaultMessage": "Buildings"
+  },
+  "living.byDate": {
+    "defaultMessage": "By date"
+  },
+  "living.depthOfField": {
+    "defaultMessage": "Depth of field"
+  },
+  "living.details": {
+    "defaultMessage": "City detail"
+  },
+  "living.device": {
+    "defaultMessage": "Saved on this device. Adjust sun and weather in Environment."
+  },
+  "living.dry": {
+    "defaultMessage": "Dry"
+  },
+  "living.environment": {
+    "defaultMessage": "Living Cities"
+  },
+  "living.facades": {
+    "defaultMessage": "Facade detail"
+  },
+  "living.fineShadows": {
+    "defaultMessage": "High-resolution shadows"
+  },
+  "living.fullDetail": {
+    "defaultMessage": "Full detail"
+  },
+  "living.invalidTime": {
+    "defaultMessage": "Enter a valid local time."
+  },
+  "living.labels": {
+    "defaultMessage": "Place labels"
+  },
+  "living.lights": {
+    "defaultMessage": "Night lighting"
+  },
+  "living.lowSun": {
+    "defaultMessage": "The sun dial stops at 10° above the horizon."
+  },
+  "living.mapBuilt": {
+    "defaultMessage": "Map built {date}"
+  },
+  "living.occlusion": {
+    "defaultMessage": "Ambient occlusion"
+  },
+  "living.preview": {
+    "defaultMessage": "Season and surfaces preview the city for this session. The scene preset and sun dial control its lighting."
+  },
+  "living.reflections": {
+    "defaultMessage": "Water reflections"
+  },
+  "living.reset": {
+    "defaultMessage": "Reset defaults"
+  },
+  "living.season": {
+    "defaultMessage": "Season"
+  },
+  "living.setDay": {
+    "defaultMessage": "Use Day preset and set sun"
+  },
+  "living.setNight": {
+    "defaultMessage": "Use Night preset"
+  },
+  "living.setSun": {
+    "defaultMessage": "Set scene sun"
+  },
+  "living.shadows": {
+    "defaultMessage": "City shadows"
+  },
+  "living.sharpen": {
+    "defaultMessage": "Sharpen detail"
+  },
+  "living.skyline": {
+    "defaultMessage": "Distant skyline"
+  },
+  "living.snow": {
+    "defaultMessage": "Snow"
+  },
+  "living.spring": {
+    "defaultMessage": "Spring"
+  },
+  "living.summer": {
+    "defaultMessage": "Summer"
+  },
+  "living.surface": {
+    "defaultMessage": "Surfaces"
+  },
+  "living.time": {
+    "defaultMessage": "Local date and time in {city}"
+  },
+  "living.traffic": {
+    "defaultMessage": "Animated traffic"
+  },
+  "living.trees": {
+    "defaultMessage": "Trees"
+  },
+  "living.wet": {
+    "defaultMessage": "Wet"
+  },
+  "living.wind": {
+    "defaultMessage": "Tree and water motion"
+  },
+  "living.winter": {
+    "defaultMessage": "Winter"
   },
   "loadingSceneModal.dismiss": {
     "defaultMessage": "Dismiss"
