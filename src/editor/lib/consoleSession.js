@@ -18,6 +18,8 @@ export const useConsoleSessionStore = create(() => ({
   // The Console agent's transcript (Gemini `contents`) and its `/log` entries.
   agentContents: [],
   agentLog: [],
+  // The day's assistant steps as the server last said (AssistantUsageRing.jsx).
+  agentUsage: null,
   mcpReadOnly: false,
   mcpVisible: false,
   mcpTranscript: [],

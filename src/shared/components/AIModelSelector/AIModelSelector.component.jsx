@@ -75,6 +75,9 @@ const AIModelSelector = ({
   // that replaces the built-in image/video catalogs — used by the generator's
   // splat and 3D model tabs, whose catalogs live with their tabs.
   options = null,
+  // Ordered custom groups of { label, models } for other editor catalogs.
+  optionGroups = null,
+  ariaLabel,
   // Extra group listed after the built-in catalog, for renderers that are not
   // server models: { label, models: [{ id, name, ... }] }.
   extraGroup = null
@@ -83,7 +86,16 @@ const AIModelSelector = ({
 
   // Select appropriate models and groups based on mode (or custom options)
   let models, modelGroups, rawGroupedModels;
-  if (options) {
+  if (optionGroups) {
+    models = {};
+    modelGroups = {};
+    rawGroupedModels = {};
+    optionGroups.forEach(({ label, models: items }, order) => {
+      modelGroups[order] = { label, order };
+      rawGroupedModels[order] = items;
+      for (const item of items) models[item.id] = item;
+    });
+  } else if (options) {
     models = Object.fromEntries(options.map((m) => [m.id, m]));
     modelGroups = { all: { order: 0 } };
     rawGroupedModels = { all: options };
@@ -130,9 +142,17 @@ const AIModelSelector = ({
     <DropdownMenu.Root open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenu.Trigger
         className={`${styles.trigger} ${disabled ? styles.disabled : ''}`}
+        aria-label={ariaLabel}
         disabled={disabled}
       >
         <div className={styles.selectedModel}>
+          {selectedModelConfig?.icon && (
+            <AwesomeIconSimple
+              icon={selectedModelConfig.icon}
+              size={16}
+              className={styles.modelLogo}
+            />
+          )}
           {selectedModelConfig?.logo && (
             <img
               src={selectedModelConfig.logo}
@@ -157,6 +177,7 @@ const AIModelSelector = ({
           className={styles.content}
           align="start"
           sideOffset={5}
+          collisionPadding={8}
         >
           {sortedGroups.map(([groupKey, groupConfig]) => {
             const models = groupedModels[groupKey];
@@ -172,10 +193,19 @@ const AIModelSelector = ({
                 {models.map((model) => (
                   <DropdownMenu.Item
                     key={model.id}
+                    disabled={model.disabled}
+                    textValue={model.name}
                     className={`${styles.item} ${value === model.id ? styles.selected : ''}`}
                     onSelect={() => handleSelect(model.id)}
                   >
                     <div className={styles.itemContent}>
+                      {model.icon && (
+                        <AwesomeIconSimple
+                          icon={model.icon}
+                          size={16}
+                          className={styles.modelLogo}
+                        />
+                      )}
                       {model.logo && (
                         <img
                           src={model.logo}
@@ -184,6 +214,9 @@ const AIModelSelector = ({
                         />
                       )}
                       <span className={styles.modelName}>{model.name}</span>
+                      {model.badge && (
+                        <span className={styles.badge}>{model.badge}</span>
+                      )}
                       <CostBadge model={model} mode={mode} />
                     </div>
                   </DropdownMenu.Item>

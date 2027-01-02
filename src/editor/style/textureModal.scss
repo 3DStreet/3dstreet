@@ -82,7 +82,7 @@
   max-height: calc(100% - 140px);
   padding: 0px 32px 0 32px;
   margin-bottom: 40px;
-  overflow-y: scroll;
+  overflow-y: auto;
 }
 .modal-scene-header {
   color: white;
@@ -100,7 +100,7 @@
   padding: 0px 20px 0px 32px;
   margin-bottom: 40px;
   max-height: calc(100vh - 140px);
-  overflow-y: scroll;
+  overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: variables.$white rgba(237, 235, 239, 0.5);
   margin-right: 20px;

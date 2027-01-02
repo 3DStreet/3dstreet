@@ -35,7 +35,8 @@ const GEOMETRY_DIRTY_MIN_INTERVAL_MS = 250;
 
 // Per-tick situation sensor. From ONE downward enclosure/overhead ray it derives
 // three outputs:
-//   - lastLegitPose  — the running snapshot recovery eases back to;
+//   - lastLegitPose  — the last pose outside solid geometry (nothing eases
+//     back to it since #2345);
 //   - the recovery cue (show/hide with hysteresis, emitted on transition);
 //   - contextSnapshot — what the view-button resolver reads.
 // Idle-gated: a motionless, idle camera (no input/gesture/tween, no geometry-
@@ -50,7 +51,7 @@ export class SituationSensor {
     this._raycaster = new THREE.Raycaster();
 
     // The most-recent legit camera pose ({ position, quaternion, center }), or
-    // null. Read by the gesture-end recovery.
+    // null.
     this.lastLegitPose = null;
     // The per-tick context snapshot the view-button resolver reads (a pure read
     // — the resolver never probes). Initialised so the first poll is valid.

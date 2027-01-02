@@ -441,6 +441,7 @@ export class WheelSwoopEngine {
       );
       if (hit == null) return t; // near-vertical at sky → consume, no move
     }
+    hit = this._ctx.viewTarget.throughAnchor(hit);
     this._dollyAlongRay(dollyFactorForTicks(t, ZOOM_PER_WHEEL_TICK), hit, t);
     return t;
   }
@@ -522,6 +523,7 @@ export class WheelSwoopEngine {
             );
       if (hit == null) return t; // near-vertical at sky → consume, no move
     }
+    hit = this._ctx.viewTarget.throughAnchor(hit);
 
     const groundY = this._frameGroundY;
     const yEntry = SWOOP_PHASE2_ENTRY_ELEVATION_METRES;
@@ -656,9 +658,8 @@ export class WheelSwoopEngine {
   // exact. `factor` is the continuous form of the whole-tick step
   // (dollyFactorForTicks(t)·dollyFactorForTicks(−t) === 1). A non-finite step
   // (degenerate grazing ray) is dropped — a no-op rather than NaN-ing the
-  // camera. The cap scales with height — max(lowerBound,
-  // 0.1×AGL) — bounding the lurch proportionally; falls to the lower bound on
-  // the no-AGL path (Ctrl+wheel / out of bounds, where AGL is non-finite).
+  // camera. The cap scales with height — max(lowerBound, TH-17 × height) —
+  // bounding the lurch proportionally.
   //
   // `ticks` is the signed nominal-tick count this step applies. The lurch cap
   // is PER TICK (KD-15), but the continuous drain (KD-09) merges every tick
@@ -671,12 +672,15 @@ export class WheelSwoopEngine {
   // shrunken cap.
   _dollyAlongRay(factor, hit, ticks = 1) {
     const camera = this._ctx.camera;
-    const yAgl = this._frameGroundHit
-      ? camera.position.y - this._frameGroundY
-      : NaN;
+    // Height for the cap: above the floor below, or above the anchor when that
+    // is lower (#2353). The floor alone reads too small over a tall roof, and
+    // map layers are not a floor at all, so the cap fell to its lower bound
+    // and angled zoom crawled while plan view, with no horizontal part, didn't.
+    // On a probe miss `_frameGroundY` is the last known ground.
+    const height = camera.position.y - Math.min(this._frameGroundY, hit.y);
     const cap =
       lateralCap(
-        yAgl,
+        height,
         this._ctx.wheelZoomLateralCapLowerBound,
         WHEEL_ZOOM_LATERAL_CAP_AGL_COEFF
       ) * Math.max(1, Math.abs(ticks));
@@ -745,6 +749,7 @@ export class WheelSwoopEngine {
             );
       if (hit == null) return; // near-vertical at sky → no move
     }
+    hit = this._ctx.viewTarget.throughAnchor(hit);
     this._dollyAlongRay(
       dollyFactorForTicks(sign, ZOOM_PER_WHEEL_TICK),
       hit,

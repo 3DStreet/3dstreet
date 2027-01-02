@@ -305,3 +305,11 @@
     white-space: normal;
   }
 }
+
+.imagery {
+  margin-top: 10px;
+}
+
+:global(#aframeInspector) .imagery button {
+  font-size: 13px;
+}

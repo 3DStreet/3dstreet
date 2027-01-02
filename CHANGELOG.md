@@ -9,6 +9,23 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
 
 ## Unreleased
 
+- **Buildings no longer trap the camera.** Zoom in on something behind a building
+  and you now pass through instead of slowing to a stop at the wall. Orbit into a
+  building and you keep turning around the same point, and the camera stays where
+  you leave it ([#2345](https://github.com/3DStreet/3dstreet/issues/2345)).
+- **Zooming at an angle is as fast as from above.** On a map, zooming in or out of
+  a tilted view no longer crawls
+  ([#2353](https://github.com/3DStreet/3dstreet/issues/2353)).
+- **Easier to work in several teams.** _Open_ remembers the tab you picked last,
+  long lists of teams scroll instead of running off the screen, and a team's
+  page in Settings has a button straight to its scenes
+  ([#2220](https://github.com/3DStreet/3dstreet/issues/2220),
+  [#2221](https://github.com/3DStreet/3dstreet/issues/2221),
+  [#2222](https://github.com/3DStreet/3dstreet/issues/2222)).
+- **Tidier dialogs in small windows.** _Set Scene Location_ scrolls instead of
+  covering its own coordinates field, and dialogs show a scroll bar only when
+  there is something to scroll
+  ([#2358](https://github.com/3DStreet/3dstreet/issues/2358)).
 - **Start designing before you sign in.** Picking a template, or opening a
   Streetmix or StreetPlan link, now takes you straight to your street. Without
   an account your work stays in the tab, and 3DStreet asks you to sign in when
@@ -56,6 +73,10 @@ build SHA shown in-app (+a1b2c3d) identifies the exact deployed commit. -->
   its real width, height or depth under _Size_, or drag the number. The rest
   scales to match, and its base stays where it is
   ([#2205](https://github.com/3DStreet/3dstreet/issues/2205)).
+- **Build Areas are gone.** The experimental _Visitor Build_ from 2026.11.0, where
+  visitors placed objects on a shape while playing, has been removed. Shapes that had a Build Area stay as ordinary shapes, embedded
+  scenes keep working, and links made with _Open in 3DStreet_ still open
+  ([#2333](https://github.com/3DStreet/3dstreet/issues/2333)).
 - **More basic shapes.** The Shapes folder now has a plain Box, Sphere, Cone,
   Cylinder, Pyramid and Dome, plus a person-sized Pill for showing scale. They
   stand on the ground, take real sizes in feet or metres, and each new one comes

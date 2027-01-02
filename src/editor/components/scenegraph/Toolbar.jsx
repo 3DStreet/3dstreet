@@ -9,13 +9,11 @@ import {
   faRotateRight,
   faFlagCheckered,
   faTriangleExclamation,
-  faArrowUpRightFromSquare,
   faCopy,
   faLock,
   faLockOpen,
   faPenToSquare
 } from '@fortawesome/free-solid-svg-icons';
-import posthog from 'posthog-js';
 import useStore from '@/store';
 import {
   canCopyScene,
@@ -31,9 +29,7 @@ import {
   useSharedLocale
 } from '@shared/i18n/sharedMessages';
 import { useAuthContext } from '@/editor/contexts';
-import { useHasPlayable, useHasBuildArea, useHasTraffic } from '@/editor/hooks';
-import { openSceneInNewEditor } from '@/editor/lib/sceneHandoff';
-import { getCurrentCameraState } from '@/editor/lib/cameraUtils.js';
+import { useHasPlayable, useHasTraffic } from '@/editor/hooks';
 import { getUserProfile } from '@shared/utils/username';
 import { takeOverEditLock } from '@/editor/lib/editLock';
 import { commonMessages } from '@/editor/i18n/commonMessages';
@@ -42,7 +38,6 @@ import { AccountButton } from '../elements/AccountButton';
 import { Button } from '../elements/Button';
 import { AwesomeIcon } from '../elements/AwesomeIcon';
 import { ViewerSnapshot } from '../elements/ViewerSnapshot/ViewerSnapshot';
-import { HandoffPrompt } from '../elements/HandoffPrompt';
 import { ToolTip } from '../elements/PrimaryToolbar/PrimaryToolbar';
 import primaryStyles from '../elements/PrimaryToolbar/PrimaryToolbar.module.scss';
 import styles from './Toolbar.module.scss';
@@ -193,20 +188,11 @@ function Toolbar() {
   const isPlayPaused = useStore((s) => s.isPlayPaused);
   const { currentUser, isLoading: isAuthLoading } = useAuthContext() || {};
   const hasPlayable = useHasPlayable();
-  const hasBuildArea = useHasBuildArea();
   const hasTraffic = useHasTraffic();
   const isShowingShots = useStore((s) => !!s.shotTour);
-  // ?embed=true (docs/visitor-build.md): an <iframe> on another site gets
-  // the scene and its play controls only — no app switcher, byline or
-  // Edit action. A build scene's Open in 3DStreet stays: it is the
-  // visitor's way to keep their work.
+  // ?embed=true (docs/view-only.md): an <iframe> on another site gets the
+  // scene and its play controls only: no app switcher, byline or Edit.
   const isEmbed = useStore((s) => s.isEmbed);
-  // Open in 3DStreet's link when its new tab was blocked (HandoffPrompt).
-  const [handoffUrl, setHandoffUrl] = useState(null);
-  const closeHandoffPrompt = useCallback(
-    () => setHandoffUrl(null),
-    [setHandoffUrl]
-  );
   const controlMode = useControlMode();
   // First-entry call-to-action: until Play has run once for this scene
   // load, the idle Start is a large centered button instead of the small
@@ -585,97 +571,39 @@ function Toolbar() {
 
       {/* Identity + access, top-right: the editor's hidden right panel, with
           the next step for this user in place of the panel toggle. */}
-      {(!isEmbed || (hasBuildArea && canCopy)) && (
+      {!isEmbed && (
         <div id="viewer-right-dock" className={`clickable ${styles.rightDock}`}>
           <Tooltip.Provider>
-            {/* Visitor Build (docs/visitor-build.md): take the scene, the
-            visitor's objects included, into a fresh editor tab as an
-            unsaved draft via the JSON-in-hash loader. Save there signs
-            them in and saves it as their own scene. */}
-            {hasBuildArea && canCopy && (
-              <ToolTip
-                content={intl.formatMessage({
-                  id: 'viewer.openInEditorTitle',
-                  defaultMessage:
-                    'Open this scene, with what you placed, in a new 3DStreet editor tab to keep working on it'
-                })}
+            <Button
+              variant="toolbtn"
+              onClick={() => useStore.getState().setModal('share')}
+              aria-label={shareLabel}
+              leadingIcon={
+                <AwesomeIcon
+                  icon={sceneVisibility === 'private' ? faLock : faLockOpen}
+                  size={18}
+                />
+              }
+            >
+              <span className={styles.wideOnly}>{shareLabel}</span>
+            </Button>
+            {primary && (
+              <Button
+                onClick={primary.onClick}
+                disabled={primary.disabled}
+                title={(primary.disabled && reasonText) || undefined}
+                aria-label={primary.label}
               >
-                <Button
-                  variant="toolbtn"
-                  onClick={() => {
-                    posthog.capture('visitor_build_open_in_editor', {
-                      scene_id: STREET.utils.getCurrentSceneId(),
-                      placed_count: useStore.getState().buildPlacedCount,
-                      is_embed: isEmbed
-                    });
-                    setHandoffUrl(null);
-                    openSceneInNewEditor({
-                      getCameraState: getCurrentCameraState
-                    })
-                      .then(({ url, opened }) => {
-                        // Popup blocked: offer the link behind a fresh
-                        // click instead of losing the design.
-                        if (!opened) setHandoffUrl(url);
-                      })
-                      .catch((err) => {
-                        console.error('Open in 3DStreet failed:', err);
-                        STREET.notify?.errorMessage(
-                          intl.formatMessage({
-                            id: 'viewer.openInEditorFailed',
-                            defaultMessage:
-                              'Could not open the scene in a new tab. Please try again.'
-                          })
-                        );
-                      });
-                  }}
-                  leadingIcon={
-                    <AwesomeIcon icon={faArrowUpRightFromSquare} size={14} />
-                  }
-                >
-                  <FormattedMessage
-                    id="viewer.openInEditor"
-                    defaultMessage="Open in 3DStreet"
-                  />
-                </Button>
-              </ToolTip>
+                {/* Only the icon on a phone. */}
+                <span className={styles.narrowOnly}>
+                  <AwesomeIcon icon={primary.icon} size={14} />
+                </span>
+                <span className={styles.wideOnly}>{primary.label}</span>
+              </Button>
             )}
-            {!isEmbed && (
-              <>
-                <Button
-                  variant="toolbtn"
-                  onClick={() => useStore.getState().setModal('share')}
-                  aria-label={shareLabel}
-                  leadingIcon={
-                    <AwesomeIcon
-                      icon={sceneVisibility === 'private' ? faLock : faLockOpen}
-                      size={18}
-                    />
-                  }
-                >
-                  <span className={styles.wideOnly}>{shareLabel}</span>
-                </Button>
-                {primary && (
-                  <Button
-                    onClick={primary.onClick}
-                    disabled={primary.disabled}
-                    title={(primary.disabled && reasonText) || undefined}
-                    aria-label={primary.label}
-                  >
-                    {/* Only the icon on a phone. */}
-                    <span className={styles.narrowOnly}>
-                      <AwesomeIcon icon={primary.icon} size={14} />
-                    </span>
-                    <span className={styles.wideOnly}>{primary.label}</span>
-                  </Button>
-                )}
-                <AccountButton />
-              </>
-            )}
+            <AccountButton />
           </Tooltip.Provider>
         </div>
-      )}
-      {handoffUrl && (
-        <HandoffPrompt url={handoffUrl} onClose={closeHandoffPrompt} />
       )}
     </>
   );

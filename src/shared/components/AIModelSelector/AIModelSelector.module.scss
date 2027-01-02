@@ -55,11 +55,8 @@
 
 .content {
   min-width: 240px;
-  // Scroll rather than run off a short window.
-  max-height: min(
-    400px,
-    var(--radix-dropdown-menu-content-available-height, 400px)
-  );
+  // Show every model; scroll only when the window is too short for the list.
+  max-height: var(--radix-dropdown-menu-content-available-height, 90vh);
   overflow-y: auto;
   background-color: rgba(30, 30, 30, 0.95);
   color: white;
@@ -163,4 +160,23 @@
   height: 1px;
   background-color: rgba(255, 255, 255, 0.1);
   margin: 4px 4px 6px;
+}
+
+.badge {
+  padding: 3px 6px;
+  border-radius: 4px;
+  color: #ddd6fe;
+  background: rgba(119, 77, 238, 0.26);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.item[data-disabled] {
+  opacity: 0.55;
+  cursor: default;
+
+  .badge {
+    color: inherit;
+    background: rgba(255, 255, 255, 0.1);
+  }
 }

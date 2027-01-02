@@ -9,6 +9,7 @@
 import assert from 'assert';
 import {
   getProjection,
+  localMapScale,
   geodeticToEcef,
   createSceneFrame,
   nad83ToWgs84Offset,
@@ -27,6 +28,23 @@ function near(actual, expected, tol, label) {
 }
 
 describe('geo-reference', () => {
+  it('matches WGS84 east and north over street-scale Web Mercator offsets', () => {
+    const rad = Math.PI / 180;
+    for (const latitude of [-75, -33.9, 0, 37.7749, 51.5, 75]) {
+      const frame = createSceneFrame({ latitude, longitude: 0 });
+      const { worldWidth, worldHeight } = localMapScale(latitude);
+      for (const distance of [-100, 100]) {
+        const lon = (distance * 360) / worldWidth;
+        const y =
+          Math.asinh(Math.tan(latitude * rad)) +
+          (distance * 2 * Math.PI) / worldHeight;
+        const lat = Math.atan(Math.sinh(y)) / rad;
+        near(frame.toScene(lon, latitude)[2], distance, 0.001, 'east');
+        near(frame.toScene(0, lat)[0], distance, 0.004, 'north');
+      }
+    }
+  });
+
   describe('getProjection', () => {
     it('UTM 10N inverse matches PROJ in San Francisco', () => {
       const utm = getProjection('EPSG:32610');

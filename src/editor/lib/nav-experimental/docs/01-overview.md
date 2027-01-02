@@ -148,8 +148,8 @@ and the camera rests an eye-height above it. The governing principle:
 unrequested camera movement.** If you nonetheless end up inside something
 (a scene loads with the camera in a building, a tile streams in around
 you), nothing moves on its own; you press the context button / Space to
-recover. The one exception is a _drag that finishes_ inside a building,
-which eases back out as the tail of that gesture.
+recover. A drag or a zoom may also carry the camera into or through a
+building; it stays where the gesture left it (KD-17, KD-39).
 
 This invariant is the most likely thing to want the maintainer's review:
 it reverses an earlier design rule so that a swoop lands _on a building

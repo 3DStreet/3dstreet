@@ -125,10 +125,8 @@ view.
 ## Play Mode & Viewer
 
 Playing needs no edit permission and persists nothing: play may change the
-live scene (traffic, a driven car, visitor-placed objects) but never writes
-to the source scene. **Visitor Build** (`build-area` on a closed shape,
-palette dock, Open in 3DStreet handoff, `?embed=true`): entry point
-`docs/visitor-build.md`.
+live scene (traffic, a driven car) but never writes to the source scene.
+`?embed=true` is the viewer for iframes (`docs/view-only.md`).
 Hide/restore of static street clones must use the refcounted registry in
 `src/aframe-components/play/clone-visibility.js`.
 

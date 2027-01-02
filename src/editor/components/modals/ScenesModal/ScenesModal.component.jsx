@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { FormattedMessage, useIntl, defineMessages } from 'react-intl';
 import { useAuthContext } from '../../../contexts';
 import { Button, Tabs } from '../../elements';
@@ -16,6 +16,13 @@ import { fileJSON } from '@/editor/lib/SceneUtils';
 import { commonMessages } from '@/editor/i18n/commonMessages';
 import { scenePath } from '@/tested/scene-url-utils.js';
 import { isTeamEditorRole } from '@/editor/lib/sceneAccess';
+import {
+  activeTeamIdOf,
+  rememberScenesTab,
+  startingScenesTab,
+  teamTab
+} from '@/editor/lib/scenesTab';
+import { scrollToSelected } from '@shared/utils/scrollToSelected';
 
 // A team's tab: its own chunk, loaded when a team tab opens (bundle budget).
 const TeamScenesPanel = lazyOrReload(
@@ -71,18 +78,24 @@ const ScenesModal = ({ initialTab = 'owner', delay = undefined }) => {
   useEffect(() => setMovingScene(null), [isOpen, selectedTab]);
   // The user's teams (#1267), each with its own tab.
   const teams = currentUser?.orgs || [];
-  // Opening it shows the active team's scenes first (the team switcher,
-  // docs/settings.md), or My scenes under Personal.
-  const activeTeamId = teams.some(
-    (org) => org.orgId === currentUser?.activeOrgId
-  )
-    ? currentUser.activeOrgId
-    : null;
+  const activeTeamId = activeTeamIdOf(currentUser);
+  const teamIds = teams.map((org) => org.orgId).join();
+  // Opening it shows the tab picked last time, else the active team's scenes
+  // (the team switcher, docs/settings.md), or My scenes under Personal.
   useEffect(() => {
-    if (isOpen) setSelectedTab(activeTeamId ? `team:${activeTeamId}` : 'owner');
-  }, [isOpen, activeTeamId]);
+    if (isOpen) setSelectedTab(startingScenesTab(currentUser));
+  }, [isOpen, activeTeamId, teamIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  // With many teams the tabs scroll: keep the selected one in view.
+  const headerRef = useRef(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    scrollToSelected(
+      headerRef.current?.firstElementChild,
+      `[data-tutorial="tab-${selectedTab}"]`
+    );
+  }, [isOpen, selectedTab, teamIds, renderComponent]);
   const selectedTeam = selectedTab.startsWith('team:')
-    ? teams.find((org) => `team:${org.orgId}` === selectedTab) || null
+    ? teams.find((org) => teamTab(org.orgId) === selectedTab) || null
     : null;
   const handleSceneClick = (scene, event) => {
     posthog.capture('scene_opened', {
@@ -345,13 +358,13 @@ const ScenesModal = ({ initialTab = 'owner', delay = undefined }) => {
               </Button>
             </div>
           </div>
-          <div className={styles.header}>
+          <div className={styles.header} ref={headerRef}>
             <Tabs
               tabs={[
                 tabs[0],
                 // One tab per team (#1267), between My Scenes and Community.
                 ...teams.map((org) => ({
-                  value: `team:${org.orgId}`,
+                  value: teamTab(org.orgId),
                   label: org.name
                 })),
                 tabs[1]
@@ -362,7 +375,10 @@ const ScenesModal = ({ initialTab = 'owner', delay = undefined }) => {
                     tab.label ??
                     intl.formatMessage(tabMessages[tab.messageKey]),
                   isSelected: selectedTab === tab.value,
-                  onClick: () => setSelectedTab(tab.value)
+                  onClick: () => {
+                    rememberScenesTab(currentUser, tab.value);
+                    setSelectedTab(tab.value);
+                  }
                 };
               })}
               className={styles.tabs}

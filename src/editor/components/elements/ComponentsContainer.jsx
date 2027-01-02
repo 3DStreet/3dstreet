@@ -71,15 +71,6 @@ export default class ComponentsContainer extends React.Component {
       label: 'Focus Hotspot',
       attrValue: ''
     });
-    // A closed shape can become a surface visitors build on while playing
-    // (Visitor Build, docs/visitor-build.md).
-    if (entity.components?.shape?.data?.closed) {
-      approved.push({
-        value: 'build-area',
-        label: 'Build Area',
-        attrValue: ''
-      });
-    }
     // A closed shape flattens terrain to its outline (geo-flatten builds the
     // polygon from the shape's ring; the mode is ignored for shapes). Shadows
     // are not offered: the fill already receives them, and a drawn outline

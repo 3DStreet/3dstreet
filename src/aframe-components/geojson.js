@@ -1,3 +1,5 @@
+import { localMapScale } from '../tested/geo-reference.js';
+
 // A-Frame component to load 3D buildings from GeoJSON files
 //
 // This component renders polygon features from GeoJSON as extruded 3D buildings
@@ -21,8 +23,6 @@ AFRAME.registerComponent('geojson', {
   },
 
   init: function () {
-    this.EQUATOR_M = 40075017; // equatorial circumference in meters
-    this.POLES_M = 40007863; // polar circumference in meters
     this.FEET_TO_METER = 0.3048;
     this.DEFAULT_BUILDING_HEIGHT_M = 10; // default height in meters for buildings without height
 
@@ -104,12 +104,12 @@ AFRAME.registerComponent('geojson', {
       // console.log(coords);
       coords = coords[0];
     }
-    let circumferenceM = this.EQUATOR_M * Math.cos((baseLat * Math.PI) / 180);
+    const { eastPerDeg, northPerDeg } = localMapScale(baseLat);
     return coords.map(
       ([lon, lat]) =>
         new THREE.Vector2(
-          ((lon - baseLon) / 360) * circumferenceM,
-          ((lat - baseLat) / 360) * this.POLES_M
+          (lon - baseLon) * eastPerDeg,
+          (lat - baseLat) * northPerDeg
         )
     );
   },

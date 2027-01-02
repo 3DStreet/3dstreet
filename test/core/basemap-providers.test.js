@@ -14,6 +14,7 @@ import assert from 'assert';
 import {
   BASEMAP_PROVIDERS,
   BASEMAP_STYLES,
+  supportedBasemap,
   DEFAULT_BASEMAP_PROVIDER,
   DEFAULT_BASEMAP_STYLE,
   resolveBasemapSource,
@@ -41,7 +42,7 @@ describe('resolveBasemapSource', () => {
 
   it('resolves every registered provider/style pair', () => {
     for (const provider of Object.keys(BASEMAP_PROVIDERS)) {
-      for (const style of BASEMAP_STYLES) {
+      for (const style of Object.keys(BASEMAP_PROVIDERS[provider].styles)) {
         const source = resolveBasemapSource({
           provider,
           style,
@@ -120,5 +121,68 @@ describe('resolveVectorTileSource', () => {
     });
     assert.ok(source.urlTemplate.includes('access_token=tok'));
     assert.deepStrictEqual(source.heightKeys, ['height']);
+  });
+});
+
+describe('supportedBasemap', () => {
+  const pair = (basemapProvider, basemapStyle) =>
+    Object.values(supportedBasemap({ basemapProvider, basemapStyle })).join(
+      '/'
+    );
+  it('keeps pairs a provider offers, and draws other styles with MapTiler', () => {
+    assert.strictEqual(pair('google', 'satellite'), 'google/satellite');
+    assert.strictEqual(pair('mapbox', 'streets'), 'mapbox/streets');
+    assert.strictEqual(pair('google', 'streets'), 'maptiler/streets');
+    assert.strictEqual(pair('mapbox', 'dark'), 'maptiler/dark');
+    assert.strictEqual(pair(undefined, undefined), 'google/satellite');
+    assert.strictEqual(pair('nope', 'nope'), 'google/satellite');
+  });
+});
+
+describe('satellite comparison', () => {
+  const satellite = (provider) =>
+    resolveBasemapSource({
+      provider,
+      style: 'satellite',
+      keys: { [provider]: 'k' }
+    });
+  it('uses raw satellite tiles and preserves the ArcGIS row/column order', () => {
+    assert.match(satellite('maptiler').urlTemplate, /tiles\/satellite-v2/);
+    assert.match(satellite('mapbox').urlTemplate, /v4\/mapbox\.satellite/);
+    assert.ok(satellite('arcgis').urlTemplate.includes('/tile/{z}/{y}/{x}'));
+    for (const provider of ['maptiler', 'mapbox', 'google']) {
+      assert.strictEqual(satellite(provider).maxLevel, 22);
+    }
+  });
+  it('applies Google attribution and local zoom limits without persisting sessions', async () => {
+    const { googleSatellite } =
+      await import('../../src/tested/google-satellite.js');
+    const original = globalThis.fetch;
+    const data = { ...satellite('google'), latitude: 37, longitude: -122 };
+    const replies = [
+      { session: 'a+b', expiry: '1800000000' },
+      {
+        copyright: 'Imagery vendor',
+        maxZoomRects: [
+          { west: -180, east: 180, south: -90, north: 90, maxZoom: 15 },
+          { west: -123, east: -121, south: 36, north: 38, maxZoom: 20 },
+          { west: 0, east: 10, south: 36, north: 38, maxZoom: 22 }
+        ]
+      }
+    ];
+    try {
+      globalThis.fetch = async () => ({
+        ok: true,
+        json: async () => replies.shift()
+      });
+      const source = await googleSatellite(data);
+      assert.strictEqual(source.maxLevel, 20);
+      assert.ok(source.urlTemplate.includes('session=a%2Bb'));
+      assert.ok(data.urlTemplate.includes('{session}'));
+      assert.ok(source.attribution.includes('Imagery vendor'));
+      assert.strictEqual(source.expiry, 1800000000000);
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 });

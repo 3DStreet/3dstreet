@@ -23,15 +23,20 @@ export function lazyPart(name, load) {
   let Loaded = null;
   let pending = null;
 
+  // Throws the first error: once a module has failed while running, a retry
+  // only finds it half set up ("Cannot access 'x' before initialization"),
+  // which hides the cause.
   const loadWithRetry = async () => {
-    for (const delay of RETRY_DELAYS_MS) {
+    let firstError;
+    for (const delay of [...RETRY_DELAYS_MS, null]) {
       try {
         return await load();
-      } catch {
-        await wait(delay);
+      } catch (error) {
+        firstError ??= error;
+        if (delay !== null) await wait(delay);
       }
     }
-    return load();
+    throw firstError;
   };
 
   const preload = () => {

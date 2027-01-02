@@ -6,7 +6,7 @@
  * pieces the `osm-streets` component needs to mint real managed streets:
  *
  * - lat/lon → scene-local meters (x = north, z = east — the same flat
- *   EQUATOR_M projection as osm-building-geometry, so upgraded streets
+ *   WGS84 tangent scale as osm-building-geometry, so upgraded streets
  *   register exactly with the 2.5D ground and buildings),
  * - nearest-way lookup for a clicked ground point,
  * - stretch extraction (`stretchForWindow`): the arc-length-clipped,
@@ -20,31 +20,24 @@
  *   hydrator, #1930 phase 6).
  */
 
-import { EQUATOR_M } from './osm-tile-math.js';
+import { localMapScale } from './geo-reference.js';
 import { roadWidthMeters } from './osm-street-style.js';
 
-export const NORTH_M_PER_DEG = EQUATOR_M / 360;
-
-export function eastMPerDeg(latDeg) {
-  return (EQUATOR_M * Math.cos((latDeg * Math.PI) / 180)) / 360;
-}
-
-/**
- * Geographic point → scene-local meters relative to the origin.
- * Mercator-conformal on both axes (matches the ground/buildings).
- */
+/** Scene axes are +X north, +Z east. */
 export function latLonToLocal(origin, pt) {
+  const { northPerDeg, eastPerDeg } = localMapScale(origin.lat);
   return {
-    x: (pt.lat - origin.lat) * NORTH_M_PER_DEG,
-    z: (pt.lon - origin.lon) * eastMPerDeg(origin.lat)
+    x: (pt.lat - origin.lat) * northPerDeg,
+    z: (pt.lon - origin.lon) * eastPerDeg
   };
 }
 
 /** Inverse of latLonToLocal. */
 export function localToLatLon(origin, pt) {
+  const { northPerDeg, eastPerDeg } = localMapScale(origin.lat);
   return {
-    lat: origin.lat + pt.x / NORTH_M_PER_DEG,
-    lon: origin.lon + pt.z / eastMPerDeg(origin.lat)
+    lat: origin.lat + pt.x / northPerDeg,
+    lon: origin.lon + pt.z / eastPerDeg
   };
 }
 

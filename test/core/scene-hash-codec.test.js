@@ -10,9 +10,7 @@ describe('scene-hash-codec', () => {
   it('round-trips scene JSON, including non-ASCII text', async () => {
     const json = JSON.stringify({
       title: 'Esquina Comunitaria — ñandú 🌳',
-      data: [
-        { components: { position: '1 0 2', 'build-area': 'palette: tree3' } }
-      ],
+      data: [{ components: { position: '1 0 2' } }],
       memory: { forkedFrom: 'abc' }
     });
     const payload = await encodeSceneHash(json);

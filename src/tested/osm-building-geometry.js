@@ -35,7 +35,7 @@ import earcutImport from 'earcut';
 // and node ESM, so unwrap defensively.
 const earcut = earcutImport.default || earcutImport;
 
-import { EQUATOR_M } from './osm-tile-math.js';
+import { localMapScale } from './geo-reference.js';
 
 const FEET_TO_METER = 0.3048;
 export const LEVEL_HEIGHT_M = 3;
@@ -110,19 +110,12 @@ export function tagsToMinHeight(tags) {
 
 // --- ring helpers (rings are arrays of [east_m, north_m]) ---
 
-// Meters per degree at the scene origin, matching the tiled-basemap ground
-// exactly: tiled-basemap scales the normalized Web Mercator world-square by
-// EQUATOR_M × cos(lat), which makes the local scale EQUATOR_M/360 per degree
-// on BOTH axes (Mercator is conformal — the cos cancels the sec-latitude
-// stretch). The ellipsoidal POLES_M constant previously used for north left
-// buildings 0.17% short of the raster streets beneath them (~1.7 m/km).
-const NORTH_M_PER_DEG = EQUATOR_M / 360;
-const eastMPerDeg = (lat) =>
-  (EQUATOR_M * Math.cos((lat * Math.PI) / 180)) / 360;
-
-function projectRing(geometry, originLat, originLon) {
-  const eastPerDeg = eastMPerDeg(originLat);
-  const northPerDeg = NORTH_M_PER_DEG;
+function projectRing(
+  geometry,
+  originLat,
+  originLon,
+  { eastPerDeg, northPerDeg }
+) {
   const ring = geometry.map(({ lat, lon }) => [
     (lon - originLon) * eastPerDeg,
     (lat - originLat) * northPerDeg
@@ -326,13 +319,14 @@ export function buildTileGeometry(
   const indices = [];
   let buildingCount = 0;
 
-  const eastPerDeg = eastMPerDeg(originLat);
+  const scale = localMapScale(originLat);
+  const { eastPerDeg, northPerDeg } = scale;
   const bboxEN = tileBBox
     ? {
         minE: (tileBBox.west - originLon) * eastPerDeg,
         maxE: (tileBBox.east - originLon) * eastPerDeg,
-        minN: (tileBBox.south - originLat) * NORTH_M_PER_DEG,
-        maxN: (tileBBox.north - originLat) * NORTH_M_PER_DEG
+        minN: (tileBBox.south - originLat) * northPerDeg,
+        maxN: (tileBBox.north - originLat) * northPerDeg
       }
     : null;
 
@@ -361,7 +355,8 @@ export function buildTileGeometry(
       const projected = projectRing(
         footprint.outerGeometry,
         originLat,
-        originLon
+        originLon,
+        scale
       );
       if (projected.length < 3) continue;
 
@@ -378,7 +373,7 @@ export function buildTileGeometry(
       // quads face outward (see the wall loop below).
       if (signedArea(outer) < 0) outer.reverse();
       const holes = footprint.innerGeometries
-        .map((g) => projectRing(g, originLat, originLon))
+        .map((g) => projectRing(g, originLat, originLon, scale))
         .filter((ring) => ring.length >= 3)
         .map((ring) => (bboxEN ? clipRingToRect(ring, bboxEN) : ring))
         .filter((ring) => ring !== null);

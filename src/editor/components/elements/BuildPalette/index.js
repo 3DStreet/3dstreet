@@ -1,1 +1,0 @@
-export { BuildPalette } from './BuildPalette';

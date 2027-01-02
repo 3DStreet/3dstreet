@@ -65,6 +65,9 @@ module.exports = {
   output: {
     clean: true,
     path: path.join(__dirname, 'dist'),
+    // A page left open across a deploy must never run a new build's chunk
+    // (docs/bundle-size.md). The entry files keep fixed names: pages link them.
+    chunkFilename: '[name].[contenthash].js',
     library: { type: 'umd' }
   },
   externals: {

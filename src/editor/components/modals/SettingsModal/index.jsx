@@ -6,6 +6,8 @@
  */
 import { useCallback } from 'react';
 import useStore from '@/store';
+import { useAuthContext } from '@shared/contexts';
+import { rememberScenesTab, teamTab } from '@/editor/lib/scenesTab';
 import { LoadOnOpen } from '../LoadOnOpen';
 
 const loadSettingsModal = () =>
@@ -39,6 +41,16 @@ export function EditorSettingsModal() {
     returnToPreviousModal();
   }, [returnToPreviousModal]);
 
+  const { currentUser } = useAuthContext();
+  const onOpenTeamScenes = useCallback(
+    (orgId) => {
+      rememberScenesTab(currentUser, teamTab(orgId));
+      onClose();
+      useStore.getState().setModal('scenes');
+    },
+    [currentUser, onClose]
+  );
+
   return (
     <LoadOnOpen
       modal="settings"
@@ -51,7 +63,8 @@ export function EditorSettingsModal() {
         onClose,
         notify,
         onUpgrade: startCheckout,
-        onOpenInvitation: openInvitation
+        onOpenInvitation: openInvitation,
+        onOpenTeamScenes
       }}
     />
   );

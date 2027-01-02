@@ -9,8 +9,7 @@
 // The layer panel and the canvas both select through the same event, so the
 // scope follows the selection rather than where a click came from: selecting
 // anything opens exactly the groups that contain it, while the editor is open;
-// with it closed (Visitor Build selects the objects visitors place) a
-// selection leaves the scope as it is, which is empty. An open group is never
+// with it closed a selection leaves the scope as it is, which is empty. An open group is never
 // itself selected (inside it the user works on its members), so selecting a
 // group closes it. Opening a group (which clears the selection), leaving one
 // level (which selects the group left) and closing everything are the explicit
@@ -263,8 +262,7 @@ export class GroupScopeController {
   // Selecting something opens exactly the groups around it, so a selected
   // group is closed even if it was open. A null selection (opening a group, a
   // tool switch, undoing a create) leaves the scope as it is. So does any
-  // selection made while the editor is closed (Visitor Build selects the
-  // objects visitors place): the scope was emptied when the editor closed, and
+  // selection made while the editor is closed: the scope was emptied when the editor closed, and
   // stays empty until it reopens. The inspector's own flag, not the store's,
   // says whether it is open: the store flips its flag only after the opening
   // has selected its focus entity.

@@ -28,6 +28,8 @@
  *     function calls, their results and images. The browser runs the loop and
  *     calls once per step; the reply carries the model's `content` verbatim,
  *     because its thought signatures must come back unchanged on the next step.
+ * `mode: 'usage'` only returns the day's agent steps (`dailyUsage`, which every
+ * agent reply carries too); it calls no model and counts nothing.
  *
  * SDK: @google/genai with the Vertex backend, pointed at the `global` location
  * (works for GA Gemini models and avoids regional 404s on new releases). (The
@@ -40,7 +42,7 @@ const admin = require('firebase-admin');
 const { FieldValue } = require('firebase-admin/firestore');
 const { assertAppCheck } = require('./app-check.js');
 const { resolvePlanForUser } = require('./asset-quota.js');
-const { agentStepsPerDay, agentLimitDetails, agentLimitMessage } = require('./ai-chat-limits.js');
+const { AGENT_GRACE_STEPS, agentStepsPerDay, agentLimitDetails, agentLimitMessage } = require('./ai-chat-limits.js');
 const { GoogleGenAI } = require('@google/genai');
 const {
   sanitizeContents,
@@ -101,6 +103,24 @@ const RATE_LIMITS = {
   }
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const rateRef = (uid) =>
+  admin
+    .firestore()
+    .collection('users')
+    .doc(uid)
+    .collection('meta')
+    .doc('aiChatRate');
+
+/** The day's agent steps so far; `resetAt` is null when none are counted. */
+async function readAgentUsage(uid) {
+  const d = (await rateRef(uid).get()).data() || {};
+  const isCurrent = Date.now() - (d.agentDayStart || 0) < DAY_MS;
+  const used = isCurrent ? d.agentDayCount || 0 : 0;
+  return { used, resetAt: used ? d.agentDayStart + DAY_MS : null };
+}
+
 let genaiClient = null;
 function getClient() {
   if (!genaiClient) {
@@ -118,6 +138,7 @@ function getClient() {
  * Throws resource-exhausted when either window is exceeded. Best-effort fail
  * is NOT used here — if the limiter can't run we'd rather block than risk an
  * uncapped account, so a transaction error propagates.
+ * Returns the day's count with this call, and when it starts over.
  */
 async function enforceRateLimit(
   uid,
@@ -130,14 +151,9 @@ async function enforceRateLimit(
 ) {
   const { perMin, fields } = RATE_LIMITS[kind];
   const [minStartKey, minCountKey, dayStartKey, dayCountKey] = fields;
-  const ref = admin
-    .firestore()
-    .collection('users')
-    .doc(uid)
-    .collection('meta')
-    .doc('aiChatRate');
+  const ref = rateRef(uid);
 
-  await admin.firestore().runTransaction(async (tx) => {
+  return admin.firestore().runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const now = Date.now();
     const d = snap.exists ? snap.data() : {};
@@ -149,7 +165,7 @@ async function enforceRateLimit(
 
     const nextMinStart = now - minStart >= 60 * 1000 ? now : minStart;
     if (nextMinStart === now) minCount = 0;
-    const nextDayStart = now - dayStart >= 24 * 60 * 60 * 1000 ? now : dayStart;
+    const nextDayStart = now - dayStart >= DAY_MS ? now : dayStart;
     if (nextDayStart === now) dayCount = 0;
 
     if (minCount >= perMin) {
@@ -162,7 +178,7 @@ async function enforceRateLimit(
       throw new functions.https.HttpsError(
         'resource-exhausted',
         dayMessage,
-        { ...dayDetails, resetAt: nextDayStart + 24 * 60 * 60 * 1000 }
+        { ...dayDetails, used: dayCount, resetAt: nextDayStart + DAY_MS }
       );
     }
 
@@ -177,6 +193,7 @@ async function enforceRateLimit(
       },
       { merge: true }
     );
+    return { used: dayCount + 1, resetAt: nextDayStart + DAY_MS };
   });
 }
 
@@ -193,12 +210,7 @@ async function refundRateLimit(uid, kind = 'chat') {
   const [minStartKey, minCountKey, dayStartKey, dayCountKey] =
     RATE_LIMITS[kind].fields;
   try {
-    const ref = admin
-      .firestore()
-      .collection('users')
-      .doc(uid)
-      .collection('meta')
-      .doc('aiChatRate');
+    const ref = rateRef(uid);
 
     await admin.firestore().runTransaction(async (tx) => {
       const snap = await tx.get(ref);
@@ -210,7 +222,7 @@ async function refundRateLimit(uid, kind = 'chat') {
         update[minCountKey] = d[minCountKey] - 1;
       }
       if (
-        now - (d[dayStartKey] || 0) < 24 * 60 * 60 * 1000 &&
+        now - (d[dayStartKey] || 0) < DAY_MS &&
         (d[dayCountKey] || 0) > 0
       ) {
         update[dayCountKey] = d[dayCountKey] - 1;
@@ -275,6 +287,13 @@ const generateEditorChat = functions
       );
     }
     const uid = context.auth.uid;
+    if (data?.mode === 'usage') {
+      const [plan, usage] = await Promise.all([
+        resolvePlanForUser(uid),
+        readAgentUsage(uid)
+      ]);
+      return { dailyUsage: { ...agentLimitDetails(plan), ...usage } };
+    }
     const isAgent = data?.mode === 'agent';
     const kind = isAgent ? 'agent' : 'chat';
 
@@ -319,13 +338,22 @@ const generateEditorChat = functions
       );
     }
 
+    let dailyUsage = null;
     if (isAgent) {
       const plan = await resolvePlanForUser(uid);
-      await enforceRateLimit(uid, kind, {
-        perDay: agentStepsPerDay(plan.tier),
-        dayMessage: agentLimitMessage(plan.tier),
-        dayDetails: agentLimitDetails(plan)
-      });
+      const details = agentLimitDetails(plan);
+      // `runStep` is the client's word, but a false one gains only the grace
+      // steps, once a day.
+      const isUnderWay = Number.isInteger(data.runStep) && data.runStep > 1;
+      dailyUsage = {
+        ...details,
+        ...(await enforceRateLimit(uid, kind, {
+          perDay:
+            agentStepsPerDay(plan.tier) + (isUnderWay ? AGENT_GRACE_STEPS : 0),
+          dayMessage: agentLimitMessage(plan.tier),
+          dayDetails: details
+        }))
+      };
     } else {
       await enforceRateLimit(uid, kind);
     }
@@ -413,7 +441,13 @@ const generateEditorChat = functions
       outputTokens: usage?.candidatesTokenCount ?? null,
       thoughtsTokens: usage?.thoughtsTokenCount ?? null,
       functionCallCount: functionCalls.length,
-      hasScreenshot: agent ? agent.images > 0 : !!screenshot
+      hasScreenshot: agent ? agent.images > 0 : !!screenshot,
+      // Who reaches the limit: the weekly check-in lists them.
+      ...(dailyUsage && {
+        tier: dailyUsage.tier,
+        stepsToday: dailyUsage.used,
+        dailyLimit: dailyUsage.limit
+      })
     });
 
     // Empty turns are NOT refunded: they still bill input + thinking tokens, so
@@ -424,7 +458,7 @@ const generateEditorChat = functions
       functionCalls,
       usageMetadata: usage,
       finishReason,
-      ...(isAgent ? { content: candidate?.content || null } : {})
+      ...(isAgent ? { content: candidate?.content || null, dailyUsage } : {})
     };
   });
 

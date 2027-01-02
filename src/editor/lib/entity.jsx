@@ -3,7 +3,7 @@ import capitalize from 'lodash-es/capitalize';
 import Events from './Events';
 import { equal } from './utils';
 import posthog from 'posthog-js';
-import { faBullseye, faCubes } from '@fortawesome/free-solid-svg-icons';
+import { faBullseye } from '@fortawesome/free-solid-svg-icons';
 import { dialog } from '@shared/dialog';
 import { formatSharedMessage } from '@shared/i18n/sharedMessages';
 import { captureFocusPose } from './focusPose.js';
@@ -865,9 +865,6 @@ export function getEntityBadges(entity) {
   const badges = [];
   if (entity.hasAttribute('focus-hotspot')) {
     badges.push({ key: 'focus-hotspot', icon: faBullseye });
-  }
-  if (entity.hasAttribute('build-area')) {
-    badges.push({ key: 'build-area', icon: faCubes });
   }
   return badges;
 }
